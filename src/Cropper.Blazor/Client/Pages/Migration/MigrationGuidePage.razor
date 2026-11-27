@@ -1,0 +1,163 @@
+@page "/migration"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+
+@using Cropper.Blazor.Client.Components.Docs
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Migration Guide (v1 to v2) - Cropper.Blazor"
+           Overview="Step-by-step migration guide from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js 2.1.1) with async CroppedCanvasReceiver and ImageReceiver patterns."
+           Keywords="@(
+               new[]
+               {
+                   "Cropper.Blazor migration",
+                   "Cropper.Blazor v1 to v2",
+                   "Cropper.js v2 Blazor",
+                   "CroppedCanvasReceiver",
+                   "ImageReceiver",
+                   "IUrlImageInterop"
+               })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Migration Guide: v1 to v2"
+                    SubTitle="Upgrade from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js 2.1.1 custom elements & non-blocking async receivers)." />
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Breaking Changes Overview">
+                <Description>
+                    Cropper.Blazor v2 wraps <b>Cropper.js 2.1.1</b> custom elements with Shadow DOM encapsulation, non-blocking asynchronous background canvas receivers, strongly-typed element options, and dedicated URL streaming services.
+                </Description>
+            </SectionHeader>
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Class="mt-3">
+                <thead>
+                    <tr>
+                        <th>Area</th>
+                        <th>v1 (Cropper.js 1.x)</th>
+                        <th>v2 (Cropper.js 2.1.1)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>Stylesheet</b></td>
+                        <td><CodeInline>cropper.min.css</CodeInline> required in <CodeInline>&lt;head&gt;</CodeInline></td>
+                        <td>Removed — Shadow DOM encapsulates core styles automatically</td>
+                    </tr>
+                    <tr>
+                        <td><b>Custom Shape CSS</b></td>
+                        <td><CodeInline>.cropper-crop-box .cropper-face</CodeInline></td>
+                        <td><CodeInline>cropper-selection</CodeInline> &amp; <CodeInline>data-cropper-face</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><b>Blocking Exports</b></td>
+                        <td><CodeInline>GetCroppedCanvasDataURLAsync</CodeInline> / <CodeInline>toDataURL</CodeInline></td>
+                        <td><CodeInline>GetCroppedCanvasDataInBackgroundAsync</CodeInline> (<CodeInline>ImageReceiver</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><b>Canvas References</b></td>
+                        <td><CodeInline>GetCroppedCanvasAsync</CodeInline>, <CodeInline>GetSelectionCanvasReferenceByIndexAsync</CodeInline></td>
+                        <td><CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline>GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (<CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><b>URL / File Streaming</b></td>
+                        <td>Methods on <CodeInline>CropperComponent</CodeInline> / <CodeInline>ICropperJsInterop</CodeInline></td>
+                        <td>Inject <CodeInline>IUrlImageInterop</CodeInline> directly</td>
+                    </tr>
+                    <tr>
+                        <td><b>Live Previews</b></td>
+                        <td>CSS <CodeInline>.preview</CodeInline> selector</td>
+                        <td><CodeInline>&lt;CropperViewer&gt;</CodeInline> bound to <CodeInline>CropperState</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><b>Configuration</b></td>
+                        <td>Flat option bag &amp; raw strings</td>
+                        <td>Element-specific option classes &amp; enums (<CodeInline>CropperAction</CodeInline>, <CodeInline>DragMode</CodeInline>, <CodeInline>ImageSmoothingQuality</CodeInline>)</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="1. Remove cropper.min.css &amp; Update Selection CSS">
+                <Description>
+                    Delete <CodeInline>&lt;link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" /&gt;</CodeInline> from your HTML head and keep <CodeInline>&lt;script src="_content/Cropper.Blazor/cropper.min.js"&gt;&lt;/script&gt;</CodeInline>.
+                    Update custom circle or polygon selection styles to target <CodeInline>cropper-selection</CodeInline>:
+                </Description>
+            </SectionHeader>
+            <MudPaper Class="pa-4 mt-2" Outlined="true">
+                <pre><code>/* v2 Circle &amp; Polygon Selection CSS */
+.img-container.cropper-face-circle cropper-selection {
+    border-radius: 50%;
+}
+
+.img-container.cropper-face-pentagon cropper-selection {
+    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+}</code></pre>
+            </MudPaper>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="2. Switch from Blocking toDataURL to Async Receivers">
+                <Description>
+                    Synchronous <CodeInline>toDataURL</CodeInline> calls and obsolete synchronous canvas methods are removed in v2 so image encoding never freezes the Blazor UI thread.
+                </Description>
+            </SectionHeader>
+            <MudAlert Severity="Severity.Success" Class="my-3">
+                Use <CodeInline>GetCroppedCanvasDataInBackgroundAsync</CodeInline> for direct chunked byte streaming (<CodeInline>ImageReceiver</CodeInline>), or <CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline> / <CodeInline>GetSelectionCanvasInBackgroundAsync</CodeInline> / <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (<CodeInline>CroppedCanvasReceiver</CodeInline>) when you need custom canvas post-processing before calling <CodeInline>GetCanvasDataInBackgroundAsync</CodeInline>.
+            </MudAlert>
+            <MudPaper Class="pa-4 mt-2" Outlined="true">
+                <pre><code>// Direct chunked background streaming (ImageReceiver)
+ImageReceiver imageReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
+    getCroppedCanvasOptions,
+    type: "image/png",
+    number: 1f,
+    maximumReceiveChunkSize: 65536);
+
+using MemoryStream stream = await imageReceiver.GetImageChunkStreamAsync();
+string dataUrl = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+
+// Background canvas reference (CroppedCanvasReceiver)
+await cropperComponent.GetCroppedCanvasInBackgroundAsync(
+    getCroppedCanvasOptions,
+    async (croppedCanvas, ct) =&gt;
+    {
+        try
+        {
+            ImageReceiver receiver = await cropperComponent.GetCanvasDataInBackgroundAsync(
+                croppedCanvas, "image/png", 1f, cancellationToken: ct);
+            using MemoryStream ms = await receiver.GetImageChunkStreamAsync(ct);
+            // use streamed bytes and call InvokeAsync(StateHasChanged)
+        }
+        finally
+        {
+            croppedCanvas.Dispose();
+        }
+    });</code></pre>
+            </MudPaper>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="3. Inject IUrlImageInterop Directly">
+                <Description>
+                    Obsolete forwarding helpers (<CodeInline>GetImageUsingStreamingAsync</CodeInline> and <CodeInline>RevokeObjectUrlAsync</CodeInline>) have been removed from <CodeInline>CropperComponent</CodeInline> and <CodeInline>ICropperJsInterop</CodeInline>. Inject <CodeInline>IUrlImageInterop</CodeInline> directly (registered automatically by <CodeInline>services.AddCropper()</CodeInline>):
+                </Description>
+            </SectionHeader>
+            <MudPaper Class="pa-4 mt-2" Outlined="true">
+                <pre><code>@@inject IUrlImageInterop UrlImageInterop
+
+string objectUrl = await UrlImageInterop.GetImageUsingStreamingAsync(browserFile, maxAllowedSize);
+await UrlImageInterop.RevokeObjectUrlAsync(previousObjectUrl);</code></pre>
+            </MudPaper>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="4. Live Previews with CropperViewer &amp; Multi-Selection">
+                <Description>
+                    Replace CSS <CodeInline>.preview</CodeInline> snapshots with <CodeInline>&lt;CropperViewer&gt;</CodeInline>, and explore multi-selection shapes, typed element options, and native event-driven ViewModes on the <MudLink Href="demo">Demo</MudLink> and <MudLink Href="examples/cropping">Cropping Examples</MudLink> pages.
+                </Description>
+            </SectionHeader>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+

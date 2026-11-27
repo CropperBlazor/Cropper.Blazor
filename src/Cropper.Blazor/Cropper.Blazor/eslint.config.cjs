@@ -4,7 +4,7 @@ const tsPlugin = require('@typescript-eslint/eslint-plugin');
 const prettierPlugin = require('eslint-plugin-prettier');
 
 module.exports = defineConfig([
-    globalIgnores(['**/node_modules/**']),
+    globalIgnores(['**/node_modules/**', '**/coverage/**', '**/wwwroot/**']),
 
     {
         files: ['Cropper/**/*.{ts,tsx,mts,cts}', 'webpack.config.js'],

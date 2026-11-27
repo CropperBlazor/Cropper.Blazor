@@ -124,7 +124,6 @@ function patchSelection(selection: MockCropperPart) {
     const canvas = document.createElement("canvas");
     canvas.width = 10;
     canvas.height = 10;
-    canvas.toDataURL = vi.fn(() => "data:image/png;base64,test");
     canvas.toBlob = vi.fn((callback: BlobCallback) => callback(createStreamableBlob(new Uint8Array([1]))));
     options?.beforeDraw?.({ fillRect: vi.fn(), fillStyle: "", imageSmoothingEnabled: false }, canvas);
     return canvas;
@@ -375,7 +374,6 @@ describe("cropperJsInterop coverage", () => {
     expect(instance.selection.hasAttribute("data-cropper-face")).toBe(false);
     cropper.setSelectionShape("id", "pentagon");
     expect(instance.selection.getAttribute("data-cropper-face")).toBe("pentagon");
-    expect(await cropper.selectionToCanvasDataURL("id", { fillColor: "red", imageSmoothingEnabled: true, imageSmoothingQuality: "high" }, "image/png", 1)).toContain("data:image/png");
     cropper.rotate("id", 45);
     cropper.rotateTo("id", 90);
     instance.image.$setTransform(0, 0, 0, 0, 0, 0);
@@ -410,17 +408,29 @@ describe("cropperJsInterop coverage", () => {
     const cropper = await createDecorator();
     cropper.initCropper("id", createImage(), {} as any);
     const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const selectionReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const indexedSelectionReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const missingSelectionReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
     const imageReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const canvasImageReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
 
-    expect(await cropper.getCroppedCanvas("id", { width: 1, minWidth: 2, maxWidth: 3, height: 1, minHeight: 2, maxHeight: 3 })).toBeInstanceOf(HTMLCanvasElement);
-    expect(await cropper.getCroppedCanvasDataURL("id", {}, "image/png", 1)).toContain("data:image/png");
+    const croppedCanvas = document.createElement("canvas");
+    croppedCanvas.toBlob = vi.fn((callback: BlobCallback) => callback(createStreamableBlob(new Uint8Array([1]))));
     await cropper.readBlobInChunks(createStreamableBlob(new Uint8Array([1, 2, 3])), imageReceiver as any, 10);
-    cropper.getCroppedCanvasInBackground("id", {}, receiver as any);
+    cropper.getCroppedCanvasInBackground("id", { width: 1, minWidth: 2, maxWidth: 3, height: 1, minHeight: 2, maxHeight: 3 }, receiver as any);
+    cropper.getSelectionCanvasInBackground("id", { fillColor: "red", imageSmoothingEnabled: true, imageSmoothingQuality: "high" }, selectionReceiver as any);
+    cropper.getSelectionCanvasByIndexInBackground("id", 0, {}, indexedSelectionReceiver as any);
+    cropper.getSelectionCanvasByIndexInBackground("id", 99, {}, missingSelectionReceiver as any);
+    cropper.sendCanvasInChunks(croppedCanvas, canvasImageReceiver as any, "image/png", 1, 10);
     cropper.sendImageInChunks("id", {}, imageReceiver as any, "image/png", 1, 10);
     await vi.runAllTimersAsync();
     vi.useRealTimers();
 
     expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("ReceiveCanvasReference", expect.anything());
+    expect(selectionReceiver.invokeMethodAsync).toHaveBeenCalledWith("ReceiveCanvasReference", expect.anything());
+    expect(indexedSelectionReceiver.invokeMethodAsync).toHaveBeenCalledWith("ReceiveCanvasReference", expect.anything());
+    expect(missingSelectionReceiver.invokeMethodAsync).not.toHaveBeenCalled();
+    expect(canvasImageReceiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
     expect(imageReceiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
   });
 
@@ -529,9 +539,9 @@ describe("cropperJsInterop coverage", () => {
     instance.selection.style.minHeight = "6px";
     cropper.changeSelection("id", 1, 2, 1, 1);
     expect((cropper as any).getTemplate({})).toContain("cropper-selection");
-    expect((cropper as any).getLimitedSelection("id", { left: 1, top: 2 })).toEqual({ x: 1, y: 2, width: 0, height: 0, changed: false });
-    expect((cropper as any).getLimitedSelection("id", { width: 1, height: 1 })).toEqual({ x: 0, y: 0, width: 1, height: 1, changed: false });
-    expect((cropper as any).getLimitedSelection("id", { top: 2, width: 1, height: 1 })).toEqual({ x: 0, y: 2, width: 1, height: 1, changed: false });
+    expect((cropper as any).getLimitedSelection("id", { left: 1, top: 2 })).toEqual({ x: 1, y: 2, width: 0, height: 0 });
+    expect((cropper as any).getLimitedSelection("id", { width: 1, height: 1 })).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+    expect((cropper as any).getLimitedSelection("id", { top: 2, width: 1, height: 1 })).toEqual({ x: 0, y: 2, width: 1, height: 1 });
     expect((cropper as any).getCropperSelectionCanvasOptions().width).toBeUndefined();
     expect((cropper as any).clamp(1, null, null)).toBe(1);
     expect((cropper as any).roundNumericProperties({ value: 1.2, text: "x" })).toEqual({ value: 1, text: "x" });
@@ -562,7 +572,7 @@ describe("cropperJsInterop coverage", () => {
     const pendingViewer = document.createElement("div");
     pendingViewer.innerHTML = "pending";
     cropper.initializeViewer("pending", pendingViewer);
-    expect(pendingViewer.innerHTML).toBe("");
+    expect(pendingViewer.innerHTML).toBe("pending");
     idInstance.selection.removeAttribute("id");
     idInstance.selection.id = "";
     idInstance.selection.id = "existing-selection";

@@ -1,5 +1,4 @@
 @page "/"
-@page "/v2/home"
 @layout LandingLayout
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 1)]
 
@@ -8,11 +7,8 @@
 @using Cropper.Blazor.Client.Models;
 @using Cropper.Blazor.Client.Pages.Examples
 @using Cropper.Blazor.Client.Pages.Home.Installation.Examples
-@using Cropper.Blazor.Client.Services
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
-@inject NavigationManager NavigationManager
-@inject DocsVersionService DocsVersionService
 
 <SeoHeader Title="Cropper Blazor component for cropping images"
            Overview="Getting started with Cropper.Blazor for faster and easier web development."
@@ -46,21 +42,21 @@
                             <a target="_blank" rel="noopener" href="https://github.com/fengyuanchen/cropperjs">
                                 <span style="color: var(--mud-palette-secondary)"><b>Cropper.js</b></span>
                             </a>
-                            version @(DocsVersionService.GetVersion(NavigationManager.Uri) == DocsVersion.V2 ? "2.1.1" : "1.6.2")
+                            version 2.1.1
                         </MudText>
                     </MudItem>
 
-                    <MudItem xl="12" lg="12" md="12" sm="12" xs="12" Class="d-flex justify-center gap-4 pb-8">
+                    <MudItem xl="12" lg="12" md="12" sm="12" xs="12" Class="d-flex justify-center flex-wrap gap-4 pb-8">
                         <MudButton Color="Color.Primary" Variant="Variant.Filled" DisableElevation="true"
-                                   Class="button-gradient" Size="Size.Large" Href="@DocsVersionService.GetDemoRoute(NavigationManager.Uri)">
+                                   Class="button-gradient" Size="Size.Large" Href="demo">
                             <MudText Align="Align.Center">View Demo</MudText>
                         </MudButton>
-                        <MudButton Color="Color.Default" Variant="Variant.Outlined" DisableElevation="true"
-                                   Size="Size.Large" Href="@DocsVersionService.GetOtherVersionHomeRoute(NavigationManager.Uri)">
-                            <MudText Align="Align.Center">Switch to @(DocsVersionService.GetVersion(NavigationManager.Uri) == DocsVersion.V2 ? "v1" : "v2") docs</MudText>
+                        <MudButton Color="Color.Secondary" Variant="Variant.Outlined" DisableElevation="true"
+                                   StartIcon="@Icons.Material.Filled.Upgrade" Size="Size.Large" Href="migration">
+                            <MudText Align="Align.Center">Migration Guide (v1 → v2)</MudText>
                         </MudButton>
                         <MudButton Color="Color.Default" Variant="Variant.Outlined" StartIcon="@Icons.Custom.Brands.GitHub"
-                                   Size="Size.Large" Class="ms-4" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank">
+                                   Size="Size.Large" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank">
                             <MudText Align="Align.Center">Star on GitHub</MudText>
                         </MudButton>
                     </MudItem>
@@ -90,6 +86,42 @@
 
                 </MudGrid>
                 <MudGrid Spacing="3" Class="mt-2" Justify="Justify.Center">
+                    <MudItem xl="3" lg="3" md="6" sm="6" xs="12">
+                        <MudPaper Class="pa-4 mud-height-full" Outlined="true">
+                            <MudIcon Icon="@Icons.Material.Filled.Widgets" Color="Color.Primary" Size="Size.Large" Class="mb-2" />
+                            <MudText Typo="Typo.h6" Class="mb-1">Custom Elements v2</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                Full Blazor wrappers and typed options for <CodeInline>cropper-canvas</CodeInline>, <CodeInline>cropper-image</CodeInline>, <CodeInline>cropper-selection</CodeInline>, <CodeInline>cropper-grid</CodeInline>, <CodeInline>cropper-crosshair</CodeInline>, and <CodeInline>cropper-handle</CodeInline>.
+                            </MudText>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xl="3" lg="3" md="6" sm="6" xs="12">
+                        <MudPaper Class="pa-4 mud-height-full" Outlined="true">
+                            <MudIcon Icon="@Icons.Material.Filled.Speed" Color="Color.Secondary" Size="Size.Large" Class="mb-2" />
+                            <MudText Typo="Typo.h6" Class="mb-1">Async Background Receivers</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                Non-blocking <CodeInline>CroppedCanvasReceiver</CodeInline> and chunked <CodeInline>ImageReceiver</CodeInline> streaming eliminate UI-blocking <CodeInline>toDataURL</CodeInline> calls.
+                            </MudText>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xl="3" lg="3" md="6" sm="6" xs="12">
+                        <MudPaper Class="pa-4 mud-height-full" Outlined="true">
+                            <MudIcon Icon="@Icons.Material.Filled.Preview" Color="Color.Info" Size="Size.Large" Class="mb-2" />
+                            <MudText Typo="Typo.h6" Class="mb-1">Live CropperViewer</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                Synchronized multi-size <CodeInline>CropperViewer</CodeInline> previews bound directly to active or indexed selections without redundant canvas snapshots.
+                            </MudText>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xl="3" lg="3" md="6" sm="6" xs="12">
+                        <MudPaper Class="pa-4 mud-height-full" Outlined="true">
+                            <MudIcon Icon="@Icons.Material.Filled.SelectAll" Color="Color.Success" Size="Size.Large" Class="mb-2" />
+                            <MudText Typo="Typo.h6" Class="mb-1">Multi-Selection &amp; Shapes</MudText>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                                Create, constrain, style, and export multiple selections (rectangle, circle, pentagon, arrow) with per-selection limits and correlation-ID-safe events.
+                            </MudText>
+                        </MudPaper>
+                    </MudItem>
 
                     <MudItem xl="12" lg="12" md="12" sm="12" xs="12">
                         <DocsPageSection>
@@ -139,10 +171,13 @@
                             </DocsPageSection>
 
                             <DocsPageSection>
-                                <SectionHeader Title="Add font and style references">
-                                    <Description>Add the following to your HTML head section, it's either <CodeInline>index.html</CodeInline> or <CodeInline>_Layout.cshtml</CodeInline>/<CodeInline>_Host.cshtml</CodeInline> depending on whether you're running WebAssembly/MAUI or Server.</Description>
+                                <SectionHeader Title="Built-in Shadow DOM Styles (No cropper.min.css Required)">
+                                    <Description>
+                                        Cropper.Blazor v2 wraps Cropper.js v2 custom elements whose core styles are encapsulated inside Shadow DOM.
+                                        You no longer need <CodeInline>cropper.min.css</CodeInline> in your HTML head. Upgrading from v1? Read the
+                                        <MudLink Href="migration">v1-to-v2 Migration Guide</MudLink>.
+                                    </Description>
                                 </SectionHeader>
-                                <SectionContent Code="typeof(InstallationManualCssFontsExample)" />
                             </DocsPageSection>
 
                             <DocsPageSection>

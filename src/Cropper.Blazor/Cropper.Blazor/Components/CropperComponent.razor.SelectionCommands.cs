@@ -2,7 +2,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using Cropper.Blazor.Models;
-using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Components
 {
@@ -133,25 +132,6 @@ namespace Cropper.Blazor.Components
         public ValueTask<IReadOnlyList<CropperSelectionData>> GetSelectionsDataAsync(CancellationToken cancellationToken = default)
         {
             return CropperJsIntertop!.GetSelectionsDataAsync(CropperComponentId, cancellationToken);
-        }
-
-        /// <summary>
-        /// Get a canvas element reference from a Cropper.js v2 selection by zero-based index.
-        /// </summary>
-        /// <param name="selectionIndex">The zero-based selection index.</param>
-        /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a selection canvas.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{TResult}"/> containing a JavaScript object reference to the selection canvas element.</returns>
-        public ValueTask<IJSObjectReference?> GetSelectionCanvasReferenceByIndexAsync(
-            int selectionIndex,
-            GetCroppedCanvasOptions getCroppedCanvasOptions,
-            CancellationToken cancellationToken = default)
-        {
-            return CropperJsIntertop!.GetSelectionCanvasReferenceByIndexAsync(
-                CropperComponentId,
-                selectionIndex,
-                getCroppedCanvasOptions,
-                cancellationToken);
         }
     }
 }

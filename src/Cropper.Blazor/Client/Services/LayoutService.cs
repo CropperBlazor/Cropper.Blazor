@@ -103,7 +103,7 @@ public class LayoutService
     {
         Uri webUri = new(uri);
 
-        if (webUri.AbsolutePath.Contains("/demo") || webUri.AbsolutePath is "/v1" or "/v2")
+        if (webUri.AbsolutePath.Contains("/demo"))
         {
             return BasePage.Demo;
         }
@@ -114,6 +114,10 @@ public class LayoutService
         else if (webUri.AbsolutePath.Contains("/api"))
         {
             return BasePage.Api;
+        }
+        else if (webUri.AbsolutePath.Contains("/migration"))
+        {
+            return BasePage.Migration;
         }
         else if (webUri.AbsolutePath.Contains("/about"))
         {

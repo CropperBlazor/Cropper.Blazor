@@ -1,23 +1,35 @@
 import { CropperCanvas, CropperImage } from "cropperjs";
-import { CropperId, CropperInstanceParts, LegacyCropperInstanceOptions, NullableNumber, ZoomLimits } from "./cropperJsInterop.types";
+import {
+  CropperId,
+  CropperInstanceParts,
+  LegacyCropperInstanceOptions,
+  NullableNumber,
+  ZoomLimits,
+} from "./cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
 type GetImageZoomRatio = (image: CropperImage) => number;
 type ClampZoomRatio = (id: CropperId, ratio: number) => number;
-type DispatchZoomEvent = (id: CropperId, canvas: CropperCanvas, oldRatio: number, ratio: number) => void;
+type DispatchZoomEvent = (
+  id: CropperId,
+  canvas: CropperCanvas,
+  oldRatio: number,
+  ratio: number,
+) => void;
 type GetSyntheticEvent = (type: string) => Event;
 
 export class CropperImageInteropCommands {
   constructor(
     private readonly getParts: GetParts,
-    private readonly getInstanceOptions: (id: CropperId) => LegacyCropperInstanceOptions | undefined,
+    private readonly getInstanceOptions: (
+      id: CropperId,
+    ) => LegacyCropperInstanceOptions | undefined,
     private readonly setZoomLimitsValue: (id: CropperId, value: ZoomLimits) => void,
     private readonly getImageZoomRatio: GetImageZoomRatio,
     private readonly clampZoomRatio: ClampZoomRatio,
     private readonly dispatchZoomEvent: DispatchZoomEvent,
     private readonly getSyntheticEvent: GetSyntheticEvent,
-  ) {
-  }
+  ) {}
 
   center(id: CropperId, size: string) {
     const { image } = this.getParts(id);
@@ -104,7 +116,7 @@ export class CropperImageInteropCommands {
 
     const oldRatio = this.getImageZoomRatio(image);
     const nextRatio = this.clampZoomRatio(id, oldRatio * (1 + ratio));
-    const result = image.$zoom((nextRatio / oldRatio) - 1);
+    const result = image.$zoom(nextRatio / oldRatio - 1);
 
     this.dispatchZoomEvent(id, canvas, oldRatio, this.getImageZoomRatio(image));
 

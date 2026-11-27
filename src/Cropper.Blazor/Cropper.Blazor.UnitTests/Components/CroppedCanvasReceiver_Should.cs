@@ -56,7 +56,7 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
-        public void ReceiveCanvasReference_Should_Pass_Filled_JSObjectReference_To_Callback()
+        public async Task ReceiveCanvasReference_Should_Pass_Filled_JSObjectReference_To_Callback()
         {
             // arrange
             Mock<IJSObjectReference> mockJsRef = new Mock<IJSObjectReference>();
@@ -72,12 +72,27 @@ namespace Cropper.Blazor.UnitTests.Components
                 CancellationToken.None);
 
             // act
-            receiver.ReceiveCanvasReference(mockJsRef.Object);
+            await receiver.ReceiveCanvasReference(mockJsRef.Object);
 
             // assert
             receivedCanvas.Should().NotBeNull();
             receivedCanvas!.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
-            receiver.CroppedCanvas.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
+            receiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
+        }
+
+        [Fact]
+        public async Task ReceiveCanvasReference_Should_Handle_Null_Callback_Gracefully()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockJsRef = new Mock<IJSObjectReference>();
+            var receiver = new CroppedCanvasReceiver(null!, CancellationToken.None);
+
+            // act
+            await receiver.ReceiveCanvasReference(mockJsRef.Object);
+
+            // assert
+            receiver.CroppedCanvas.Should().NotBeNull();
+            receiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
         }
     }
 }

@@ -1,6 +1,4 @@
-﻿import Cropper, { CropperImage } from "cropperjs";
-
-export namespace CropperBlazor.Components {
+﻿export namespace CropperBlazor.Components {
   /** Represents the C# cropper component methods callable from JS */
   export interface ICropperComponentBase {
     /** Called when the cropper is ready */

@@ -1,6 +1,4 @@
 @page "/examples/rebuild"
-@page "/v1/examples/rebuild"
-@page "/v2/examples/rebuild"
 
 @using Cropper.Blazor.Client.Pages.Rebuild.Examples
 
@@ -29,7 +27,7 @@
                     you can replace the image's src and rebuild the cropper when call <CodeInline Class="docs-code-warning">Destroy</CodeInline> method for cropper component.
                     <br><br>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Call <CodeInline>RevokeObjectUrlAsync</CodeInline> method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
+                        Call <CodeInline>IUrlImageInterop.RevokeObjectUrlAsync</CodeInline> when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
                     </MudAlert>
                 </Description>
             </SectionHeader>

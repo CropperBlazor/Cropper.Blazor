@@ -17,11 +17,7 @@
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .cropper-face {
-        opacity: 25%;
-    }
-
-    .img-container.cropper-face-pentagon .cropper-container .cropper-crop-box .cropper-face {
+    .img-container.cropper-face-pentagon cropper-selection {
         clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
     }
 
@@ -86,7 +82,7 @@
                         "window.getPolygonImageInBackground",
                         croppedCanvas!.JSRuntimeObjectRef,
                         // Defines a polygon using an SVG fill rule and a set of vertices previously defined in the following format styles:
-                        // .img-container.cropper-face-pentagon.cropper-container.cropper-crop-box.cropper-face {
+                        // .img-container.cropper-face-pentagon cropper-selection {
                         //     clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
                         // }
                         // In our case, we need to pass the same data, but without the percent sign (%)

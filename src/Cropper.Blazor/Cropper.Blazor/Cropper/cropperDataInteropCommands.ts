@@ -1,4 +1,3 @@
-import { CropperImage } from "cropperjs";
 import {
   CropperId,
   CropperInstanceParts,
@@ -10,11 +9,18 @@ import {
 } from "./cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
-type GetLimitedSelection = (id: CropperId, selection: LegacySelectionData) => { x: number; y: number; width: number; height: number };
+type GetLimitedSelection = (
+  id: CropperId,
+  selection: LegacySelectionData,
+) => { x: number; y: number; width: number; height: number };
 type EnsureVisibleSelection = (selection: CropperInstanceParts["selection"]) => void;
 type RoundNumericProperties = <T extends Record<string, unknown>>(data: T) => T;
 type GetRotationInDegrees = (transform: number[]) => number;
-type GetSelectionCanvasOptions = (options?: LegacyCroppedCanvasOptions) => { width?: number; height?: number; beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void };
+type GetSelectionCanvasOptions = (options?: LegacyCroppedCanvasOptions) => {
+  width?: number;
+  height?: number;
+  beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
+};
 
 export class CropperDataInteropCommands {
   constructor(
@@ -24,8 +30,7 @@ export class CropperDataInteropCommands {
     private readonly roundNumericProperties: RoundNumericProperties,
     private readonly getRotationInDegrees: GetRotationInDegrees,
     private readonly getSelectionCanvasOptions: GetSelectionCanvasOptions,
-  ) {
-  }
+  ) {}
 
   getCanvasData(id: CropperId) {
     const { canvas } = this.getParts(id);
@@ -68,17 +73,6 @@ export class CropperDataInteropCommands {
     this.ensureVisibleSelection(selection);
 
     return selection.$toCanvas(this.getSelectionCanvasOptions(options));
-  }
-
-  async getCroppedCanvasDataURL(
-    id: CropperId,
-    options: LegacyCroppedCanvasOptions,
-    type?: string,
-    encoderOptions?: number,
-  ) {
-    const canvas = await this.getCroppedCanvas(id, options);
-
-    return canvas.toDataURL(type, encoderOptions);
   }
 
   getData(id: CropperId, rounded?: boolean) {
@@ -157,7 +151,8 @@ export class CropperDataInteropCommands {
       width: data.width ?? selection.width,
       height: data.height ?? selection.height,
     });
-    const aspectRatio = data.width !== undefined || data.height !== undefined ? NaN : selection.aspectRatio;
+    const aspectRatio =
+      data.width !== undefined || data.height !== undefined ? NaN : selection.aspectRatio;
 
     if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);

@@ -11,22 +11,17 @@ namespace Cropper.Blazor.Services
     /// </summary>
     public partial class CropperJsInterop : BaseJsInterop, ICropperJsInterop
     {
-        private readonly IUrlImageInterop _urlImageInterop;
-
         /// <summary>
         /// Implementation of the constructor.
         /// </summary>
         /// <param name="jsRuntime">The <see cref="IJSRuntime"/>.</param>
         /// <param name="navigationManager">The <see cref="NavigationManager"/>.</param>
         /// <param name="cropperJsInteropOptions">The <see cref="ICropperJsInteropOptions"/>.</param>
-        /// <param name="urlImageInterop">The <see cref="IUrlImageInterop"/>.</param>
         public CropperJsInterop(
             IJSRuntime jsRuntime,
             NavigationManager navigationManager,
-            ICropperJsInteropOptions cropperJsInteropOptions,
-            IUrlImageInterop urlImageInterop) : base(jsRuntime, navigationManager, cropperJsInteropOptions)
+            ICropperJsInteropOptions cropperJsInteropOptions) : base(jsRuntime, navigationManager, cropperJsInteropOptions)
         {
-            _urlImageInterop = urlImageInterop;
         }
 
         /// <summary>
@@ -35,7 +30,6 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public override async ValueTask DisposeAsync()
         {
-            await _urlImageInterop.DisposeAsync();
             await DisposeAsyncCore();
             GC.SuppressFinalize(this);
         }

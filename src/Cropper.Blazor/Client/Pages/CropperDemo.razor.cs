@@ -544,13 +544,21 @@ namespace Cropper.Blazor.Client.Pages
         private async Task GetSelectionCanvasDataUrlAsync()
         {
             GetCroppedCanvasOptions options = CreateCroppedCanvasOptions(16096, 16096);
+            string mimeType = GetCroppedImageMimeType();
+            float quality = GetCroppedImageQuality();
 
-            string croppedCanvasDataURL = await CropperComponent!.GetSelectionCanvasDataURLAsync(
+            await CropperComponent!.GetSelectionCanvasInBackgroundAsync(
                 options,
-                GetCroppedImageMimeType(),
-                GetCroppedImageQuality());
+                async (croppedCanvas, ct) =>
+                {
+                    ImageReceiver imageReceiver = await CropperComponent!.GetCanvasDataInBackgroundAsync(
+                        croppedCanvas,
+                        mimeType,
+                        quality,
+                        cancellationToken: ct);
 
-            OpenCroppedCanvasDialog(croppedCanvasDataURL);
+                    ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType, croppedCanvas);
+                });
         }
 
         private async Task RefreshCurrentCropperAsync()
@@ -610,36 +618,32 @@ namespace Cropper.Blazor.Client.Pages
 
         public async void GetCroppedCanvasData(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
-            CroppedCanvas croppedCanvas = await CropperComponent!.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-            string croppedCanvasDataURL = await croppedCanvas!.JSRuntimeObjectRef.InvokeAsync<string>("toDataURL", GetCroppedImageMimeType(), GetCroppedImageQuality());
+            string mimeType = GetCroppedImageMimeType();
+            float quality = GetCroppedImageQuality();
 
-            OpenCroppedCanvasDialog(croppedCanvasDataURL);
+            await CropperComponent!.GetCroppedCanvasInBackgroundAsync(
+                getCroppedCanvasOptions,
+                async (croppedCanvas, ct) =>
+                {
+                    ImageReceiver imageReceiver = await CropperComponent!.GetCanvasDataInBackgroundAsync(
+                        croppedCanvas,
+                        mimeType,
+                        quality,
+                        cancellationToken: ct);
+
+                    ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType, croppedCanvas);
+                });
         }
 
-        public async void GetCroppedCanvasDataByPolygonFilter(GetCroppedCanvasOptions getCroppedCanvasOptions)
+        public void GetCroppedCanvasDataByPolygonFilter(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
-            CroppedCanvas croppedCanvas = await CropperComponent!.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-            string croppedCanvasDataURL;
-
-            if (CropperFace == CropperFace.Default)
-            {
-                croppedCanvasDataURL = await croppedCanvas!.JSRuntimeObjectRef.InvokeAsync<string>("toDataURL", GetTransparentCroppedImageMimeType(), 1);
-            }
-            else if (CropperFace == CropperFace.Circle)
-            {
-                croppedCanvasDataURL = await JSRuntime!.InvokeAsync<string>("window.getEllipseImage", croppedCanvas!.JSRuntimeObjectRef);
-            }
-            else
-            {
-                IEnumerable<int> croppedPathToCanvasCropper = GetCroppedPathToCanvasCropper();
-
-                croppedCanvasDataURL = await JSRuntime!.InvokeAsync<string>("window.getPolygonImage", croppedCanvas!.JSRuntimeObjectRef, croppedPathToCanvasCropper);
-            }
-
-            OpenCroppedCanvasDialog(croppedCanvasDataURL);
+            GetCroppedCanvasDataByPolygonFilterInBackground(getCroppedCanvasOptions);
         }
 
-        private void ProcessAndOpenCroppedCanvasDialog(ImageReceiver imageReceiver, string imageMimeType)
+        private void ProcessAndOpenCroppedCanvasDialog(
+            ImageReceiver imageReceiver,
+            string imageMimeType,
+            CroppedCanvas? croppedCanvas = null)
         {
             InvokeAsync(async () =>
             {
@@ -654,7 +658,11 @@ namespace Cropper.Blazor.Client.Pages
                 }
                 catch (ImageProcessingException ex)
                 {
-                    JSRuntime.InvokeVoidAsync("console.log", ex.ToString());
+                    await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
+                }
+                finally
+                {
+                    croppedCanvas?.Dispose();
                 }
             });
         }
@@ -680,7 +688,7 @@ namespace Cropper.Blazor.Client.Pages
                             croppedCanvas!.JSRuntimeObjectRef,
                             DotNetObjectReference.Create(imageReceiver));
 
-                        ProcessAndOpenCroppedCanvasDialog(imageReceiver, "image/png");
+                        ProcessAndOpenCroppedCanvasDialog(imageReceiver, "image/png", croppedCanvas);
                     });
             }
             else
@@ -699,7 +707,7 @@ namespace Cropper.Blazor.Client.Pages
                         croppedPathToCanvasCropper,
                         DotNetObjectReference.Create(imageReceiver));
 
-                    ProcessAndOpenCroppedCanvasDialog(imageReceiver, "image/png");
+                    ProcessAndOpenCroppedCanvasDialog(imageReceiver, "image/png", croppedCanvas);
                 });
             }
         }
@@ -727,24 +735,29 @@ namespace Cropper.Blazor.Client.Pages
 
         public async void GetCroppedCanvasDataURL(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
-            string croppedCanvasDataURL = await CropperComponent!.GetCroppedCanvasDataURLAsync(
+            string mimeType = GetCroppedImageMimeType();
+            ImageReceiver imageReceiver = await CropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
                 getCroppedCanvasOptions,
-                GetCroppedImageMimeType(),
+                mimeType,
                 GetCroppedImageQuality());
 
-            OpenCroppedCanvasDialog(croppedCanvasDataURL);
+            ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType);
         }
 
         public async void GetCroppedCanvasInBackgroundAsync(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
+            string mimeType = GetCroppedImageMimeType();
+            float quality = GetCroppedImageQuality();
+
             await CropperComponent!.GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions, async (croppedCanvas, ct) =>
             {
-                ImageReceiver imageReceiver = await CropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
-                    getCroppedCanvasOptions,
-                    GetCroppedImageMimeType(),
-                    GetCroppedImageQuality());
+                ImageReceiver imageReceiver = await CropperComponent!.GetCanvasDataInBackgroundAsync(
+                    croppedCanvas,
+                    mimeType,
+                    quality,
+                    cancellationToken: ct);
 
-                ProcessAndOpenCroppedCanvasDialog(imageReceiver, GetCroppedImageMimeType());
+                ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType, croppedCanvas);
             });
         }
 

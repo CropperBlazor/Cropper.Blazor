@@ -1,6 +1,27 @@
+.live-selection-tag {
+    background-color: color-mix(in srgb, var(--mud-palette-primary), transparent 88%);
+    border-radius: 4px;
+    color: var(--mud-palette-primary);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.35rem;
+}
+
+.live-preview-tray {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 45%);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+}
+
+.related-image-btn {
+    border-radius: var(--mud-default-borderradius);
+    overflow: hidden;
+}
+
 .img-preview {
     align-items: center;
     background-color: var(--mud-palette-background-gray);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
     display: flex;
     justify-content: center;
     overflow: hidden;

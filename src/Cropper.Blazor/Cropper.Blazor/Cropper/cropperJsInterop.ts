@@ -35,7 +35,6 @@ import type {
   LegacyCroppedCanvasOptions,
   LegacyCropBoxData,
   LegacyCropperData,
-  LegacyCropperInstanceOptions,
   LegacySelectionData,
   NullableNumber,
   SanitizedOriginalEvent,
@@ -66,7 +65,9 @@ export class CropperDecorator {
   private readonly imageCommands = new CropperImageInteropCommands(
     (id) => this.getCropperParts(id),
     (id) => this.state.instanceOptions[id],
-    (id, value) => { this.state.zoomLimits[id] = value; },
+    (id, value) => {
+      this.state.zoomLimits[id] = value;
+    },
     (image) => this.getImageZoomRatio(image),
     (id, ratio) => this.clampZoomRatio(id, ratio),
     (id, canvas, oldRatio, ratio) => this.dispatchZoomEvent(id, canvas, oldRatio, ratio),
@@ -142,30 +143,17 @@ export class CropperDecorator {
     return this.dataCommands.getCropBoxData(id);
   }
 
-  async getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
-    return this.dataCommands.getCroppedCanvas(id, options);
-  }
-
   async getCroppedCanvasInBackground(
     id: CropperId,
     options: LegacyCroppedCanvasOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     setTimeout(async () => {
-      const canvas: HTMLCanvasElement = await this.getCroppedCanvas(id, options);
+      const canvas: HTMLCanvasElement = await this.dataCommands.getCroppedCanvas(id, options);
       const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
 
       await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
     }, 0);
-  }
-
-  async getCroppedCanvasDataURL(
-    id: CropperId,
-    options: LegacyCroppedCanvasOptions,
-    type?: string,
-    encoderOptions?: number,
-  ) {
-    return this.dataCommands.getCroppedCanvasDataURL(id, options, type, encoderOptions);
   }
 
   getData(id: CropperId, rounded?: boolean) {
@@ -215,12 +203,35 @@ export class CropperDecorator {
     return this.selectionCommands.moveSelectionTo(id, x, y);
   }
 
-  changeSelection(id: CropperId, x: number, y: number, width: number, height: number, aspectRatio?: NullableNumber) {
+  changeSelection(
+    id: CropperId,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
     return this.selectionCommands.changeSelection(id, x, y, width, height, aspectRatio);
   }
 
-  changeSelectionByIndex(id: CropperId, index: number, x: number, y: number, width: number, height: number, aspectRatio?: NullableNumber) {
-    return this.selectionCommands.changeSelectionByIndex(id, index, x, y, width, height, aspectRatio);
+  changeSelectionByIndex(
+    id: CropperId,
+    index: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
+    return this.selectionCommands.changeSelectionByIndex(
+      id,
+      index,
+      x,
+      y,
+      width,
+      height,
+      aspectRatio,
+    );
   }
 
   createSelection(id: CropperId, x: number, y: number, width: number, height: number) {
@@ -243,23 +254,50 @@ export class CropperDecorator {
     return this.selectionCommands.getSelectionsData(id);
   }
 
-  async selectionToCanvasDataURL(
+  async getSelectionCanvasInBackground(
     id: CropperId,
     options: LegacyCroppedCanvasOptions,
-    type?: string,
-    encoderOptions?: number,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
-    return this.selectionCommands.selectionToCanvasDataURL(id, options, type, encoderOptions);
+    setTimeout(async () => {
+      const canvas: HTMLCanvasElement = await this.selectionCommands.selectionToCanvas(id, options);
+      const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
+
+      await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+    }, 0);
   }
 
-  async selectionToCanvasByIndex(id: CropperId, index: number, options: LegacyCroppedCanvasOptions) {
-    const canvas = await this.selectionCommands.selectionToCanvasByIndex(id, index, options);
+  async getSelectionCanvasByIndexInBackground(
+    id: CropperId,
+    index: number,
+    options: LegacyCroppedCanvasOptions,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
+  ) {
+    setTimeout(async () => {
+      const canvas = await this.selectionCommands.selectionToCanvasByIndex(id, index, options);
 
-    return canvas ? DotNet.createJSObjectReference(canvas) : null;
+      if (!canvas) {
+        return;
+      }
+
+      const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
+
+      await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+    }, 0);
   }
 
-  initializeViewer(id: CropperId, viewerElement: HTMLElement | null, selectionIndexOrViewerElementId?: number | string, viewerElementId?: string) {
-    this.viewerCommands.initializeViewer(id, viewerElement, selectionIndexOrViewerElementId, viewerElementId);
+  initializeViewer(
+    id: CropperId,
+    viewerElement: HTMLElement | null,
+    selectionIndexOrViewerElementId?: number | string,
+    viewerElementId?: string,
+  ) {
+    this.viewerCommands.initializeViewer(
+      id,
+      viewerElement,
+      selectionIndexOrViewerElementId,
+      viewerElementId,
+    );
   }
 
   rotate(id: CropperId, degree: number) {
@@ -329,8 +367,10 @@ export class CropperDecorator {
   private clampZoomRatio(id: CropperId, ratio: number) {
     const limits = this.state.zoomLimits[id];
 
-    return this.clamp(ratio, limits?.minRatio, limits?.maxRatio)
-      ?? /* istanbul ignore next -- clamp only returns undefined when the caller passes undefined; zoom callers always pass a number. */ ratio;
+    return (
+      this.clamp(ratio, limits?.minRatio, limits?.maxRatio) ??
+      /* istanbul ignore next -- clamp only returns undefined when the caller passes undefined; zoom callers always pass a number. */ ratio
+    );
   }
 
   private dispatchZoomEvent(id: CropperId, canvas: CropperCanvas, oldRatio: number, ratio: number) {
@@ -344,16 +384,18 @@ export class CropperDecorator {
       shiftKey: false,
     });
 
-    canvas.dispatchEvent(new CustomEvent("action", {
-      bubbles: true,
-      cancelable: true,
-      detail: {
-        action: ACTION_SCALE,
-        oldRatio,
-        ratio,
-        relatedEvent,
-      },
-    }));
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: {
+          action: ACTION_SCALE,
+          oldRatio,
+          ratio,
+          relatedEvent,
+        },
+      }),
+    );
   }
 
   private getImageZoomRatio(image: CropperImage) {
@@ -363,7 +405,9 @@ export class CropperDecorator {
   }
 
   setDefaults(_options: DataOptionsTypes.Data.CropperExtendedOptions) {
-    console.warn("Cropper.js 2 does not support global setDefaults. Pass options to each CropperComponent instance instead.");
+    console.warn(
+      "Cropper.js 2 does not support global setDefaults. Pass options to each CropperComponent instance instead.",
+    );
   }
 
   // --------------------------
@@ -409,13 +453,16 @@ export class CropperDecorator {
     };
   }
 
-  private getSanitizedOriginalEvent(originalEvent: Event | null | undefined): SanitizedOriginalEvent | null {
+  private getSanitizedOriginalEvent(
+    originalEvent: Event | null | undefined,
+  ): SanitizedOriginalEvent | null {
     if (!originalEvent) {
       return null;
     }
 
     const mouseEvent = originalEvent instanceof MouseEvent ? originalEvent : null;
-    const pointerEvent = "PointerEvent" in window && originalEvent instanceof PointerEvent ? originalEvent : null;
+    const pointerEvent =
+      "PointerEvent" in window && originalEvent instanceof PointerEvent ? originalEvent : null;
     const wheelEvent = originalEvent instanceof WheelEvent ? originalEvent : null;
 
     return {
@@ -469,7 +516,10 @@ export class CropperDecorator {
     e: Event,
     id: string | undefined,
   ) {
-    const detail = this.getData(id ?? "", false) as unknown as DataEventTypes.Data.CropperEventDataJS;
+    const detail = this.getData(
+      id ?? "",
+      false,
+    ) as unknown as DataEventTypes.Data.CropperEventDataJS;
 
     imageObject.invokeMethodAsync("CropperIsCroped", this.getJSEventData(e, id, detail));
   }
@@ -484,33 +534,38 @@ export class CropperDecorator {
     const cachedRatios = id ? this.state.zoomEventRatios[id] : undefined;
     const imageRatio = image ? this.getImageZoomRatio(image) : undefined;
     const scale = customEvent.detail?.scale;
-    const oldRatio = customEvent.detail?.oldRatio
-      ?? (scale !== undefined && imageRatio !== undefined ? imageRatio / (1 + scale) : undefined)
-      ?? customEvent.detail?.ratio
-      ?? cachedRatios?.oldRatio
-      ?? imageRatio
-      ?? 0;
-    const requestedRatio = customEvent.detail?.ratio
-      ?? (scale !== undefined ? oldRatio * (1 + scale) : undefined)
-      ?? cachedRatios?.ratio
-      ?? imageRatio
-      ?? 0;
+    const oldRatio =
+      customEvent.detail?.oldRatio ??
+      (scale !== undefined && imageRatio !== undefined ? imageRatio / (1 + scale) : undefined) ??
+      customEvent.detail?.ratio ??
+      cachedRatios?.oldRatio ??
+      imageRatio ??
+      0;
+    const requestedRatio =
+      customEvent.detail?.ratio ??
+      (scale !== undefined ? oldRatio * (1 + scale) : undefined) ??
+      cachedRatios?.ratio ??
+      imageRatio ??
+      0;
     const ratio = id ? this.clampZoomRatio(id, requestedRatio) : requestedRatio;
 
     if (id && image && imageRatio && Math.abs(requestedRatio - ratio) > 0.0001) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      image.$zoom((ratio / imageRatio) - 1);
-    }
-    else if (image && imageRatio && Math.abs(imageRatio - ratio) > 0.0001) {
-      image.$zoom((ratio / imageRatio) - 1);
+      image.$zoom(ratio / imageRatio - 1);
+    } else if (image && imageRatio && Math.abs(imageRatio - ratio) > 0.0001) {
+      image.$zoom(ratio / imageRatio - 1);
     }
 
-    imageObject.invokeMethodAsync("CropperIsZoomed", this.getJSEventData(e, id, {
-      oldRatio,
-      ratio,
-      originalEvent: customEvent.detail?.relatedEvent ?? customEvent.detail?.originalEvent ?? null,
-    }));
+    imageObject.invokeMethodAsync(
+      "CropperIsZoomed",
+      this.getJSEventData(e, id, {
+        oldRatio,
+        ratio,
+        originalEvent:
+          customEvent.detail?.relatedEvent ?? customEvent.detail?.originalEvent ?? null,
+      }),
+    );
   }
 
   initCropper(
@@ -545,11 +600,9 @@ export class CropperDecorator {
           `Unsupported element type for Cropper: ${Object.prototype.toString.call(image)}`,
         );
       }
-    }
-    catch (error) {
+    } catch (error) {
       console.log(error);
     }
-
   }
 
   // --------------------------
@@ -568,6 +621,24 @@ export class CropperDecorator {
     );
   }
 
+  sendCanvasInChunks(
+    canvas: HTMLCanvasElement,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    setTimeout(() => {
+      canvas.toBlob(
+        async (blob: Blob | null) => {
+          await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
+        },
+        type,
+        encoderOptions,
+      );
+    }, 0);
+  }
+
   sendImageInChunks(
     cropperComponentId: CropperId,
     options: LegacyCroppedCanvasOptions,
@@ -577,7 +648,7 @@ export class CropperDecorator {
     maximumReceiveChunkSize?: number,
   ) {
     setTimeout(async () => {
-      const canvas = await this.getCroppedCanvas(cropperComponentId, options);
+      const canvas = await this.dataCommands.getCroppedCanvas(cropperComponentId, options);
 
       canvas.toBlob(
         async (blob: Blob | null) => {
@@ -620,8 +691,7 @@ export class CropperDecorator {
   private getActiveSelection(instance: Cropper): CropperSelection | null {
     const selections = this.getSelections(instance);
 
-    return selections.find((selection) => selection.active)
-      ?? instance.getCropperSelection();
+    return selections.find((selection) => selection.active) ?? instance.getCropperSelection();
   }
 
   private getSelections(instance: Cropper): CropperSelection[] {
@@ -632,7 +702,7 @@ export class CropperDecorator {
     const target = event.target;
 
     return target instanceof Element && target.localName === CROPPER_SELECTION
-      ? target as CropperSelection
+      ? (target as CropperSelection)
       : null;
   }
 
@@ -642,93 +712,197 @@ export class CropperDecorator {
     }
 
     const canvasAttributes = [
-      this.booleanAttribute("hidden", options.canvasOptions?.hidden ?? options.canvasHidden ?? false),
-      this.booleanAttribute("background", options.canvasOptions?.background ?? options.background ?? true),
-      this.booleanAttribute("disabled", options.canvasOptions?.disabled ?? options.disabled ?? false),
+      this.booleanAttribute(
+        "hidden",
+        options.canvasOptions?.hidden ?? options.canvasHidden ?? false,
+      ),
+      this.booleanAttribute(
+        "background",
+        options.canvasOptions?.background ?? options.background ?? true,
+      ),
+      this.booleanAttribute(
+        "disabled",
+        options.canvasOptions?.disabled ?? options.disabled ?? false,
+      ),
       `scale-step="${options.canvasOptions?.scaleStep ?? options.wheelZoomRatio ?? 0.1}"`,
-      this.stringAttribute("theme-color", options.canvasOptions?.themeColor ?? options.canvasThemeColor),
+      this.stringAttribute(
+        "theme-color",
+        options.canvasOptions?.themeColor ?? options.canvasThemeColor,
+      ),
       this.booleanAttribute("slottable", options.canvasOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const imageAttributes = [
       this.booleanAttribute("hidden", options.imageOptions?.hidden ?? options.imageHidden ?? false),
-      this.booleanAttribute("rotatable", options.imageOptions?.rotatable ?? options.rotatable ?? true),
+      this.booleanAttribute(
+        "rotatable",
+        options.imageOptions?.rotatable ?? options.rotatable ?? true,
+      ),
       this.booleanAttribute("scalable", options.imageOptions?.scalable ?? options.scalable ?? true),
       this.booleanAttribute("skewable", options.imageOptions?.skewable ?? options.skewable ?? true),
-      this.booleanAttribute("translatable", options.imageOptions?.translatable ?? options.movable ?? true),
-      this.stringAttribute("initial-center-size", options.imageOptions?.initialCenterSize ?? options.imageInitialCenterSize),
+      this.booleanAttribute(
+        "translatable",
+        options.imageOptions?.translatable ?? options.movable ?? true,
+      ),
+      this.stringAttribute(
+        "initial-center-size",
+        options.imageOptions?.initialCenterSize ?? options.imageInitialCenterSize,
+      ),
       this.stringAttribute("alt", options.imageOptions?.alt ?? options.imageAlt),
       this.booleanAttribute("slottable", options.imageOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const shadeAttributes = [
       this.booleanAttribute("hidden", options.shadeOptions?.hidden ?? options.shadeHidden ?? true),
       this.numberAttribute("x", options.shadeOptions?.x),
       this.numberAttribute("y", options.shadeOptions?.y),
       this.numberAttribute("width", options.shadeOptions?.width),
       this.numberAttribute("height", options.shadeOptions?.height),
-      this.stringAttribute("theme-color", options.shadeOptions?.themeColor ?? options.shadeThemeColor),
+      this.stringAttribute(
+        "theme-color",
+        options.shadeOptions?.themeColor ?? options.shadeThemeColor,
+      ),
       this.booleanAttribute("slottable", options.shadeOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const handleAttributes = [
       `action="${this.getCanvasAction(options.handleOptions?.action ?? options.handleAction ?? options.dragMode)}"`,
-      this.booleanAttribute("hidden", options.handleOptions?.hidden ?? options.handleHidden ?? false),
+      this.booleanAttribute(
+        "hidden",
+        options.handleOptions?.hidden ?? options.handleHidden ?? false,
+      ),
       this.booleanAttribute("plain", options.handleOptions?.plain ?? options.handlePlain ?? true),
-      this.stringAttribute("theme-color", options.handleOptions?.themeColor ?? options.handleThemeColor ?? "rgba(51, 153, 255, 0.5)"),
+      this.stringAttribute(
+        "theme-color",
+        options.handleOptions?.themeColor ?? options.handleThemeColor ?? "rgba(51, 153, 255, 0.5)",
+      ),
       this.booleanAttribute("slottable", options.handleOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const selectionAttributes = [
       `id="cropper-selection-${options.correlationId ?? crypto.randomUUID()}"`,
-      this.booleanAttribute("hidden", options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false),
+      this.booleanAttribute(
+        "hidden",
+        options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false,
+      ),
       this.numberAttribute("x", options.selectionOptions?.x),
       this.numberAttribute("y", options.selectionOptions?.y),
       this.numberAttribute("width", options.selectionOptions?.width),
       this.numberAttribute("height", options.selectionOptions?.height),
       `initial-coverage="${options.selectionOptions?.initialCoverage ?? this.getInitialCoverage(options)}"`,
-      this.numberAttribute("aspect-ratio", options.selectionOptions?.aspectRatio ?? options.aspectRatio),
-      this.numberAttribute("initial-aspect-ratio", options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio),
-      this.booleanAttribute("dynamic", options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false),
-      this.booleanAttribute("movable", options.selectionOptions?.movable ?? options.cropBoxMovable ?? true),
-      this.booleanAttribute("resizable", options.selectionOptions?.resizable ?? options.cropBoxResizable ?? true),
-      this.booleanAttribute("zoomable", options.selectionOptions?.zoomable ?? options.zoomable ?? false),
-      this.booleanAttribute("multiple", options.selectionOptions?.multiple ?? options.selectionMultiple ?? false),
-      this.booleanAttribute("keyboard", options.selectionOptions?.keyboard ?? options.keyboard ?? false),
-      this.booleanAttribute("outlined", options.selectionOptions?.outlined ?? options.outlined ?? false),
-      this.booleanAttribute("precise", options.selectionOptions?.precise ?? options.selectionPrecise ?? false),
+      this.numberAttribute(
+        "aspect-ratio",
+        options.selectionOptions?.aspectRatio ?? options.aspectRatio,
+      ),
+      this.numberAttribute(
+        "initial-aspect-ratio",
+        options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio,
+      ),
+      this.booleanAttribute(
+        "dynamic",
+        options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false,
+      ),
+      this.booleanAttribute(
+        "movable",
+        options.selectionOptions?.movable ?? options.cropBoxMovable ?? true,
+      ),
+      this.booleanAttribute(
+        "resizable",
+        options.selectionOptions?.resizable ?? options.cropBoxResizable ?? true,
+      ),
+      this.booleanAttribute(
+        "zoomable",
+        options.selectionOptions?.zoomable ?? options.zoomable ?? false,
+      ),
+      this.booleanAttribute(
+        "multiple",
+        options.selectionOptions?.multiple ?? options.selectionMultiple ?? false,
+      ),
+      this.booleanAttribute(
+        "keyboard",
+        options.selectionOptions?.keyboard ?? options.keyboard ?? false,
+      ),
+      this.booleanAttribute(
+        "outlined",
+        options.selectionOptions?.outlined ?? options.outlined ?? false,
+      ),
+      this.booleanAttribute(
+        "precise",
+        options.selectionOptions?.precise ?? options.selectionPrecise ?? false,
+      ),
       this.booleanAttribute("slottable", options.selectionOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const gridAttributes = [
-      "role=\"grid\"",
+      'role="grid"',
       this.booleanAttribute("hidden", options.gridOptions?.hidden ?? options.gridHidden ?? false),
       `rows="${options.gridOptions?.rows ?? options.gridRows ?? 3}"`,
       `columns="${options.gridOptions?.columns ?? options.gridColumns ?? 3}"`,
-      this.booleanAttribute("bordered", options.gridOptions?.bordered ?? options.gridBordered ?? true),
+      this.booleanAttribute(
+        "bordered",
+        options.gridOptions?.bordered ?? options.gridBordered ?? true,
+      ),
       this.booleanAttribute("covered", options.gridOptions?.covered ?? options.gridCovered ?? true),
-      this.stringAttribute("theme-color", options.gridOptions?.themeColor ?? options.gridThemeColor),
+      this.stringAttribute(
+        "theme-color",
+        options.gridOptions?.themeColor ?? options.gridThemeColor,
+      ),
       this.booleanAttribute("slottable", options.gridOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const crosshairAttributes = [
-      this.booleanAttribute("hidden", options.crosshairOptions?.hidden ?? options.crosshairHidden ?? false),
-      this.booleanAttribute("centered", options.crosshairOptions?.centered ?? options.crosshairCentered ?? true),
-      this.stringAttribute("theme-color", options.crosshairOptions?.themeColor ?? options.crosshairThemeColor),
+      this.booleanAttribute(
+        "hidden",
+        options.crosshairOptions?.hidden ?? options.crosshairHidden ?? false,
+      ),
+      this.booleanAttribute(
+        "centered",
+        options.crosshairOptions?.centered ?? options.crosshairCentered ?? true,
+      ),
+      this.stringAttribute(
+        "theme-color",
+        options.crosshairOptions?.themeColor ?? options.crosshairThemeColor,
+      ),
       this.booleanAttribute("slottable", options.crosshairOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
     const moveHandleAttributes = [
       `action="${this.getSelectionMoveAction(options.moveHandleOptions?.action ?? options.moveHandleAction)}"`,
-      this.booleanAttribute("hidden", options.moveHandleOptions?.hidden ?? options.moveHandleHidden ?? false),
-      this.stringAttribute("theme-color", options.moveHandleOptions?.themeColor ?? options.moveHandleThemeColor ?? "rgba(255, 255, 255, 0.35)"),
+      this.booleanAttribute(
+        "hidden",
+        options.moveHandleOptions?.hidden ?? options.moveHandleHidden ?? false,
+      ),
+      this.stringAttribute(
+        "theme-color",
+        options.moveHandleOptions?.themeColor ??
+          options.moveHandleThemeColor ??
+          "rgba(255, 255, 255, 0.35)",
+      ),
       this.booleanAttribute("slottable", options.moveHandleOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
 
-    return `<cropper-canvas ${canvasAttributes}>`
-      + `<cropper-image ${imageAttributes}></cropper-image>`
-      + `${options.modal ?? true ? `<cropper-shade ${shadeAttributes}></cropper-shade>` : ""}`
-      + `<cropper-handle ${handleAttributes}></cropper-handle>`
-      + `<cropper-selection ${selectionAttributes}>`
-      + `${options.guides ?? true ? `<cropper-grid ${gridAttributes}></cropper-grid>` : ""}`
-      + `${options.center ?? true ? `<cropper-crosshair ${crosshairAttributes}></cropper-crosshair>` : ""}`
-      + `${options.highlight ?? true ? `<cropper-handle ${moveHandleAttributes}></cropper-handle>` : ""}`
-      + `${this.getResizeHandles(options)}`
-      + "</cropper-selection>"
-      + "</cropper-canvas>";
+    return (
+      `<cropper-canvas ${canvasAttributes}>` +
+      `<cropper-image ${imageAttributes}></cropper-image>` +
+      `${(options.modal ?? true) ? `<cropper-shade ${shadeAttributes}></cropper-shade>` : ""}` +
+      `<cropper-handle ${handleAttributes}></cropper-handle>` +
+      `<cropper-selection ${selectionAttributes}>` +
+      `${(options.guides ?? true) ? `<cropper-grid ${gridAttributes}></cropper-grid>` : ""}` +
+      `${(options.center ?? true) ? `<cropper-crosshair ${crosshairAttributes}></cropper-crosshair>` : ""}` +
+      `${(options.highlight ?? true) ? `<cropper-handle ${moveHandleAttributes}></cropper-handle>` : ""}` +
+      `${this.getResizeHandles(options)}` +
+      "</cropper-selection>" +
+      "</cropper-canvas>"
+    );
   }
 
   private applyOptions(id: CropperId, options: DataOptionsTypes.Data.CropperExtendedOptions) {
@@ -753,7 +927,8 @@ export class CropperDecorator {
     image.rotatable = options.imageOptions?.rotatable ?? options.rotatable ?? true;
     image.scalable = options.imageOptions?.scalable ?? options.scalable ?? true;
     image.skewable = options.imageOptions?.skewable ?? options.skewable ?? true;
-    image.initialCenterSize = options.imageOptions?.initialCenterSize ?? options.imageInitialCenterSize ?? "contain";
+    image.initialCenterSize =
+      options.imageOptions?.initialCenterSize ?? options.imageInitialCenterSize ?? "contain";
     this.applyOptionalElementOptions(image, {
       slottable: options.imageOptions?.slottable,
     });
@@ -764,9 +939,11 @@ export class CropperDecorator {
       image.alt = imageAlt;
     }
 
-    selection.initialCoverage = options.selectionOptions?.initialCoverage ?? this.getInitialCoverage(options);
+    selection.initialCoverage =
+      options.selectionOptions?.initialCoverage ?? this.getInitialCoverage(options);
     selection.aspectRatio = options.selectionOptions?.aspectRatio ?? options.aspectRatio ?? NaN;
-    selection.initialAspectRatio = options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio ?? NaN;
+    selection.initialAspectRatio =
+      options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio ?? NaN;
     this.applyOptionalElementOptions(selection, {
       x: options.selectionOptions?.x,
       y: options.selectionOptions?.y,
@@ -779,7 +956,8 @@ export class CropperDecorator {
     selection.zoomable = options.selectionOptions?.zoomable ?? options.zoomable ?? false;
     selection.keyboard = options.selectionOptions?.keyboard ?? options.keyboard ?? false;
     selection.outlined = options.selectionOptions?.outlined ?? options.outlined ?? false;
-    selection.hidden = options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false;
+    selection.hidden =
+      options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false;
     selection.dynamic = options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false;
     selection.multiple = options.selectionOptions?.multiple ?? options.selectionMultiple ?? false;
     selection.precise = options.selectionOptions?.precise ?? options.selectionPrecise ?? false;
@@ -795,7 +973,9 @@ export class CropperDecorator {
     });
     this.applyOptionalElementOptions(canvas.querySelector("cropper-handle[plain]"), {
       hidden: options.handleOptions?.hidden ?? options.handleHidden,
-      action: this.getCanvasAction(options.handleOptions?.action ?? options.handleAction ?? options.dragMode),
+      action: this.getCanvasAction(
+        options.handleOptions?.action ?? options.handleAction ?? options.dragMode,
+      ),
       plain: options.handleOptions?.plain ?? options.handlePlain,
       themeColor: options.handleOptions?.themeColor ?? options.handleThemeColor,
       slottable: options.handleOptions?.slottable,
@@ -817,12 +997,16 @@ export class CropperDecorator {
     });
     this.applyOptionalElementOptions(selection.querySelector("cropper-handle[action='move']"), {
       hidden: options.moveHandleOptions?.hidden ?? options.moveHandleHidden,
-      action: this.getSelectionMoveAction(options.moveHandleOptions?.action ?? options.moveHandleAction),
+      action: this.getSelectionMoveAction(
+        options.moveHandleOptions?.action ?? options.moveHandleAction,
+      ),
       themeColor: options.moveHandleOptions?.themeColor ?? options.moveHandleThemeColor,
       slottable: options.moveHandleOptions?.slottable,
     });
 
-    const resizeHandles = selection.querySelectorAll("cropper-handle[action$='-resize']") as NodeListOf<Element>;
+    const resizeHandles = selection.querySelectorAll(
+      "cropper-handle[action$='-resize']",
+    ) as NodeListOf<Element>;
 
     for (const handle of Array.from(resizeHandles)) {
       this.applyOptionalElementOptions(handle, {
@@ -911,7 +1095,7 @@ export class CropperDecorator {
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
     correlationId: string | undefined,
   ) {
-    const { canvas, image, selection } = this.getCropperParts(id);
+    const { canvas, image } = this.getCropperParts(id);
     const handlers: Array<{ element: EventTarget; type: string; listener: EventListener }> = [];
     const add = (element: EventTarget, type: string, listener: EventListener) => {
       element.addEventListener(type, listener);
@@ -930,10 +1114,18 @@ export class CropperDecorator {
     add(canvas, "actionmove", (event) => this.onCropMove(imageObject, event, correlationId));
     add(canvas, "actionend", (event) => this.onCropEnd(imageObject, event, correlationId));
     addCapture(canvas, "action", (event) => this.ensureActionRelatedEvent(event as CustomEvent));
-    addCapture(canvas, "action", (event) => this.preventSelectionAboveMaximum(id, event as CustomEvent));
-    addCapture(canvas, "action", (event) => this.ensureCanvasSelectAction(canvas, event as CustomEvent));
-    addCapture(canvas, "action", (event) => this.preventLimitedNativeZoom(id, imageObject, event as CustomEvent, correlationId));
-    add(canvas, "action", (event) => this.keepSelectionsVisibleOnCanvasSelect(id, event as CustomEvent));
+    addCapture(canvas, "action", (event) =>
+      this.preventSelectionAboveMaximum(id, event as CustomEvent),
+    );
+    addCapture(canvas, "action", (event) =>
+      this.ensureCanvasSelectAction(canvas, event as CustomEvent),
+    );
+    addCapture(canvas, "action", (event) =>
+      this.preventLimitedNativeZoom(id, imageObject, event as CustomEvent, correlationId),
+    );
+    add(canvas, "action", (event) =>
+      this.keepSelectionsVisibleOnCanvasSelect(id, event as CustomEvent),
+    );
     add(canvas, "action", (event) => this.replaceSelectionOnCanvasSelect(id, event as CustomEvent));
     add(canvas, "action", (event) => {
       const customEvent = event as CustomEvent;
@@ -984,27 +1176,33 @@ export class CropperDecorator {
     }
 
     queueMicrotask(() => {
-      this.getSelections(this.getCropperParts(id).instance).forEach((selection) => this.ensureVisibleSelection(selection));
+      this.getSelections(this.getCropperParts(id).instance).forEach((selection) =>
+        this.ensureVisibleSelection(selection),
+      );
     });
   }
 
   private replaceSelectionOnCanvasSelect(id: CropperId, event: CustomEvent) {
     const detail = event.detail as CropperSelectionActionDetail;
 
-    if (detail?.action !== ACTION_SELECT
-      || detail.startX === null
-      || detail.startY === null
-      || detail.endX === null
-      || detail.endY === null) {
+    if (
+      detail?.action !== ACTION_SELECT ||
+      detail.startX === null ||
+      detail.startY === null ||
+      detail.endX === null ||
+      detail.endY === null
+    ) {
       return;
     }
 
     this.ensureSelectionActionCoordinates(detail);
 
-    if (detail.startX === undefined
-      || detail.startY === undefined
-      || detail.endX === undefined
-      || detail.endY === undefined) {
+    if (
+      detail.startX === undefined ||
+      detail.startY === undefined ||
+      detail.endX === undefined ||
+      detail.endY === undefined
+    ) {
       return;
     }
 
@@ -1030,14 +1228,23 @@ export class CropperDecorator {
     });
 
     event.preventDefault();
-    selection.$change(nextSelection.x, nextSelection.y, nextSelection.width, nextSelection.height, selection.aspectRatio, true);
+    selection.$change(
+      nextSelection.x,
+      nextSelection.y,
+      nextSelection.width,
+      nextSelection.height,
+      selection.aspectRatio,
+      true,
+    );
   }
 
   private ensureSelectionActionCoordinates(detail: CropperSelectionActionDetail) {
-    if (detail.startX !== undefined
-      && detail.startY !== undefined
-      && detail.endX !== undefined
-      && detail.endY !== undefined) {
+    if (
+      detail.startX !== undefined &&
+      detail.startY !== undefined &&
+      detail.endX !== undefined &&
+      detail.endY !== undefined
+    ) {
       return;
     }
 
@@ -1104,9 +1311,10 @@ export class CropperDecorator {
     const { image } = this.getCropperParts(id);
     const imageRatio = this.getImageZoomRatio(image);
     const scale = event.detail?.scale;
-    const requestedRatio = event.detail?.ratio
-      ?? (typeof scale === "number" ? imageRatio * (1 + scale) : undefined)
-      ?? imageRatio;
+    const requestedRatio =
+      event.detail?.ratio ??
+      (typeof scale === "number" ? imageRatio * (1 + scale) : undefined) ??
+      imageRatio;
     const ratio = this.clampZoomRatio(id, requestedRatio);
 
     if (imageRatio === 0) {
@@ -1115,7 +1323,7 @@ export class CropperDecorator {
 
     event.detail.oldRatio ??= imageRatio;
     event.detail.ratio = ratio;
-    event.detail.scale = (ratio / imageRatio) - 1;
+    event.detail.scale = ratio / imageRatio - 1;
 
     if (Math.abs(requestedRatio - ratio) <= 0.0001) {
       return;
@@ -1123,11 +1331,15 @@ export class CropperDecorator {
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    image.$zoom((ratio / imageRatio) - 1);
+    image.$zoom(ratio / imageRatio - 1);
     this.onZoom(imageObject, event, correlationId);
   }
 
-  private getSyntheticMouseEvent(type: string, target: Element, eventInit: MouseEventInit): MouseEvent {
+  private getSyntheticMouseEvent(
+    type: string,
+    target: Element,
+    eventInit: MouseEventInit,
+  ): MouseEvent {
     const event = new MouseEvent(type, eventInit);
 
     return this.ensureMouseEventTarget(event, target) as MouseEvent;
@@ -1156,7 +1368,10 @@ export class CropperDecorator {
     delete this.state.eventHandlers[id];
   }
 
-  private initializePreviewElements(id: CropperId, preview: DataOptionsTypes.Data.CropperExtendedOptions["preview"]) {
+  private initializePreviewElements(
+    id: CropperId,
+    preview: DataOptionsTypes.Data.CropperExtendedOptions["preview"],
+  ) {
     if (!preview) {
       return;
     }
@@ -1168,7 +1383,9 @@ export class CropperDecorator {
     }
   }
 
-  private getPreviewElements(preview: DataOptionsTypes.Data.CropperExtendedOptions["preview"]): Element[] {
+  private getPreviewElements(
+    preview: DataOptionsTypes.Data.CropperExtendedOptions["preview"],
+  ): Element[] {
     if (!preview) {
       return [];
     }
@@ -1240,16 +1457,29 @@ export class CropperDecorator {
     }
 
     return ["n", "e", "s", "w", "ne", "nw", "se", "sw"]
-      .map((action) => `<cropper-handle action="${action}-resize" ${this.resizeHandleAttributes(options)}></cropper-handle>`)
+      .map(
+        (action) =>
+          `<cropper-handle action="${action}-resize" ${this.resizeHandleAttributes(options)}></cropper-handle>`,
+      )
       .join("");
   }
 
   private resizeHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
     return [
-      this.booleanAttribute("hidden", options.resizeHandleOptions?.hidden ?? options.resizeHandleHidden ?? false),
-      this.stringAttribute("theme-color", options.resizeHandleOptions?.themeColor ?? options.resizeHandleThemeColor ?? "rgba(51, 153, 255, 0.5)"),
+      this.booleanAttribute(
+        "hidden",
+        options.resizeHandleOptions?.hidden ?? options.resizeHandleHidden ?? false,
+      ),
+      this.stringAttribute(
+        "theme-color",
+        options.resizeHandleOptions?.themeColor ??
+          options.resizeHandleThemeColor ??
+          "rgba(51, 153, 255, 0.5)",
+      ),
       this.booleanAttribute("slottable", options.resizeHandleOptions?.slottable ?? false),
-    ].filter(Boolean).join(" ");
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
 
   private booleanAttribute(name: string, value: boolean): string {
@@ -1261,7 +1491,9 @@ export class CropperDecorator {
   }
 
   private stringAttribute(name: string, value: string | null | undefined): string {
-    return value === undefined || value === null || value === "" ? "" : `${name}="${this.escapeAttribute(value)}"`;
+    return value === undefined || value === null || value === ""
+      ? ""
+      : `${name}="${this.escapeAttribute(value)}"`;
   }
 
   private escapeAttribute(value: string): string {
@@ -1272,7 +1504,11 @@ export class CropperDecorator {
       .replace(/>/g, "&gt;");
   }
 
-  private clamp(value: number | undefined, min?: NullableNumber, max?: NullableNumber): number | undefined {
+  private clamp(
+    value: number | undefined,
+    min?: NullableNumber,
+    max?: NullableNumber,
+  ): number | undefined {
     if (value === undefined) {
       return value;
     }
@@ -1295,7 +1531,11 @@ export class CropperDecorator {
   }
 
   private getSyntheticEvent(type: string): Event {
-    return new CustomEvent(type, { bubbles: true, cancelable: true, detail: { action: ACTION_NONE } });
+    return new CustomEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      detail: { action: ACTION_NONE },
+    });
   }
 
   private roundNumericProperties<T extends Record<string, unknown>>(data: T): T {
@@ -1327,7 +1567,10 @@ export class CropperDecorator {
     }
   }
 
-  private getSyntheticJSEventData(type: string, correlationId: string | undefined): DataEventTypes.Data.CropperJSEventData {
+  private getSyntheticJSEventData(
+    type: string,
+    correlationId: string | undefined,
+  ): DataEventTypes.Data.CropperJSEventData {
     return {
       isTrusted: true,
       detail: { action: ACTION_NONE, originalEvent: null },

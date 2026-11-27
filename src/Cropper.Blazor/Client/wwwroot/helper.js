@@ -6,41 +6,6 @@ window.downloadFromUrl = (options) => {
   anchorElement.remove()
 }
 
-window.getPolygonImage = (sourceCanvas, path) => {
-  const canvas = document.createElement('canvas')
-  const context = canvas.getContext('2d')
-  const width = sourceCanvas.width
-  const height = sourceCanvas.height
-
-  canvas.width = width
-  canvas.height = height
-  context.imageSmoothingEnabled = true
-  context.drawImage(sourceCanvas, 0, 0, width, height)
-  context.globalCompositeOperation = 'destination-in'
-  fillPolygonPath(context, path, width, height)
-
-  return canvas.toDataURL('image/png', 1)
-}
-
-window.getEllipseImage = (sourceCanvas) => {
-  const createdCanvas = document.createElement('canvas')
-  const contextCanvas = createdCanvas.getContext('2d')
-  const widthCanvas = sourceCanvas.width
-  const heightCanvas = sourceCanvas.height
-
-  createdCanvas.width = widthCanvas
-  createdCanvas.height = heightCanvas
-  contextCanvas.imageSmoothingEnabled = true
-
-  contextCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
-  contextCanvas.globalCompositeOperation = 'destination-in'
-  contextCanvas.beginPath()
-  contextCanvas.ellipse(widthCanvas / 2, heightCanvas / 2, widthCanvas / 2, heightCanvas / 2, 0 * Math.PI, 0, 180 * Math.PI, true)
-  contextCanvas.fill()
-
-  return createdCanvas.toDataURL('image/png', 1)
-}
-
 window.getEllipseImageInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
   setTimeout(() => {
     const newCanvas = document.createElement('canvas')

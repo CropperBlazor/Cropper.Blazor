@@ -1,4 +1,5 @@
-﻿@using Cropper.Blazor.Extensions;
+﻿@using Cropper.Blazor.Exceptions;
+@using Cropper.Blazor.Extensions;
 @using Cropper.Blazor.Models;
 
 <div class="img-container cropper-face-pentagon">
@@ -16,11 +17,7 @@
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .cropper-face {
-        opacity: 25%;
-    }
-
-    .img-container.cropper-face-pentagon .cropper-container .cropper-crop-box .cropper-face {
+    .img-container.cropper-face-pentagon cropper-selection {
         clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
     }
 
@@ -70,17 +67,34 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        // Get a reference to a JavaScript cropped canvas object.
-        CroppedCanvas croppedCanvas = await cropperComponent!.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-        // Invoke toDataURL JavaScript function from the canvas object.
-        croppedCanvasDataURL = await JSRuntime!.InvokeAsync<string>(
-            "window.getPolygonImage",
-            croppedCanvas!.JSRuntimeObjectRef,
-            // Defines a polygon using an SVG fill rule and a set of vertices previously defined in the following format styles:
-            // .img-container.cropper-face-pentagon.cropper-container.cropper-crop-box.cropper-face {
-            //     clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
-            // }
-            // In our case, we need to pass the same data, but without the percent sign (%)
-            new int[] { 50, 0, 100, 38, 82, 100, 18, 100, 0, 38 });
+        await cropperComponent!.GetCroppedCanvasInBackgroundAsync(
+            getCroppedCanvasOptions,
+            async (croppedCanvas, ct) =>
+            {
+                ImageReceiver imageReceiver = new ImageReceiver();
+
+                try
+                {
+                    await JSRuntime!.InvokeVoidAsync(
+                        "window.getPolygonImageInBackground",
+                        croppedCanvas.JSRuntimeObjectRef,
+                        new int[] { 50, 0, 100, 38, 82, 100, 18, 100, 0, 38 },
+                        DotNetObjectReference.Create(imageReceiver));
+
+                    using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync(ct);
+                    byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+
+                    croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch (ImageProcessingException)
+                {
+                    // Handle any image processing errors
+                }
+                finally
+                {
+                    croppedCanvas.Dispose();
+                }
+            });
     }
 }

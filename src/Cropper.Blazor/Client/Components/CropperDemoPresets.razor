@@ -3,46 +3,79 @@
 @using Cropper.Blazor.Extensions
 @using Cropper.Blazor.Models
 
-<MudPaper Class="pa-4 d-flex flex-column justify-center gap-4 mud-height-full demo-presets-panel" Elevation="2">
+<MudPaper Class="pa-4 d-flex flex-column justify-start gap-4 mud-height-full demo-presets-panel" Elevation="2">
+    <div>
+        <MudText Typo="Typo.subtitle1">Presets &amp; Shape Filters</MudText>
+        <MudText Typo="Typo.caption" Color="Color.Secondary">Apply aspect ratios, view modes, polygon masks, and boolean options.</MudText>
+    </div>
+
     <MudBreakpointProvider>
         <MudHidden Breakpoint="Breakpoint.SmAndUp" Invert="true">
-            <MudButtonGroup Vertical="false" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
-                <MudTooltip Text="Get cropped image with polygon filter" RootClass="mud-width-full">
-                    <MudButton OnClick="GetPolygonFilterCanvas"
-                               Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CropOriginal"
-                               Class="ml-0 mud-width-full" Style="height: 100%">
-                        GET
-                    </MudButton>
-                </MudTooltip>
-                <MudTooltip Text="Get cropped image with polygon filter in background" RootClass="mud-width-full">
-                    <MudButton OnClick="GetPolygonFilterCanvasInBackground"
-                               Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CropOriginal"
-                               Class="ml-0 mud-width-full" Style="height: 100%">
-                        GET In Background
-                    </MudButton>
-                </MudTooltip>
-            </MudButtonGroup>
-            <MudButtonGroup Vertical="false" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
-                @OptionsMenu
-            </MudButtonGroup>
-            @AspectRatioButtons(false)
-            @ViewModeButtons(false)
-            @FaceButtons(false)
+            <div class="d-flex flex-column gap-1">
+                <MudText Typo="Typo.overline" Color="Color.Secondary">Async Polygon &amp; Shape Export</MudText>
+                <MudButtonGroup Vertical="false" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
+                    <MudTooltip Text="Get cropped image with polygon filter in background" RootClass="mud-width-full">
+                        <MudButton OnClick="GetPolygonFilterCanvas"
+                                   Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CropOriginal"
+                                   Class="ml-0 mud-width-full" Style="height: 100%">
+                            GET
+                        </MudButton>
+                    </MudTooltip>
+                    <MudTooltip Text="Get cropped image with polygon filter in background" RootClass="mud-width-full">
+                        <MudButton OnClick="GetPolygonFilterCanvasInBackground"
+                                   Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CropOriginal"
+                                   Class="ml-0 mud-width-full" Style="height: 100%">
+                            GET In Background
+                        </MudButton>
+                    </MudTooltip>
+                </MudButtonGroup>
+            </div>
+
+            <div class="d-flex flex-column gap-1">
+                <MudText Typo="Typo.overline" Color="Color.Secondary">Component Options</MudText>
+                <MudButtonGroup Vertical="false" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
+                    @OptionsMenu
+                </MudButtonGroup>
+            </div>
+
+            <div class="d-flex flex-column gap-1">
+                <MudText Typo="Typo.overline" Color="Color.Secondary">Aspect Ratio</MudText>
+                @AspectRatioButtons(false)
+            </div>
+
+            <div class="d-flex flex-column gap-1">
+                <MudText Typo="Typo.overline" Color="Color.Secondary">View Mode</MudText>
+                @ViewModeButtons(false)
+            </div>
+
+            <div class="d-flex flex-column gap-1">
+                <MudText Typo="Typo.overline" Color="Color.Secondary">Selection Face Shape</MudText>
+                @FaceButtons(false)
+            </div>
         </MudHidden>
         <MudHidden Breakpoint="Breakpoint.Xs" Invert="true">
-            <MudButtonGroup Vertical="true" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
-                <MudTooltip Text="Get cropped image with polygon filter" RootClass="mud-width-full">
-                    <MudButton OnClick="GetPolygonFilterCanvas"
-                               Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CropOriginal"
-                               Class="ml-0 mud-width-full" Style="height: 100%">
-                        GET
-                    </MudButton>
-                </MudTooltip>
-                @OptionsMenu
-            </MudButtonGroup>
-            @AspectRatioButtons(true)
-            @ViewModeButtons(true)
-            @FaceButtons(true)
+            <div class="d-flex flex-column gap-2">
+                <MudText Typo="Typo.overline" Color="Color.Secondary">Async Export &amp; Options</MudText>
+                <MudButtonGroup Vertical="true" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
+                    <MudTooltip Text="Get cropped image with polygon filter in background" RootClass="mud-width-full">
+                        <MudButton OnClick="GetPolygonFilterCanvas"
+                                   Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CropOriginal"
+                                   Class="ml-0 mud-width-full" Style="height: 100%">
+                            GET
+                        </MudButton>
+                    </MudTooltip>
+                    @OptionsMenu
+                </MudButtonGroup>
+
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="mt-2">Aspect Ratio</MudText>
+                @AspectRatioButtons(true)
+
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="mt-2">View Mode</MudText>
+                @ViewModeButtons(true)
+
+                <MudText Typo="Typo.overline" Color="Color.Secondary" Class="mt-2">Selection Face Shape</MudText>
+                @FaceButtons(true)
+            </div>
         </MudHidden>
     </MudBreakpointProvider>
 </MudPaper>

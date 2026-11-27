@@ -65,29 +65,6 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
-        /// Get a canvas drawn the cropped image.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="getCroppedCanvasOptions">The config options.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{CroppedCanvas}"/> representing result canvas asynchronous operation.</returns>
-        public async ValueTask<CroppedCanvas> GetCroppedCanvasAsync(
-            [NotNull] Guid cropperComponentId,
-            GetCroppedCanvasOptions getCroppedCanvasOptions,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            IJSObjectReference jSCanvas = await _jsRuntime!.InvokeAsync<IJSObjectReference>(
-                "cropper.getCroppedCanvas",
-                cancellationToken,
-                cropperComponentId,
-                getCroppedCanvasOptions);
-
-            return new CroppedCanvas(jSCanvas);
-        }
-
-        /// <summary>
         /// Get a canvas drawn the cropped image in background.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -112,83 +89,84 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
-        /// Get a canvas drawn the cropped image.
+        /// Get a canvas element reference from the active cropper selection in background via <see cref="CroppedCanvasReceiver"/>.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="getCroppedCanvasOptions">The config options.</param>
-        /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp). A user agent will use its default quality value if this option is not specified, or if the number is outside the allowed range.
-        /// Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality.
-        /// </param>
+        /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{String}"/> representing URL result canvas asynchronous operation.</returns>
-        public async ValueTask<string> GetCroppedCanvasDataURLAsync(
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        public async ValueTask GetSelectionCanvasInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
-            string type,
-            float number,
+            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
             await TryLoadModuleAsync(cancellationToken);
 
-            return await _jsRuntime!.InvokeAsync<string>(
-                "cropper.getCroppedCanvasDataURL",
+            await _jsRuntime!.InvokeVoidAsync(
+                "cropper.getSelectionCanvasInBackground",
                 cancellationToken,
                 cropperComponentId,
                 getCroppedCanvasOptions,
-                type,
-                number);
+                croppedCanvasReceiverReference);
         }
 
         /// <summary>
-        /// Get a data URL from the current cropper selection canvas.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="getCroppedCanvasOptions">The config options.</param>
-        /// <param name="type">A string indicating the image format.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{String}"/> representing URL result canvas asynchronous operation.</returns>
-        public async ValueTask<string> GetSelectionCanvasDataURLAsync(
-            [NotNull] Guid cropperComponentId,
-            GetCroppedCanvasOptions getCroppedCanvasOptions,
-            string type,
-            float number,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<string>(
-                "cropper.selectionToCanvasDataURL",
-                cancellationToken,
-                cropperComponentId,
-                getCroppedCanvasOptions,
-                type,
-                number);
-        }
-
-        /// <summary>
-        /// Get a canvas element reference from a Cropper.js v2 selection by zero-based index.
+        /// Get a canvas element reference from a Cropper.js v2 selection by zero-based index in background via <see cref="CroppedCanvasReceiver"/>.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="getCroppedCanvasOptions">The config options.</param>
+        /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{TResult}"/> containing a JavaScript object reference to the selection canvas element.</returns>
-        public async ValueTask<IJSObjectReference?> GetSelectionCanvasReferenceByIndexAsync(
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        public async ValueTask GetSelectionCanvasByIndexInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             int selectionIndex,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
             await TryLoadModuleAsync(cancellationToken);
 
-            return await _jsRuntime!.InvokeAsync<IJSObjectReference?>(
-                "cropper.selectionToCanvasByIndex",
+            await _jsRuntime!.InvokeVoidAsync(
+                "cropper.getSelectionCanvasByIndexInBackground",
                 cancellationToken,
                 cropperComponentId,
                 selectionIndex,
-                getCroppedCanvasOptions);
+                getCroppedCanvasOptions,
+                croppedCanvasReceiverReference);
+        }
+
+        /// <summary>
+        /// Stream an existing JavaScript canvas element as chunked image data in background via <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="canvasReference">JavaScript object reference to the source canvas element.</param>
+        /// <param name="imageReceiverReference">Reference to image receiver.</param>
+        /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="maximumReceiveChunkSize">The maximum size of each image chunk to receive, in bytes.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        public async ValueTask GetCanvasDataInBackgroundAsync(
+            [NotNull] IJSObjectReference canvasReference,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            int? maximumReceiveChunkSize,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                "cropper.sendCanvasInChunks",
+                cancellationToken,
+                canvasReference,
+                imageReceiverReference,
+                type,
+                number,
+                maximumReceiveChunkSize);
         }
 
         /// <summary>

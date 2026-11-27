@@ -1,5 +1,4 @@
-import { defineConfig } from 'vitest/config';
-export default defineConfig({
+export default {
     esbuild: {
         sourcemap: 'inline'
     },
@@ -30,4 +29,4 @@ export default defineConfig({
             ]
         }
     }
-});
+};

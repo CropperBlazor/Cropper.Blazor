@@ -1,0 +1,76 @@
+# Cropper.Blazor Project Constitution
+
+> Governing architectural, quality, and workflow principles for **Cropper.Blazor** (Cropper.js v2 architecture & ongoing development).
+> Every feature specification (`specs/<NNN>-<feature>/spec.md`), hybrid delta (`specs/hybrid/<NNN>-<change>.md`), technical plan, and implementation MUST comply with this constitution.
+
+---
+
+## 1. Core Architectural Principles
+
+1. **Cropper.js v2 Native Custom-Element Architecture**
+   - Wrap Cropper.js v2 (`cropper-canvas`, `cropper-image`, `cropper-shade`, `cropper-handle`, `cropper-selection`, `cropper-grid`, `cropper-crosshair`, `cropper-viewer`) using the modular `Cropper.Blazor` interop architecture (`CropperDecorator` + command classes + Blazor element wrappers).
+   - Keep core JS interop modular across focused command classes (`cropperCanvasInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperViewerInteropCommands.ts`).
+   - Implement ViewMode / boundary-limiting behaviors in client-side examples using native Cropper.js custom element events (`cropper-image` / `cropper-selection`), not bloated core interop hacks.
+   - Always propagate and verify event `correlationId` values so multiple `CropperComponent` instances never cross-talk.
+
+2. **Non-Blocking Asynchronous Canvas & Image Interop (Mandatory)**
+   - **Never** use synchronous blocking `HTMLCanvasElement.toDataURL(...)` in library TypeScript interop (`Cropper.Blazor/Cropper/**/*.ts`).
+   - Receive cropped `HTMLCanvasElement` references asynchronously in the background via the **`CroppedCanvasReceiver`** pattern (`getCroppedCanvasInBackground`, `getSelectionCanvasInBackground`, `getSelectionCanvasByIndexInBackground`) using deferred scheduling (`setTimeout(..., 0)`), `DotNet.createJSObjectReference(canvas)`, and `ReceiveCanvasReference`.
+   - Stream encoded image bytes asynchronously in the background via **`ImageReceiver`** + `canvas.toBlob(...)` + `readBlobInChunks(...)` (`sendImageInChunks` / `sendCanvasInChunks`), respecting optional `maximumReceiveChunkSize` for Blazor Server / SignalR safety.
+   - Remove deprecated/blocking `[Obsolete]` endpoints cleanly instead of carrying dead legacy shims; keep URL blob streaming cleanly separated on `IUrlImageInterop`.
+   - Dispose `DotNetObjectReference` and `IJSObjectReference` / `CroppedCanvas` resources responsibly.
+
+3. **Clean Strongly-Typed Configuration API**
+   - Split large option objects into element-specific option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `GridElementOptions`, `CrosshairElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`).
+   - Prefer enum-backed APIs (`CropperAction`, `CropperImageInitialCenterSize`, `DragMode`, `ImageSmoothingQuality`) over raw magic strings.
+   - Keep XML documentation complete on all public C# APIs (`CS1591`, `CS1572`, `CS1573` are treated as errors on library builds).
+   - Follow `.specify/memory/code-style.md` and `.specify/memory/architecture.md` across all layers.
+
+4. **Single Local Library Client Docs & Structured Demo UX**
+   - `Client` references **only the single local `Cropper.Blazor` project library** (never simultaneous dual v1/v2 package references).
+   - Use `<CropperViewer>` / `cropper-viewer` elements for live previews and selection cards rather than redundant canvas snapshot data URLs.
+   - Style custom selections using Cropper.js v2 custom elements (`cropper-selection`, `data-cropper-face`) and Shadow DOM — never dead Cropper.js v1 `.cropper-crop-box .cropper-face` selectors or `cropper.min.css`.
+   - Preserve `data-testid` hooks on interactive demo controls and maintain structured, responsive, accessible MudBlazor layouts across desktop and mobile viewports.
+
+---
+
+## 2. Spec-Kit Development Modes
+
+Cropper.Blazor supports **both** Spec-Kit workflows so teams and AI agents can balance rigor with velocity:
+
+### Mode A: Feature-per-Feature (`specs/<NNN>-<feature-slug>/`)
+Use for any new public API, breaking interop change, new Cropper.js v2 capability, or major UI/UX rework.
+- Required lifecycle:
+  1. **Constitution check** (`.specify/memory/constitution.md`, `code-style.md`, `architecture.md`)
+  2. **Specify** (`spec.md` — user stories, functional & non-functional requirements, edge cases, acceptance criteria)
+  3. **Plan** (`plan.md` — TS interop, C# library, Client/Demo, test strategy, compatibility notes)
+  4. **Tasks** (`tasks.md` — ordered, parallelizable `[P]` implementation checklist)
+  5. **Implement** (execute tasks incrementally, updating task checkboxes)
+  6. **Verify** (`checklist.md` + mandatory unit test, lint, and build verification gates)
+
+### Mode B: Hybrid (`specs/hybrid/<NNN>-<slug>.md`)
+Use for small bug fixes, cross-cutting refactors, documentation/agent tooling updates, or multi-feature integration sprints where full 4-file ceremony per micro-change would slow iteration.
+- Required lifecycle:
+  1. Create a single concise **Hybrid Delta Spec** (`specs/hybrid/<NNN>-<slug>.md`) capturing Goal, Scope, Affected Layers, Acceptance Criteria, and Task Checklist.
+  2. Graduate to a full Feature-per-Feature folder (`specs/<NNN>-<slug>/`) automatically if scope expands to new public C#/JS contracts or multi-page UI redesigns.
+  3. Run the **exact same mandatory verification gates** before completion.
+
+---
+
+## 3. Mandatory Verification, Documentation & Clean-Before-Push Gates
+
+Every feature or hybrid change MUST satisfy the following gates locally (**do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.SuperLinter`, or `Cropper.Blazor.Codecov` during the default development verification step unless explicitly requested by the user):
+
+1. **Documentation & Migration Guide Update**: Whenever adding or modifying public features, APIs, options, or breaking changes, update the docs (`docs/`, `Client` examples) and the v1-to-v2 migration guide (`docs/migration-v1-to-v2.md` and `Client/Pages/Migration/MigrationGuidePage.razor`).
+2. **TypeScript Lint & Formatting**: `npm.cmd run lint` in `Cropper.Blazor/` (0 errors, 0 warnings).
+3. **TypeScript Bundle & Declarations Build**: `npm.cmd run build:debug` (or `build:production`) in `Cropper.Blazor/` producing `wwwroot/cropperJsInterop.min.js` and `.d.ts` files cleanly.
+4. **Vitest Coverage & Unit Suites (100% passing)**:
+   - `npm.cmd run coverage` in `Cropper.Blazor/` (all `*.coverage.test.ts` pass).
+   - `npm.cmd test` in `Cropper.Blazor/` (runs `Cropper.Blazor.Tests`; all `*.test.ts` pass; all TypeScript tests belong in Vitest).
+5. **C# Unit Tests (100% passing; excluding E2E, SuperLinter, and Codecov)**:
+   - `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (Arrange-Act-Assert convention; all tests pass across all target frameworks `net6.0`–`net10.0`).
+6. **Library & Client Compilation**:
+   - `dotnet build Cropper.Blazor/Cropper.Blazor.csproj` (XML docs clean, 0 errors).
+   - `dotnet build Client/Cropper.Blazor.Client.csproj` (docs compiler snippets/docstrings + webcompiler assets + Blazor compilation pass).
+7. **Clean Generated Files Before Push**:
+   - Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts. Run `.specify/scripts/powershell/clean-generated.ps1` before staging/pushing commits.

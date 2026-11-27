@@ -17,7 +17,7 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Provides the metadata of Cropped Canvas.
         /// </summary>
-        public CroppedCanvas CroppedCanvas { get; private set; }
+        public CroppedCanvas? CroppedCanvas { get; private set; }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CroppedCanvasReceiver"/> class,
@@ -37,12 +37,15 @@ namespace Cropper.Blazor.Components
         /// Receives a cropped canvas reference from JavaScript.
         /// </summary>
         /// <param name="jsRuntimeObjectRef">The <see cref="IJSObjectReference"/> used to reference the cropped canvas in JavaScript.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous callback execution.</returns>
         [JSInvokable("ReceiveCanvasReference")]
-        public void ReceiveCanvasReference(IJSObjectReference jsRuntimeObjectRef)
+        public Task ReceiveCanvasReference(IJSObjectReference jsRuntimeObjectRef)
         {
             CroppedCanvas = new CroppedCanvas(jsRuntimeObjectRef);
 
-            _onReceive(CroppedCanvas, _cancellationToken);
+            return _onReceive is not null
+                ? _onReceive(CroppedCanvas, _cancellationToken)
+                : Task.CompletedTask;
         }
     }
 }

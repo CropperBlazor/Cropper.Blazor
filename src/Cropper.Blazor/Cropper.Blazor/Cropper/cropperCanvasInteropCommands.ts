@@ -8,8 +8,7 @@ export class CropperCanvasInteropCommands {
   constructor(
     private readonly getParts: GetParts,
     private readonly getCanvasAction: GetCanvasAction,
-  ) {
-  }
+  ) {}
 
   disable(id: CropperId) {
     const { canvas } = this.getParts(id);

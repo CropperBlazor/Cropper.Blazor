@@ -7,11 +7,48 @@
 
 .demo-hero {
     align-items: center;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-primary) 7%), var(--mud-palette-surface));
+    border: 1px solid var(--mud-palette-lines-default);
     display: flex;
-    gap: 1rem;
+    gap: 1.5rem;
     justify-content: space-between;
 }
 
+.demo-hero-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.demo-hero-eyebrow,
+.demo-status-strip,
+.demo-control-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.demo-hero-actions {
+    flex-shrink: 0;
+}
+
+.demo-section-heading {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+}
+
+.demo-inline-tag {
+    background-color: color-mix(in srgb, var(--mud-palette-primary), transparent 88%);
+    border-radius: 4px;
+    color: var(--mud-palette-primary);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.4rem;
+}
+
+.demo-workspace-card,
 .demo-actions-panel,
 .demo-presets-panel {
     min-height: 100%;
@@ -21,7 +58,27 @@
     overflow: auto;
 }
 
+.demo-control-group {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 35%);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+    padding: 0.875rem 1rem;
+}
+
+.demo-control-group-header {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+}
+
+.settings-card-header {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-primary) 4%);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
 .img-container {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
     max-height: 573px;
     min-height: 200px;
     overflow: hidden;

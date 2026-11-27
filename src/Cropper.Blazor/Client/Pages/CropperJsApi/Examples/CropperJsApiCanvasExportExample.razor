@@ -1,3 +1,4 @@
+@using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Extensions
 @using Cropper.Blazor.Models
 
@@ -9,7 +10,7 @@
 </div>
 
 <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" OnClick="GetSelectionCanvasAsync">
-    Export selection to canvas data URL
+    Export selection canvas asynchronously
 </MudButton>
 
 @if (!string.IsNullOrWhiteSpace(croppedCanvasDataUrl))
@@ -39,7 +40,31 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        croppedCanvasDataUrl = await cropperComponent!.GetCroppedCanvasDataURLAsync(options, "image/jpeg", 0.92f);
+        await cropperComponent!.GetSelectionCanvasInBackgroundAsync(
+            options,
+            async (croppedCanvas, ct) =>
+            {
+                try
+                {
+                    ImageReceiver imageReceiver = await cropperComponent!.GetCanvasDataInBackgroundAsync(
+                        croppedCanvas,
+                        "image/jpeg",
+                        0.92f,
+                        cancellationToken: ct);
+
+                    using MemoryStream stream = await imageReceiver.GetImageChunkStreamAsync(ct);
+                    croppedCanvasDataUrl = "data:image/jpeg;base64," + Convert.ToBase64String(stream.ToArray());
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch (ImageProcessingException)
+                {
+                    // Handle any image processing errors
+                }
+                finally
+                {
+                    croppedCanvas.Dispose();
+                }
+            });
     }
 }
 

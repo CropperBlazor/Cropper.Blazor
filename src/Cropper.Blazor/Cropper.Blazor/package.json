@@ -6,7 +6,7 @@
   "scripts": {
     "build:debug": "webpack --mode=development",
     "build:production": "webpack --mode=production",
-    "test": "npm --prefix ../Cropper.Blazor.Tests test",
+    "test": "vitest run --root ../Cropper.Blazor.Tests --config ../Cropper.Blazor.Tests/vitest.config.ts",
     "test:watch": "npm --prefix ../Cropper.Blazor.Tests run test:watch",
     "test:ui": "npm --prefix ../Cropper.Blazor.Tests run test:ui",
     "coverage": "npm --prefix ../Cropper.Blazor.Tests run coverage",

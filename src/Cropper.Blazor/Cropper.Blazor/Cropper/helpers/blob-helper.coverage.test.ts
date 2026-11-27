@@ -27,9 +27,15 @@ describe("readBlobInChunks coverage", () => {
     const blob = new StreamableBlob(new Uint8Array([1]));
     const receiver = new MockDotNetImageReceiver();
 
-    await expect(CropperBlazor.Helpers.readBlobInChunks(null, receiver as any)).rejects.toThrow("blob must be a valid Blob object.");
-    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, null)).rejects.toThrow("dotNetImageReceiverRef must be a valid .NET object reference with an invokeMethodAsync function.");
-    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, 0)).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+    await expect(CropperBlazor.Helpers.readBlobInChunks(null, receiver as any)).rejects.toThrow(
+      "blob must be a valid Blob object.",
+    );
+    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, null)).rejects.toThrow(
+      "dotNetImageReceiverRef must be a valid .NET object reference with an invokeMethodAsync function.",
+    );
+    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, 0)).rejects.toThrow(
+      "maximumReceiveChunkSize must be greater than 0 bytes when specified.",
+    );
   });
 
   it("streams blob with default chunking", async () => {
@@ -51,7 +57,9 @@ describe("readBlobInChunks coverage", () => {
 
     await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, 8);
 
-    const chunkCalls = receiver.invokeMethodAsync.mock.calls.filter(([method]) => method === "ReceiveImageChunk");
+    const chunkCalls = receiver.invokeMethodAsync.mock.calls.filter(
+      ([method]) => method === "ReceiveImageChunk",
+    );
     expect(chunkCalls.length).toBeGreaterThan(1);
     expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
   });
@@ -77,13 +85,18 @@ describe("readBlobInChunks coverage", () => {
   it("reports processing errors to the receiver", async () => {
     const blob = new StreamableBlob(new Uint8Array([1, 2, 3]));
     const receiver = new MockDotNetImageReceiver();
-    receiver.invokeMethodAsync.mockImplementationOnce(async () => {
-      throw new Error("receiver failed");
-    }).mockImplementationOnce(async () => undefined);
+    receiver.invokeMethodAsync
+      .mockImplementationOnce(async () => {
+        throw new Error("receiver failed");
+      })
+      .mockImplementationOnce(async () => undefined);
 
     await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any);
 
-    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("HandleImageProcessingError", expect.stringContaining("receiver failed"));
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      expect.stringContaining("receiver failed"),
+    );
   });
 
   it("bubbles when error reporting fails", async () => {
@@ -93,6 +106,8 @@ describe("readBlobInChunks coverage", () => {
       throw new Error("receiver failed");
     });
 
-    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any)).rejects.toThrow("receiver failed");
+    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any)).rejects.toThrow(
+      "receiver failed",
+    );
   });
 });

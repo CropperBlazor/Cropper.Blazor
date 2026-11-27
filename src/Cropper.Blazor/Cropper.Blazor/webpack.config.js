@@ -1,7 +1,5 @@
 ﻿require("webpack");
 const path = require("path");
-const CleanCSS = require("clean-css");
-const CopyPlugin = require("copy-webpack-plugin");
 const TerserPlugin = require("terser-webpack-plugin");
 
 module.exports = (env, args) => ({
@@ -35,18 +33,6 @@ module.exports = (env, args) => ({
     filename: "[name].min.js",
   },
   plugins: [
-    new CopyPlugin({
-      patterns: [
-        {
-          to: "cropper.min.css",
-          from: path.resolve(__dirname, "node_modules/cropperjs/dist", "cropper.min.css"),
-          transform: (content) =>
-            new CleanCSS({
-              level: 2,
-            }).minify(content).styles,
-        },
-      ],
-    }),
     {
       apply: (compiler) => {
         compiler.hooks.afterEmit.tap("GenerateDeclarations", () => {

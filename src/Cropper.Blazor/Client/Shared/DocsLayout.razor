@@ -25,11 +25,12 @@
             @if (_topMenuOpen == true)
             {
                 <MudNavMenu Color="Color.Primary" Margin="Margin.Dense" Rounded="true" Class="pa-2">
-                    <MudNavLink Href="@HomeRoute" Icon="@Icons.Material.Filled.Start" Match="NavLinkMatch.All">Getting Started</MudNavLink>
-                    <MudNavLink Href="@DemoRoute" Icon="@Icons.Material.Filled.Crop">Demo</MudNavLink>
-                    <MudNavLink Href="@($"{RoutePrefix}/examples/cropperusage")" Icon="@Icons.Material.Filled.AutoStories">Examples</MudNavLink>
-                    <MudNavLink Href="@($"{RoutePrefix}/api")" Icon="@Icons.Material.Filled.Api">Api</MudNavLink>
-                    <MudNavLink Href="@($"{RoutePrefix}/about")" Icon="@Icons.Material.Filled.ContactSupport">About</MudNavLink>
+                    <MudNavLink Href="" Icon="@Icons.Material.Filled.Start" Match="NavLinkMatch.All">Getting Started</MudNavLink>
+                    <MudNavLink Href="demo" Icon="@Icons.Material.Filled.Crop">Demo</MudNavLink>
+                    <MudNavLink Href="examples/cropperusage" Icon="@Icons.Material.Filled.AutoStories">Examples</MudNavLink>
+                    <MudNavLink Href="api" Icon="@Icons.Material.Filled.Api">Api</MudNavLink>
+                    <MudNavLink Href="migration" Icon="@Icons.Material.Filled.Upgrade">Migration Guide</MudNavLink>
+                    <MudNavLink Href="about" Icon="@Icons.Material.Filled.ContactSupport">About</MudNavLink>
                     <MudNavLink Href="releases" Icon="@Icons.Material.Filled.NewReleases">Releases</MudNavLink>
                 </MudNavMenu>
             }
@@ -38,7 +39,7 @@
             @{
                 BasePage docsBasePage = LayoutService.GetDocsBasePage(NavigationManager.Uri);
             }
-            @if (!_topMenuOpen && (docsBasePage == BasePage.Examples || docsBasePage == BasePage.Api || docsBasePage == BasePage.Releases))
+            @if (!_topMenuOpen && (docsBasePage == BasePage.Examples || docsBasePage == BasePage.Api || docsBasePage == BasePage.Releases || docsBasePage == BasePage.Migration))
             {
                 <NavMenu @ref="@NavMenuRef" />
             }

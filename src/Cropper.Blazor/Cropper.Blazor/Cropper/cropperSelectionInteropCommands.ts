@@ -1,11 +1,26 @@
 import { ACTION_SELECT, CropperSelection } from "cropperjs";
-import { CropperId, CropperInstanceParts, CropperSelectionData, CropperSelectionShape, LegacyCroppedCanvasOptions, LegacySelectionData, NullableNumber } from "./cropperJsInterop.types";
+import {
+  CropperId,
+  CropperInstanceParts,
+  CropperSelectionData,
+  CropperSelectionShape,
+  LegacyCroppedCanvasOptions,
+  LegacySelectionData,
+  NullableNumber,
+} from "./cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
-type GetLimitedSelection = (id: CropperId, selection: LegacySelectionData) => { x: number; y: number; width: number; height: number };
+type GetLimitedSelection = (
+  id: CropperId,
+  selection: LegacySelectionData,
+) => { x: number; y: number; width: number; height: number };
 type EnsureVisibleSelection = (selection: CropperSelection) => void;
 type GetSelections = (id: CropperId) => CropperSelection[];
-type GetSelectionCanvasOptions = (options?: LegacyCroppedCanvasOptions) => { width?: number; height?: number; beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void };
+type GetSelectionCanvasOptions = (options?: LegacyCroppedCanvasOptions) => {
+  width?: number;
+  height?: number;
+  beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
+};
 
 export class CropperSelectionInteropCommands {
   constructor(
@@ -14,8 +29,7 @@ export class CropperSelectionInteropCommands {
     private readonly getLimitedSelection: GetLimitedSelection,
     private readonly ensureVisibleSelection: EnsureVisibleSelection,
     private readonly getSelectionCanvasOptions: GetSelectionCanvasOptions,
-  ) {
-  }
+  ) {}
 
   resetSelection(id: CropperId) {
     const { selection } = this.getParts(id);
@@ -43,7 +57,14 @@ export class CropperSelectionInteropCommands {
     return selection.$moveTo(x, y);
   }
 
-  changeSelection(id: CropperId, x: number, y: number, width: number, height: number, aspectRatio?: NullableNumber) {
+  changeSelection(
+    id: CropperId,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
     const { selection } = this.getParts(id);
     const nextSelection = this.getLimitedSelection(id, { x, y, width, height });
 
@@ -61,7 +82,15 @@ export class CropperSelectionInteropCommands {
     );
   }
 
-  changeSelectionByIndex(id: CropperId, index: number, x: number, y: number, width: number, height: number, aspectRatio?: NullableNumber) {
+  changeSelectionByIndex(
+    id: CropperId,
+    index: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
     const selections = this.getSelections(id);
     const selection = selections[index];
 
@@ -105,17 +134,19 @@ export class CropperSelectionInteropCommands {
 
     selections.forEach((selection) => this.ensureVisibleSelection(selection));
 
-    canvas.dispatchEvent(new CustomEvent("action", {
-      bubbles: true,
-      cancelable: true,
-      detail: {
-        action: ACTION_SELECT,
-        startX: bounds.left + x,
-        startY: bounds.top + y,
-        endX: bounds.left + x + width,
-        endY: bounds.top + y + height,
-      },
-    }));
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: {
+          action: ACTION_SELECT,
+          startX: bounds.left + x,
+          startY: bounds.top + y,
+          endX: bounds.left + x + width,
+          endY: bounds.top + y + height,
+        },
+      }),
+    );
 
     this.getSelections(id).forEach((selection) => this.ensureVisibleSelection(selection));
   }
@@ -134,7 +165,9 @@ export class CropperSelectionInteropCommands {
     }
 
     selection.remove();
-    this.getSelections(id).forEach((currentSelection) => this.ensureVisibleSelection(currentSelection));
+    this.getSelections(id).forEach((currentSelection) =>
+      this.ensureVisibleSelection(currentSelection),
+    );
   }
 
   setSelectionShapeByIndex(id: CropperId, index: number, shape: CropperSelectionShape) {
@@ -145,7 +178,9 @@ export class CropperSelectionInteropCommands {
     }
 
     this.applySelectionShape(selection, shape);
-    this.getSelections(id).forEach((currentSelection) => this.ensureVisibleSelection(currentSelection));
+    this.getSelections(id).forEach((currentSelection) =>
+      this.ensureVisibleSelection(currentSelection),
+    );
   }
 
   getSelectionCount(id: CropperId) {
@@ -165,20 +200,19 @@ export class CropperSelectionInteropCommands {
     }));
   }
 
-  async selectionToCanvasDataURL(
-    id: CropperId,
-    options: LegacyCroppedCanvasOptions,
-    type?: string,
-    encoderOptions?: number,
-  ) {
+  async selectionToCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
     const { selection } = this.getParts(id);
-    this.ensureVisibleSelection(selection);
-    const canvas = await selection.$toCanvas(this.getSelectionCanvasOptions(options));
 
-    return canvas.toDataURL(type, encoderOptions);
+    this.ensureVisibleSelection(selection);
+
+    return selection.$toCanvas(this.getSelectionCanvasOptions(options));
   }
 
-  async selectionToCanvasByIndex(id: CropperId, index: number, options: LegacyCroppedCanvasOptions) {
+  async selectionToCanvasByIndex(
+    id: CropperId,
+    index: number,
+    options: LegacyCroppedCanvasOptions,
+  ) {
     const selection = this.getSelections(id)[index];
 
     if (!selection) {
@@ -199,7 +233,9 @@ export class CropperSelectionInteropCommands {
 
     this.ensureVisibleSelection(selection);
     this.applySelectionShape(selection, shape);
-    this.getSelections(id).forEach((currentSelection) => this.ensureVisibleSelection(currentSelection));
+    this.getSelections(id).forEach((currentSelection) =>
+      this.ensureVisibleSelection(currentSelection),
+    );
   }
 
   applySelectionShape(selection: CropperSelection, shape: CropperSelectionShape) {

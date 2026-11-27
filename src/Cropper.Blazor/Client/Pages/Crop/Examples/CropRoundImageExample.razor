@@ -1,4 +1,5 @@
-﻿@using Cropper.Blazor.Extensions;
+﻿@using Cropper.Blazor.Exceptions;
+@using Cropper.Blazor.Extensions;
 @using Cropper.Blazor.Models;
 
 <div class="img-container cropper-face-circle">
@@ -16,11 +17,7 @@
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .cropper-face {
-        opacity: 25%;
-    }
-
-    .img-container.cropper-face-circle .cropper-container .cropper-crop-box .cropper-face {
+    .img-container.cropper-face-circle cropper-selection {
         border-radius: 50%;
     }
 
@@ -70,9 +67,33 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        // Get a reference to a JavaScript cropped canvas object.
-        CroppedCanvas croppedCanvas = await cropperComponent!.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-        // Invoke toDataURL JavaScript function from the canvas object.
-        croppedCanvasDataURL = await JSRuntime!.InvokeAsync<string>("window.getEllipseImage", croppedCanvas!.JSRuntimeObjectRef);
+        await cropperComponent!.GetCroppedCanvasInBackgroundAsync(
+            getCroppedCanvasOptions,
+            async (croppedCanvas, ct) =>
+            {
+                ImageReceiver imageReceiver = new ImageReceiver();
+
+                try
+                {
+                    await JSRuntime!.InvokeVoidAsync(
+                        "window.getEllipseImageInBackground",
+                        croppedCanvas.JSRuntimeObjectRef,
+                        DotNetObjectReference.Create(imageReceiver));
+
+                    using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync(ct);
+                    byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+
+                    croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch (ImageProcessingException)
+                {
+                    // Handle any image processing errors
+                }
+                finally
+                {
+                    croppedCanvas.Dispose();
+                }
+            });
     }
 }

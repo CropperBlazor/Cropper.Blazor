@@ -12,15 +12,9 @@ namespace Cropper.Blazor.Client.Extensions
         {
             // get the absolute path with out the base path
             string currentUri = navMan.Uri.Remove(0, navMan.BaseUri.Length - 1);
-            string[] routeParts = currentUri
+            string? firstElement = currentUri
                 .Split("/", StringSplitOptions.RemoveEmptyEntries)
-                .ToArray();
-            string? firstElement = routeParts.FirstOrDefault();
-
-            if (firstElement is "v1" or "v2")
-            {
-                return routeParts.ElementAtOrDefault(1) ?? "demo";
-            }
+                .FirstOrDefault();
 
             return firstElement;
         }
@@ -33,12 +27,9 @@ namespace Cropper.Blazor.Client.Extensions
         {
             // get the absolute path with out the base path
             string currentUri = navMan.Uri.Remove(0, navMan.BaseUri.Length - 1);
-            string[] routeParts = currentUri
+            string? secondElement = currentUri
                 .Split("/", StringSplitOptions.RemoveEmptyEntries)
-                .ToArray();
-            string? secondElement = routeParts.FirstOrDefault() is "v1" or "v2"
-                ? routeParts.ElementAtOrDefault(2)
-                : routeParts.ElementAtOrDefault(1);
+                .ElementAtOrDefault(1);
             return secondElement;
         }
 

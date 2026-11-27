@@ -1,6 +1,4 @@
 @page "/examples/cropperjs-api"
-@page "/v1/examples/cropperjs-api"
-@page "/v2/examples/cropperjs-api"
 @using Cropper.Blazor.Client.Pages.CropperJsApi.Examples
 
 <SeoHeader Title="Cropper.js API examples - Cropper.Blazor"
@@ -204,7 +202,7 @@
             <SectionHeader Title="Export the selection canvas">
                 <Description>
                     Cropper.js uses <CodeInline>selection.$toCanvas()</CodeInline> to generate a cropped canvas.
-                    In Blazor, use <CodeInline>GetCroppedCanvasDataURLAsync</CodeInline> or <CodeInline>GetCroppedCanvasAsync</CodeInline> with <CodeInline>GetCroppedCanvasOptions</CodeInline>.
+                    In Blazor, use <CodeInline>GetSelectionCanvasInBackgroundAsync</CodeInline> with <CodeInline>CroppedCanvasReceiver</CodeInline> and <CodeInline>GetCanvasDataInBackgroundAsync</CodeInline> (<CodeInline>ImageReceiver</CodeInline>) to receive the canvas asynchronously without blocking the UI thread.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(CropperJsApiCanvasExportExample)">

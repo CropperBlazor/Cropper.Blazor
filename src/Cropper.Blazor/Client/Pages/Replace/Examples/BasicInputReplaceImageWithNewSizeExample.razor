@@ -1,4 +1,6 @@
 ﻿@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@inject IUrlImageInterop UrlImageInterop
 
 <div class="img-container">
     <CropperComponent Class="big-img"
@@ -69,7 +71,7 @@
         if (imageFile != null)
         {
             OldSrc = Src;
-            string newSrc = await CropperComponent!.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
+            string newSrc = await UrlImageInterop.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
 
             /* These conditions are required for error handling. */
             if (IsErrorLoadImage)
@@ -107,7 +109,7 @@
     {
         if (!string.IsNullOrWhiteSpace(OldSrc))
         {
-            await CropperComponent!.RevokeObjectUrlAsync(OldSrc);
+            await UrlImageInterop.RevokeObjectUrlAsync(OldSrc);
         }
     }
 
@@ -121,6 +123,6 @@
     private void Destroy()
     {
         CropperComponent?.Destroy();
-        CropperComponent?.RevokeObjectUrlAsync(Src);
+        _ = UrlImageInterop.RevokeObjectUrlAsync(Src);
     }
 }

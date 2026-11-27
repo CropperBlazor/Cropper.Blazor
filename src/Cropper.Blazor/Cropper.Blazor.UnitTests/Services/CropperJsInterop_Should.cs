@@ -12,7 +12,6 @@ using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Moq;
@@ -32,20 +31,17 @@ namespace Cropper.Blazor.UnitTests.Services
         private readonly ICropperJsInterop _cropperJsInterop;
         private const string PathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
         private static string DefaultPathToCropperModule => Path.Combine("http:localhost", PathToCropperModule);
-        private readonly Mock<IUrlImageInterop> _urlImageInteropMock;
 
         public CropperJsInterop_Should() : base()
         {
             _faker = new Faker();
-            _urlImageInteropMock = new Mock<IUrlImageInterop>();
 
             FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
             _cropperJsInterop = new Faker<ICropperJsInterop>()
                 .CustomInstantiator(f => new CropperJsInterop(
                     _testContext.JSInterop.JSRuntime,
                     fakeNavigationManager,
-                    new CropperJsInteropOptions(),
-                    _urlImageInteropMock.Object))
+                    new CropperJsInteropOptions()))
                 .Generate();
         }
 
@@ -228,54 +224,77 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
-        public async Task Verify_GetCroppedCanvasAsync()
+        public async Task Verify_GetSelectionCanvasInBackground_Async()
         {
             // arrange
             Guid cropperComponentId = Guid.NewGuid();
-            Mock<IJSObjectReference> mockIJSObjectReference = new();
-
-            CroppedCanvas expectedCroppedCanvas = new Faker<CroppedCanvas>()
-                .CustomInstantiator(c => new CroppedCanvas(mockIJSObjectReference.Object));
             GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>();
+            DotNetObjectReference<CroppedCanvasReceiver> refToCanvasReceiver = DotNetObjectReference.Create(
+                new CroppedCanvasReceiver((_, _) => Task.CompletedTask, default));
 
             _testContext.JSInterop
-                .SetupModule("cropper.getCroppedCanvas", invocation => invocation.Arguments?[0] is Guid guid
-                    && guid.Equals(cropperComponentId)
-                    && invocation.Arguments?[1] is GetCroppedCanvasOptions argumentGetCroppedCanvasOptions
-                    && argumentGetCroppedCanvasOptions.Equals(getCroppedCanvasOptions));
+                .SetupVoid("cropper.getSelectionCanvasInBackground", cropperComponentId, getCroppedCanvasOptions, refToCanvasReceiver)
+                .SetVoidResult();
 
             // assert
             VerifyLoadCropperModule(DefaultPathToCropperModule);
 
             // act
-            CroppedCanvas croppedCanvas = await _cropperJsInterop.GetCroppedCanvasAsync(cropperComponentId, getCroppedCanvasOptions);
-
-            // assert
-            expectedCroppedCanvas.Should().BeEquivalentTo(croppedCanvas);
+            await _cropperJsInterop.GetSelectionCanvasInBackgroundAsync(
+                cropperComponentId,
+                getCroppedCanvasOptions,
+                refToCanvasReceiver);
         }
 
         [Fact]
-        public async Task Verify_GetCroppedCanvasDataURL_By_TypeAndNumber_Async()
+        public async Task Verify_GetSelectionCanvasByIndexInBackground_Async()
         {
             // arrange
             Guid cropperComponentId = Guid.NewGuid();
-            string expectedCroppedCanvasURL = _faker.Random.Word();
-            string type = _faker.Random.Word();
-            float number = _faker.Random.Float();
+            int selectionIndex = _faker.Random.Int(0, 3);
             GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>();
+            DotNetObjectReference<CroppedCanvasReceiver> refToCanvasReceiver = DotNetObjectReference.Create(
+                new CroppedCanvasReceiver((_, _) => Task.CompletedTask, default));
 
             _testContext.JSInterop
-                .Setup<string>("cropper.getCroppedCanvasDataURL", cropperComponentId, getCroppedCanvasOptions, type, number)
-                .SetResult(expectedCroppedCanvasURL);
+                .SetupVoid("cropper.getSelectionCanvasByIndexInBackground", cropperComponentId, selectionIndex, getCroppedCanvasOptions, refToCanvasReceiver)
+                .SetVoidResult();
 
             // assert
             VerifyLoadCropperModule(DefaultPathToCropperModule);
 
             // act
-            string croppedCanvasURL = await _cropperJsInterop.GetCroppedCanvasDataURLAsync(cropperComponentId, getCroppedCanvasOptions, type, number);
+            await _cropperJsInterop.GetSelectionCanvasByIndexInBackgroundAsync(
+                cropperComponentId,
+                selectionIndex,
+                getCroppedCanvasOptions,
+                refToCanvasReceiver);
+        }
+
+        [Fact]
+        public async Task Verify_GetCanvasDataInBackground_Async()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockCanvasRef = new();
+            string type = _faker.Random.Word();
+            float number = _faker.Random.Float(0f, 1f);
+            int? maximumReceiveChunkSize = _faker.Random.Int(1, 100);
+            DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(new ImageReceiver());
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.sendCanvasInChunks", mockCanvasRef.Object, refToImageReceiver, type, number, maximumReceiveChunkSize)
+                .SetVoidResult();
 
             // assert
-            expectedCroppedCanvasURL.Should().BeEquivalentTo(croppedCanvasURL);
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.GetCanvasDataInBackgroundAsync(
+                mockCanvasRef.Object,
+                refToImageReceiver,
+                type,
+                number,
+                maximumReceiveChunkSize);
         }
 
         [Fact]
@@ -380,38 +399,6 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
-        public async Task Verify_GetImageUsingStreamingAsync()
-        {
-            // arrange
-            string expectedImageData = _faker.Random.Word();
-            long maxAllowedSize = _faker.Random.Long();
-            CancellationToken cancellationToken = new();
-            Mock<IBrowserFile> mockImageFile = new();
-
-            _urlImageInteropMock
-                .Setup(x => x.GetImageUsingStreamingAsync(mockImageFile.Object, maxAllowedSize, cancellationToken))
-                .ReturnsAsync(expectedImageData);
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            string imageData = await _cropperJsInterop
-                .GetImageUsingStreamingAsync(mockImageFile.Object, maxAllowedSize, cancellationToken);
-
-            // assert
-            _urlImageInteropMock
-                .Verify(x => x.GetImageUsingStreamingAsync(mockImageFile.Object, maxAllowedSize, cancellationToken));
-
-            _urlImageInteropMock
-                .VerifyNoOtherCalls();
-
-            imageData
-                .Should()
-                .BeEquivalentTo(expectedImageData);
-        }
-
-        [Fact]
         public async Task Verify_MoveAsync()
         {
             // arrange
@@ -497,31 +484,6 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // act
             await _cropperJsInterop.ResetAsync(cropperComponentId);
-        }
-
-        [Fact]
-        public async Task Verify_RevokeObjectUrlAsync()
-        {
-            // arrange
-            string url = _faker.Random.Word();
-            CancellationToken cancellationToken = new();
-
-            _testContext.JSInterop
-                .SetupVoid("cropperImageHelper.revokeObjectUrl", url)
-                .SetVoidResult();
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            await _cropperJsInterop.RevokeObjectUrlAsync(url, cancellationToken);
-
-            // assert
-            _urlImageInteropMock
-                .Verify(x => x.RevokeObjectUrlAsync(url, cancellationToken));
-
-            _urlImageInteropMock
-                .VerifyNoOtherCalls();
         }
 
         [Fact]
@@ -850,7 +812,7 @@ namespace Cropper.Blazor.UnitTests.Services
         {
             // arrange
             FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
-            CropperJsInterop cropperJsInterop = new(_testContext.JSInterop.JSRuntime, fakeNavigationManager, new CropperJsInteropOptions(), Mock.Of<IUrlImageInterop>());
+            CropperJsInterop cropperJsInterop = new(_testContext.JSInterop.JSRuntime, fakeNavigationManager, new CropperJsInteropOptions());
 
             // assert
             VerifyLoadCropperModule(DefaultPathToCropperModule);
