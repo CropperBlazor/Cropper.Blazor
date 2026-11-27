@@ -159,15 +159,55 @@ export class CropperSelectionInteropCommands {
       return;
     }
 
+    const { canvas } = this.getParts(id);
+    const shade = canvas.querySelector("cropper-shade") as
+      | (Element & { $change?: (x: number, y: number, width: number, height: number) => void })
+      | null;
+    const wasActive = Boolean(selection.active);
+
     if (selections.length === 1) {
       selection.$clear();
+      shade?.$change?.(0, 0, 0, 0);
+      selection.dispatchEvent(
+        new CustomEvent("change", {
+          bubbles: true,
+          cancelable: true,
+          detail: { x: 0, y: 0, width: 0, height: 0 },
+        }),
+      );
       return;
     }
 
     selection.remove();
-    this.getSelections(id).forEach((currentSelection) =>
+    const remainingSelections = this.getSelections(id);
+
+    remainingSelections.forEach((currentSelection) =>
       this.ensureVisibleSelection(currentSelection),
     );
+
+    if (
+      remainingSelections.length > 0 &&
+      (wasActive || !remainingSelections.some((s) => s.active))
+    ) {
+      const nextActive = remainingSelections[Math.min(index, remainingSelections.length - 1)];
+
+      remainingSelections.forEach((currentSelection) => {
+        currentSelection.active = currentSelection === nextActive;
+      });
+      shade?.$change?.(nextActive.x, nextActive.y, nextActive.width, nextActive.height);
+      nextActive.dispatchEvent(
+        new CustomEvent("change", {
+          bubbles: true,
+          cancelable: true,
+          detail: {
+            x: nextActive.x,
+            y: nextActive.y,
+            width: nextActive.width,
+            height: nextActive.height,
+          },
+        }),
+      );
+    }
   }
 
   setSelectionShapeByIndex(id: CropperId, index: number, shape: CropperSelectionShape) {

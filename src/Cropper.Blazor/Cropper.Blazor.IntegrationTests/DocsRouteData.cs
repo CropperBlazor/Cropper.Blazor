@@ -19,12 +19,9 @@ public sealed class ExamplePageRoutes : IEnumerable<object[]>
 
     public IEnumerator<object[]> GetEnumerator()
     {
-        foreach (string version in new[] { "/v1", "/v2" })
+        foreach (string route in Routes)
         {
-            foreach (string route in Routes)
-            {
-                yield return [version + route];
-            }
+            yield return [route];
         }
     }
 
@@ -38,6 +35,8 @@ public sealed class ApiPageRoutes : IEnumerable<object[]>
         "CropperComponent",
         "CroppedCanvasReceiver",
         "ImageReceiver",
+        "ImageUrlReceiver",
+        "CropperImageFit",
         "DragMode",
         "CropperComponentType",
         "CropperData",
@@ -66,14 +65,11 @@ public sealed class ApiPageRoutes : IEnumerable<object[]>
 
     public IEnumerator<object[]> GetEnumerator()
     {
-        foreach (string version in new[] { "/v1", "/v2" })
-        {
-            yield return [version + "/api", "Cropper Component API"];
+        yield return ["/api", "Cropper Component API"];
 
-            foreach (string contract in Contracts)
-            {
-                yield return [version + "/api/" + contract, contract];
-            }
+        foreach (string contract in Contracts)
+        {
+            yield return ["/api/" + contract, contract];
         }
     }
 

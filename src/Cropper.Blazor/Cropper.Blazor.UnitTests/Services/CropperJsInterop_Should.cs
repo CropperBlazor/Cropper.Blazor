@@ -272,6 +272,32 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_ReplaceImageInBackgroundAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            using MemoryStream stream = new(new byte[] { 1, 2, 3, 4 });
+            using DotNetStreamReference streamRef = new(stream);
+            bool onlyColorChanged = _faker.Random.Bool();
+            using DotNetObjectReference<ImageUrlReceiver> receiverRef = DotNetObjectReference.Create(
+                new ImageUrlReceiver((_, _) => Task.CompletedTask, default));
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, onlyColorChanged, receiverRef)
+                .SetVoidResult();
+
+            // assert
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.ReplaceImageInBackgroundAsync(
+                cropperComponentId,
+                streamRef,
+                onlyColorChanged,
+                receiverRef);
+        }
+
+        [Fact]
         public async Task Verify_GetCanvasDataInBackground_Async()
         {
             // arrange

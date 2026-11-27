@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System;
+using System.ComponentModel.DataAnnotations;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
@@ -16,7 +17,12 @@ namespace Cropper.Blazor.Client.Components
             get => maxAspectRatio;
             set
             {
-                maxAspectRatio = value;
+                maxAspectRatio = value is <= 0 ? 0.01m : value;
+                if (maxAspectRatio is not null && minAspectRatio is not null && maxAspectRatio < minAspectRatio)
+                {
+                    minAspectRatio = maxAspectRatio;
+                }
+
                 InvokeAsync(ApplyAspectRatioRulesForCropperAsync);
             }
         }
@@ -26,7 +32,12 @@ namespace Cropper.Blazor.Client.Components
             get => minAspectRatio;
             set
             {
-                minAspectRatio = value;
+                minAspectRatio = value is <= 0 ? 0.01m : value;
+                if (minAspectRatio is not null && maxAspectRatio is not null && minAspectRatio > maxAspectRatio)
+                {
+                    maxAspectRatio = minAspectRatio;
+                }
+
                 InvokeAsync(ApplyAspectRatioRulesForCropperAsync);
             }
         }
@@ -55,17 +66,17 @@ namespace Cropper.Blazor.Client.Components
 
         public async Task ApplyAspectRatioRulesForCropperAsync()
         {
-            if (!IsFreeAspectRatioEnabled)
+            if (!IsFreeAspectRatioEnabled || CropperComponent is null)
             {
                 return;
             }
 
             if (minAspectRatio is not null || maxAspectRatio is not null)
             {
-                ContainerData containerData = await CropperComponent!.GetContainerDataAsync();
-                CropBoxData cropBoxData = await CropperComponent!.GetCropBoxDataAsync();
+                ContainerData containerData = await CropperComponent.GetContainerDataAsync();
+                CropBoxData cropBoxData = await CropperComponent.GetCropBoxDataAsync();
 
-                if (cropBoxData.Height != 0)
+                if (cropBoxData.Height > 0)
                 {
                     decimal aspectRatio = cropBoxData.Width / cropBoxData.Height;
 
@@ -77,17 +88,20 @@ namespace Cropper.Blazor.Client.Components
                         decimal targetAspectRatio = aspectRatio < lowerAspectRatio
                             ? lowerAspectRatio
                             : upperAspectRatio;
-                        decimal? newCropBoxWidth = cropBoxData.Height * targetAspectRatio;
-                        decimal? left = (containerData.Width - newCropBoxWidth) / 2;
+                        decimal newCropBoxWidth = cropBoxData.Height * targetAspectRatio;
+                        decimal left = Math.Max(0, (containerData.Width - newCropBoxWidth) / 2);
 
-                        CropperComponent!.SetCropBoxData(new SetCropBoxDataOptions
+                        CropperComponent.SetCropBoxData(new SetCropBoxDataOptions
                         {
                             Left = left,
                             Width = newCropBoxWidth,
                         });
 
-                        cropBoxData = await CropperComponent!.GetCropBoxDataAsync();
-                        aspectRatio = cropBoxData.Width / cropBoxData.Height;
+                        cropBoxData = await CropperComponent.GetCropBoxDataAsync();
+                        if (cropBoxData.Height > 0)
+                        {
+                            aspectRatio = cropBoxData.Width / cropBoxData.Height;
+                        }
                     }
 
                     SetUpAspectRatio(aspectRatio);

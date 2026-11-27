@@ -79,6 +79,9 @@ public partial class CropperDemoAdvancedSelections
     public EventCallback<(int SelectionIndex, string? Shape)> SetSelectionFigure { get; set; }
 
     [Parameter]
+    public EventCallback<(int SelectionIndex, string? Shape)> ExportSelectionInBackground { get; set; }
+
+    [Parameter]
     public EventCallback<(int SelectionIndex, decimal? Value)> SetSelectionMinimumWidth { get; set; }
 
     [Parameter]

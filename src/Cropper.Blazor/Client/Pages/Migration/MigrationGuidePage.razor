@@ -6,7 +6,7 @@
 @using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Migration Guide (v1 to v2) - Cropper.Blazor"
-           Overview="Step-by-step migration guide from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js 2.1.1) with async CroppedCanvasReceiver and ImageReceiver patterns."
+           Overview="Step-by-step migration guide from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js 2.3.1) with async CroppedCanvasReceiver, ImageReceiver, and ImageUrlReceiver patterns."
            Keywords="@(
                new[]
                {
@@ -15,18 +15,19 @@
                    "Cropper.js v2 Blazor",
                    "CroppedCanvasReceiver",
                    "ImageReceiver",
+                   "ImageUrlReceiver",
                    "IUrlImageInterop"
                })" />
 
 <DocsPage>
     <DocsPageHeader Title="Migration Guide: v1 to v2"
-                    SubTitle="Upgrade from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js 2.1.1 custom elements & non-blocking async receivers)." />
+                    SubTitle="Upgrade from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js 2.3.1 custom elements & non-blocking async receivers)." />
     <DocsPageContent>
 
         <DocsPageSection>
             <SectionHeader Title="Breaking Changes Overview">
                 <Description>
-                    Cropper.Blazor v2 wraps <b>Cropper.js 2.1.1</b> custom elements with Shadow DOM encapsulation, non-blocking asynchronous background canvas receivers, strongly-typed element options, and dedicated URL streaming services.
+                    Cropper.Blazor v2 wraps <b>Cropper.js 2.3.1</b> custom elements with Shadow DOM encapsulation, non-blocking asynchronous background receivers (<CodeInline>CroppedCanvasReceiver</CodeInline>, <CodeInline>ImageReceiver</CodeInline>, <CodeInline>ImageUrlReceiver</CodeInline>), strongly-typed element options, and dedicated URL streaming services.
                 </Description>
             </SectionHeader>
             <MudSimpleTable Dense="true" Hover="true" Outlined="true" Class="mt-3">
@@ -34,7 +35,7 @@
                     <tr>
                         <th>Area</th>
                         <th>v1 (Cropper.js 1.x)</th>
-                        <th>v2 (Cropper.js 2.1.1)</th>
+                        <th>v2 (Cropper.js 2.3.1)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -59,9 +60,9 @@
                         <td><CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline>GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (<CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
                     </tr>
                     <tr>
-                        <td><b>URL / File Streaming</b></td>
+                        <td><b>URL / File Streaming &amp; Replace</b></td>
                         <td>Methods on <CodeInline>CropperComponent</CodeInline> / <CodeInline>ICropperJsInterop</CodeInline></td>
-                        <td>Inject <CodeInline>IUrlImageInterop</CodeInline> directly</td>
+                        <td>Inject <CodeInline>IUrlImageInterop</CodeInline> (<CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline>) &amp; <CodeInline>ReplaceInBackgroundAsync</CodeInline> (<CodeInline>ImageUrlReceiver</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>Live Previews</b></td>
@@ -69,9 +70,9 @@
                         <td><CodeInline>&lt;CropperViewer&gt;</CodeInline> bound to <CodeInline>CropperState</CodeInline></td>
                     </tr>
                     <tr>
-                        <td><b>Configuration</b></td>
-                        <td>Flat option bag &amp; raw strings</td>
-                        <td>Element-specific option classes &amp; enums (<CodeInline>CropperAction</CodeInline>, <CodeInline>DragMode</CodeInline>, <CodeInline>ImageSmoothingQuality</CodeInline>)</td>
+                        <td><b>Configuration (2.3.1)</b></td>
+                        <td>Flat option bag &amp; deprecated <CodeInline>initialCenterSize</CodeInline></td>
+                        <td>Element-specific option classes &amp; enums (<CodeInline>CropperImageFit</CodeInline>, <CodeInline>InitialFit</CodeInline>/<CodeInline>MinFit</CodeInline>/<CodeInline>MaxFit</CodeInline>, <CodeInline>MinInset</CodeInline>/<CodeInline>MaxInset</CodeInline>, <CodeInline>BorderRadius</CodeInline>, <CodeInline>Linked</CodeInline>, <CodeInline>ZoomAroundCenter</CodeInline>, <CodeInline>ResizeAroundCenter</CodeInline>)</td>
                     </tr>
                 </tbody>
             </MudSimpleTable>
@@ -137,16 +138,42 @@ await cropperComponent.GetCroppedCanvasInBackgroundAsync(
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="3. Inject IUrlImageInterop Directly">
+            <SectionHeader Title="3. Non-Blocking File Import &amp; Replace (IUrlImageInterop &amp; ImageUrlReceiver)">
                 <Description>
-                    Obsolete forwarding helpers (<CodeInline>GetImageUsingStreamingAsync</CodeInline> and <CodeInline>RevokeObjectUrlAsync</CodeInline>) have been removed from <CodeInline>CropperComponent</CodeInline> and <CodeInline>ICropperJsInterop</CodeInline>. Inject <CodeInline>IUrlImageInterop</CodeInline> directly (registered automatically by <CodeInline>services.AddCropper()</CodeInline>):
+                    Obsolete forwarding helpers (<CodeInline>GetImageUsingStreamingAsync</CodeInline> and <CodeInline>RevokeObjectUrlAsync</CodeInline>) have been removed from <CodeInline>CropperComponent</CodeInline> and <CodeInline>ICropperJsInterop</CodeInline>. Inject <CodeInline>IUrlImageInterop</CodeInline> directly and use <CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline> or <CodeInline>cropperComponent.ReplaceInBackgroundAsync</CodeInline> so file uploads never block the UI thread:
                 </Description>
             </SectionHeader>
             <MudPaper Class="pa-4 mt-2" Outlined="true">
                 <pre><code>@@inject IUrlImageInterop UrlImageInterop
 
-string objectUrl = await UrlImageInterop.GetImageUsingStreamingAsync(browserFile, maxAllowedSize);
-await UrlImageInterop.RevokeObjectUrlAsync(previousObjectUrl);</code></pre>
+// Non-blocking background file import (rebuild pattern)
+await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+    browserFile,
+    async (receiver, ct) =&gt;
+    {
+        if (receiver.IsSuccess &amp;&amp; !string.IsNullOrEmpty(receiver.ObjectUrl))
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(previousObjectUrl, ct);
+            previousObjectUrl = receiver.ObjectUrl;
+            await InvokeAsync(StateHasChanged);
+        }
+    },
+    maxAllowedSize);
+
+// Non-blocking background in-place image replacement
+await cropperComponent.ReplaceInBackgroundAsync(
+    browserFile,
+    async (receiver, ct) =&gt;
+    {
+        if (receiver.IsSuccess &amp;&amp; !string.IsNullOrEmpty(receiver.ObjectUrl))
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(previousObjectUrl, ct);
+            previousObjectUrl = receiver.ObjectUrl;
+            await InvokeAsync(StateHasChanged);
+        }
+    },
+    onlyColorChanged: false,
+    maxAllowedSize: maxAllowedSize);</code></pre>
             </MudPaper>
         </DocsPageSection>
 

@@ -38,10 +38,40 @@
     public bool? Translatable { get; set; }
 
     /// <summary>
-    /// Set how the image is initially centered in the canvas.
+    /// Set how the image is initially fitted inside the canvas.
     /// </summary>
     [Parameter]
-    public Models.CropperImageInitialCenterSize? InitialCenterSize { get; set; }
+    public Models.CropperImageFit? InitialFit { get; set; }
+
+    /// <summary>
+    /// Set the maximum fit constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public Models.CropperImageFit? MaxFit { get; set; }
+
+    /// <summary>
+    /// Set the minimum fit constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public Models.CropperImageFit? MinFit { get; set; }
+
+    /// <summary>
+    /// Set the maximum CSS inset constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public string? MaxInset { get; set; }
+
+    /// <summary>
+    /// Set the minimum CSS inset constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public string? MinInset { get; set; }
+
+    /// <summary>
+    /// Zoom the image around its center instead of the pointer location.
+    /// </summary>
+    [Parameter]
+    public bool? ZoomAroundCenter { get; set; }
 
     /// <summary>
     /// Set the image alternative text.
@@ -65,7 +95,12 @@
             Scalable = Scalable,
             Skewable = Skewable,
             Translatable = Translatable,
-            InitialCenterSize = InitialCenterSize,
+            InitialFit = InitialFit,
+            MaxFit = MaxFit,
+            MinFit = MinFit,
+            MaxInset = MaxInset,
+            MinInset = MinInset,
+            ZoomAroundCenter = ZoomAroundCenter,
             Alt = Alt,
             Slottable = Slottable
         });

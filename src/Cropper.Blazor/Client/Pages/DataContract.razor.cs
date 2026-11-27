@@ -39,7 +39,7 @@ namespace Cropper.Blazor.Client.Pages
                 IsContract = false;
                 IsComponentContract = false;
             }
-            else if (ComponentType == typeof(ImageReceiver) || ComponentType == typeof(CroppedCanvasReceiver))
+            else if (ComponentType == typeof(ImageReceiver) || ComponentType == typeof(CroppedCanvasReceiver) || ComponentType == typeof(ImageUrlReceiver))
             {
                 IsContract = false;
                 IsComponentContract = true;

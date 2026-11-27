@@ -86,8 +86,26 @@ namespace Cropper.Blazor.UnitTests.Models
             _options.ImageOptions = new ImageElementOptions
             {
                 Hidden = true,
-                InitialCenterSize = CropperImageInitialCenterSize.Cover,
+                InitialFit = CropperImageFit.Cover,
+                MinFit = CropperImageFit.Contain,
+                MaxFit = CropperImageFit.Fill,
+                MinInset = "10px",
+                MaxInset = "20%",
+                ZoomAroundCenter = true,
                 Alt = "Updated v2 alt"
+            };
+            _options.ShadeOptions = new ShadeElementOptions
+            {
+                BorderRadius = "16px"
+            };
+            _options.SelectionOptions = new SelectionElementOptions
+            {
+                BorderRadius = "50%",
+                Linked = true,
+                MinInset = "8px",
+                MaxInset = "15%",
+                ResizeAroundCenter = true,
+                ZoomAroundCenter = true
             };
             _options.GridOptions = new GridElementOptions
             {
@@ -125,8 +143,19 @@ namespace Cropper.Blazor.UnitTests.Models
             resultObj.Should().Contain("\"hidden\":true");
             resultObj.Should().Contain("\"themeColor\":\"#ff0000\"");
             resultObj.Should().Contain("\"imageOptions\":{");
-            resultObj.Should().Contain("\"initialCenterSize\":\"cover\"");
+            resultObj.Should().Contain("\"initialFit\":\"cover\"");
+            resultObj.Should().Contain("\"minFit\":\"contain\"");
+            resultObj.Should().Contain("\"maxFit\":\"fill\"");
+            resultObj.Should().Contain("\"minInset\":\"10px\"");
+            resultObj.Should().Contain("\"maxInset\":\"20%\"");
+            resultObj.Should().Contain("\"zoomAroundCenter\":true");
             resultObj.Should().Contain("\"alt\":\"Updated v2 alt\"");
+            resultObj.Should().Contain("\"shadeOptions\":{");
+            resultObj.Should().Contain("\"borderRadius\":\"16px\"");
+            resultObj.Should().Contain("\"selectionOptions\":{");
+            resultObj.Should().Contain("\"borderRadius\":\"50%\"");
+            resultObj.Should().Contain("\"linked\":true");
+            resultObj.Should().Contain("\"resizeAroundCenter\":true");
             resultObj.Should().Contain("\"gridOptions\":{");
             resultObj.Should().Contain("\"rows\":5");
             resultObj.Should().Contain("\"columns\":4");

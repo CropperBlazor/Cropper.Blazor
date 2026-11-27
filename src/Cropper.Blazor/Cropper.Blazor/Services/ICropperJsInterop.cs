@@ -353,6 +353,22 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Streams a replacement image file in the background without blocking the UI thread, updates the active cropper instance, and delivers the created Object URL to <see cref="ImageUrlReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="imageStream">The <see cref="DotNetStreamReference"/> containing the replacement image file stream.</param>
+        /// <param name="hasSameSize">If the new image has the same size as the old one, only updates the URLs without rebuilding the cropper.</param>
+        /// <param name="imageUrlReceiverReference">Reference to the <see cref="ImageUrlReceiver"/> notified upon completion or error.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask ReplaceImageInBackgroundAsync(
+            Guid cropperComponentId,
+            [NotNull] DotNetStreamReference imageStream,
+            bool hasSameSize,
+            [NotNull] DotNetObjectReference<ImageUrlReceiver> imageUrlReceiverReference,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Reset the image and crop box to their initial states.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>

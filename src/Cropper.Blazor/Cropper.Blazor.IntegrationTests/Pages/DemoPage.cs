@@ -2,20 +2,20 @@ using OpenQA.Selenium;
 
 namespace Cropper.Blazor.IntegrationTests.Pages;
 
-internal sealed class DemoPage
+internal sealed class DemoPage : BasePageObject
 {
-    private readonly SeleniumTestFixture _fixture;
-
-    public DemoPage(SeleniumTestFixture fixture)
+    public DemoPage(SeleniumTestFixture fixture) : base(fixture)
     {
-        _fixture = fixture;
-        Cropper = new CropperBlock(_fixture);
-        Settings = new SettingsBlock(_fixture);
-        DataPreview = new DataPreviewBlock(_fixture);
-        Dialog = new DialogBlock(_fixture, Cropper);
+        Cropper = new CropperBlock(fixture);
+        SelectionCards = new SelectionCardsBlock(fixture);
+        Settings = new SettingsBlock(fixture);
+        DataPreview = new DataPreviewBlock(fixture);
+        Dialog = new DialogBlock(fixture, Cropper);
     }
 
     public CropperBlock Cropper { get; }
+
+    public SelectionCardsBlock SelectionCards { get; }
 
     public SettingsBlock Settings { get; }
 
@@ -23,113 +23,58 @@ internal sealed class DemoPage
 
     public DialogBlock Dialog { get; }
 
-    public void Open(string route)
+    public void Open(string route = "/demo")
     {
-        _fixture.NavigateTo(route);
-        _fixture.Wait.Until(driver => ((IJavaScriptExecutor)driver).ExecuteScript("return document.readyState")?.Equals("complete") == true);
-        WaitForNetworkIdle();
-        _fixture.WaitForStartupElement(By.CssSelector("cropper-canvas"));
-        _fixture.WaitForStartupElement(By.CssSelector("cropper-selection"));
+        Fixture.NavigateTo(route);
+        WaitForDocumentReady();
+        Fixture.WaitForStartupElement(By.CssSelector("cropper-canvas"));
+        Fixture.WaitForStartupElement(By.CssSelector("cropper-selection"));
+        AssertNoBlazorError();
     }
 
-    public void OpenV2()
+    public void SelectInspectorTab(string tabTestId)
     {
-        Open("/v2");
+        ClickByTestId(tabTestId);
     }
 
-    public void ClickButtonByTitle(string title)
+    public void OpenStudioDialogFromFooter(string footerTestId)
     {
-        IWebElement button = _fixture.WaitForClickable(By.CssSelector($"button[title='{title}']"));
-        Cropper.ScrollIntoView(button);
-        Cropper.ClickElement(button);
+        ClickByTestId(footerTestId);
+        Fixture.WaitForElement(By.CssSelector("[data-testid='studio-dialog-close']"));
     }
 
-    public void ClickActionButtonByTitle(string title)
+    public void CloseStudioDialog()
     {
-        IWebElement button = _fixture.WaitForClickable(By.XPath($"//button[@title='{title}' and not(@aria-pressed)]"));
-        Cropper.ScrollIntoView(button);
-        Cropper.ClickElement(button);
+        ClickByTestId("studio-dialog-close");
     }
 
-    public void ClickButtonByText(string buttonText)
+    public void SelectFace(string faceTestId)
     {
-        IWebElement button = _fixture.WaitForClickable(By.XPath($"//button[contains(normalize-space(), '{buttonText}')]"));
-        Cropper.ScrollIntoView(button);
-        Cropper.ClickElement(button);
+        ClickByTestId(faceTestId);
     }
 
-    public void ClickButtonByExactText(string buttonText)
+    public void ClickAndWaitForExportDialog(string buttonText)
     {
-        IWebElement button = _fixture.WaitForClickable(By.XPath($"//button[normalize-space()='{buttonText}']"));
-        Cropper.ScrollIntoView(button);
-        Cropper.ClickElement(button);
+        ClickButtonByText(buttonText);
+        Dialog.WaitForCroppedCanvasDialog();
     }
 
-    public void ClickTooltipButton(string tooltipText)
+    public void ClickTestIdAndWaitForExportDialog(string testId)
     {
-        IWebElement button = GetFaceButton(tooltipText);
-
-        Cropper.ScrollIntoView(button);
-        Cropper.ClickElement(button);
+        ClickByTestId(testId);
+        Dialog.WaitForCroppedCanvasDialog();
     }
 
-    public void ClickCardButton(string cardTitle, string buttonText)
+    public string GetLastExportStatus()
     {
-        IWebElement button = _fixture.WaitForClickable(By.XPath($"//*[contains(concat(' ', normalize-space(@class), ' '), ' mud-card ')][.//*[normalize-space()='{cardTitle}']]//button[normalize-space()='{buttonText}']"));
-        Cropper.ScrollIntoView(button);
-        Cropper.ClickElement(button);
+        return Fixture.ExecuteScript<string>(
+            "return document.querySelector('[data-testid=\"last-export-status\"]')?.textContent?.trim() ?? '';");
     }
 
-    public string GetCardInputValue(string cardTitle, string label)
+    public bool HasSnackbarMessage(string textFragment)
     {
-        return _fixture.ExecuteScript<string>(
-            "const cards = Array.from(document.querySelectorAll('.mud-card'));" +
-            "const card = cards.find(card => Array.from(card.querySelectorAll('.mud-card-header, .mud-typography')).some(x => x.textContent.trim() === arguments[0]));" +
-            "const labels = Array.from(card?.querySelectorAll('label, .mud-input-label') ?? []);" +
-            "const fieldLabel = labels.find(x => x.textContent.trim().startsWith(arguments[1]));" +
-            "const root = fieldLabel?.closest('.mud-input-control');" +
-            "return root?.querySelector('input')?.value ?? '';",
-            cardTitle,
-            label);
-    }
-
-    public void WaitForCardInputValue(string cardTitle, string label)
-    {
-        _fixture.Wait.Until(_ =>
-        {
-            string value = GetCardInputValue(cardTitle, label);
-            return !string.IsNullOrWhiteSpace(value) && value != "0" && value != "0.0000";
-        });
-    }
-
-    private IWebElement GetFaceButton(string tooltipText)
-    {
-        string testId = tooltipText switch
-        {
-            "Default (Rectangle)" => "cropper-face-default",
-            "Close" => "cropper-face-close",
-            "Pentagon" => "cropper-face-pentagon",
-            "Circle" => "cropper-face-circle",
-            "Arrow" => "cropper-face-arrow",
-            _ => throw new ArgumentException($"Unsupported tooltip text: {tooltipText}", nameof(tooltipText))
-        };
-
-        return _fixture.WaitForClickable(By.CssSelector($"[data-testid='{testId}']"));
-    }
-
-    private void WaitForNetworkIdle()
-    {
-        _fixture.Wait.Until(driver =>
-        {
-            var js = (IJavaScriptExecutor)driver;
-
-            var script = """
-            const pendingFetches = window.__pendingFetches || 0;
-
-            return pendingFetches === 0;
-            """;
-
-            return js.ExecuteScript(script) is true;
-        });
+        return Fixture.ExecuteScript<bool>(
+            "return Array.from(document.querySelectorAll('.mud-snackbar')).some(el => el.textContent.toLowerCase().includes(arguments[0].toLowerCase()));",
+            textFragment);
     }
 }

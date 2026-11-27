@@ -64,19 +64,30 @@
 
     public async Task RebuildImageAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
     {
-        IBrowserFile imageFile = inputFileChangeEventArgs.File;
+        IBrowserFile? imageFile = inputFileChangeEventArgs.File;
 
         if (imageFile != null)
         {
             string oldSrc = src;
 
-            src = await UrlImageInterop.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
+            // Stream the selected file in the background via ImageUrlReceiver without blocking the UI thread
+            await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+                imageFile,
+                async (newSrc, ct) =>
+                {
+                    src = newSrc;
+                    IsAvailableInitCropper = true;
+                    IsErrorLoadImage = false;
 
-            IsAvailableInitCropper = true;
-            IsErrorLoadImage = false;
+                    cropperComponent?.Destroy();
+                    if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        await UrlImageInterop.RevokeObjectUrlAsync(oldSrc, ct);
+                    }
 
-            cropperComponent?.Destroy();
-            await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+                    await InvokeAsync(StateHasChanged);
+                },
+                maxAllowedSize: imageFile.Size);
         }
     }
 

@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
 using Cropper.Blazor.Client.Components;
 using Cropper.Blazor.Client.Enums;
@@ -64,6 +65,58 @@ namespace Cropper.Blazor.Client.Pages
         private decimal? CroppedImageMaximumWidth { get; set; }
         private decimal? CroppedImageMinimumHeight { get; set; }
         private decimal? CroppedImageMaximumHeight { get; set; }
+        private bool IsExportingInBackground { get; set; }
+        private string? LastExportStatus { get; set; }
+        private int ActiveInspectorTab { get; set; }
+        private StudioDialogKind ActiveStudioDialog { get; set; } = StudioDialogKind.None;
+        private bool IsStudioDialogOpen
+        {
+            get => ActiveStudioDialog != StudioDialogKind.None;
+            set
+            {
+                if (!value)
+                {
+                    ActiveStudioDialog = StudioDialogKind.None;
+                }
+            }
+        }
+
+        private enum StudioDialogKind
+        {
+            None,
+            CanvasShade,
+            ImageElement,
+            SelectionElement,
+            GuidesHandles,
+            ExportQuality,
+            MultiSelections,
+            LimitsAndData
+        }
+
+        private void OpenStudioDialog(StudioDialogKind dialog)
+        {
+            ActiveStudioDialog = dialog;
+            StateHasChanged();
+        }
+
+        private void CloseStudioDialog()
+        {
+            ActiveStudioDialog = StudioDialogKind.None;
+            StateHasChanged();
+        }
+
+        private string GetStudioDialogTitle() => ActiveStudioDialog switch
+        {
+            StudioDialogKind.CanvasShade => "Canvas & Shade Settings (<cropper-canvas> · <cropper-shade>)",
+            StudioDialogKind.ImageElement => "Image Element Settings (<cropper-image> · Cropper.js 2.3.1)",
+            StudioDialogKind.SelectionElement => "Selection Element Settings (<cropper-selection> · Cropper.js 2.3.1)",
+            StudioDialogKind.GuidesHandles => "Guides, Grid, Crosshair & Handles",
+            StudioDialogKind.ExportQuality => "Async Background Export & Quality",
+            StudioDialogKind.MultiSelections => "Multi-Selection Manager & Figures",
+            StudioDialogKind.LimitsAndData => "Limits & Geometry Data Inspector",
+            _ => "Studio Settings"
+        };
+
         private IReadOnlyList<CropperSelectionData> SelectionItems { get; set; } = [];
         private bool IsAdvancedSelectionFiguresEnabled => Options?.SelectionMultiple == true;
         private string Src = "https://fengyuanchen.github.io/cropperjs/v2/picture.jpg";
@@ -96,12 +149,18 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task CenterContain()
         {
-            CropperComponent!.Center("contain");
+            await CenterFitAsync(CropperImageFit.Contain);
         }
 
         private async Task CenterCover()
         {
-            CropperComponent!.Center("cover");
+            await CenterFitAsync(CropperImageFit.Cover);
+        }
+
+        private Task CenterFitAsync(CropperImageFit fit)
+        {
+            CropperComponent?.Center(fit.ToEnumString());
+            return Task.CompletedTask;
         }
 
         private async Task ChangeSelectionAsync()
@@ -197,7 +256,14 @@ namespace Cropper.Blazor.Client.Pages
 
             CropperComponent!.RemoveSelectionByIndex(selectionIndex);
             await Task.Delay(50);
+            ActiveSelectionVersion++;
+            await CropperState.NotifyCropperInitializedAsync(CropperComponent!);
             await RefreshSelectionItemsAsync();
+            if (SelectionItems.Count == 0 || SelectionItems.All(item => item.Width <= 0 || item.Height <= 0))
+            {
+                LiveSelection?.ClearCropData();
+            }
+
             StateHasChanged();
         }
 
@@ -543,23 +609,163 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task GetSelectionCanvasDataUrlAsync()
         {
+            if (CropperComponent is null)
+            {
+                return;
+            }
+
             GetCroppedCanvasOptions options = CreateCroppedCanvasOptions(16096, 16096);
             string mimeType = GetCroppedImageMimeType();
             float quality = GetCroppedImageQuality();
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            IsExportingInBackground = true;
+            StateHasChanged();
 
-            await CropperComponent!.GetSelectionCanvasInBackgroundAsync(
+            await CropperComponent.GetSelectionCanvasInBackgroundAsync(
                 options,
                 async (croppedCanvas, ct) =>
                 {
-                    ImageReceiver imageReceiver = await CropperComponent!.GetCanvasDataInBackgroundAsync(
+                    ImageReceiver imageReceiver = await CropperComponent.GetCanvasDataInBackgroundAsync(
                         croppedCanvas,
                         mimeType,
                         quality,
                         cancellationToken: ct);
 
-                    ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType, croppedCanvas);
+                    ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType, croppedCanvas, "Active selection", stopwatch);
                 });
         }
+
+        private async Task ExportActiveSelectionShapeAwareInBackgroundAsync()
+        {
+            if (CropperComponent is null)
+            {
+                return;
+            }
+
+            int selectionCount = await CropperComponent.GetSelectionCountAsync();
+            if (selectionCount == 0)
+            {
+                Snackbar.Add("No active selection found on the canvas. Draw or reset a selection first.", Severity.Warning);
+                return;
+            }
+
+            GetCroppedCanvasOptions options = CreateCroppedCanvasOptions(4096, 4096);
+            string? activeShape = SelectionItems.FirstOrDefault(item => item.Active)?.Shape;
+            CropperFace targetFace = ParseCropperFace(activeShape, CropperFace);
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            IsExportingInBackground = true;
+            StateHasChanged();
+
+            await CropperComponent.GetSelectionCanvasInBackgroundAsync(
+                options,
+                async (croppedCanvas, ct) =>
+                {
+                    await StreamCanvasWithFaceAsync(croppedCanvas, targetFace, "Active selection", stopwatch, ct);
+                });
+        }
+
+        private async Task ExportSelectionByIndexInBackgroundAsync((int SelectionIndex, string? Shape) request)
+        {
+            if (CropperComponent is null)
+            {
+                return;
+            }
+
+            int selectionCount = await CropperComponent.GetSelectionCountAsync();
+            if (request.SelectionIndex < 0 || request.SelectionIndex >= selectionCount)
+            {
+                Snackbar.Add($"Selection #{request.SelectionIndex + 1} is no longer available on the canvas.", Severity.Warning);
+                await RefreshSelectionItemsAsync();
+                return;
+            }
+
+            GetCroppedCanvasOptions options = CreateCroppedCanvasOptions(4096, 4096);
+            CropperFace targetFace = ParseCropperFace(request.Shape, CropperFace.Default);
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            IsExportingInBackground = true;
+            StateHasChanged();
+
+            await CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync(
+                request.SelectionIndex,
+                options,
+                async (croppedCanvas, ct) =>
+                {
+                    await StreamCanvasWithFaceAsync(croppedCanvas, targetFace, $"Selection #{request.SelectionIndex + 1}", stopwatch, ct);
+                });
+        }
+
+        private async Task StreamCanvasWithFaceAsync(
+            CroppedCanvas croppedCanvas,
+            CropperFace face,
+            string label,
+            Stopwatch stopwatch,
+            CancellationToken ct)
+        {
+            if (face == CropperFace.Default)
+            {
+                string mimeType = GetCroppedImageMimeType();
+                ImageReceiver imageReceiver = await CropperComponent!.GetCanvasDataInBackgroundAsync(
+                    croppedCanvas,
+                    mimeType,
+                    GetCroppedImageQuality(),
+                    cancellationToken: ct);
+
+                ProcessAndOpenCroppedCanvasDialog(imageReceiver, mimeType, croppedCanvas, label, stopwatch);
+                return;
+            }
+
+            ImageReceiver shapeReceiver = new();
+            DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(shapeReceiver);
+
+            try
+            {
+                if (face == CropperFace.Circle)
+                {
+                    await JSRuntime!.InvokeVoidAsync(
+                        "window.getEllipseImageInBackground",
+                        croppedCanvas.JSRuntimeObjectRef,
+                        receiverRef);
+                }
+                else
+                {
+                    await JSRuntime!.InvokeVoidAsync(
+                        "window.getPolygonImageInBackground",
+                        croppedCanvas.JSRuntimeObjectRef,
+                        GetPolygonPathForFace(face),
+                        receiverRef);
+                }
+
+                ProcessAndOpenCroppedCanvasDialog(shapeReceiver, "image/png", croppedCanvas, $"{label} ({face})", stopwatch, receiverRef);
+            }
+            catch
+            {
+                receiverRef.Dispose();
+                croppedCanvas.Dispose();
+                IsExportingInBackground = false;
+                await InvokeAsync(StateHasChanged);
+                throw;
+            }
+        }
+
+        private static CropperFace ParseCropperFace(string? shape, CropperFace fallback) =>
+            shape?.ToLowerInvariant() switch
+            {
+                "circle" => CropperFace.Circle,
+                "pentagon" => CropperFace.Pentagon,
+                "arrow" => CropperFace.Arrow,
+                "close" => CropperFace.Close,
+                "default" => CropperFace.Default,
+                _ => fallback
+            };
+
+        private static int[] GetPolygonPathForFace(CropperFace face) =>
+            face switch
+            {
+                CropperFace.Close => [20, 0, 0, 20, 30, 50, 0, 80, 20, 100, 50, 70, 80, 100, 100, 80, 70, 50, 100, 20, 80, 0, 50, 30],
+                CropperFace.Pentagon => [50, 0, 100, 38, 82, 100, 18, 100, 0, 38],
+                CropperFace.Arrow => [40, 0, 40, 40, 100, 40, 100, 60, 40, 60, 40, 100, 0, 50],
+                _ => [0, 0, 100, 0, 100, 100, 0, 100]
+            };
 
         private async Task RefreshCurrentCropperAsync()
         {
@@ -579,6 +785,7 @@ namespace Cropper.Blazor.Client.Pages
 
         [Inject] private IJSRuntime? JSRuntime { get; set; }
         [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
+        [Inject] private ISnackbar Snackbar { get; set; } = null!;
         private ElementReference CropperContainer { get; set; }
 
         public void Dispose()
@@ -643,7 +850,10 @@ namespace Cropper.Blazor.Client.Pages
         private void ProcessAndOpenCroppedCanvasDialog(
             ImageReceiver imageReceiver,
             string imageMimeType,
-            CroppedCanvas? croppedCanvas = null)
+            CroppedCanvas? croppedCanvas = null,
+            string sourceLabel = "Cropped canvas",
+            Stopwatch? stopwatch = null,
+            DotNetObjectReference<ImageReceiver>? receiverRef = null)
         {
             InvokeAsync(async () =>
             {
@@ -652,17 +862,30 @@ namespace Cropper.Blazor.Client.Pages
                     using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
                     byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
 
+                    if (croppedCanvasData.Length == 0)
+                    {
+                        Snackbar.Add("Export returned empty image data. Ensure the selection is visible inside the canvas.", Severity.Warning);
+                        return;
+                    }
+
                     string croppedCanvasDataURL = $"data:{imageMimeType};base64," + Convert.ToBase64String(croppedCanvasData);
+                    string shortFormat = imageMimeType.Replace("image/", string.Empty, StringComparison.OrdinalIgnoreCase).ToUpperInvariant();
+                    string elapsedPart = stopwatch is not null ? $" · {stopwatch.ElapsedMilliseconds} ms" : string.Empty;
+                    LastExportStatus = $"{sourceLabel} · {shortFormat} · {croppedCanvasData.Length / 1024.0:0.0} KB{elapsedPart}";
 
                     OpenCroppedCanvasDialog(croppedCanvasDataURL);
                 }
                 catch (ImageProcessingException ex)
                 {
+                    Snackbar.Add($"Background image export failed: {ex.Message}", Severity.Error);
                     await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
                 }
                 finally
                 {
+                    receiverRef?.Dispose();
                     croppedCanvas?.Dispose();
+                    IsExportingInBackground = false;
+                    StateHasChanged();
                 }
             });
         }
@@ -901,19 +1124,34 @@ namespace Cropper.Blazor.Client.Pages
 
         public async Task InputFileChangeAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
         {
-            var imageFile = inputFileChangeEventArgs.File;
+            IBrowserFile? imageFile = inputFileChangeEventArgs.File;
 
-            if (imageFile != null)
+            if (imageFile is not null)
             {
                 string oldSrc = Src;
 
-                Src = await UrlImageInterop.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
+                await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+                    imageFile,
+                    async (newSrc, ct) =>
+                    {
+                        Src = newSrc;
+                        IsAvailableInitCropper = true;
+                        IsErrorLoadImage = false;
 
-                IsAvailableInitCropper = true;
-                IsErrorLoadImage = false;
+                        CropperComponent?.Destroy();
+                        if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await UrlImageInterop.RevokeObjectUrlAsync(oldSrc, ct);
+                        }
 
-                CropperComponent?.Destroy();
-                UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+                        await InvokeAsync(StateHasChanged);
+                    },
+                    imageFile.Size,
+                    async (errorMessage, _) =>
+                    {
+                        Snackbar.Add($"Failed to import image in background: {errorMessage}", Severity.Error);
+                        await InvokeAsync(StateHasChanged);
+                    });
             }
         }
 
@@ -969,15 +1207,15 @@ namespace Cropper.Blazor.Client.Pages
                         decimal nWidth = Math.Max(minWidth, Math.Min(maxWidth, width));
                         decimal nHeight = Math.Max(minHeight, Math.Min(maxHeight, height));
 
-                        if (!IsFreeAspectRatioEnabled)
+                        if (!IsFreeAspectRatioEnabled && Options.AspectRatio is > 0)
                         {
                             if (nWidth == 0)
                             {
-                                nWidth = nHeight * Options.AspectRatio ?? 0M;
+                                nWidth = nHeight * Options.AspectRatio.Value;
                             }
                             else if (nHeight == 0)
                             {
-                                nHeight = nWidth / Options.AspectRatio ?? 0M;
+                                nHeight = nWidth / Options.AspectRatio.Value;
                             }
                         }
 
@@ -1017,9 +1255,12 @@ namespace Cropper.Blazor.Client.Pages
             await InvokeAsync(async () =>
             {
                 ImageData imageData = await CropperComponent!.GetImageDataAsync();
-                decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+                if (imageData.NaturalWidth > 0)
+                {
+                    decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+                    GetSetCropperData!.SetRatio(initZoomRatio);
+                }
 
-                GetSetCropperData!.SetRatio(initZoomRatio);
                 await CropperState.NotifyCropperInitializedAsync(CropperComponent);
                 await RefreshSelectionItemsAsync();
             });
@@ -1114,12 +1355,11 @@ namespace Cropper.Blazor.Client.Pages
 
         public async Task ReplaceImageAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
         {
-            var imageFile = inputFileChangeEventArgs.File;
+            IBrowserFile? imageFile = inputFileChangeEventArgs.File;
 
-            if (imageFile != null)
+            if (imageFile is not null && CropperComponent is not null)
             {
                 string oldSrc = Src;
-                string newSrc = await UrlImageInterop.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
 
                 if (IsErrorLoadImage)
                 {
@@ -1131,12 +1371,25 @@ namespace Cropper.Blazor.Client.Pages
                     IsAvailableInitCropper = false;
                 }
 
-                await Task.WhenAll(
-                    CropperComponent!.ReplaceAsync(newSrc, false).AsTask(),
-                    UrlImageInterop.RevokeObjectUrlAsync(oldSrc).AsTask())
-                    .ContinueWith(x =>
+                await CropperComponent.ReplaceInBackgroundAsync(
+                    imageFile,
+                    hasSameSize: false,
+                    async (newSrc, ct) =>
                     {
                         Src = newSrc;
+
+                        if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await UrlImageInterop.RevokeObjectUrlAsync(oldSrc, ct);
+                        }
+
+                        await InvokeAsync(StateHasChanged);
+                    },
+                    imageFile.Size,
+                    async (errorMessage, _) =>
+                    {
+                        Snackbar.Add($"Failed to replace image in background: {errorMessage}", Severity.Error);
+                        await InvokeAsync(StateHasChanged);
                     });
             }
         }
@@ -1345,9 +1598,45 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeCropper();
         }
 
-        private void SetImageInitialCenterSize(CropperImageInitialCenterSize value)
+        private void SetImageInitialFit(CropperImageFit value)
         {
-            Options.ImageInitialCenterSize = value;
+            Options.ImageInitialFit = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMinFit(CropperImageFit? value)
+        {
+            Options.ImageMinFit = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMaxFit(CropperImageFit? value)
+        {
+            Options.ImageMaxFit = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMinInset(string value)
+        {
+            Options.ImageMinInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetImageMaxInset(string value)
+        {
+            Options.ImageMaxInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetImageZoomAroundCenter(bool value)
+        {
+            Options.ImageZoomAroundCenter = value;
+            ReinitializeCropper();
+        }
+
+        private void SetShadeBorderRadius(string value)
+        {
+            Options.ShadeBorderRadius = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
             ReinitializeCropper();
         }
 
@@ -1497,6 +1786,42 @@ namespace Cropper.Blazor.Client.Pages
         private void SetSelectionDynamic(bool value)
         {
             Options.SelectionDynamic = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionLinked(bool value)
+        {
+            Options.SelectionLinked = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionBorderRadius(string value)
+        {
+            Options.SelectionBorderRadius = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionMinInset(string value)
+        {
+            Options.SelectionMinInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionMaxInset(string value)
+        {
+            Options.SelectionMaxInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionResizeAroundCenter(bool value)
+        {
+            Options.SelectionResizeAroundCenter = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionZoomAroundCenter(bool value)
+        {
+            Options.SelectionZoomAroundCenter = value;
             ReinitializeCropper();
         }
 
@@ -1674,9 +1999,15 @@ namespace Cropper.Blazor.Client.Pages
             Options.Scalable = true;
             Options.Skewable = true;
             Options.Movable = true;
-            Options.ImageInitialCenterSize = CropperImageInitialCenterSize.Contain;
+            Options.ImageInitialFit = CropperImageFit.Contain;
+            Options.ImageMaxFit = null;
+            Options.ImageMinFit = null;
+            Options.ImageMaxInset = null;
+            Options.ImageMinInset = null;
+            Options.ImageZoomAroundCenter = false;
             Options.ImageAlt = "Cropper.Blazor demo image";
             Options.ShadeHidden = true;
+            Options.ShadeBorderRadius = null;
             ShadeThemeColor = "#000000";
             ShadeThemeAlpha = 0.65m;
             Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
@@ -1690,9 +2021,15 @@ namespace Cropper.Blazor.Client.Pages
             Options.SelectionMaximumCount = MaximumSelectionCount;
             Options.AutoCropArea = 0.5m;
             Options.SelectionDynamic = false;
+            Options.SelectionLinked = false;
+            Options.SelectionBorderRadius = null;
+            Options.SelectionMaxInset = null;
+            Options.SelectionMinInset = null;
             Options.CropBoxMovable = true;
             Options.CropBoxResizable = true;
+            Options.SelectionResizeAroundCenter = false;
             Options.Zoomable = false;
+            Options.SelectionZoomAroundCenter = false;
             Options.SelectionMultiple = false;
             Options.Keyboard = false;
             Options.Outlined = false;

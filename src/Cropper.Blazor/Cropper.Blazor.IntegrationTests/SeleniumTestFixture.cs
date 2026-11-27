@@ -61,9 +61,9 @@ public sealed class SeleniumTestFixture : IDisposable
 
     public static int FailureInspectionSeconds => GetPositiveInt32EnvironmentVariable("CROPPER_BLAZOR_TEST_FAILURE_INSPECTION_SECONDS", DefaultFailureInspectionSeconds);
 
-    public static bool IsHeaded => true;
+    public static bool IsHeaded => IsEnabled("CROPPER_BLAZOR_TEST_HEADED");
 
-	public static bool PauseOnFailure => IsEnabled("CROPPER_BLAZOR_TEST_PAUSE_ON_FAILURE");
+    public static bool PauseOnFailure => IsEnabled("CROPPER_BLAZOR_TEST_PAUSE_ON_FAILURE");
 
     private bool ShouldManageServer { get; }
 
@@ -337,7 +337,7 @@ public sealed class SeleniumTestFixture : IDisposable
         {
             FileName = "dotnet",
             Arguments = $"\"{serverAssemblyPath}\" --urls {baseUrl}",
-            WorkingDirectory = solutionDirectory,
+            WorkingDirectory = outputDirectory,
             UseShellExecute = false,
             RedirectStandardError = true,
             RedirectStandardOutput = true,
@@ -345,7 +345,11 @@ public sealed class SeleniumTestFixture : IDisposable
         };
 
         startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-        startInfo.Environment["ASPNETCORE_STATICWEBASSETS"] = Path.Combine(outputDirectory, "Cropper.Blazor.Server.staticwebassets.runtime.json");
+        string staticWebAssetsManifest = Path.Combine(outputDirectory, "Cropper.Blazor.Server.staticwebassets.runtime.json");
+        if (File.Exists(staticWebAssetsManifest))
+        {
+            startInfo.Environment["ASPNETCORE_STATICWEBASSETS"] = staticWebAssetsManifest;
+        }
 
         Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start Cropper.Blazor.Server.");
         process.OutputDataReceived += (_, _) => { };
@@ -371,7 +375,6 @@ public sealed class SeleniumTestFixture : IDisposable
         EnsureCropperStaticAssetsAreBuilt(solutionDirectory);
 
         string serverProjectPath = Path.Combine(solutionDirectory, "Server", "Cropper.Blazor.Server.csproj");
-        string baseOutputPath = EnsureTrailingDirectorySeparator(Path.Combine(serverOutputDirectory, "bin"));
         ProcessStartInfo startInfo = new()
         {
             FileName = "dotnet",
@@ -391,9 +394,7 @@ public sealed class SeleniumTestFixture : IDisposable
         startInfo.ArgumentList.Add("-o");
         startInfo.ArgumentList.Add(serverOutputDirectory);
         startInfo.ArgumentList.Add("-p:UseAppHost=false");
-        startInfo.ArgumentList.Add($"-p:BaseOutputPath={baseOutputPath}");
-        startInfo.ArgumentList.Add("-p:DebugType=None");
-        startInfo.ArgumentList.Add("-p:DebugSymbols=false");
+        startInfo.ArgumentList.Add("-m:1");
         startInfo.ArgumentList.Add("/nodeReuse:false");
 
         using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not build Cropper.Blazor.Server before starting Selenium server.");
@@ -405,12 +406,6 @@ public sealed class SeleniumTestFixture : IDisposable
         {
             throw new InvalidOperationException($"Could not build Cropper.Blazor.Server before Selenium test run.{Environment.NewLine}{output}{Environment.NewLine}{error}");
         }
-
-    }
-
-    private static string EnsureTrailingDirectorySeparator(string path)
-    {
-        return Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
     }
 
     private static void EnsureCropperStaticAssetsAreBuilt(string solutionDirectory)

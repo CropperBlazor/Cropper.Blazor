@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
+using Cropper.Blazor.Components;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
@@ -479,6 +480,33 @@ namespace Cropper.Blazor.Services
                 cropperComponentId,
                 url,
                 hasSameSize);
+        }
+
+        /// <summary>
+        /// Streams a replacement image file in the background without blocking the UI thread, updates the active cropper instance, and delivers the created Object URL to <see cref="ImageUrlReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="imageStream">The <see cref="DotNetStreamReference"/> containing the replacement image file stream.</param>
+        /// <param name="hasSameSize">If the new image has the same size as the old one, only updates the URLs without rebuilding the cropper.</param>
+        /// <param name="imageUrlReceiverReference">Reference to the <see cref="ImageUrlReceiver"/> notified upon completion or error.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        public async ValueTask ReplaceImageInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            [NotNull] DotNetStreamReference imageStream,
+            bool hasSameSize,
+            [NotNull] DotNetObjectReference<ImageUrlReceiver> imageUrlReceiverReference,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                "cropper.replaceImageInBackground",
+                cancellationToken,
+                cropperComponentId,
+                imageStream,
+                hasSameSize,
+                imageUrlReceiverReference);
         }
 
         /// <summary>

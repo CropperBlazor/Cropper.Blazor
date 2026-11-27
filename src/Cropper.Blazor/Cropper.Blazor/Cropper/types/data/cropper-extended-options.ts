@@ -17,6 +17,8 @@ export namespace CropperBlazor.Data {
     | "se-resize"
     | "sw-resize";
 
+  type CropperImageFit = "contain" | "cover" | "fill" | "none" | "scale-down";
+
   type CanvasElementOptions = {
     background?: boolean | null;
     disabled?: boolean | null;
@@ -29,15 +31,21 @@ export namespace CropperBlazor.Data {
   type ImageElementOptions = {
     alt?: string | null;
     hidden?: boolean | null;
-    initialCenterSize?: "contain" | "cover" | null;
+    initialFit?: CropperImageFit | null;
+    maxFit?: CropperImageFit | null;
+    maxInset?: string | null;
+    minFit?: CropperImageFit | null;
+    minInset?: string | null;
     rotatable?: boolean | null;
     scalable?: boolean | null;
     skewable?: boolean | null;
     slottable?: boolean | null;
     translatable?: boolean | null;
+    zoomAroundCenter?: boolean | null;
   };
 
   type ShadeElementOptions = {
+    borderRadius?: string | null;
     height?: number | null;
     hidden?: boolean | null;
     slottable?: boolean | null;
@@ -57,22 +65,28 @@ export namespace CropperBlazor.Data {
 
   type SelectionElementOptions = {
     aspectRatio?: number | null;
+    borderRadius?: string | null;
     dynamic?: boolean | null;
     height?: number | null;
     hidden?: boolean | null;
     initialAspectRatio?: number | null;
     initialCoverage?: number | null;
     keyboard?: boolean | null;
+    linked?: boolean | null;
+    maxInset?: string | null;
+    minInset?: string | null;
     movable?: boolean | null;
     multiple?: boolean | null;
     outlined?: boolean | null;
     precise?: boolean | null;
     resizable?: boolean | null;
+    resizeAroundCenter?: boolean | null;
     slottable?: boolean | null;
     width?: number | null;
     x?: number | null;
     y?: number | null;
     zoomable?: boolean | null;
+    zoomAroundCenter?: boolean | null;
   };
 
   type GridElementOptions = {
@@ -132,8 +146,13 @@ export namespace CropperBlazor.Data {
     highlight?: boolean | null;
     imageAlt?: string | null;
     imageHidden?: boolean | null;
-    imageInitialCenterSize?: "contain" | "cover" | null;
+    imageInitialFit?: CropperImageFit | null;
+    imageMaxFit?: CropperImageFit | null;
+    imageMaxInset?: string | null;
+    imageMinFit?: CropperImageFit | null;
+    imageMinInset?: string | null;
     imageOptions?: ImageElementOptions | null;
+    imageZoomAroundCenter?: boolean | null;
     initialAspectRatio?: number | null;
     minCanvasHeight?: number | null;
     minCanvasWidth?: number | null;
@@ -147,12 +166,19 @@ export namespace CropperBlazor.Data {
     moveHandleThemeColor?: string | null;
     rotatable?: boolean | null;
     scalable?: boolean | null;
+    selectionBorderRadius?: string | null;
     selectionDynamic?: boolean | null;
     selectionHidden?: boolean | null;
+    selectionLinked?: boolean | null;
+    selectionMaxInset?: string | null;
     selectionMaximumCount?: number | null;
+    selectionMinInset?: string | null;
     selectionMultiple?: boolean | null;
     selectionOptions?: SelectionElementOptions | null;
     selectionPrecise?: boolean | null;
+    selectionResizeAroundCenter?: boolean | null;
+    selectionZoomAroundCenter?: boolean | null;
+    shadeBorderRadius?: string | null;
     shadeHidden?: boolean | null;
     shadeOptions?: ShadeElementOptions | null;
     shadeThemeColor?: string | null;

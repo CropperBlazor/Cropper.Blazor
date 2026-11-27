@@ -44,6 +44,12 @@
     public decimal? AspectRatio { get; set; }
 
     /// <summary>
+    /// Set the CSS border-radius of the selection.
+    /// </summary>
+    [Parameter]
+    public string? BorderRadius { get; set; }
+
+    /// <summary>
     /// The initial selection aspect ratio.
     /// </summary>
     [Parameter]
@@ -62,6 +68,24 @@
     public bool? Dynamic { get; set; }
 
     /// <summary>
+    /// Link the selection transforms with the image element.
+    /// </summary>
+    [Parameter]
+    public bool? Linked { get; set; }
+
+    /// <summary>
+    /// Set the maximum CSS inset constraint for the selection.
+    /// </summary>
+    [Parameter]
+    public string? MaxInset { get; set; }
+
+    /// <summary>
+    /// Set the minimum CSS inset constraint for the selection.
+    /// </summary>
+    [Parameter]
+    public string? MinInset { get; set; }
+
+    /// <summary>
     /// Enable selection movement.
     /// </summary>
     [Parameter]
@@ -74,10 +98,22 @@
     public bool? Resizable { get; set; }
 
     /// <summary>
+    /// Resize the selection symmetrically around its center.
+    /// </summary>
+    [Parameter]
+    public bool? ResizeAroundCenter { get; set; }
+
+    /// <summary>
     /// Enable zooming from the selection.
     /// </summary>
     [Parameter]
     public bool? Zoomable { get; set; }
+
+    /// <summary>
+    /// Zoom the selection symmetrically around its center.
+    /// </summary>
+    [Parameter]
+    public bool? ZoomAroundCenter { get; set; }
 
     /// <summary>
     /// Enable multiple selections.
@@ -120,12 +156,18 @@
             Width = Width,
             Height = Height,
             AspectRatio = AspectRatio,
+            BorderRadius = BorderRadius,
             InitialAspectRatio = InitialAspectRatio,
             InitialCoverage = InitialCoverage,
             Dynamic = Dynamic,
+            Linked = Linked,
+            MaxInset = MaxInset,
+            MinInset = MinInset,
             Movable = Movable,
             Resizable = Resizable,
+            ResizeAroundCenter = ResizeAroundCenter,
             Zoomable = Zoomable,
+            ZoomAroundCenter = ZoomAroundCenter,
             Multiple = Multiple,
             Keyboard = Keyboard,
             Outlined = Outlined,

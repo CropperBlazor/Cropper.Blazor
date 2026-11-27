@@ -1,21 +1,24 @@
 # Asynchronous Canvas & Image Receivers in Cropper.Blazor
 
-Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL(...)` calls with two complementary non-blocking background receivers:
+Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL(...)` calls and blocking file-replacement roundtrips with three complementary non-blocking background receivers:
 
 1. **`CroppedCanvasReceiver`** — receives an `HTMLCanvasElement` JS reference asynchronously (`CroppedCanvas`) for custom JS post-processing or deferred encoding.
 2. **`ImageReceiver`** — receives encoded image bytes (`canvas.toBlob(...)`) asynchronously in chunks (`readBlobInChunks`) so neither the browser main thread nor Blazor Server's SignalR hub is blocked.
+3. **`ImageUrlReceiver`** — receives a streamed browser Object URL (`blob:...`) or error asynchronously when importing (`IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync`) or replacing (`CropperComponent.ReplaceInBackgroundAsync`) an `IBrowserFile` off the UI thread.
 
 ---
 
 ## 1. Choosing the Right Method
 
-| Method on `CropperComponent` | Underlying JS Interop | Receiver | Best For |
+| Method | Underlying JS Interop | Receiver | Best For |
 | :--- | :--- | :--- | :--- |
-| `GetCroppedCanvasDataInBackgroundAsync(...)` | `cropper.sendImageInChunks` | `ImageReceiver` | Standard rectangular image export to `MemoryStream` / `byte[]` / Base64 / upload |
-| `GetCroppedCanvasInBackgroundAsync(...)` | `cropper.getCroppedCanvasInBackground` | `CroppedCanvasReceiver` | Custom canvas post-processing (ellipse, polygon, watermark) before streaming |
-| `GetSelectionCanvasInBackgroundAsync(...)` | `cropper.getSelectionCanvasInBackground` | `CroppedCanvasReceiver` | Exporting the active `cropper-selection` element asynchronously |
-| `GetSelectionCanvasByIndexInBackgroundAsync(...)` | `cropper.getSelectionCanvasByIndexInBackground` | `CroppedCanvasReceiver` | Exporting a specific selection by index in multi-selection mode |
-| `GetCanvasDataInBackgroundAsync(CroppedCanvas, ...)` | `cropper.sendCanvasInChunks` | `ImageReceiver` | Streaming bytes from any received `CroppedCanvas` without calling `toDataURL` |
+| `CropperComponent.GetCroppedCanvasDataInBackgroundAsync(...)` | `cropper.sendImageInChunks` | `ImageReceiver` | Standard rectangular image export to `MemoryStream` / `byte[]` / Base64 / upload |
+| `CropperComponent.GetCroppedCanvasInBackgroundAsync(...)` | `cropper.getCroppedCanvasInBackground` | `CroppedCanvasReceiver` | Custom canvas post-processing (ellipse, polygon, watermark) before streaming |
+| `CropperComponent.GetSelectionCanvasInBackgroundAsync(...)` | `cropper.getSelectionCanvasInBackground` | `CroppedCanvasReceiver` | Exporting the active `cropper-selection` element asynchronously |
+| `CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync(...)` | `cropper.getSelectionCanvasByIndexInBackground` | `CroppedCanvasReceiver` | Exporting a specific selection by index in multi-selection mode |
+| `CropperComponent.GetCanvasDataInBackgroundAsync(CroppedCanvas, ...)` | `cropper.sendCanvasInChunks` | `ImageReceiver` | Streaming bytes from any received `CroppedCanvas` without calling `toDataURL` |
+| `IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageUsingStreamingInBackground` | `ImageUrlReceiver` | Non-blocking file import to Object URL (e.g., rebuild cropper workflow) |
+| `CropperComponent.ReplaceInBackgroundAsync(...)` | `cropper.replaceImageInBackground` | `ImageUrlReceiver` | Non-blocking file streaming + in-place cropper image replacement |
 
 ---
 

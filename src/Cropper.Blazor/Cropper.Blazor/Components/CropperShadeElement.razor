@@ -44,6 +44,12 @@
     public decimal? Height { get; set; }
 
     /// <summary>
+    /// Set the CSS border-radius of the shade cutout.
+    /// </summary>
+    [Parameter]
+    public string? BorderRadius { get; set; }
+
+    /// <summary>
     /// Enable the default slot for the shade element.
     /// </summary>
     [Parameter]
@@ -60,6 +66,7 @@
             Y = Y,
             Width = Width,
             Height = Height,
+            BorderRadius = BorderRadius,
             Slottable = Slottable
         });
     }

@@ -39,6 +39,11 @@
                         </MudListItem>
                     </MudList>
                     <br>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        For file uploads via <CodeInline>IBrowserFile</CodeInline>, prefer the non-blocking background receiver method
+                        <CodeInline>ReplaceInBackgroundAsync(browserFile, onCompleted, hasSameSize, ...)</CodeInline> (<CodeInline>ImageUrlReceiver</CodeInline>),
+                        which streams the file to a browser Object URL off the UI thread and replaces the cropper image asynchronously.
+                    </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
                         Call <CodeInline>IUrlImageInterop.RevokeObjectUrlAsync</CodeInline> when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
                     </MudAlert>

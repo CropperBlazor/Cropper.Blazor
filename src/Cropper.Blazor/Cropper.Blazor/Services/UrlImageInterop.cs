@@ -1,5 +1,8 @@
-﻿using System.Threading;
+﻿using System;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Components;
 using Cropper.Blazor.ModuleOptions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -51,6 +54,49 @@ namespace Cropper.Blazor.Services
                 "cropperUrlImageHelper.getImageUsingStreaming",
                 cancellationToken,
                 dotnetImageStream);
+        }
+
+        /// <summary>
+        /// Streams an <see cref="IBrowserFile"/> in the background without blocking the UI thread and delivers the resulting Object URL to <see cref="ImageUrlReceiver"/>.
+        /// </summary>
+        /// <param name="imageFile">The <see cref="IBrowserFile"/> to stream to JavaScript.</param>
+        /// <param name="onReceive">An asynchronous callback invoked once the browser Object URL is created.</param>
+        /// <param name="maxAllowedSize">The maximum number of bytes that can be supplied by the stream. Defaults to 500 KB.</param>
+        /// <param name="onError">An optional asynchronous callback invoked if streaming fails in JavaScript.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{ImageUrlReceiver}"/> representing the background receiver registration.</returns>
+        public async ValueTask<ImageUrlReceiver> GetImageUsingStreamingInBackgroundAsync(
+            IBrowserFile imageFile,
+            Func<string, CancellationToken, Task> onReceive,
+            long maxAllowedSize = 512000L,
+            Func<string, CancellationToken, Task>? onError = null,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            Stream jsImageStream = imageFile.OpenReadStream(maxAllowedSize, cancellationToken);
+            DotNetStreamReference dotnetImageStream = new(jsImageStream);
+            DotNetObjectReference<ImageUrlReceiver>? receiverReference = null;
+
+            ImageUrlReceiver receiver = new(
+                onReceive,
+                cancellationToken,
+                onError,
+                onCompleted: () =>
+                {
+                    receiverReference?.Dispose();
+                    dotnetImageStream.Dispose();
+                });
+
+            receiverReference = DotNetObjectReference.Create(receiver);
+
+            await _jsRuntime.InvokeVoidAsync(
+                "cropperUrlImageHelper.getImageUsingStreamingInBackground",
+                cancellationToken,
+                dotnetImageStream,
+                receiverReference);
+
+            return receiver;
         }
 
         /// <summary>

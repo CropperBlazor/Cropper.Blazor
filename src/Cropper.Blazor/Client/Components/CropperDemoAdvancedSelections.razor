@@ -24,6 +24,12 @@
     </div>
 
     <div class="selection-card-list" data-testid="selection-card-list">
+        @if (IsEnabled && SelectionItems.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" data-testid="selection-card-empty-state">
+                No selections currently on the canvas. Drag on the image to draw a selection or click <b>Start 3 styled selections</b>.
+            </MudAlert>
+        }
         @foreach (CropperSelectionData selection in SelectionItems)
         {
             CropperDemoSelectionLimitSettings limits = GetSelectionLimits.Invoke(selection.Index);
@@ -31,7 +37,20 @@
             <MudPaper Class="pa-2 selection-card" Outlined="true" data-testid="selection-card">
                 <div class="selection-card-header">
                     <MudText Typo="Typo.subtitle2">Selection #@(selection.Index + 1)</MudText>
-                    <MudChip T="string" Size="Size.Small" Color="@(selection.Active ? Color.Success : Color.Default)">@(selection.Active ? "Active" : "Inactive")</MudChip>
+                    <div class="d-flex align-center gap-1">
+                        <MudTooltip Text="Export this selection asynchronously via CroppedCanvasReceiver & ImageReceiver">
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Filled"
+                                       Color="Color.Secondary"
+                                       StartIcon="@Icons.Material.Filled.Download"
+                                       Disabled="@(!IsEnabled)"
+                                       OnClick="@(() => ExportSelectionInBackground.InvokeAsync((selection.Index, selection.Shape)))"
+                                       data-testid="selection-card-export">
+                                Export BG
+                            </MudButton>
+                        </MudTooltip>
+                        <MudChip T="string" Size="Size.Small" Color="@(selection.Active ? Color.Success : Color.Default)">@(selection.Active ? "Active" : "Inactive")</MudChip>
+                    </div>
                 </div>
                 <div class="selection-card-body">
                     <div class="selection-card-preview" data-testid="selection-card-preview" data-selection-index="@selection.Index">

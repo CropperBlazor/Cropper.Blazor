@@ -91,11 +91,46 @@ namespace Cropper.Blazor.Models
         public bool? Translatable { get; set; }
 
         /// <summary>
-        /// Set how the image is initially centered in the canvas.
+        /// Set how the image is initially fitted inside the canvas.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("initialCenterSize")]
-        public CropperImageInitialCenterSize? InitialCenterSize { get; set; }
+        [JsonPropertyName("initialFit")]
+        public CropperImageFit? InitialFit { get; set; }
+
+        /// <summary>
+        /// Set the maximum fit constraint for the image inside the canvas.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("maxFit")]
+        public CropperImageFit? MaxFit { get; set; }
+
+        /// <summary>
+        /// Set the minimum fit constraint for the image inside the canvas.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("minFit")]
+        public CropperImageFit? MinFit { get; set; }
+
+        /// <summary>
+        /// Set the maximum CSS inset constraint for the image inside the canvas (for example <c>"auto"</c>, <c>"10%"</c>, or <c>"20px"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("maxInset")]
+        public string? MaxInset { get; set; }
+
+        /// <summary>
+        /// Set the minimum CSS inset constraint for the image inside the canvas (for example <c>"auto"</c>, <c>"0"</c>, or <c>"10px"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("minInset")]
+        public string? MinInset { get; set; }
+
+        /// <summary>
+        /// Zoom the image around its center instead of the pointer location.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("zoomAroundCenter")]
+        public bool? ZoomAroundCenter { get; set; }
 
         /// <summary>
         /// Set the image alternative text.
@@ -158,6 +193,13 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("height")]
         public decimal? Height { get; set; }
+
+        /// <summary>
+        /// Set the CSS border-radius of the shade cutout (for example <c>"50%"</c> or <c>"16px"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("borderRadius")]
+        public string? BorderRadius { get; set; }
 
         /// <summary>
         /// Enable the default slot for the shade element.
@@ -256,6 +298,13 @@ namespace Cropper.Blazor.Models
         public decimal? AspectRatio { get; set; }
 
         /// <summary>
+        /// Set the CSS border-radius of the selection (for example <c>"50%"</c> or <c>"16px"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("borderRadius")]
+        public string? BorderRadius { get; set; }
+
+        /// <summary>
         /// The initial selection aspect ratio.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -277,6 +326,27 @@ namespace Cropper.Blazor.Models
         public bool? Dynamic { get; set; }
 
         /// <summary>
+        /// Link the selection transforms with the image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("linked")]
+        public bool? Linked { get; set; }
+
+        /// <summary>
+        /// Set the maximum CSS inset constraint for the selection inside its container.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("maxInset")]
+        public string? MaxInset { get; set; }
+
+        /// <summary>
+        /// Set the minimum CSS inset constraint for the selection inside its container.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("minInset")]
+        public string? MinInset { get; set; }
+
+        /// <summary>
         /// Enable selection movement.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -291,11 +361,25 @@ namespace Cropper.Blazor.Models
         public bool? Resizable { get; set; }
 
         /// <summary>
+        /// Resize the selection symmetrically around its center.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("resizeAroundCenter")]
+        public bool? ResizeAroundCenter { get; set; }
+
+        /// <summary>
         /// Enable zooming from the selection.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("zoomable")]
         public bool? Zoomable { get; set; }
+
+        /// <summary>
+        /// Zoom the selection symmetrically around its center instead of the pointer location.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("zoomAroundCenter")]
+        public bool? ZoomAroundCenter { get; set; }
 
         /// <summary>
         /// Enable multiple selections.

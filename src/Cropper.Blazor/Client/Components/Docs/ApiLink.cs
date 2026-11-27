@@ -97,6 +97,14 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 value = nameof(CroppedCanvasReceiver).CreateLink();
             }
+            else if (type == typeof(ImageUrlReceiver))
+            {
+                value = nameof(ImageUrlReceiver).CreateLink();
+            }
+            else if (type == typeof(CropperImageFit))
+            {
+                value = nameof(CropperImageFit).CreateLink();
+            }
             else if (type == typeof(CroppedCanvas))
             {
                 value = nameof(CroppedCanvas).CreateLink();

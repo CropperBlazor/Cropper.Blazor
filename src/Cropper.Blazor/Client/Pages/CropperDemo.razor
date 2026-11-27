@@ -3,61 +3,283 @@
 @layout LandingLayout
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 0.9)]
 
+@using System.Reflection
 @using Cropper.Blazor.Client.Components
+@using Cropper.Blazor.Client.Enums
 @using Cropper.Blazor.Components
-@using Cropper.Blazor.Extensions;
+@using Cropper.Blazor.Extensions
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Demo - Cropper.Blazor"
-           Overview="Cropper.Blazor is a component that wraps around Cropper.js."
-           Keywords="@(
-                       new[]
-                       {
-                           "demo"
-                       })" />
+           Overview="Cropper.Blazor Photoshop-style interactive studio wrapping Cropper.js 2.3.1 custom elements and non-blocking async receivers."
+           Keywords="@(new[] { "demo", "cropper studio", "Cropper.js 2.3.1", "Blazor" })" />
 
-<MudContainer Class="@((Start.Equals(Breakpoint.Xl) || Start.Equals(Breakpoint.Xxl) ? "mud-container-maxwidth-xl " : "") + "mt-5 mb-8")">
-    <MudGrid Spacing="3" Class="mt-2">
-        <MudItem sm="12" xs="12">
-            <MudPaper Class="pa-5 demo-hero" Elevation="2">
-                <div class="demo-hero-copy">
-                    <div class="demo-hero-eyebrow">
-                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">Cropper.js v2</MudChip>
-                        <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Custom Elements</MudChip>
-                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Async Background Receivers</MudChip>
-                    </div>
-                    <MudText Typo="Typo.h4" Class="mt-2 mb-1">Cropper.Blazor interactive studio</MudText>
-                    <MudText Typo="Typo.body1" Color="Color.Secondary">
-                        Inspect Cropper.js v2 custom elements, tune live selections, stream cropped canvases asynchronously without blocking the UI, and validate geometry data from a single structured workspace.
-                    </MudText>
-                    <div class="demo-status-strip mt-3">
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.TouchApp">Mode: @ViewMode</MudChip>
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Category">Shape: @CropperFace</MudChip>
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.SelectAll">Selections: @(SelectionItems.Count > 0 ? SelectionItems.Count : 1)</MudChip>
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.HighQuality">Quality: @CroppedImageQuality.ToString("0.00")</MudChip>
-                    </div>
-                </div>
-                <div class="demo-hero-actions">
-                    <MudButton Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.RestartAlt" OnClick="ResetAllDemoState">
-                        Reset demo
-                    </MudButton>
-                </div>
-            </MudPaper>
-        </MudItem>
+@* Hidden file inputs for non-blocking background ImageUrlReceiver upload & replace *@
+<InputFile id="imageInput" OnChange="InputFileChangeAsync" accept="image/*" hidden />
+<InputFile id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" hidden />
 
-        <MudItem xxl="8" xl="8" lg="8" md="8" sm="12" xs="12">
-            <MudPaper Class="pa-4 demo-workspace-card" Elevation="2">
-                <div class="demo-section-heading mb-3">
-                    <div>
-                        <MudText Typo="Typo.h5" Class="mb-0">Crop workspace</MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary">
-                            Interactive <code class="demo-inline-tag">&lt;cropper-canvas&gt;</code> stage synchronized with live viewers and element controls.
-                        </MudText>
-                    </div>
-                    <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Layers">Single active instance</MudChip>
-                </div>
+<div class="studio-page-root">
+    @* ===================================================================== *@
+    @* 1. PHOTOSHOP-STYLE TOP MENU BAR                                        *@
+    @* ===================================================================== *@
+    <header class="studio-menubar" data-testid="studio-menubar">
+        <div class="studio-menubar-left">
+            <div class="studio-brand">
+                <MudIcon Icon="@Icons.Material.Filled.Crop" Color="Color.Primary" Size="Size.Small" />
+                <span class="studio-brand-title">Cropper Studio</span>
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="studio-version-chip">v2.3.1</MudChip>
+            </div>
+
+            <nav class="studio-menus" aria-label="Studio Menus">
+                @* FILE MENU *@
+                <MudMenu Label="File" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-file">
+                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoCamera" HtmlTag="label" for="imageInput">Import Image (Background)...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.FindReplace" HtmlTag="label" for="imageReplaceInput">Replace Image (Background)...</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.AutoAwesome" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync">Export Active Selection (BG)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Crop" OnClick="GetSelectionCanvasDataUrlAsync">Export Selection Canvas (BG)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Image" OnClick="@(() => GetCroppedCanvasDataURL(CreateCroppedCanvasOptions(16096, 16096)))">Export Cropped Canvas (URL Stream)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Memory" OnClick="@(() => GetCroppedCanvasInBackgroundAsync(CreateCroppedCanvasOptions(4096, 4096)))">Export Canvas Element (BG)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Stream" OnClick="@(() => GetImageChunkStreamAsync(CreateCroppedCanvasOptions(4096, 4096)))">Export Chunked Stream (BG)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoSizeSelectLarge" OnClick="@(() => GetCroppedCanvasDataURL(CreatePresetCroppedCanvasOptions(320, 180)))">Export Preset 320&times;180</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoSizeSelectActual" OnClick="@(() => GetCroppedCanvasData(CreatePresetCroppedCanvasOptions(640, 360)))">Export Preset 640&times;360</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.HighQuality" OnClick="@(() => OpenStudioDialog(StudioDialogKind.ExportQuality))">Export &amp; Quality Settings...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.RestartAlt" OnClick="ResetAllDemoState">Reset Studio Workspace</MudMenuItem>
+                </MudMenu>
+
+                @* EDIT MENU *@
+                <MudMenu Label="Edit" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-edit">
+                    <MudMenuItem Icon="@Icons.Material.Filled.Done" OnClick="Crop">Crop</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Clear" OnClick="Clear">Clear</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Sync" OnClick="Reset">Reset Transforms</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.LockOpen" OnClick="Enable">Enable Canvas</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Lock" OnClick="Disable">Disable Canvas</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PowerOff" OnClick="Destroy">Destroy Instance</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.CenterFocusStrong" OnClick="@(() => MoveTo(0, 0))">Move Image to [0, 0]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.ZoomInMap" OnClick="@(() => ZoomTo(1, 0, 0))">Zoom to 100%</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.RotateRight" OnClick="@(() => Rotate(180))">Rotate 180&deg;</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Transform" OnClick="@(() => Scale(-2 * ScaleXValue, -1 * ScaleYValue))">Scale (-2, -1)</MudMenuItem>
+                </MudMenu>
+
+                @* IMAGE MENU (Cropper.js 2.3.1 Fit & Settings) *@
+                <MudMenu Label="Image" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-image">
+                    <MudMenuItem Icon="@Icons.Material.Filled.FitScreen" OnClick="CenterContain">Center Fit: contain</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Fullscreen" OnClick="CenterCover">Center Fit: cover</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.AspectRatio" OnClick="@(() => CenterFitAsync(CropperImageFit.Fill))">Center Fit: fill</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.CropOriginal" OnClick="@(() => CenterFitAsync(CropperImageFit.None))">Center Fit: none</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoSizeSelectSmall" OnClick="@(() => CenterFitAsync(CropperImageFit.ScaleDown))">Center Fit: scale-down</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.Tune" OnClick="@(() => OpenStudioDialog(StudioDialogKind.ImageElement))" data-testid="menu-open-image-dialog">Image Element Settings (2.3.1)...</MudMenuItem>
+                </MudMenu>
+
+                @* SELECTION MENU *@
+                <MudMenu Label="Selection" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-selection">
+                    <MudMenuItem Icon="@Icons.Material.Filled.FilterCenterFocus" OnClick="CenterSelectionAsync">Center Selection</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Restore" OnClick="ResetSelectionAsync">Reset Selection</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.LayersClear" OnClick="ClearSelectionAsync">Clear Selection</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.NorthWest" OnClick="MoveSelectionToOriginAsync">Move Selection to [0, 0]</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Refresh" OnClick="RefreshCurrentCropperAsync">Refresh Selection Viewers</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.Crop169" OnClick="ChangeSelectionAsync">Preset 160&times;90</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.CropLandscape" OnClick="@(() => ChangeSelectionAsync(200, 90))">Preset 200&times;90</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.CropDin" OnClick="@(() => ChangeSelectionAsync(100, 90))">Preset 100&times;90</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Crop32" OnClick="@(() => ChangeSelectionAsync(320, 200))">Preset 320&times;200</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.SelectAll" OnClick="CreateMultipleSelectionFiguresAsync">Create Multi-Figures (3)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Layers" OnClick="@(() => OpenStudioDialog(StudioDialogKind.MultiSelections))" data-testid="menu-open-selections-dialog">Multi-Selection Manager...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.RoundedCorner" OnClick="@(() => OpenStudioDialog(StudioDialogKind.SelectionElement))" data-testid="menu-open-selection-dialog">Selection Element Settings (2.3.1)...</MudMenuItem>
+                </MudMenu>
+
+                @* WINDOW / DIALOGS MENU *@
+                <MudMenu Label="Window" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-window">
+                    <MudMenuItem Icon="@Icons.Material.Filled.DashboardCustomize" OnClick="@(() => OpenStudioDialog(StudioDialogKind.CanvasShade))" data-testid="menu-open-canvas-dialog">Canvas &amp; Shade Dialog...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Image" OnClick="@(() => OpenStudioDialog(StudioDialogKind.ImageElement))">Image Element Dialog (2.3.1)...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.CropFree" OnClick="@(() => OpenStudioDialog(StudioDialogKind.SelectionElement))">Selection Element Dialog (2.3.1)...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.GridOn" OnClick="@(() => OpenStudioDialog(StudioDialogKind.GuidesHandles))" data-testid="menu-open-guides-dialog">Guides, Grid &amp; Handles Dialog...</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.Layers" OnClick="@(() => OpenStudioDialog(StudioDialogKind.MultiSelections))">Multi-Selections Dialog...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.HighQuality" OnClick="@(() => OpenStudioDialog(StudioDialogKind.ExportQuality))">Export &amp; Quality Dialog...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.DataObject" OnClick="@(() => OpenStudioDialog(StudioDialogKind.LimitsAndData))" data-testid="menu-open-data-dialog">Limits &amp; Data Inspector Dialog...</MudMenuItem>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.RestartAlt" OnClick="ResetMainCropperSettings">Reset Custom Element Settings</MudMenuItem>
+                </MudMenu>
+            </nav>
+        </div>
+
+        <div class="studio-menubar-right">
+            @if (!string.IsNullOrWhiteSpace(LastExportStatus))
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.CheckCircle" data-testid="last-export-status">@LastExportStatus</MudChip>
+            }
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.TouchApp">@ViewMode</MudChip>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Category">@CropperFace</MudChip>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.SelectAll">@SelectionItems.Count sel</MudChip>
+
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Download"
+                       Disabled="@IsExportingInBackground" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync" data-testid="hero-export-active-selection">
+                Export
+            </MudButton>
+            <MudTooltip Text="Reset entire studio workspace">
+                <MudIconButton Icon="@Icons.Material.Filled.RestartAlt" Size="Size.Small" Color="Color.Default" OnClick="ResetAllDemoState" aria-label="Reset demo" />
+            </MudTooltip>
+        </div>
+    </header>
+
+    @* ===================================================================== *@
+    @* 2. PHOTOSHOP TOOL OPTIONS BAR (Quick Aspect, ViewMode, Shape, Fit)     *@
+    @* ===================================================================== *@
+    <div class="studio-options-bar" data-testid="studio-options-bar">
+        <div class="studio-options-group">
+            <span class="studio-options-label">Aspect</span>
+            <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">
+                <MudButton OnClick="@(() => SetAspectRatio(1.7777777777777777m))" Variant="@(Options.AspectRatio == 1.7777777777777777m ? Variant.Filled : Variant.Outlined)">16:9</MudButton>
+                <MudButton OnClick="@(() => SetAspectRatio(1.3333333333333333m))" Variant="@(Options.AspectRatio == 1.3333333333333333m ? Variant.Filled : Variant.Outlined)">4:3</MudButton>
+                <MudButton OnClick="@(() => SetAspectRatio(1m))" Variant="@(Options.AspectRatio == 1m ? Variant.Filled : Variant.Outlined)">1:1</MudButton>
+                <MudButton OnClick="@(() => SetAspectRatio(0.6666666666666666m))" Variant="@(Options.AspectRatio == 0.6666666666666666m ? Variant.Filled : Variant.Outlined)">2:3</MudButton>
+                <MudButton OnClick="@(() => SetAspectRatio(0m))" Variant="@(Options.AspectRatio == 0m ? Variant.Filled : Variant.Outlined)">Free</MudButton>
+            </MudButtonGroup>
+        </div>
+
+        <div class="studio-options-divider"></div>
+
+        <div class="studio-options-group">
+            <span class="studio-options-label">View</span>
+            <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary">
+                <MudButton OnClick="@(() => SetViewMode(CropperViewMode.Vm0))" Variant="@(ViewMode == CropperViewMode.Vm0 ? Variant.Filled : Variant.Outlined)">VM0</MudButton>
+                <MudButton OnClick="@(() => SetViewMode(CropperViewMode.Vm1))" Variant="@(ViewMode == CropperViewMode.Vm1 ? Variant.Filled : Variant.Outlined)">VM1</MudButton>
+                <MudButton OnClick="@(() => SetViewMode(CropperViewMode.Vm2))" Variant="@(ViewMode == CropperViewMode.Vm2 ? Variant.Filled : Variant.Outlined)">VM2</MudButton>
+                <MudButton OnClick="@(() => SetViewMode(CropperViewMode.Vm3))" Variant="@(ViewMode == CropperViewMode.Vm3 ? Variant.Filled : Variant.Outlined)">VM3</MudButton>
+            </MudButtonGroup>
+        </div>
+
+        <div class="studio-options-divider"></div>
+
+        <div class="studio-options-group">
+            <span class="studio-options-label">Shape</span>
+            <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Success">
+                <MudTooltip Text="Default (Rectangle)">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.CropFree" Color="Color.Success"
+                                   Variant="@(CropperFace == CropperFace.Default ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => SetCropperFace(CropperFace.Default))" data-testid="cropper-face-default" />
+                </MudTooltip>
+                <MudTooltip Text="Close">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Close" Color="Color.Success"
+                                   Variant="@(CropperFace == CropperFace.Close ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => SetCropperFace(CropperFace.Close))" data-testid="cropper-face-close" />
+                </MudTooltip>
+                <MudTooltip Text="Pentagon">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Pentagon" Color="Color.Success"
+                                   Variant="@(CropperFace == CropperFace.Pentagon ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => SetCropperFace(CropperFace.Pentagon))" data-testid="cropper-face-pentagon" />
+                </MudTooltip>
+                <MudTooltip Text="Circle">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Circle" Color="Color.Success"
+                                   Variant="@(CropperFace == CropperFace.Circle ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => SetCropperFace(CropperFace.Circle))" data-testid="cropper-face-circle" />
+                </MudTooltip>
+                <MudTooltip Text="Arrow">
+                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Success"
+                                   Variant="@(CropperFace == CropperFace.Arrow ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => SetCropperFace(CropperFace.Arrow))" data-testid="cropper-face-arrow" />
+                </MudTooltip>
+            </MudButtonGroup>
+        </div>
+
+        <div class="studio-options-divider"></div>
+
+        <div class="studio-options-group">
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" OnClick="CenterContain">Center contain</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" OnClick="CenterCover">Center cover</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" OnClick="ChangeSelectionAsync">Selection 160&times;90</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" OnClick="CenterSelectionAsync">Center Selection</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" OnClick="ResetSelectionAsync">Reset Selection</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info" OnClick="ClearSelectionAsync">Clear Selection</MudButton>
+        </div>
+    </div>
+
+    @if (IsExportingInBackground)
+    {
+        <MudProgressLinear Color="Color.Secondary" Indeterminate="true" Class="studio-progress-bar" />
+    }
+
+    @* ===================================================================== *@
+    @* 3. MAIN 3-COLUMN PHOTOSHOP STUDIO WORKSPACE                            *@
+    @* ===================================================================== *@
+    <div class="studio-workspace">
+        @* --- LEFT TOOL RAIL --- *@
+        <aside class="studio-tool-rail" aria-label="Canvas Tools">
+            <MudTooltip Text="Move Mode (setDragMode('move'))" Placement="Placement.Right">
+                <MudToggleIconButton Size="Size.Small" Icon="@Icons.Material.Filled.OpenWith" ToggledIcon="@Icons.Material.Filled.OpenWith"
+                                     ToggledColor="Color.Primary" title="Move" ToggledChanged="SetMoveDragMode" />
+            </MudTooltip>
+            <MudTooltip Text="Crop Mode (setDragMode('crop'))" Placement="Placement.Right">
+                <MudToggleIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Crop" ToggledIcon="@Icons.Material.Filled.Crop"
+                                     ToggledColor="Color.Primary" title="Crop" ToggledChanged="SetCropDragMode" />
+            </MudTooltip>
+
+            <MudDivider Class="my-1 studio-rail-divider" />
+
+            <MudTooltip Text="Zoom In (+0.1)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ZoomIn" OnClick="@(() => Zoom(0.1m))" title="Zoom In" />
+            </MudTooltip>
+            <MudTooltip Text="Zoom Out (-0.1)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ZoomOut" OnClick="@(() => Zoom(-0.1m))" Title="Zoom Out" />
+            </MudTooltip>
+            <MudTooltip Text="Rotate Left (-45°)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.RotateLeft" OnClick="@(() => Rotate(-45))" title="Rotate Left" />
+            </MudTooltip>
+            <MudTooltip Text="Rotate Right (+45°)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.RotateRight" OnClick="@(() => Rotate(45))" title="Rotate Right" />
+            </MudTooltip>
+            <MudTooltip Text="Flip Horizontal" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.SwapHoriz" OnClick="@(() => ScaleX(-1m * ScaleXValue))" title="Flip Horizontal" />
+            </MudTooltip>
+            <MudTooltip Text="Flip Vertical" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.SwapVert" OnClick="@(() => ScaleY(-1m * ScaleYValue))" title="Flip Vertical" />
+            </MudTooltip>
+
+            <MudDivider Class="my-1 studio-rail-divider" />
+
+            <MudTooltip Text="Move Left (-10, 0)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => Move(-10, 0))" title="Move Left" />
+            </MudTooltip>
+            <MudTooltip Text="Move Right (+10, 0)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ArrowRightAlt" OnClick="@(() => Move(10, 0))" title="Move Right" />
+            </MudTooltip>
+            <MudTooltip Text="Move Up (0, -10)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ArrowUpward" OnClick="@(() => Move(0, -10))" title="Move Up" />
+            </MudTooltip>
+            <MudTooltip Text="Move Down (0, +10)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ArrowDownward" OnClick="@(() => Move(0, 10))" title="Move Down" />
+            </MudTooltip>
+
+            <MudDivider Class="my-1 studio-rail-divider" />
+
+            <MudTooltip Text="Import Image (Background ImageUrlReceiver)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" HtmlTag="label" Icon="@Icons.Material.Filled.PhotoCamera" for="imageInput" title="Upload image file" />
+            </MudTooltip>
+            <MudTooltip Text="Replace Image (Background ImageUrlReceiver)" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" HtmlTag="label" Icon="@Icons.Material.Filled.FindReplace" for="imageReplaceInput" title="Replace image file" />
+            </MudTooltip>
+            <MudTooltip Text="Disable Canvas" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Lock" OnClick="Disable" title="Disable" />
+            </MudTooltip>
+            <MudTooltip Text="Enable Canvas" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.LockOpen" OnClick="Enable" title="Enable" />
+            </MudTooltip>
+            <MudTooltip Text="Reset Image & Selection" Placement="Placement.Right">
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Sync" OnClick="Reset" title="Reset" />
+            </MudTooltip>
+        </aside>
+
+        @* --- CENTER DOMINANT CANVAS STAGE --- *@
+        <main class="studio-stage">
+            <div class="studio-canvas-viewport">
                 <div class="@GetClassNameCropper()" style="@GetAdvancedFigureStyle()" @ref="CropperContainer">
                     <CropperComponent Class="cropper-container"
                                       ErrorLoadImageClass="cropper-error-load"
@@ -78,573 +300,437 @@
                                       CropperState="CropperState"
                                       IsAvailableInitCropper="IsAvailableInitCropper" />
                 </div>
-            </MudPaper>
-        </MudItem>
+            </div>
 
-        @*//---Img preview and data---//*@
-        <MudItem xxl="4" xl="4" lg="4" md="4" sm="12" xs="12">
-            <CropperDemoLiveSelection @ref="LiveSelection"
-                                      CropperState="CropperState"
-                                      ActiveSelectionVersion="ActiveSelectionVersion"
-                                      RelatedImageSources="RelatedImageSources"
-                                      RelatedImageSelected="ReplaceImageFromRelatedSectionAsync" />
-        </MudItem>
+            @* Compact Bottom Stage Bar: Quick Selection Size Presets + Dialog Launchers *@
+            <div class="studio-stage-footer">
+                <div class="studio-footer-presets">
+                    <span class="studio-options-label">Selection Size:</span>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => ChangeSelectionAsync(100, 90))">100&times;90</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => ChangeSelectionAsync(160, 60))">160&times;60</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => ChangeSelectionAsync(200, 90))">200&times;90</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => ChangeSelectionAsync(160, 120))">160&times;120</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => ChangeSelectionAsync(320, 200))">320&times;200</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => ChangeSelectionAsync(80, 50))">80&times;50</MudButton>
+                </div>
 
-        <MudItem sm="12" xs="12" Class="pt-0">
-            <MudExpansionPanels Dense="true" Gutters="true" Outlined="false" Elevation="0">
-                <MudExpansionPanel Expanded="true" Gutters="true" Style="background-color: var(--mud-palette-background)">
-                    <TitleContent>
-                        <div class="d-flex align-center">
-                            <MudIcon Icon="@Icons.Material.Filled.Handyman" class="mr-3"></MudIcon>
-                            <div>
-                                <MudText Typo="Typo.h6">Actions &amp; Async Export</MudText>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">Organized Cropper.js v2 canvas transforms, selection controls, multi-figures, and non-blocking export receivers.</MudText>
-                            </div>
+                <div class="studio-footer-dialogs">
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Tune" OnClick="@(() => OpenStudioDialog(StudioDialogKind.ImageElement))" data-testid="footer-dialog-image">Image 2.3</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.RoundedCorner" OnClick="@(() => OpenStudioDialog(StudioDialogKind.SelectionElement))" data-testid="footer-dialog-selection">Selection 2.3</MudButton>
+                    <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.DataObject" OnClick="@(() => OpenStudioDialog(StudioDialogKind.LimitsAndData))" data-testid="footer-dialog-data">Data</MudButton>
+                </div>
+            </div>
+        </main>
+
+        @* --- RIGHT DOCKED STUDIO INSPECTOR (4 Clean Focused Tabs) --- *@
+        <aside class="studio-inspector" aria-label="Studio Inspector">
+            <div class="studio-inspector-tabbar" role="tablist">
+                <button type="button" role="tab" aria-selected="@(ActiveInspectorTab == 0)"
+                        class="studio-tab-btn @(ActiveInspectorTab == 0 ? "active" : "")"
+                        @onclick="@(() => ActiveInspectorTab = 0)" data-testid="inspector-tab-preview">
+                    <MudIcon Icon="@Icons.Material.Filled.Preview" Size="Size.Small" />
+                    <span>Preview</span>
+                </button>
+                <button type="button" role="tab" aria-selected="@(ActiveInspectorTab == 1)"
+                        class="studio-tab-btn @(ActiveInspectorTab == 1 ? "active" : "")"
+                        @onclick="@(() => ActiveInspectorTab = 1)" data-testid="inspector-tab-selections">
+                    <MudIcon Icon="@Icons.Material.Filled.Layers" Size="Size.Small" />
+                    <span>Layers</span>
+                </button>
+                <button type="button" role="tab" aria-selected="@(ActiveInspectorTab == 2)"
+                        class="studio-tab-btn @(ActiveInspectorTab == 2 ? "active" : "")"
+                        @onclick="@(() => ActiveInspectorTab = 2)" data-testid="inspector-tab-limits">
+                    <MudIcon Icon="@Icons.Material.Filled.Straighten" Size="Size.Small" />
+                    <span>Limits</span>
+                </button>
+                <button type="button" role="tab" aria-selected="@(ActiveInspectorTab == 3)"
+                        class="studio-tab-btn @(ActiveInspectorTab == 3 ? "active" : "")"
+                        @onclick="@(() => ActiveInspectorTab = 3)" data-testid="inspector-tab-elements">
+                    <MudIcon Icon="@Icons.Material.Filled.Tune" Size="Size.Small" />
+                    <span>Elements</span>
+                </button>
+            </div>
+
+            <div class="studio-inspector-body">
+                @* TAB 0: PREVIEW & EXPORT *@
+                <div class="studio-inspector-scroll @(ActiveInspectorTab == 0 ? "" : "d-none")">
+                    <CropperDemoLiveSelection @ref="LiveSelection"
+                                              CropperState="CropperState"
+                                              ActiveSelectionVersion="ActiveSelectionVersion"
+                                              RelatedImageSources="RelatedImageSources"
+                                              RelatedImageSelected="ReplaceImageFromRelatedSectionAsync" />
+
+                    <MudPaper Class="pa-3 mt-3 studio-subcard" Outlined="true">
+                        <div class="d-flex align-center justify-space-between mb-2">
+                            <MudText Typo="Typo.subtitle2">Async Background Export</MudText>
+                            <MudTooltip Text="Open full Export & Quality dialog">
+                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenStudioDialog(StudioDialogKind.ExportQuality))" />
+                            </MudTooltip>
                         </div>
-                    </TitleContent>
-                    <ChildContent>
-                        <MudGrid Spacing="3">
-                            @*//---Structured control groups---//*@
-                            <MudItem xxl="8" xl="8" lg="7" md="7" sm="12" xs="12">
-                                <MudPaper Class="pa-4 d-flex flex-column gap-4 demo-actions-panel" Elevation="2">
-                                    <div class="demo-control-group">
-                                        <div class="demo-control-group-header">
-                                            <MudText Typo="Typo.subtitle1">Canvas &amp; Image Transforms</MudText>
-                                            <MudText Typo="Typo.caption" Color="Color.Secondary">Drag modes, pan, zoom, rotate, flip, center, and lifecycle actions</MudText>
-                                        </div>
-                                        <div class="demo-control-row">
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="@("cropper.setDragMode(\"move\")")">
-                                                    <MudToggleIconButton Icon="@Icons.Material.Filled.OpenWith" ToggledIcon="@Icons.Material.Filled.OpenWith"
-                                                                         ToggledColor="@Color.Dark" title="Move" ToggledChanged="SetMoveDragMode" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="@("cropper.setDragMode(\"crop\")")">
-                                                    <MudToggleIconButton Icon="@Icons.Material.Filled.Crop" ToggledIcon="@Icons.Material.Filled.Crop"
-                                                                         ToggledColor="@Color.Dark" title="Crop" ToggledChanged="SetCropDragMode" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                        <div class="studio-export-grid">
+                            <MudButton Color="Color.Success" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.AutoAwesome"
+                                       OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync" data-testid="export-active-selection-shape-aware">
+                                Export Active (BG)
+                            </MudButton>
+                            <MudButton Color="Color.Info" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Crop"
+                                       OnClick="GetSelectionCanvasDataUrlAsync" data-testid="export-selection-canvas">
+                                Selection to Canvas
+                            </MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small"
+                                       OnClick="GetCroppedCanvasDataByPolygonFilterInBackground">
+                                GET In Background
+                            </MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small"
+                                       OnClick="@(() => GetImageChunkStreamAsync(CreateCroppedCanvasOptions(4096, 4096)))">
+                                Get Chunked Stream Image In Background
+                            </MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small"
+                                       OnClick="@(() => GetCroppedCanvasDataURL(CreatePresetCroppedCanvasOptions(320, 180)))">
+                                320&times;180
+                            </MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small"
+                                       OnClick="@(() => GetCroppedCanvasData(CreatePresetCroppedCanvasOptions(640, 360)))">
+                                640&times;360
+                            </MudButton>
+                        </div>
+                    </MudPaper>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="Zoom In">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ZoomIn" OnClick="@(() => Zoom(0.1m))" title="Zoom In" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="Zoom Out">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ZoomOut" OnClick="@(() => Zoom(-0.1m))" Title="Zoom Out" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                    <div class="mt-3">
+                        <CropperDemoCroppedImageQuality CroppedImageQuality="CroppedImageQuality"
+                                                        CroppedImageQualityChanged="@(value => { CroppedImageQuality = NormalizeCroppedImageQuality(value); })"
+                                                        CroppedImageSmoothingQuality="CroppedImageSmoothingQuality"
+                                                        CroppedImageSmoothingQualityChanged="SetCroppedImageSmoothingQuality"
+                                                        CroppedImageMinimumWidth="CroppedImageMinimumWidth"
+                                                        CroppedImageMinimumWidthChanged="@(value => { CroppedImageMinimumWidth = NormalizeMinimumCroppedImageWidth(value); })"
+                                                        CroppedImageMaximumWidth="CroppedImageMaximumWidth"
+                                                        CroppedImageMaximumWidthChanged="@(value => { CroppedImageMaximumWidth = NormalizeMaximumCroppedImageWidth(value); })"
+                                                        CroppedImageMinimumHeight="CroppedImageMinimumHeight"
+                                                        CroppedImageMinimumHeightChanged="@(value => { CroppedImageMinimumHeight = NormalizeMinimumCroppedImageHeight(value); })"
+                                                        CroppedImageMaximumHeight="CroppedImageMaximumHeight"
+                                                        CroppedImageMaximumHeightChanged="@(value => { CroppedImageMaximumHeight = NormalizeMaximumCroppedImageHeight(value); })" />
+                    </div>
+                </div>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="cropper.move(-10, 0)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => Move(-10, 0))" title="Move Left" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.move(10, 0)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowRightAlt" OnClick="@(() => Move(10, 0))" title="Move Right" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.move(0, -10)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" OnClick="@(() => Move(0, -10))" title="Move Up" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.move(0, 10)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" OnClick="@(() => Move(0, 10))" title="Move Down" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                @* TAB 1: SELECTIONS / LAYERS *@
+                <div class="studio-inspector-scroll @(ActiveInspectorTab == 1 ? "" : "d-none")">
+                    <div class="d-flex align-center justify-space-between mb-2">
+                        <MudText Typo="Typo.subtitle2">Multi-Selection Quick Figures</MudText>
+                        <MudTooltip Text="Open Multi-Selections in Dialog">
+                            <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenStudioDialog(StudioDialogKind.MultiSelections))" />
+                        </MudTooltip>
+                    </div>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="cropper.rotate(-45)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.RotateLeft" OnClick="@(() => Rotate(-45))" title="Rotate Left" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.rotate(45)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.RotateRight" OnClick="@(() => Rotate(45))" title="Rotate Right" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Filled" OnClick="CreateMultipleSelectionFiguresAsync" data-testid="create-multiple-selection-figures">Multi figures</MudButton>
+                        <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => ChangeSelectionByIndexAsync(0, 24, 24, 120, 90, CropperFace.Circle))" data-testid="selection-index-0-circle">#1 Circle</MudButton>
+                        <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => ChangeSelectionByIndexAsync(1, 168, 40, 110, 110, CropperFace.Pentagon))" data-testid="selection-index-1-pentagon">#2 Pentagon</MudButton>
+                        <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => ChangeSelectionByIndexAsync(2, 300, 48, 130, 80, CropperFace.Arrow))" data-testid="selection-index-2-arrow">#3 Arrow</MudButton>
+                    </div>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="cropper.scaleX(-1)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.SwapHoriz" OnClick="@(() => ScaleX(-1m * ScaleXValue))" title="Flip Horizontal" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.scaleY(-1)">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.SwapVert" OnClick="@(() => ScaleY(-1m * ScaleYValue))" title="Flip Vertical" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                    <CropperDemoAdvancedSelections IsEnabled="IsAdvancedSelectionFiguresEnabled"
+                                                   SelectionItems="SelectionItems"
+                                                   CropperState="CropperState"
+                                                   ActiveSelectionVersion="ActiveSelectionVersion"
+                                                   MinimumSelectionCount="MinimumSelectionCount"
+                                                   MaximumSelectionCount="MaximumSelectionCount"
+                                                   AdvancedFigureLineWidth="AdvancedFigureLineWidth"
+                                                   AdvancedFigureColor="AdvancedFigureColor"
+                                                   AdvancedFigureBackgroundColor="AdvancedFigureBackgroundColor"
+                                                   AdvancedFigureBackgroundAlpha="AdvancedFigureBackgroundAlpha"
+                                                   AllowAdvancedSelectionFigures="AllowAdvancedSelectionFiguresAsync"
+                                                   CreateAdvancedMultipleSelectionFigures="CreateAdvancedMultipleSelectionFiguresAsync"
+                                                   AddFiveSelectionFigures="AddFiveSelectionFiguresAsync"
+                                                   RefreshSelectionItems="RefreshSelectionItemsAsync"
+                                                   RemoveSelection="RemoveSelectionByIndexAsync"
+                                                   SetMinimumSelectionCount="SetMinimumSelectionCountAsync"
+                                                   SetMaximumSelectionCount="SetMaximumSelectionCountAsync"
+                                                   AdvancedFigureLineWidthChanged="@(value => AdvancedFigureLineWidth = value)"
+                                                   AdvancedFigureColorChanged="@(value => AdvancedFigureColor = NormalizeHexColor(value, AdvancedFigureColor))"
+                                                   AdvancedFigureBackgroundColorChanged="@(value => AdvancedFigureBackgroundColor = NormalizeHexColor(value, AdvancedFigureBackgroundColor))"
+                                                   AdvancedFigureBackgroundAlphaChanged="@(value => AdvancedFigureBackgroundAlpha = Math.Clamp(value, 0, 1))"
+                                                   MoveSelection="MoveSelectionCardAsync"
+                                                   ResizeSelection="ResizeSelectionCardAsync"
+                                                   SetSelectionFigure="SetSelectionCardFigureAsync"
+                                                   ExportSelectionInBackground="ExportSelectionByIndexInBackgroundAsync"
+                                                   SetSelectionMinimumWidth="SetSelectionMinimumWidthAsync"
+                                                   SetSelectionMaximumWidth="SetSelectionMaximumWidthAsync"
+                                                   SetSelectionMinimumAspectRatio="SetSelectionMinimumAspectRatioAsync"
+                                                   SetSelectionMaximumAspectRatio="SetSelectionMaximumAspectRatioAsync"
+                                                   GetSelectionLimits="GetSelectionLimits" />
+                </div>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="cropper.crop()">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Done" OnClick="Crop" title="Crop" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.clear()">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Clear" OnClick="Clear" title="Clear" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                @* TAB 2: LIMITS & DATA *@
+                <div class="studio-inspector-scroll studio-limits-compact @(ActiveInspectorTab == 2 ? "" : "d-none")">
+                    <div class="d-flex align-center justify-space-between mb-2">
+                        <MudText Typo="Typo.subtitle2">Dimensions, Zoom, Ratio &amp; Data</MudText>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.OpenInNew" OnClick="@(() => OpenStudioDialog(StudioDialogKind.LimitsAndData))">
+                            Dialog
+                        </MudButton>
+                    </div>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" Class="d-inline-flex">
-                                                <MudTooltip Text="cropper.disable()">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Lock" OnClick="Disable" title="Disable" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.enable()">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.LockOpen" OnClick="Enable" title="Enable" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
+                    <CascadingValue Value="@ResetCropperSelection" IsFixed="true" Name="ResetCropperAction">
+                        <CascadingValue Value="@Options.AspectRatio" Name="AspectRatio">
+                            <CascadingValue Value="@IsFreeAspectRatioEnabled" Name="IsFreeAspectRatioEnabled">
+                                <CascadingValue Value="@CropperComponent" Name="CropperComponent">
+                                    <GetSetCropperData GetCanvasData="GetCanvasDataAsync"
+                                                       GetCropBoxData="GetCropBoxDataAsync"
+                                                       GetData="GetDataAsync"
+                                                       GetImageData="GetImageDataAsync"
+                                                       GetContainerData="GetContainerDataAsync"
+                                                       SetCanvasDataOptions="SetCanvasData"
+                                                       SetDataOptions="SetData"
+                                                       SetCropBoxDataOptions="SetCropBoxData"
+                                                       @ref="GetSetCropperData" />
+                                </CascadingValue>
+                            </CascadingValue>
+                        </CascadingValue>
+                    </CascadingValue>
+                </div>
 
-                                            <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
-                                                <MudTooltip Text="cropper.reset()">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Sync" OnClick="Reset" title="Reset" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="Import image with Blob URLs">
-                                                    <InputFile id="imageInput" OnChange="InputFileChangeAsync" accept="image/*" hidden />
-                                                    <MudIconButton HtmlTag="label" Icon="@Icons.Material.Filled.PhotoCamera" for="imageInput" title="Upload image file" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="Replace image with Blob URLs">
-                                                    <InputFile id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" hidden />
-                                                    <MudIconButton HtmlTag="label" Icon="@Icons.Material.Filled.FindReplace" for="imageReplaceInput" title="Replace image file" />
-                                                </MudTooltip>
-                                                <MudTooltip Text="cropper.destroy()">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.PowerOff" OnClick="Destroy" title="Destroy" />
-                                                </MudTooltip>
-                                            </MudButtonGroup>
-                                        </div>
+                @* TAB 3: ELEMENTS (Cropper.js 2.3.1 Custom Elements) *@
+                <div class="studio-inspector-scroll @(ActiveInspectorTab == 3 ? "" : "d-none")" data-testid="v2-custom-elements-panel">
+                    <div class="d-flex align-center justify-space-between mb-2 gap-2">
+                        <MudText Typo="Typo.subtitle2">Custom Elements (2.3.1)</MudText>
+                        <div class="d-flex gap-1">
+                            <MudButton Size="Size.Small" Color="Color.Secondary" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.RestartAlt"
+                                       OnClick="ResetMainCropperSettings" data-testid="custom-elements-reset">
+                                Reset
+                            </MudButton>
+                        </div>
+                    </div>
 
-                                        <div class="demo-control-row mt-2">
-                                            <MudTooltip Text="cropper.moveTo(0)">
-                                                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" OnClick="@(() => MoveTo(0, 0))">
-                                                    Move to [0,0]
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Cropper.js v2: cropper.center('contain')">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="CenterContain">
-                                                    Center contain
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Cropper.js v2: cropper.center('cover')">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="CenterCover">
-                                                    Center cover
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="cropper.zoomTo(1)">
-                                                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" OnClick="@(() => ZoomTo(1, 0, 0))">
-                                                    Zoom to 100%
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="cropper.rotateTo(180)">
-                                                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" OnClick="@(() => Rotate(180))" StartIcon="@Icons.Material.Filled.RotateRight">
-                                                    180&#176;
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="cropper.scale(-2, -1)">
-                                                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small" OnClick="@(() => Scale(-2 * ScaleXValue, -1 * ScaleYValue))">
-                                                    Scale (-2, -1)
-                                                </MudButton>
-                                            </MudTooltip>
-                                        </div>
-                                    </div>
+                    <MudExpansionPanels MultiExpansion="true" Dense="true" Outlined="true" Elevation="0">
+                        <MudExpansionPanel Text="Canvas & Shade" Expanded="true" data-testid="elements-section-canvas">
+                            @RenderCanvasShadeControls()
+                        </MudExpansionPanel>
+                        <MudExpansionPanel Text="Image (2.3.1 Fit & Inset)" Expanded="true" data-testid="elements-section-image">
+                            @RenderImageControls()
+                        </MudExpansionPanel>
+                        <MudExpansionPanel Text="Selection (2.3.1 Radius & Center)" Expanded="true" data-testid="elements-section-selection">
+                            @RenderSelectionControls()
+                        </MudExpansionPanel>
+                        <MudExpansionPanel Text="Guides, Grid & Handles" Expanded="true" data-testid="elements-section-guides">
+                            @RenderGuidesHandlesControls()
+                        </MudExpansionPanel>
+                        <MudExpansionPanel Text="All Boolean Options">
+                            <MudList T="bool" ReadOnly="false" Dense="true">
+                                @foreach (PropertyInfo item in Options.GetType().GetProperties().Where(p => p.PropertyType == typeof(bool?)))
+                                {
+                                    <MudListItem>
+                                        <MudCheckBox Label="@item.Name" Size="Size.Small" Dense="true" TriState="true" Value="(bool?)item.GetValue(Options, null)"
+                                                     ValueChanged="@((bool? newValue) => OptionsChecked((item.Name, newValue)))" />
+                                    </MudListItem>
+                                }
+                            </MudList>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
 
-                                    <div class="demo-control-group">
-                                        <div class="demo-control-group-header">
-                                            <MudText Typo="Typo.subtitle1">Selection Geometry &amp; Quick Figures</MudText>
-                                            <MudText Typo="Typo.caption" Color="Color.Secondary">Direct <code class="demo-inline-tag">&lt;cropper-selection&gt;</code> sizing, positioning, and multi-figure presets</MudText>
-                                        </div>
-                                        <div class="demo-control-row">
-                                            <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 160, 90)">
-                                                <MudButton Color="Color.Info" Variant="Variant.Filled" Size="Size.Small" OnClick="ChangeSelectionAsync">
-                                                    Selection 160&times;90
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudButtonGroup Color="Color.Info" Variant="Variant.Filled" Size="Size.Small">
-                                                <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 100, 90)">
-                                                    <MudButton OnClick="@(() => ChangeSelectionAsync(100, 90))">
-                                                        100&times;90
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 160, 60)">
-                                                    <MudButton OnClick="@(() => ChangeSelectionAsync(160, 60))">
-                                                        160&times;60
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 200, 90)">
-                                                    <MudButton OnClick="@(() => ChangeSelectionAsync(200, 90))">
-                                                        200&times;90
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 160, 120)">
-                                                    <MudButton OnClick="@(() => ChangeSelectionAsync(160, 120))">
-                                                        160&times;120
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 320, 200)">
-                                                    <MudButton OnClick="@(() => ChangeSelectionAsync(320, 200))">
-                                                        320&times;200
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Cropper.js v2: selection.$change(0, 0, 80, 50)">
-                                                    <MudButton OnClick="@(() => ChangeSelectionAsync(80, 50))">
-                                                        80&times;50
-                                                    </MudButton>
-                                                </MudTooltip>
-                                            </MudButtonGroup>
-                                        </div>
-
-                                        <div class="demo-control-row mt-2">
-                                            <MudTooltip Text="Cropper.js v2: selection.$center()">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="CenterSelectionAsync">
-                                                    Center Selection
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Cropper.js v2: cropper.resetSelection()">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="ResetSelectionAsync">
-                                                    Reset Selection
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Cropper.js v2: selection.$clear()">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="ClearSelectionAsync">
-                                                    Clear Selection
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Cropper.js v2: selection.$moveTo(0, 0)">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="MoveSelectionToOriginAsync">
-                                                    Selection to [0,0]
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Refresh CropperState subscribers for the active component">
-                                                <MudButton Color="Color.Info" Variant="Variant.Outlined" Size="Size.Small" OnClick="RefreshCurrentCropperAsync">
-                                                    Refresh selection
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudButtonGroup Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small">
-                                                <MudTooltip Text="Enable multiple selections and create three selection figures">
-                                                    <MudButton OnClick="CreateMultipleSelectionFiguresAsync" data-testid="create-multiple-selection-figures">
-                                                        Multi figures
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Change first selection">
-                                                    <MudButton OnClick="@(() => ChangeSelectionByIndexAsync(0, 24, 24, 120, 90, CropperFace.Circle))" data-testid="selection-index-0-circle">
-                                                        #1 Circle
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Change second selection">
-                                                    <MudButton OnClick="@(() => ChangeSelectionByIndexAsync(1, 168, 40, 110, 110, CropperFace.Pentagon))" data-testid="selection-index-1-pentagon">
-                                                        #2 Pentagon
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Change third selection">
-                                                    <MudButton OnClick="@(() => ChangeSelectionByIndexAsync(2, 300, 48, 130, 80, CropperFace.Arrow))" data-testid="selection-index-2-arrow">
-                                                        #3 Arrow
-                                                    </MudButton>
-                                                </MudTooltip>
-                                            </MudButtonGroup>
-                                        </div>
-                                    </div>
-
-                                    <div class="demo-control-group">
-                                        <div class="demo-control-group-header">
-                                            <MudText Typo="Typo.subtitle1">Async Background Export</MudText>
-                                            <MudText Typo="Typo.caption" Color="Color.Secondary">Non-blocking <code class="demo-inline-tag">CroppedCanvasReceiver</code> &amp; chunked <code class="demo-inline-tag">ImageReceiver</code> export actions (no UI-blocking toDataURL)</MudText>
-                                        </div>
-                                        <div class="demo-control-row">
-                                            <MudTooltip Text="Async background selection export via CroppedCanvasReceiver & ImageReceiver">
-                                                <MudButton Color="Color.Info" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Crop" OnClick="GetSelectionCanvasDataUrlAsync">
-                                                    Selection to Canvas
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Stream cropped image in background via ImageReceiver ({ maxWidth: 16096, maxHeight: 16096 })">
-                                                <MudButton Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small"
-                                                           OnClick="@(()=>GetCroppedCanvasDataURL(CreateCroppedCanvasOptions(16096, 16096)))">
-                                                    Get Cropped Canvas by URL
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Receive cropped canvas via CroppedCanvasReceiver & stream in background ({ maxWidth: 16096, maxHeight: 16096 })">
-                                                <MudButton Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small"
-                                                           OnClick="@(()=>GetCroppedCanvasData(CreateCroppedCanvasOptions(16096, 16096)))">
-                                                    Get Cropped Canvas by element
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudButtonGroup Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small">
-                                                <MudTooltip Text="Async background export ({ width: 320, height: 180 })">
-                                                    <MudButton OnClick="@(() => GetCroppedCanvasDataURL(CreatePresetCroppedCanvasOptions(320, 180)))">
-                                                        320&times;180
-                                                    </MudButton>
-                                                </MudTooltip>
-                                                <MudTooltip Text="Async background CroppedCanvasReceiver export ({ width: 640, height: 360 })">
-                                                    <MudButton OnClick="@(() => GetCroppedCanvasData(CreatePresetCroppedCanvasOptions(640, 360)))">
-                                                        640&times;360
-                                                    </MudButton>
-                                                </MudTooltip>
-                                            </MudButtonGroup>
-                                            <MudTooltip Text="Get Cropped Canvas by element In Background ({ maxWidth: 4096, maxHeight: 4096 })">
-                                                <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small"
-                                                           OnClick="@(()=>GetCroppedCanvasInBackgroundAsync(CreateCroppedCanvasOptions(4096, 4096)))">
-                                                    Get Cropped Canvas by element In Background
-                                                </MudButton>
-                                            </MudTooltip>
-                                            <MudTooltip Text="Get Chunked Stream Image In Background ({ maxWidth: 4096, maxHeight: 4096 })">
-                                                <MudButton Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small"
-                                                           OnClick="@(()=>GetImageChunkStreamAsync(CreateCroppedCanvasOptions(4096, 4096)))">
-                                                    Get Chunked Stream Image In Background
-                                                </MudButton>
-                                            </MudTooltip>
-                                        </div>
-                                    </div>
-
-                                    <CropperDemoAdvancedSelections IsEnabled="IsAdvancedSelectionFiguresEnabled"
-                                                                   SelectionItems="SelectionItems"
-                                                                   CropperState="CropperState"
-                                                                   ActiveSelectionVersion="ActiveSelectionVersion"
-                                                                   MinimumSelectionCount="MinimumSelectionCount"
-                                                                   MaximumSelectionCount="MaximumSelectionCount"
-                                                                   AdvancedFigureLineWidth="AdvancedFigureLineWidth"
-                                                                   AdvancedFigureColor="AdvancedFigureColor"
-                                                                   AdvancedFigureBackgroundColor="AdvancedFigureBackgroundColor"
-                                                                   AdvancedFigureBackgroundAlpha="AdvancedFigureBackgroundAlpha"
-                                                                   AllowAdvancedSelectionFigures="AllowAdvancedSelectionFiguresAsync"
-                                                                   CreateAdvancedMultipleSelectionFigures="CreateAdvancedMultipleSelectionFiguresAsync"
-                                                                   AddFiveSelectionFigures="AddFiveSelectionFiguresAsync"
-                                                                   RefreshSelectionItems="RefreshSelectionItemsAsync"
-                                                                   RemoveSelection="RemoveSelectionByIndexAsync"
-                                                                   SetMinimumSelectionCount="SetMinimumSelectionCountAsync"
-                                                                   SetMaximumSelectionCount="SetMaximumSelectionCountAsync"
-                                                                   AdvancedFigureLineWidthChanged="@(value => AdvancedFigureLineWidth = value)"
-                                                                   AdvancedFigureColorChanged="@(value => AdvancedFigureColor = NormalizeHexColor(value, AdvancedFigureColor))"
-                                                                   AdvancedFigureBackgroundColorChanged="@(value => AdvancedFigureBackgroundColor = NormalizeHexColor(value, AdvancedFigureBackgroundColor))"
-                                                                   AdvancedFigureBackgroundAlphaChanged="@(value => AdvancedFigureBackgroundAlpha = Math.Clamp(value, 0, 1))"
-                                                                   MoveSelection="MoveSelectionCardAsync"
-                                                                   ResizeSelection="ResizeSelectionCardAsync"
-                                                                   SetSelectionFigure="SetSelectionCardFigureAsync"
-                                                                   SetSelectionMinimumWidth="SetSelectionMinimumWidthAsync"
-                                                                   SetSelectionMaximumWidth="SetSelectionMaximumWidthAsync"
-                                                                   SetSelectionMinimumAspectRatio="SetSelectionMinimumAspectRatioAsync"
-                                                                   SetSelectionMaximumAspectRatio="SetSelectionMaximumAspectRatioAsync"
-                                                                   GetSelectionLimits="GetSelectionLimits" />
-
-                                    <CropperDemoCroppedImageQuality CroppedImageQuality="CroppedImageQuality"
-                                                                    CroppedImageQualityChanged="@(value => { CroppedImageQuality = NormalizeCroppedImageQuality(value); })"
-                                                                    CroppedImageSmoothingQuality="CroppedImageSmoothingQuality"
-                                                                    CroppedImageSmoothingQualityChanged="SetCroppedImageSmoothingQuality"
-                                                                    CroppedImageMinimumWidth="CroppedImageMinimumWidth"
-                                                                    CroppedImageMinimumWidthChanged="@(value => { CroppedImageMinimumWidth = NormalizeMinimumCroppedImageWidth(value); })"
-                                                                    CroppedImageMaximumWidth="CroppedImageMaximumWidth"
-                                                                    CroppedImageMaximumWidthChanged="@(value => { CroppedImageMaximumWidth = NormalizeMaximumCroppedImageWidth(value); })"
-                                                                    CroppedImageMinimumHeight="CroppedImageMinimumHeight"
-                                                                    CroppedImageMinimumHeightChanged="@(value => { CroppedImageMinimumHeight = NormalizeMinimumCroppedImageHeight(value); })"
-                                                                    CroppedImageMaximumHeight="CroppedImageMaximumHeight"
-                                                                    CroppedImageMaximumHeightChanged="@(value => { CroppedImageMaximumHeight = NormalizeMaximumCroppedImageHeight(value); })" />
-                                </MudPaper>
+@* ========================================================================= *@
+@* 4. PHOTOSHOP-STYLE STRUCTURED SETTINGS DIALOG                              *@
+@* ========================================================================= *@
+<MudDialog @bind-Visible="IsStudioDialogOpen"
+           Options="@(new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true, CloseOnEscapeKey = true })"
+           data-testid="studio-dialog">
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.Tune" Color="Color.Primary" />
+            <MudText Typo="Typo.h6">@GetStudioDialogTitle()</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="studio-dialog-body">
+            @switch (ActiveStudioDialog)
+            {
+                case StudioDialogKind.CanvasShade:
+                    @RenderCanvasShadeControls(forDialog: true)
+                    break;
+                case StudioDialogKind.ImageElement:
+                    @RenderImageControls(forDialog: true)
+                    break;
+                case StudioDialogKind.SelectionElement:
+                    @RenderSelectionControls(forDialog: true)
+                    break;
+                case StudioDialogKind.GuidesHandles:
+                    @RenderGuidesHandlesControls(forDialog: true)
+                    break;
+                case StudioDialogKind.ExportQuality:
+                    <MudStack Spacing="3">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            All exports run asynchronously off the UI thread via <code>CroppedCanvasReceiver</code> and chunked <code>ImageReceiver</code>.
+                        </MudAlert>
+                        <div class="d-flex flex-wrap gap-2">
+                            <MudButton Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.AutoAwesome" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync">Export Active Selection (BG)</MudButton>
+                            <MudButton Color="Color.Info" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Crop" OnClick="GetSelectionCanvasDataUrlAsync">Selection to Canvas (BG)</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Filled" OnClick="@(() => GetCroppedCanvasDataURL(CreateCroppedCanvasOptions(16096, 16096)))">Cropped Canvas URL Stream</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetCroppedCanvasInBackgroundAsync(CreateCroppedCanvasOptions(4096, 4096)))">Cropped Canvas Element (BG)</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetImageChunkStreamAsync(CreateCroppedCanvasOptions(4096, 4096)))">Chunked Stream (BG)</MudButton>
+                        </div>
+                        <MudDivider />
+                        <MudGrid Spacing="2">
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="double" Label="Quality (0.1 - 1.0)" Min="0.1" Max="1" Step="0.05" Value="CroppedImageQuality" ValueChanged="@(v => CroppedImageQuality = NormalizeCroppedImageQuality(v))" />
                             </MudItem>
-
-                            @*//---Aspect Ratio | View Mode | Get Cropped Canvas---//*@
-                            <MudItem xxl="4" xl="4" lg="5" md="5" sm="12" xs="12">
-                                <CropperDemoPresets Options="Options"
-                                                    CropperFace="CropperFace"
-                                                    GetPolygonFilterCanvas="GetCroppedCanvasDataByPolygonFilter"
-                                                    GetPolygonFilterCanvasInBackground="GetCroppedCanvasDataByPolygonFilterInBackground"
-                                                    OptionChecked="OptionsChecked"
-                                                    AspectRatioChanged="SetAspectRatio"
-                                                    ViewMode="ViewMode"
-                                                    ViewModeChanged="SetViewMode"
-                                                    CropperFaceChanged="SetCropperFace" />
+                            <MudItem xs="12" sm="6">
+                                <MudSelect T="ImageSmoothingQuality" Label="Smoothing Quality" Value="CroppedImageSmoothingQuality" ValueChanged="SetCroppedImageSmoothingQuality">
+                                    <MudSelectItem Value="ImageSmoothingQuality.Low">Low</MudSelectItem>
+                                    <MudSelectItem Value="ImageSmoothingQuality.Medium">Medium</MudSelectItem>
+                                    <MudSelectItem Value="ImageSmoothingQuality.High">High</MudSelectItem>
+                                </MudSelect>
                             </MudItem>
                         </MudGrid>
-                    </ChildContent>
-                </MudExpansionPanel>
-            </MudExpansionPanels>
-        </MudItem>
-
-        <MudItem sm="12" xs="12" Class="pt-0">
-            <MudExpansionPanels Dense="true" Gutters="true" Outlined="false" Elevation="0">
-                <MudExpansionPanel Expanded="true" Gutters="true" Style="background-color: var(--mud-palette-background)" data-testid="v2-custom-elements-panel">
-                    <TitleContent>
-                        <div class="d-flex align-center">
-                            <MudIcon Icon="@Icons.Material.Filled.Tune" class="mr-3"></MudIcon>
-                            <div>
-                                <MudText Typo="Typo.h6">Cropper.js v2 custom element settings</MudText>
-                                <MudText Typo="Typo.caption" Color="Color.Secondary">Configure canvas, image, selection, grid, crosshair, shade, and handle elements live.</MudText>
-                            </div>
+                    </MudStack>
+                    break;
+                case StudioDialogKind.MultiSelections:
+                    <MudStack Spacing="2">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            Manage multiple live selections on the canvas. Removing the active selection automatically switches focus and shade to a remaining selection.
+                        </MudAlert>
+                        <div class="d-flex flex-wrap gap-2">
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@IsAdvancedSelectionFiguresEnabled" OnClick="AllowAdvancedSelectionFiguresAsync">Enable Multi-Selection</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Filled" OnClick="CreateAdvancedMultipleSelectionFiguresAsync">Start 3 Styled Selections</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="AddFiveSelectionFiguresAsync">Add 5 Styled Selections</MudButton>
+                            <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="RefreshSelectionItemsAsync">Refresh List (@SelectionItems.Count)</MudButton>
                         </div>
-                    </TitleContent>
-                    <ChildContent>
-                        <MudPaper Class="pa-4 main-cropper-settings" Elevation="2">
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="settings-header" Spacing="2">
-                                <div>
-                                    <MudText Typo="Typo.h6">Tune active Cropper component</MudText>
-                                    <MudText Typo="Typo.body2" Color="Color.Secondary">
-                                        Every card below maps directly to its Cropper.js v2 custom element inside the active workspace above.
-                                    </MudText>
-                                </div>
-                                <MudButton Color="Color.Secondary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.RestartAlt" OnClick="ResetMainCropperSettings" data-testid="custom-elements-reset">
-                                    Reset settings
-                                </MudButton>
-                            </MudStack>
-                            <MudDivider Class="my-4" />
-                            <MudGrid Spacing="3" Class="settings-grid">
-                                <MudItem xl="3" lg="3" md="6" sm="12" xs="12">
-                                    <MudCard Class="settings-card" Outlined="true">
-                                        <MudCardHeader Class="settings-card-header">
-                                            <CardHeaderContent>
-                                                <MudText Typo="Typo.subtitle1">Canvas &amp; Shade</MudText>
-                                                <code class="demo-inline-tag">&lt;cropper-canvas&gt; · &lt;cropper-shade&gt;</code>
-                                            </CardHeaderContent>
-                                        </MudCardHeader>
-                                        <MudCardContent>
-                                            <MudStack Spacing="2">
-                                                <MudSwitch T="bool" Label="Hidden" Value="@(Options.CanvasHidden ?? false)" ValueChanged="SetCanvasHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-canvas-hidden" />
-                                                <MudSwitch T="bool" Label="Background" Value="@(Options.Background ?? true)" ValueChanged="SetCanvasBackground" Color="Color.Primary" Dense="true" data-testid="v2-main-background" />
-                                                <MudSwitch T="bool" Label="Disabled" Value="@(Options.Disabled ?? false)" ValueChanged="SetCanvasDisabled" Color="Color.Primary" Dense="true" data-testid="v2-main-canvas-disabled" />
-                                                <MudSwitch T="bool" Label="Modal shade" Value="@(Options.Modal ?? true)" ValueChanged="SetModalVisible" Color="Color.Primary" Dense="true" data-testid="v2-main-modal" />
-                                                <MudSlider T="decimal" Value="@(Options.WheelZoomRatio ?? 0.1m)" ValueChanged="SetWheelZoomRatio" Min="0.01m" Max="0.5m" Step="0.01m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-scale-step">
-                                                    Wheel zoom step: @((Options.WheelZoomRatio ?? 0.1m).ToString("0.00"))
-                                                </MudSlider>
-                                                <MudTextField T="string" Label="Theme color" Value="@CanvasThemeColor" ValueChanged="SetCanvasThemeColor" InputType="InputType.Color" data-testid="v2-main-canvas-theme-color" />
-                                                <MudDivider Class="my-1" />
-                                                <MudText Typo="Typo.overline" Color="Color.Secondary">Shade overlay</MudText>
-                                                <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? true)" ValueChanged="SetShadeHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-shade-hidden" />
-                                                <MudTextField T="string" Label="Shade theme color" Value="@ShadeThemeColor" ValueChanged="SetShadeThemeColor" InputType="InputType.Color" data-testid="v2-main-shade-theme-color" />
-                                                <MudSlider T="decimal" Value="ShadeThemeAlpha" ValueChanged="SetShadeThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-shade-theme-alpha">
-                                                    Shade alpha: @ShadeThemeAlpha.ToString("0.00")
-                                                </MudSlider>
-                                            </MudStack>
-                                        </MudCardContent>
-                                    </MudCard>
-                                </MudItem>
+                    </MudStack>
+                    break;
+                case StudioDialogKind.LimitsAndData:
+                    <MudStack Spacing="2">
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            Configure minimum/maximum dimensions, zoom limits, aspect ratios, and live geometry JSON in the docked <b>Limits</b> tab, or jump directly to it below.
+                        </MudAlert>
+                        <div class="d-flex flex-wrap gap-2">
+                            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => { ActiveInspectorTab = 2; CloseStudioDialog(); })">Focus Limits &amp; Data Tab</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetDataAsync(false))">Refresh Cropper Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetImageDataAsync())">Refresh Image Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetCanvasDataAsync())">Refresh Canvas Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetCropBoxDataAsync())">Refresh CropBox Data</MudButton>
+                        </div>
+                    </MudStack>
+                    break;
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Secondary" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.RestartAlt" OnClick="ResetMainCropperSettings">Reset Settings</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CloseStudioDialog" data-testid="studio-dialog-close">Done</MudButton>
+    </DialogActions>
+</MudDialog>
 
-                                <MudItem xl="3" lg="3" md="6" sm="12" xs="12">
-                                    <MudCard Class="settings-card" Outlined="true">
-                                        <MudCardHeader Class="settings-card-header">
-                                            <CardHeaderContent>
-                                                <MudText Typo="Typo.subtitle1">Image</MudText>
-                                                <code class="demo-inline-tag">&lt;cropper-image&gt;</code>
-                                            </CardHeaderContent>
-                                        </MudCardHeader>
-                                        <MudCardContent>
-                                            <MudStack Spacing="2">
-                                                <MudSwitch T="bool" Label="Hidden" Value="@(Options.ImageHidden ?? false)" ValueChanged="SetImageHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-image-hidden" />
-                                                <MudSwitch T="bool" Label="Rotatable" Value="@(Options.Rotatable ?? true)" ValueChanged="SetImageRotatable" Color="Color.Primary" Dense="true" data-testid="v2-main-rotatable" />
-                                                <MudSwitch T="bool" Label="Scalable" Value="@(Options.Scalable ?? true)" ValueChanged="SetImageScalable" Color="Color.Primary" Dense="true" data-testid="v2-main-scalable" />
-                                                <MudSwitch T="bool" Label="Skewable" Value="@(Options.Skewable ?? true)" ValueChanged="SetImageSkewable" Color="Color.Primary" Dense="true" data-testid="v2-main-skewable" />
-                                                <MudSwitch T="bool" Label="Movable" Value="@(Options.Movable ?? true)" ValueChanged="SetImageMovable" Color="Color.Primary" Dense="true" data-testid="v2-main-movable" />
-                                                <MudSelect T="CropperImageInitialCenterSize" Label="Initial center size" Value="@(Options.ImageInitialCenterSize ?? CropperImageInitialCenterSize.Contain)" ValueChanged="SetImageInitialCenterSize" Dense="true" data-testid="v2-main-image-initial-center-size">
-                                                    <MudSelectItem T="CropperImageInitialCenterSize" Value="CropperImageInitialCenterSize.Contain">contain</MudSelectItem>
-                                                    <MudSelectItem T="CropperImageInitialCenterSize" Value="CropperImageInitialCenterSize.Cover">cover</MudSelectItem>
-                                                </MudSelect>
-                                                <MudTextField T="string" Label="Alt" Value="@(Options.ImageAlt ?? "Cropper.Blazor demo image")" ValueChanged="SetImageAlt" data-testid="v2-main-image-alt" />
-                                            </MudStack>
-                                        </MudCardContent>
-                                    </MudCard>
-                                </MudItem>
+@code {
+    private RenderFragment RenderCanvasShadeControls(bool forDialog = false) => @<MudStack Spacing="2">
+        <MudSwitch T="bool" Label="Canvas hidden" Value="@(Options.CanvasHidden ?? false)" ValueChanged="SetCanvasHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-hidden" : "v2-main-canvas-hidden")" />
+        <MudSwitch T="bool" Label="Background grid" Value="@(Options.Background ?? true)" ValueChanged="SetCanvasBackground" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-background" : "v2-main-background")" />
+        <MudSwitch T="bool" Label="Shade overlay (modal)" Value="@(Options.Modal ?? true)" ValueChanged="SetModalVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-modal" : "v2-main-modal")" />
+        <MudSwitch T="bool" Label="Disabled" Value="@(Options.Disabled ?? false)" ValueChanged="SetCanvasDisabled" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-disabled" : "v2-main-disabled")" />
+        <MudNumericField T="decimal" Label="Scale step" Value="@(Options.WheelZoomRatio ?? 0.1m)" ValueChanged="SetWheelZoomRatio" Min="0.05m" Max="1m" Step="0.05m" data-testid="@(forDialog ? "dialog-scale-step" : "v2-main-scale-step")" />
+        <MudTextField T="string" Label="Canvas theme color" Value="@CanvasThemeColor" ValueChanged="SetCanvasThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-canvas-theme-color" : "v2-main-canvas-theme-color")" />
+        <MudDivider Class="my-1" />
+        <MudText Typo="Typo.overline" Color="Color.Secondary">Shade (&lt;cropper-shade&gt;)</MudText>
+        <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? true)" ValueChanged="SetShadeHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-shade-hidden" : "v2-main-shade-hidden")" />
+        <MudTextField T="string" Label="Shade theme color" Value="@ShadeThemeColor" ValueChanged="SetShadeThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-shade-theme-color" : "v2-main-shade-theme-color")" />
+        <MudSlider T="decimal" Value="ShadeThemeAlpha" ValueChanged="SetShadeThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-shade-theme-alpha" : "v2-main-shade-theme-alpha")">
+            Shade alpha: @ShadeThemeAlpha.ToString("0.00")
+        </MudSlider>
+        <MudTextField T="string" Label="Shade border radius (2.3)" Placeholder="e.g. 16px or 50%" Value="@(Options.ShadeBorderRadius ?? string.Empty)" ValueChanged="SetShadeBorderRadius" data-testid="@(forDialog ? "dialog-shade-border-radius" : "v2-main-shade-border-radius")" />
+    </MudStack>;
 
-                                <MudItem xl="3" lg="3" md="6" sm="12" xs="12">
-                                    <MudCard Class="settings-card" Outlined="true">
-                                        <MudCardHeader Class="settings-card-header">
-                                            <CardHeaderContent>
-                                                <MudText Typo="Typo.subtitle1">Selection</MudText>
-                                                <code class="demo-inline-tag">&lt;cropper-selection&gt;</code>
-                                            </CardHeaderContent>
-                                        </MudCardHeader>
-                                        <MudCardContent>
-                                            <MudStack Spacing="2">
-                                                <MudSwitch T="bool" Label="Hidden" Value="@(Options.SelectionHidden ?? false)" ValueChanged="SetSelectionHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-hidden" />
-                                                <MudSlider T="decimal" Value="@(Options.AutoCropArea ?? 0.5m)" ValueChanged="SetAutoCropArea" Min="0.1m" Max="1m" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-initial-coverage">
-                                                    Initial coverage: @((Options.AutoCropArea ?? 0.5m).ToString("0.00"))
-                                                </MudSlider>
-                                                <MudSwitch T="bool" Label="Dynamic" Value="@(Options.SelectionDynamic ?? false)" ValueChanged="SetSelectionDynamic" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-dynamic" />
-                                                <MudSwitch T="bool" Label="Movable" Value="@(Options.CropBoxMovable ?? true)" ValueChanged="SetSelectionMovable" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-movable" />
-                                                <MudSwitch T="bool" Label="Resizable" Value="@(Options.CropBoxResizable ?? true)" ValueChanged="SetSelectionResizable" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-resizable" />
-                                                <MudSwitch T="bool" Label="Zoomable" Value="@(Options.Zoomable ?? false)" ValueChanged="SetSelectionZoomable" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-zoomable" />
-                                                <MudSwitch T="bool" Label="Multiple" Value="@(Options.SelectionMultiple ?? false)" ValueChanged="SetSelectionMultiple" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-multiple" />
-                                                <MudSwitch T="bool" Label="Keyboard" Value="@(Options.Keyboard ?? false)" ValueChanged="SetSelectionKeyboard" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-keyboard" />
-                                                <MudSwitch T="bool" Label="Outlined" Value="@(Options.Outlined ?? false)" ValueChanged="SetSelectionOutlined" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-outlined" />
-                                                <MudSwitch T="bool" Label="Precise" Value="@(Options.SelectionPrecise ?? false)" ValueChanged="SetSelectionPrecise" Color="Color.Primary" Dense="true" data-testid="v2-main-selection-precise" />
-                                            </MudStack>
-                                        </MudCardContent>
-                                    </MudCard>
-                                </MudItem>
+    private RenderFragment RenderImageControls(bool forDialog = false) => @<MudStack Spacing="2">
+        <MudSwitch T="bool" Label="Hidden" Value="@(Options.ImageHidden ?? false)" ValueChanged="SetImageHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-image-hidden" : "v2-main-image-hidden")" />
+        <MudSwitch T="bool" Label="Rotatable" Value="@(Options.Rotatable ?? true)" ValueChanged="SetImageRotatable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-rotatable" : "v2-main-rotatable")" />
+        <MudSwitch T="bool" Label="Scalable" Value="@(Options.Scalable ?? true)" ValueChanged="SetImageScalable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-scalable" : "v2-main-scalable")" />
+        <MudSwitch T="bool" Label="Skewable" Value="@(Options.Skewable ?? true)" ValueChanged="SetImageSkewable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-skewable" : "v2-main-skewable")" />
+        <MudSwitch T="bool" Label="Translatable (Movable)" Value="@(Options.Movable ?? true)" ValueChanged="SetImageMovable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-movable" : "v2-main-movable")" />
+        <MudSwitch T="bool" Label="Zoom around center (2.3)" Value="@(Options.ImageZoomAroundCenter ?? false)" ValueChanged="SetImageZoomAroundCenter" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-image-zoom-around-center" : "v2-main-image-zoom-around-center")" />
+        <MudSelect T="CropperImageFit" Label="Initial fit (2.3)" Value="@(Options.ImageInitialFit ?? CropperImageFit.Contain)" ValueChanged="SetImageInitialFit" Dense="true" data-testid="@(forDialog ? "dialog-image-initial-fit" : "v2-main-image-initial-fit")">
+            <MudSelectItem T="CropperImageFit" Value="CropperImageFit.Contain">contain</MudSelectItem>
+            <MudSelectItem T="CropperImageFit" Value="CropperImageFit.Cover">cover</MudSelectItem>
+            <MudSelectItem T="CropperImageFit" Value="CropperImageFit.Fill">fill</MudSelectItem>
+            <MudSelectItem T="CropperImageFit" Value="CropperImageFit.None">none</MudSelectItem>
+            <MudSelectItem T="CropperImageFit" Value="CropperImageFit.ScaleDown">scale-down</MudSelectItem>
+        </MudSelect>
+        <MudSelect T="CropperImageFit?" Label="Min fit (2.3)" Clearable="true" Value="@Options.ImageMinFit" ValueChanged="SetImageMinFit" Dense="true" data-testid="@(forDialog ? "dialog-image-min-fit" : "v2-main-image-min-fit")">
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.Contain)">contain</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.Cover)">cover</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.Fill)">fill</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.None)">none</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.ScaleDown)">scale-down</MudSelectItem>
+        </MudSelect>
+        <MudSelect T="CropperImageFit?" Label="Max fit (2.3)" Clearable="true" Value="@Options.ImageMaxFit" ValueChanged="SetImageMaxFit" Dense="true" data-testid="@(forDialog ? "dialog-image-max-fit" : "v2-main-image-max-fit")">
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.Contain)">contain</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.Cover)">cover</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.Fill)">fill</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.None)">none</MudSelectItem>
+            <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)CropperImageFit.ScaleDown)">scale-down</MudSelectItem>
+        </MudSelect>
+        <MudTextField T="string" Label="Min inset (2.3)" Placeholder="auto, 0, 10px" Value="@(Options.ImageMinInset ?? string.Empty)" ValueChanged="SetImageMinInset" data-testid="@(forDialog ? "dialog-image-min-inset" : "v2-main-image-min-inset")" />
+        <MudTextField T="string" Label="Max inset (2.3)" Placeholder="auto, 20px, 10%" Value="@(Options.ImageMaxInset ?? string.Empty)" ValueChanged="SetImageMaxInset" data-testid="@(forDialog ? "dialog-image-max-inset" : "v2-main-image-max-inset")" />
+        <MudTextField T="string" Label="Alt" Value="@(Options.ImageAlt ?? "Cropper.Blazor demo image")" ValueChanged="SetImageAlt" data-testid="@(forDialog ? "dialog-image-alt" : "v2-main-image-alt")" />
+    </MudStack>;
 
-                                <MudItem xl="3" lg="3" md="6" sm="12" xs="12">
-                                    <MudCard Class="settings-card" Outlined="true">
-                                        <MudCardHeader Class="settings-card-header">
-                                            <CardHeaderContent>
-                                                <MudText Typo="Typo.subtitle1">Guides &amp; Handles</MudText>
-                                                <code class="demo-inline-tag">&lt;cropper-grid&gt; · &lt;cropper-crosshair&gt; · &lt;cropper-handle&gt;</code>
-                                            </CardHeaderContent>
-                                        </MudCardHeader>
-                                        <MudCardContent>
-                                            <MudStack Spacing="2">
-                                                <MudText Typo="Typo.overline" Color="Color.Secondary">Grid</MudText>
-                                                <MudSwitch T="bool" Label="Grid" Value="@(Options.Guides ?? true)" ValueChanged="SetGridVisible" Color="Color.Primary" Dense="true" data-testid="v2-main-grid" />
-                                                <MudSwitch T="bool" Label="Grid hidden" Value="@(Options.GridHidden ?? false)" ValueChanged="SetGridHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-grid-hidden" />
-                                                <MudNumericField T="decimal" Label="Grid rows" Value="@(Options.GridRows ?? 3)" ValueChanged="SetGridRows" Min="0" Max="9" data-testid="v2-main-grid-rows" />
-                                                <MudNumericField T="decimal" Label="Grid columns" Value="@(Options.GridColumns ?? 3)" ValueChanged="SetGridColumns" Min="0" Max="9" data-testid="v2-main-grid-columns" />
-                                                <MudSwitch T="bool" Label="Grid bordered" Value="@(Options.GridBordered ?? true)" ValueChanged="SetGridBordered" Color="Color.Primary" Dense="true" data-testid="v2-main-grid-bordered" />
-                                                <MudSwitch T="bool" Label="Grid covered" Value="@(Options.GridCovered ?? true)" ValueChanged="SetGridCovered" Color="Color.Primary" Dense="true" data-testid="v2-main-grid-covered" />
-                                                <MudTextField T="string" Label="Grid theme color" Value="@GridThemeColor" ValueChanged="SetGridThemeColor" InputType="InputType.Color" data-testid="v2-main-grid-theme-color" />
-                                                <MudSlider T="decimal" Value="GridThemeAlpha" ValueChanged="SetGridThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-grid-theme-alpha">
-                                                    Grid alpha: @GridThemeAlpha.ToString("0.00")
-                                                </MudSlider>
+    private RenderFragment RenderSelectionControls(bool forDialog = false) => @<MudStack Spacing="2">
+        <MudSwitch T="bool" Label="Hidden" Value="@(Options.SelectionHidden ?? false)" ValueChanged="SetSelectionHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-hidden" : "v2-main-selection-hidden")" />
+        <MudSlider T="decimal" Value="@(Options.AutoCropArea ?? 0.5m)" ValueChanged="SetAutoCropArea" Min="0.1m" Max="1m" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-initial-coverage" : "v2-main-initial-coverage")">
+            Initial coverage: @((Options.AutoCropArea ?? 0.5m).ToString("0.00"))
+        </MudSlider>
+        <MudSwitch T="bool" Label="Dynamic" Value="@(Options.SelectionDynamic ?? false)" ValueChanged="SetSelectionDynamic" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-dynamic" : "v2-main-selection-dynamic")" />
+        <MudSwitch T="bool" Label="Linked (2.3)" Value="@(Options.SelectionLinked ?? false)" ValueChanged="SetSelectionLinked" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-linked" : "v2-main-selection-linked")" />
+        <MudSwitch T="bool" Label="Movable" Value="@(Options.CropBoxMovable ?? true)" ValueChanged="SetSelectionMovable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-movable" : "v2-main-selection-movable")" />
+        <MudSwitch T="bool" Label="Resizable" Value="@(Options.CropBoxResizable ?? true)" ValueChanged="SetSelectionResizable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-resizable" : "v2-main-selection-resizable")" />
+        <MudSwitch T="bool" Label="Resize around center (2.3)" Value="@(Options.SelectionResizeAroundCenter ?? false)" ValueChanged="SetSelectionResizeAroundCenter" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-resize-around-center" : "v2-main-selection-resize-around-center")" />
+        <MudSwitch T="bool" Label="Zoomable" Value="@(Options.Zoomable ?? false)" ValueChanged="SetSelectionZoomable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-zoomable" : "v2-main-selection-zoomable")" />
+        <MudSwitch T="bool" Label="Zoom around center (2.3)" Value="@(Options.SelectionZoomAroundCenter ?? false)" ValueChanged="SetSelectionZoomAroundCenter" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-zoom-around-center" : "v2-main-selection-zoom-around-center")" />
+        <MudSwitch T="bool" Label="Multiple" Value="@(Options.SelectionMultiple ?? false)" ValueChanged="SetSelectionMultiple" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-multiple" : "v2-main-selection-multiple")" />
+        <MudSwitch T="bool" Label="Keyboard" Value="@(Options.Keyboard ?? false)" ValueChanged="SetSelectionKeyboard" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-keyboard" : "v2-main-selection-keyboard")" />
+        <MudSwitch T="bool" Label="Outlined" Value="@(Options.Outlined ?? false)" ValueChanged="SetSelectionOutlined" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-outlined" : "v2-main-selection-outlined")" />
+        <MudSwitch T="bool" Label="Precise" Value="@(Options.SelectionPrecise ?? false)" ValueChanged="SetSelectionPrecise" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-precise" : "v2-main-selection-precise")" />
+        <MudTextField T="string" Label="Border radius (2.3)" Placeholder="e.g. 16px or 50%" Value="@(Options.SelectionBorderRadius ?? string.Empty)" ValueChanged="SetSelectionBorderRadius" data-testid="@(forDialog ? "dialog-selection-border-radius" : "v2-main-selection-border-radius")" />
+        <MudTextField T="string" Label="Min inset (2.3)" Placeholder="auto, 0, 12px" Value="@(Options.SelectionMinInset ?? string.Empty)" ValueChanged="SetSelectionMinInset" data-testid="@(forDialog ? "dialog-selection-min-inset" : "v2-main-selection-min-inset")" />
+        <MudTextField T="string" Label="Max inset (2.3)" Placeholder="auto, 24px, 10%" Value="@(Options.SelectionMaxInset ?? string.Empty)" ValueChanged="SetSelectionMaxInset" data-testid="@(forDialog ? "dialog-selection-max-inset" : "v2-main-selection-max-inset")" />
+    </MudStack>;
 
-                                                <MudDivider Class="my-1" />
-                                                <MudText Typo="Typo.overline" Color="Color.Secondary">Crosshair</MudText>
-                                                <MudSwitch T="bool" Label="Crosshair" Value="@(Options.Center ?? true)" ValueChanged="SetCrosshairVisible" Color="Color.Primary" Dense="true" data-testid="v2-main-crosshair" />
-                                                <MudSwitch T="bool" Label="Crosshair hidden" Value="@(Options.CrosshairHidden ?? false)" ValueChanged="SetCrosshairHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-crosshair-hidden" />
-                                                <MudSwitch T="bool" Label="Crosshair centered" Value="@(Options.CrosshairCentered ?? true)" ValueChanged="SetCrosshairCentered" Color="Color.Primary" Dense="true" data-testid="v2-main-crosshair-centered" />
-                                                <MudTextField T="string" Label="Crosshair theme color" Value="@CrosshairThemeColor" ValueChanged="SetCrosshairThemeColor" InputType="InputType.Color" data-testid="v2-main-crosshair-theme-color" />
-                                                <MudSlider T="decimal" Value="CrosshairThemeAlpha" ValueChanged="SetCrosshairThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-crosshair-theme-alpha">
-                                                    Crosshair alpha: @CrosshairThemeAlpha.ToString("0.00")
-                                                </MudSlider>
+    private RenderFragment RenderGuidesHandlesControls(bool forDialog = false) => @<MudStack Spacing="2">
+        <MudText Typo="Typo.overline" Color="Color.Secondary">Grid (&lt;cropper-grid&gt;)</MudText>
+        <MudSwitch T="bool" Label="Grid" Value="@(Options.Guides ?? true)" ValueChanged="SetGridVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid" : "v2-main-grid")" />
+        <MudSwitch T="bool" Label="Grid hidden" Value="@(Options.GridHidden ?? false)" ValueChanged="SetGridHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid-hidden" : "v2-main-grid-hidden")" />
+        <MudNumericField T="decimal" Label="Grid rows" Value="@(Options.GridRows ?? 3)" ValueChanged="SetGridRows" Min="0" Max="9" data-testid="@(forDialog ? "dialog-grid-rows" : "v2-main-grid-rows")" />
+        <MudNumericField T="decimal" Label="Grid columns" Value="@(Options.GridColumns ?? 3)" ValueChanged="SetGridColumns" Min="0" Max="9" data-testid="@(forDialog ? "dialog-grid-columns" : "v2-main-grid-columns")" />
+        <MudSwitch T="bool" Label="Grid bordered" Value="@(Options.GridBordered ?? true)" ValueChanged="SetGridBordered" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid-bordered" : "v2-main-grid-bordered")" />
+        <MudSwitch T="bool" Label="Grid covered" Value="@(Options.GridCovered ?? true)" ValueChanged="SetGridCovered" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid-covered" : "v2-main-grid-covered")" />
+        <MudTextField T="string" Label="Grid theme color" Value="@GridThemeColor" ValueChanged="SetGridThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-grid-theme-color" : "v2-main-grid-theme-color")" />
+        <MudSlider T="decimal" Value="GridThemeAlpha" ValueChanged="SetGridThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small">
+            Grid alpha: @GridThemeAlpha.ToString("0.00")
+        </MudSlider>
 
-                                                <MudDivider Class="my-1" />
-                                                <MudText Typo="Typo.overline" Color="Color.Secondary">Selection &amp; Canvas Handles</MudText>
-                                                <MudSwitch T="bool" Label="Move handle" Value="@(Options.Highlight ?? true)" ValueChanged="SetMoveHandleVisible" Color="Color.Primary" Dense="true" data-testid="v2-main-move-handle" />
-                                                <MudSwitch T="bool" Label="Move handle hidden" Value="@(Options.MoveHandleHidden ?? false)" ValueChanged="SetMoveHandleHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-move-handle-hidden" />
-                                                <MudSelect T="CropperAction" Label="Move handle action" Value="@(Options.MoveHandleAction ?? CropperAction.Move)" ValueChanged="SetMoveHandleAction" Dense="true" data-testid="v2-main-move-handle-action">
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
-                                                </MudSelect>
-                                                <MudTextField T="string" Label="Move handle theme color" Value="@MoveHandleThemeColor" ValueChanged="SetMoveHandleThemeColor" InputType="InputType.Color" data-testid="v2-main-move-handle-theme-color" />
-                                                <MudSlider T="decimal" Value="MoveHandleThemeAlpha" ValueChanged="SetMoveHandleThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-move-handle-theme-alpha">
-                                                    Move handle alpha: @MoveHandleThemeAlpha.ToString("0.00")
-                                                </MudSlider>
-                                                <MudSwitch T="bool" Label="Resize handles hidden" Value="@(Options.ResizeHandleHidden ?? false)" ValueChanged="SetResizeHandleHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-resize-handle-hidden" />
-                                                <MudTextField T="string" Label="Resize handle theme color" Value="@ResizeHandleThemeColor" ValueChanged="SetResizeHandleThemeColor" InputType="InputType.Color" data-testid="v2-main-resize-handle-theme-color" />
-                                                <MudSlider T="decimal" Value="ResizeHandleThemeAlpha" ValueChanged="SetResizeHandleThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-resize-handle-theme-alpha">
-                                                    Resize handle alpha: @ResizeHandleThemeAlpha.ToString("0.00")
-                                                </MudSlider>
-                                                <MudDivider Class="my-1" />
-                                                <MudSwitch T="bool" Label="Plain handle hidden" Value="@(Options.HandleHidden ?? false)" ValueChanged="SetHandleHidden" Color="Color.Primary" Dense="true" data-testid="v2-main-handle-hidden" />
-                                                <MudSelect T="CropperAction" Label="Plain handle action" Value="@(Options.HandleAction ?? CropperAction.Select)" ValueChanged="SetHandleAction" Dense="true" data-testid="v2-main-handle-action">
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
-                                                    <MudSelectItem T="CropperAction" Value="CropperAction.Scale">scale</MudSelectItem>
-                                                </MudSelect>
-                                                <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? true)" ValueChanged="SetHandlePlain" Color="Color.Primary" Dense="true" data-testid="v2-main-handle-plain" />
-                                                <MudTextField T="string" Label="Plain handle theme color" Value="@HandleThemeColor" ValueChanged="SetHandleThemeColor" InputType="InputType.Color" data-testid="v2-main-handle-theme-color" />
-                                                <MudSlider T="decimal" Value="HandleThemeAlpha" ValueChanged="SetHandleThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="v2-main-handle-theme-alpha">
-                                                    Plain handle alpha: @HandleThemeAlpha.ToString("0.00")
-                                                </MudSlider>
-                                            </MudStack>
-                                        </MudCardContent>
-                                    </MudCard>
-                                </MudItem>
-                            </MudGrid>
-                        </MudPaper>
-                    </ChildContent>
-                </MudExpansionPanel>
-            </MudExpansionPanels>
-        </MudItem>
+        <MudDivider Class="my-1" />
+        <MudText Typo="Typo.overline" Color="Color.Secondary">Crosshair (&lt;cropper-crosshair&gt;)</MudText>
+        <MudSwitch T="bool" Label="Crosshair" Value="@(Options.Center ?? true)" ValueChanged="SetCrosshairVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-crosshair" : "v2-main-crosshair")" />
+        <MudSwitch T="bool" Label="Crosshair hidden" Value="@(Options.CrosshairHidden ?? false)" ValueChanged="SetCrosshairHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-crosshair-hidden" : "v2-main-crosshair-hidden")" />
+        <MudSwitch T="bool" Label="Crosshair centered" Value="@(Options.CrosshairCentered ?? true)" ValueChanged="SetCrosshairCentered" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-crosshair-centered" : "v2-main-crosshair-centered")" />
+        <MudTextField T="string" Label="Crosshair theme color" Value="@CrosshairThemeColor" ValueChanged="SetCrosshairThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-crosshair-theme-color" : "v2-main-crosshair-theme-color")" />
 
-        @*//+---// Get/Set all cropper data //---+//*@
-        <CascadingValue Value="@ResetCropperSelection" IsFixed="true" Name="ResetCropperAction">
-            <CascadingValue Value="@Options.AspectRatio" Name="AspectRatio">
-                <CascadingValue Value="@IsFreeAspectRatioEnabled" Name="IsFreeAspectRatioEnabled">
-                    <CascadingValue Value="@CropperComponent" Name="CropperComponent">
-                        <GetSetCropperData GetCanvasData="GetCanvasDataAsync"
-                                           GetCropBoxData="GetCropBoxDataAsync"
-                                           GetData="GetDataAsync"
-                                           GetImageData="GetImageDataAsync"
-                                           GetContainerData="GetContainerDataAsync"
-                                           SetCanvasDataOptions="SetCanvasData"
-                                           SetDataOptions="SetData"
-                                           SetCropBoxDataOptions="SetCropBoxData"
-                                           @ref="GetSetCropperData" />
-                    </CascadingValue>
-                </CascadingValue>
-            </CascadingValue>
-        </CascadingValue>
-    </MudGrid>
-</MudContainer>
+        <MudDivider Class="my-1" />
+        <MudText Typo="Typo.overline" Color="Color.Secondary">Handles (&lt;cropper-handle&gt;)</MudText>
+        <MudSwitch T="bool" Label="Move handle" Value="@(Options.Highlight ?? true)" ValueChanged="SetMoveHandleVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-move-handle" : "v2-main-move-handle")" />
+        <MudSwitch T="bool" Label="Move handle hidden" Value="@(Options.MoveHandleHidden ?? false)" ValueChanged="SetMoveHandleHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-move-handle-hidden" : "v2-main-move-handle-hidden")" />
+        <MudSelect T="CropperAction" Label="Move handle action" Value="@(Options.MoveHandleAction ?? CropperAction.Move)" ValueChanged="SetMoveHandleAction" Dense="true" data-testid="@(forDialog ? "dialog-move-handle-action" : "v2-main-move-handle-action")">
+            <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
+            <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
+            <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
+        </MudSelect>
+        <MudSwitch T="bool" Label="Resize handles hidden" Value="@(Options.ResizeHandleHidden ?? false)" ValueChanged="SetResizeHandleHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-resize-handle-hidden" : "v2-main-resize-handle-hidden")" />
+        <MudTextField T="string" Label="Resize handle color" Value="@ResizeHandleThemeColor" ValueChanged="SetResizeHandleThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-resize-handle-theme-color" : "v2-main-resize-handle-theme-color")" />
+        <MudSwitch T="bool" Label="Plain handle hidden" Value="@(Options.HandleHidden ?? false)" ValueChanged="SetHandleHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-handle-hidden" : "v2-main-handle-hidden")" />
+        <MudSelect T="CropperAction" Label="Plain handle action" Value="@(Options.HandleAction ?? CropperAction.Select)" ValueChanged="SetHandleAction" Dense="true" data-testid="@(forDialog ? "dialog-handle-action" : "v2-main-handle-action")">
+            <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
+            <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
+            <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
+            <MudSelectItem T="CropperAction" Value="CropperAction.Scale">scale</MudSelectItem>
+        </MudSelect>
+        <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? true)" ValueChanged="SetHandlePlain" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-handle-plain" : "v2-main-handle-plain")" />
+    </MudStack>;
+}

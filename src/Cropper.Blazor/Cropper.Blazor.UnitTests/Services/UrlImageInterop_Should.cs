@@ -82,6 +82,38 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_GetImageUsingStreamingInBackgroundAsync()
+        {
+            // arrange
+            long maxAllowedSize = _faker.Random.Long(1, 1024);
+            CancellationToken cancellationToken = new();
+            Mock<IBrowserFile> mockImageFile = new();
+            string expectedText = _faker.Random.Word();
+            MemoryStream stream = new(Encoding.UTF8.GetBytes(expectedText));
+
+            mockImageFile
+                .Setup(m => m.OpenReadStream(maxAllowedSize, cancellationToken))
+                .Returns(stream);
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.getImageUsingStreamingInBackground",
+                    invocation => invocation.Arguments.Count == 2)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            Cropper.Blazor.Components.ImageUrlReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+                mockImageFile.Object,
+                (_, _) => Task.CompletedTask,
+                maxAllowedSize,
+                cancellationToken: cancellationToken);
+
+            // assert
+            receiver.Should().NotBeNull();
+        }
+
+        [Fact]
         public async Task Verify_RevokeObjectUrlAsync()
         {
             // arrange

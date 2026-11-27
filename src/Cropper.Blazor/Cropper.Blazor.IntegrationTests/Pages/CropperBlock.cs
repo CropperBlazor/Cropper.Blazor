@@ -2,45 +2,27 @@ using OpenQA.Selenium;
 
 namespace Cropper.Blazor.IntegrationTests.Pages;
 
-internal sealed class CropperBlock
+internal sealed class CropperBlock : BasePageObject
 {
-    private readonly SeleniumTestFixture _fixture;
-
-    public CropperBlock(SeleniumTestFixture fixture)
+    public CropperBlock(SeleniumTestFixture fixture) : base(fixture)
     {
-        _fixture = fixture;
     }
 
     public void ScrollToCropper()
     {
-        _fixture.ExecuteScript<object>("document.querySelector('cropper-canvas')?.scrollIntoView({ block: 'center', inline: 'center' });");
+        Fixture.ExecuteScript<object>("document.querySelector('cropper-canvas')?.scrollIntoView({ block: 'center', inline: 'center' });");
     }
 
-    public void ScrollToCustomElementsPlayground()
+    public void ScrollToCustomElementsPanel()
     {
-        _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"v2-custom-elements-panel\"]')?.scrollIntoView({ block: 'center', inline: 'center' });");
-    }
-
-    public void ScrollIntoView(IWebElement element)
-    {
-        _fixture.ExecuteScript<object>("arguments[0].scrollIntoView({ block: 'center', inline: 'center' });", element);
-    }
-
-    public void ClickElement(IWebElement element)
-    {
-        try
-        {
-            element.Click();
-        }
-        catch (ElementClickInterceptedException)
-        {
-            _fixture.ExecuteScript<object>("arguments[0].click();", element);
-        }
+        ClickByTestId("inspector-tab-elements");
+        Fixture.WaitForElement(By.CssSelector("[data-testid='v2-custom-elements-panel']"));
+        Fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"v2-custom-elements-panel\"]')?.scrollIntoView({ block: 'center', inline: 'center' });");
     }
 
     public T GetProperty<T>(string selector, string propertyName)
     {
-        return _fixture.ExecuteScript<T>(
+        return Fixture.ExecuteScript<T>(
             "const element = document.querySelector(arguments[0]); return element ? element[arguments[1]] : null;",
             selector,
             propertyName);
@@ -48,92 +30,123 @@ internal sealed class CropperBlock
 
     public string GetAttribute(string selector, string attributeName)
     {
-        return _fixture.ExecuteScript<string>(
+        return Fixture.ExecuteScript<string>(
             "const element = document.querySelector(arguments[0]); return element?.getAttribute(arguments[1]) ?? '';",
             selector,
             attributeName);
     }
 
+    public long GetSelectionCount()
+    {
+        return Fixture.ExecuteScript<long>("return document.querySelectorAll('.img-container cropper-selection').length;");
+    }
+
+    public decimal GetSelectionWidth(int index = 0)
+    {
+        object value = Fixture.ExecuteScript<object>(
+            "const list = Array.from(document.querySelectorAll('.img-container cropper-selection')); return list[arguments[0]]?.width ?? 0;",
+            index);
+        return Convert.ToDecimal(value);
+    }
+
+    public decimal GetSelectionHeight(int index = 0)
+    {
+        object value = Fixture.ExecuteScript<object>(
+            "const list = Array.from(document.querySelectorAll('.img-container cropper-selection')); return list[arguments[0]]?.height ?? 0;",
+            index);
+        return Convert.ToDecimal(value);
+    }
+
+    public decimal GetSelectionAspectRatio(int index = 0)
+    {
+        object value = Fixture.ExecuteScript<object>(
+            "const list = Array.from(document.querySelectorAll('.img-container cropper-selection'));" +
+            "const s = list[arguments[0]]; return (!s || !s.height) ? 0 : s.width / s.height;",
+            index);
+        return Convert.ToDecimal(value);
+    }
+
+    public decimal GetActiveSelectionDimension(string dimension)
+    {
+        object value = Fixture.ExecuteScript<object>(
+            "const list = Array.from(document.querySelectorAll('cropper-selection'));" +
+            "const s = list.find(item => item.active) ?? list[0];" +
+            "return !s ? 0 : (arguments[0] === 'width' ? s.width : s.height);",
+            dimension);
+        return Convert.ToDecimal(value);
+    }
+
     public decimal GetImageZoomRatio()
     {
-        object value = _fixture.ExecuteScript<object>(
-            "const image = document.querySelector('cropper-image');" +
-            "if (!image) return 0;" +
-            "const data = image.$getTransform();" +
-            "return Math.abs(data[0] || 0);");
-
-        return Convert.ToDecimal(value);
-    }
-
-    public decimal GetSelectionAspectRatio()
-    {
-        object value = _fixture.ExecuteScript<object>(
-            "const selection = document.querySelector('cropper-selection');" +
-            "if (!selection || !selection.height) return 0;" +
-            "return selection.width / selection.height;");
-
-        return Convert.ToDecimal(value);
-    }
-
-    public decimal GetSelectionDimension(string dimension)
-    {
-        object value = _fixture.ExecuteScript<object>(
-            "const selections = Array.from(document.querySelectorAll('cropper-selection'));" +
-            "const selection = selections.find(item => item.active) ?? selections[0];" +
-            "if (!selection) return 0;" +
-            "return arguments[0] === 'width' ? selection.width : selection.height;",
-            dimension);
-
+        object value = Fixture.ExecuteScript<object>(
+            "const img = document.querySelector('cropper-image');" +
+            "if (!img) return 0; const t = img.$getTransform(); return Math.hypot(t[0] || 0, t[1] || 0);");
         return Convert.ToDecimal(value);
     }
 
     public IReadOnlyCollection<object> GetImageTransform()
     {
-        return _fixture.ExecuteScript<IReadOnlyCollection<object>>(
+        return Fixture.ExecuteScript<IReadOnlyCollection<object>>(
             "return Array.from(document.querySelector('cropper-image').$getTransform());");
     }
 
-    public void WaitForSelectionDimension(string dimension, int expectedValue)
+    public string GetSelectionShape(int index = 0)
     {
-        _fixture.Wait.Until(_ =>
+        return Fixture.ExecuteScript<string>(
+            "const list = Array.from(document.querySelectorAll('.img-container cropper-selection'));" +
+            "return list[arguments[0]]?.getAttribute('data-cropper-face') ?? 'default';",
+            index);
+    }
+
+    public string GetContainerClasses()
+    {
+        return Fixture.ExecuteScript<string>("return document.querySelector('.img-container')?.className ?? '';");
+    }
+
+    public void DispatchNativeSelectionDrag(double x, double y, double width, double height)
+    {
+        Fixture.ExecuteScript<object>(
+            "const canvas = document.querySelector('cropper-canvas');" +
+            "const bounds = canvas.getBoundingClientRect();" +
+            "const sx = bounds.left + arguments[0]; const sy = bounds.top + arguments[1];" +
+            "canvas.dispatchEvent(new CustomEvent('action', { bubbles: true, cancelable: true, detail: { action: 'select', startX: sx, startY: sy, endX: sx + arguments[2], endY: sy + arguments[3] } }));",
+            x, y, width, height);
+    }
+
+    public void WaitForSelectionWidthInRange(int index, decimal minWidth, decimal maxWidth)
+    {
+        Fixture.Wait.Until(_ =>
         {
-            decimal value = GetSelectionDimension(dimension);
-            return Math.Abs(value - expectedValue) <= 2;
+            decimal width = GetSelectionWidth(index);
+            return width >= minWidth && width <= maxWidth;
         });
+    }
+
+    public void WaitForSelectionVisible()
+    {
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const s = document.querySelector('cropper-selection'); return !!s && !s.hidden && Math.round(s.width ?? 0) > 0 && Math.round(s.height ?? 0) > 0;"));
+    }
+
+    public void WaitForSelectionDimension(string dimension, int expectedValue, int tolerance = 2)
+    {
+        Fixture.Wait.Until(_ => Math.Abs(GetActiveSelectionDimension(dimension) - expectedValue) <= tolerance);
+    }
+
+    public void WaitForSelectionCount(long expectedCount)
+    {
+        Fixture.Wait.Until(_ => GetSelectionCount() == expectedCount);
     }
 
     public void WaitForTransformChange(IReadOnlyCollection<object> previousTransform)
     {
         string previous = string.Join(",", previousTransform);
-
-        _fixture.Wait.Until(_ =>
-        {
-            IReadOnlyCollection<object> current = GetImageTransform();
-            return string.Join(",", current) != previous;
-        });
-    }
-
-    public void WaitForSelectionAvailable()
-    {
-        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>("const selection = document.querySelector('cropper-selection'); return !!selection && selection.isConnected;"));
-    }
-
-    public bool WaitForSelectionVisible()
-    {
-        _fixture.Wait.Until(_ =>
-        {
-            return _fixture.ExecuteScript<bool>(
-                "const selection = document.querySelector('cropper-selection');" +
-                "if (!selection) return false;" +
-                "return selection.hidden !== true && Math.round(selection.width ?? 0) > 0 && Math.round(selection.height ?? 0) > 0;");
-        });
-
-        return true;
+        Fixture.Wait.Until(_ => string.Join(",", GetImageTransform()) != previous);
     }
 
     public void WaitForPreviewImages()
     {
-        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
             "const selectors = ['.preview-lg', '.preview-md', '.preview-sm', '.preview-xs'];" +
             "return selectors.every(selector => {" +
             "const preview = document.querySelector(`.img-preview${selector}`);" +

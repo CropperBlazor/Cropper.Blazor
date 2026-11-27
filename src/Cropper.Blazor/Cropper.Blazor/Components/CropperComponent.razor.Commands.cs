@@ -1,9 +1,11 @@
 ﻿using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Components
@@ -128,6 +130,59 @@ namespace Cropper.Blazor.Components
         {
             Src = url;
             await CropperJsIntertop!.ReplaceAsync(CropperComponentId, url, hasSameSize, cancellationToken);
+        }
+
+        /// <summary>
+        /// Streams a replacement <see cref="IBrowserFile"/> in the background without blocking the UI thread,
+        /// replaces the cropper image in JavaScript, updates <see cref="Src"/>, and notifies the <see cref="ImageUrlReceiver"/> callback.
+        /// </summary>
+        /// <param name="imageFile">The <see cref="IBrowserFile"/> to stream and replace into the active cropper.</param>
+        /// <param name="hasSameSize">If the new image has the same size as the old one, updates URLs without rebuilding the cropper.</param>
+        /// <param name="onReceive">An asynchronous callback invoked with the newly created Object URL once replacement completes.</param>
+        /// <param name="maxAllowedSize">The maximum number of bytes that can be supplied by the stream. Defaults to 500 KB.</param>
+        /// <param name="onError">An optional asynchronous callback invoked if streaming or replacement fails.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{ImageUrlReceiver}"/> representing the background receiver registration.</returns>
+        public async ValueTask<ImageUrlReceiver> ReplaceInBackgroundAsync(
+            IBrowserFile imageFile,
+            bool hasSameSize,
+            Func<string, CancellationToken, Task> onReceive,
+            long maxAllowedSize = 512000L,
+            Func<string, CancellationToken, Task>? onError = null,
+            CancellationToken cancellationToken = default)
+        {
+            Stream jsImageStream = imageFile.OpenReadStream(maxAllowedSize, cancellationToken);
+            DotNetStreamReference dotnetImageStream = new(jsImageStream);
+            DotNetObjectReference<ImageUrlReceiver>? receiverReference = null;
+
+            ImageUrlReceiver receiver = new(
+                async (objectUrl, ct) =>
+                {
+                    Src = objectUrl;
+
+                    if (onReceive is not null)
+                    {
+                        await onReceive(objectUrl, ct);
+                    }
+                },
+                cancellationToken,
+                onError,
+                onCompleted: () =>
+                {
+                    receiverReference?.Dispose();
+                    dotnetImageStream.Dispose();
+                });
+
+            receiverReference = DotNetObjectReference.Create(receiver);
+
+            await CropperJsIntertop!.ReplaceImageInBackgroundAsync(
+                CropperComponentId,
+                dotnetImageStream,
+                hasSameSize,
+                receiverReference,
+                cancellationToken);
+
+            return receiver;
         }
     }
 }

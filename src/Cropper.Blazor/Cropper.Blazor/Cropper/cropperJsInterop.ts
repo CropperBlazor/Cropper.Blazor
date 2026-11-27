@@ -3,6 +3,7 @@ import Cropper, {
   ACTION_NONE,
   ACTION_SCALE,
   ACTION_SELECT,
+  createCropper,
   CropperCanvas,
   CropperImage,
   CropperOptions,
@@ -14,6 +15,7 @@ import Cropper, {
 import type { CropperBlazor as CropperComponentBaseTypes } from "./types/components/cropper-component-base.custom";
 import type { CropperBlazor as CroppedCanvasReceiverTypes } from "./types/components/cropped-canvas-receiver.custom";
 import type { CropperBlazor as ImageReceiverTypes } from "./types/components/image-receiver.custom";
+import type { CropperBlazor as ImageUrlReceiverTypes } from "./types/components/image-url-receiver.custom";
 import type { CropperBlazor as DataEventTypes } from "./types/data/cropper-event-data";
 import type { CropperBlazor as DataOptionsTypes } from "./types/data/cropper-extended-options";
 import type { CropperBlazor as DotNetTypes } from "./types/global/dotnet-global.custom";
@@ -244,6 +246,28 @@ export class CropperDecorator {
 
   setSelectionShapeByIndex(id: CropperId, index: number, shape: CropperSelectionShape) {
     this.selectionCommands.setSelectionShapeByIndex(id, index, shape);
+  }
+
+  replaceImageInBackground(
+    id: CropperId,
+    imageStream: DotNetTypes.Global.DotNetStreamReference,
+    _onlyColorChanged: boolean,
+    dotNetImageUrlReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageUrlReceiverTypes.Components.ImageUrlReceiver>,
+  ) {
+    setTimeout(async () => {
+      try {
+        const helper =
+          window.cropperUrlImageHelper ?? new UrlImageHelper.Helpers.CropperUrlImageHelper();
+        const objectUrl: string = await helper.getImageUsingStreaming(imageStream);
+
+        this.replace(id, objectUrl);
+        await dotNetImageUrlReceiverRef.invokeMethodAsync("ReceiveImageUrl", objectUrl);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+
+        await dotNetImageUrlReceiverRef.invokeMethodAsync("ReceiveImageUrlError", message);
+      }
+    }, 0);
   }
 
   getSelectionCount(id: CropperId) {
@@ -588,7 +612,7 @@ export class CropperDecorator {
       if (image instanceof HTMLImageElement || image instanceof HTMLCanvasElement) {
         this.destroy(id);
 
-        const cropper: Cropper = new Cropper(image, options);
+        const cropper: Cropper = createCropper(image, options);
         this.state.instances[id] = cropper;
         this.applyOptions(id, optionsImage);
 
@@ -746,8 +770,16 @@ export class CropperDecorator {
         options.imageOptions?.translatable ?? options.movable ?? true,
       ),
       this.stringAttribute(
-        "initial-center-size",
-        options.imageOptions?.initialCenterSize ?? options.imageInitialCenterSize,
+        "initial-fit",
+        options.imageOptions?.initialFit ?? options.imageInitialFit,
+      ),
+      this.stringAttribute("max-fit", options.imageOptions?.maxFit ?? options.imageMaxFit),
+      this.stringAttribute("min-fit", options.imageOptions?.minFit ?? options.imageMinFit),
+      this.stringAttribute("max-inset", options.imageOptions?.maxInset ?? options.imageMaxInset),
+      this.stringAttribute("min-inset", options.imageOptions?.minInset ?? options.imageMinInset),
+      this.booleanAttribute(
+        "zoom-around-center",
+        options.imageOptions?.zoomAroundCenter ?? options.imageZoomAroundCenter ?? false,
       ),
       this.stringAttribute("alt", options.imageOptions?.alt ?? options.imageAlt),
       this.booleanAttribute("slottable", options.imageOptions?.slottable ?? false),
@@ -760,6 +792,10 @@ export class CropperDecorator {
       this.numberAttribute("y", options.shadeOptions?.y),
       this.numberAttribute("width", options.shadeOptions?.width),
       this.numberAttribute("height", options.shadeOptions?.height),
+      this.stringAttribute(
+        "border-radius",
+        options.shadeOptions?.borderRadius ?? options.shadeBorderRadius,
+      ),
       this.stringAttribute(
         "theme-color",
         options.shadeOptions?.themeColor ?? options.shadeThemeColor,
@@ -798,6 +834,10 @@ export class CropperDecorator {
         "aspect-ratio",
         options.selectionOptions?.aspectRatio ?? options.aspectRatio,
       ),
+      this.stringAttribute(
+        "border-radius",
+        options.selectionOptions?.borderRadius ?? options.selectionBorderRadius,
+      ),
       this.numberAttribute(
         "initial-aspect-ratio",
         options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio,
@@ -805,6 +845,18 @@ export class CropperDecorator {
       this.booleanAttribute(
         "dynamic",
         options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false,
+      ),
+      this.booleanAttribute(
+        "linked",
+        options.selectionOptions?.linked ?? options.selectionLinked ?? false,
+      ),
+      this.stringAttribute(
+        "max-inset",
+        options.selectionOptions?.maxInset ?? options.selectionMaxInset,
+      ),
+      this.stringAttribute(
+        "min-inset",
+        options.selectionOptions?.minInset ?? options.selectionMinInset,
       ),
       this.booleanAttribute(
         "movable",
@@ -815,8 +867,18 @@ export class CropperDecorator {
         options.selectionOptions?.resizable ?? options.cropBoxResizable ?? true,
       ),
       this.booleanAttribute(
+        "resize-around-center",
+        options.selectionOptions?.resizeAroundCenter ??
+          options.selectionResizeAroundCenter ??
+          false,
+      ),
+      this.booleanAttribute(
         "zoomable",
         options.selectionOptions?.zoomable ?? options.zoomable ?? false,
+      ),
+      this.booleanAttribute(
+        "zoom-around-center",
+        options.selectionOptions?.zoomAroundCenter ?? options.selectionZoomAroundCenter ?? false,
       ),
       this.booleanAttribute(
         "multiple",
@@ -927,9 +989,14 @@ export class CropperDecorator {
     image.rotatable = options.imageOptions?.rotatable ?? options.rotatable ?? true;
     image.scalable = options.imageOptions?.scalable ?? options.scalable ?? true;
     image.skewable = options.imageOptions?.skewable ?? options.skewable ?? true;
-    image.initialCenterSize =
-      options.imageOptions?.initialCenterSize ?? options.imageInitialCenterSize ?? "contain";
+    image.initialFit = options.imageOptions?.initialFit ?? options.imageInitialFit ?? "contain";
+    image.zoomAroundCenter =
+      options.imageOptions?.zoomAroundCenter ?? options.imageZoomAroundCenter ?? false;
     this.applyOptionalElementOptions(image, {
+      maxFit: options.imageOptions?.maxFit ?? options.imageMaxFit,
+      minFit: options.imageOptions?.minFit ?? options.imageMinFit,
+      maxInset: options.imageOptions?.maxInset ?? options.imageMaxInset,
+      minInset: options.imageOptions?.minInset ?? options.imageMinInset,
       slottable: options.imageOptions?.slottable,
     });
 
@@ -949,16 +1016,24 @@ export class CropperDecorator {
       y: options.selectionOptions?.y,
       width: options.selectionOptions?.width,
       height: options.selectionOptions?.height,
+      borderRadius: options.selectionOptions?.borderRadius ?? options.selectionBorderRadius,
+      maxInset: options.selectionOptions?.maxInset ?? options.selectionMaxInset,
+      minInset: options.selectionOptions?.minInset ?? options.selectionMinInset,
       slottable: options.selectionOptions?.slottable,
     });
     selection.movable = options.selectionOptions?.movable ?? options.cropBoxMovable ?? true;
     selection.resizable = options.selectionOptions?.resizable ?? options.cropBoxResizable ?? true;
+    selection.resizeAroundCenter =
+      options.selectionOptions?.resizeAroundCenter ?? options.selectionResizeAroundCenter ?? false;
     selection.zoomable = options.selectionOptions?.zoomable ?? options.zoomable ?? false;
+    selection.zoomAroundCenter =
+      options.selectionOptions?.zoomAroundCenter ?? options.selectionZoomAroundCenter ?? false;
     selection.keyboard = options.selectionOptions?.keyboard ?? options.keyboard ?? false;
     selection.outlined = options.selectionOptions?.outlined ?? options.outlined ?? false;
     selection.hidden =
       options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false;
     selection.dynamic = options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false;
+    selection.linked = options.selectionOptions?.linked ?? options.selectionLinked ?? false;
     selection.multiple = options.selectionOptions?.multiple ?? options.selectionMultiple ?? false;
     selection.precise = options.selectionOptions?.precise ?? options.selectionPrecise ?? false;
 
@@ -968,6 +1043,7 @@ export class CropperDecorator {
       y: options.shadeOptions?.y,
       width: options.shadeOptions?.width,
       height: options.shadeOptions?.height,
+      borderRadius: options.shadeOptions?.borderRadius ?? options.shadeBorderRadius,
       themeColor: options.shadeOptions?.themeColor ?? options.shadeThemeColor,
       slottable: options.shadeOptions?.slottable,
     });

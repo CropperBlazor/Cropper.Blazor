@@ -26,6 +26,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.MapStaticAssets();
 app.MapRazorPages();
 app.MapControllers();
 app.MapFallbackToFile("index.html");

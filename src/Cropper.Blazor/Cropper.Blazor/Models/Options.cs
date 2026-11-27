@@ -641,11 +641,46 @@ namespace Cropper.Blazor.Models
         public bool? ImageHidden { get; set; }
 
         /// <summary>
-        /// Set how the Cropper.js v2 image element is initially centered in the canvas.
+        /// Set how the Cropper.js v2 image element is initially fitted inside the canvas.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("imageInitialCenterSize")]
-        public CropperImageInitialCenterSize? ImageInitialCenterSize { get; set; }
+        [JsonPropertyName("imageInitialFit")]
+        public CropperImageFit? ImageInitialFit { get; set; }
+
+        /// <summary>
+        /// Set the maximum fit constraint for the Cropper.js v2 image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("imageMaxFit")]
+        public CropperImageFit? ImageMaxFit { get; set; }
+
+        /// <summary>
+        /// Set the minimum fit constraint for the Cropper.js v2 image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("imageMinFit")]
+        public CropperImageFit? ImageMinFit { get; set; }
+
+        /// <summary>
+        /// Set the maximum CSS inset constraint for the Cropper.js v2 image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("imageMaxInset")]
+        public string? ImageMaxInset { get; set; }
+
+        /// <summary>
+        /// Set the minimum CSS inset constraint for the Cropper.js v2 image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("imageMinInset")]
+        public string? ImageMinInset { get; set; }
+
+        /// <summary>
+        /// Zoom the Cropper.js v2 image element around its center instead of the pointer location.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("imageZoomAroundCenter")]
+        public bool? ImageZoomAroundCenter { get; set; }
 
         /// <summary>
         /// Set the Cropper.js v2 image alternative text.
@@ -660,6 +695,13 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("shadeHidden")]
         public bool? ShadeHidden { get; set; }
+
+        /// <summary>
+        /// Set the CSS border-radius of the Cropper.js v2 shade cutout.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("shadeBorderRadius")]
+        public string? ShadeBorderRadius { get; set; }
 
         /// <summary>
         /// Set the Cropper.js v2 shade theme color.
@@ -704,11 +746,53 @@ namespace Cropper.Blazor.Models
         public bool? SelectionHidden { get; set; }
 
         /// <summary>
+        /// Set the CSS border-radius of the Cropper.js v2 selection element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("selectionBorderRadius")]
+        public string? SelectionBorderRadius { get; set; }
+
+        /// <summary>
         /// Enable Cropper.js v2 dynamic selection updates.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("selectionDynamic")]
         public bool? SelectionDynamic { get; set; }
+
+        /// <summary>
+        /// Link the Cropper.js v2 selection transforms with the image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("selectionLinked")]
+        public bool? SelectionLinked { get; set; }
+
+        /// <summary>
+        /// Set the maximum CSS inset constraint for the Cropper.js v2 selection element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("selectionMaxInset")]
+        public string? SelectionMaxInset { get; set; }
+
+        /// <summary>
+        /// Set the minimum CSS inset constraint for the Cropper.js v2 selection element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("selectionMinInset")]
+        public string? SelectionMinInset { get; set; }
+
+        /// <summary>
+        /// Resize the Cropper.js v2 selection symmetrically around its center.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("selectionResizeAroundCenter")]
+        public bool? SelectionResizeAroundCenter { get; set; }
+
+        /// <summary>
+        /// Zoom the Cropper.js v2 selection symmetrically around its center instead of the pointer location.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("selectionZoomAroundCenter")]
+        public bool? SelectionZoomAroundCenter { get; set; }
 
         /// <summary>
         /// Enable Cropper.js v2 multiple selections.

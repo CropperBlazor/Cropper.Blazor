@@ -21,6 +21,7 @@ describe("CropperUrlImageHelper coverage", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -35,6 +36,44 @@ describe("CropperUrlImageHelper coverage", () => {
     expect(result).toBe(mockObjectUrl);
     expect(URL.createObjectURL).toHaveBeenCalledOnce();
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+  });
+
+  it("streams object URL in background to ImageUrlReceiver", async () => {
+    vi.useFakeTimers();
+    const buffer = new Uint8Array([4, 5, 6]).buffer;
+    const stream = new MockDotNetStreamReference(buffer) as any;
+    const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreamingInBackground(
+      stream,
+      receiver as any,
+    );
+
+    await vi.runAllTimersAsync();
+
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("ReceiveImageUrl", mockObjectUrl);
+  });
+
+  it("reports streaming errors in background to ImageUrlReceiver", async () => {
+    vi.useFakeTimers();
+    const failingStream = {
+      arrayBuffer: vi.fn(async () => {
+        throw new Error("stream read failed");
+      }),
+    };
+    const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreamingInBackground(
+      failingStream as any,
+      receiver as any,
+    );
+
+    await vi.runAllTimersAsync();
+
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "ReceiveImageUrlError",
+      "stream read failed",
+    );
   });
 
   it("revokes object URL", () => {

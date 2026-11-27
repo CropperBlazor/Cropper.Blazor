@@ -30,7 +30,6 @@ namespace Cropper.Blazor.Client.Services
             new() {Title = "Zooming", Href = "examples/zooming"},
             new() {Title = "Cropping", Href = "examples/cropping"},
             new() {Title = "Replacing", Href = "examples/replacing"},
-            new() {Title = "Cropper.js API", Href = "examples/cropperjs-api"},
             new() {Title = "Rebuild cropper", Href = "examples/rebuild"}
         };
 
@@ -39,6 +38,8 @@ namespace Cropper.Blazor.Client.Services
             new() {Title = "CropperComponent", Href = "api"},
             new() {Title = "CroppedCanvasReceiver", Href = "api/CroppedCanvasReceiver"},
             new() {Title = "ImageReceiver", Href = "api/ImageReceiver"},
+            new() {Title = "ImageUrlReceiver", Href = "api/ImageUrlReceiver"},
+            new() {Group = "Data", Title = "CropperImageFit", Href = "api/CropperImageFit"},
             new() {Group = "Data", Title = "DragMode", Href = "api/DragMode"},
             new() {Group = "Data", Title = "CropperComponentType", Href = "api/CropperComponentType"},
             new() {Group = "Data", Title = "CropperData", Href = "api/CropperData"},

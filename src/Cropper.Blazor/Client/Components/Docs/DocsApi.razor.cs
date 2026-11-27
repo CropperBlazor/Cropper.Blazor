@@ -54,6 +54,10 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 return ("examples/cropping#crop-a-round-image-in-background", "See 'Crop a polygon image in Background' or 'Crop a round image in Background' examples.");
             }
+            else if (Type == typeof(ImageUrlReceiver))
+            {
+                return ("examples/replacing", "See 'Replace image' or 'Rebuild cropper' non-blocking file streaming examples.");
+            }
 
             return (null, null);
         }
@@ -325,6 +329,10 @@ namespace Cropper.Blazor.Client.Components.Docs
                 else if (Type == typeof(CroppedCanvasReceiver))
                 {
                     return info.GetValue(new CroppedCanvasReceiver(default, default));
+                }
+                else if (Type == typeof(ImageUrlReceiver))
+                {
+                    return info.GetValue(new ImageUrlReceiver(default!, default));
                 }
                 else if (Type == typeof(ImageProcessingException))
                 {

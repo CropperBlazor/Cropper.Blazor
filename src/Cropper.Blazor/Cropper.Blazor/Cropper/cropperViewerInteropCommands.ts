@@ -66,7 +66,13 @@ export class CropperViewerInteropCommands {
       this.viewers.set(element, viewer);
     } else {
       viewer.setAttribute("selection", selectionSelector);
-      (viewer as any).$render(selection);
+      const viewerAny = viewer as any;
+
+      if (viewerAny.$selection !== selection) {
+        viewerAny.$selection = selection;
+      }
+
+      viewerAny.$render(selection);
     }
   }
 

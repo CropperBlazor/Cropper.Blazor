@@ -36,6 +36,6 @@
     "webpack-cli": "6.0.1"
   },
   "dependencies": {
-    "cropperjs": "2.1.1"
+    "cropperjs": "2.3.1"
   }
 }

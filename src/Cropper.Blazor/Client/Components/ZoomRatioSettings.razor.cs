@@ -17,19 +17,31 @@ namespace Cropper.Blazor.Client.Components
             get => minZoomRatio;
             set
             {
-                minZoomRatio = value;
+                minZoomRatio = value is <= 0 ? 0.01m : value;
+                if (minZoomRatio is not null && maxZoomRatio is not null && minZoomRatio > maxZoomRatio)
+                {
+                    maxZoomRatio = minZoomRatio;
+                }
+
                 InvokeAsync(ApplyZoomRulesForCropperAsync);
             }
         }
+
         private decimal? MaxZoomRatio
         {
             get => maxZoomRatio;
             set
             {
-                maxZoomRatio = value;
+                maxZoomRatio = value is <= 0 ? 0.01m : value;
+                if (maxZoomRatio is not null && minZoomRatio is not null && maxZoomRatio < minZoomRatio)
+                {
+                    minZoomRatio = maxZoomRatio;
+                }
+
                 InvokeAsync(ApplyZoomRulesForCropperAsync);
             }
         }
+
         [Inject] private IJSRuntime? JSRuntime { get; set; }
 
         private decimal? OldRatio { get; set; } = null;
@@ -61,24 +73,37 @@ namespace Cropper.Blazor.Client.Components
             OldRatio = null;
             CurrentRatio = null;
 
-            await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, null, null);
+            if (CropperComponent is not null)
+            {
+                await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, null, null);
+            }
 
             StateHasChanged();
         }
 
         public async Task ApplyZoomRulesForCropperAsync()
         {
+            if (CropperComponent is null)
+            {
+                return;
+            }
+
             await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, MinZoomRatio, MaxZoomRatio);
 
-            ImageData currentImageData = await CropperComponent!.GetImageDataAsync();
+            ImageData currentImageData = await CropperComponent.GetImageDataAsync();
+            if (currentImageData.NaturalWidth <= 0)
+            {
+                return;
+            }
+
             decimal currentZoomRatio = currentImageData.Width / currentImageData.NaturalWidth;
 
-            if ((MinZoomRatio is not null) && (MinZoomRatio > currentZoomRatio))
+            if (MinZoomRatio is not null && MinZoomRatio > currentZoomRatio)
             {
                 ContainerData containerData = await CropperComponent.GetContainerDataAsync();
                 CropperComponent.ZoomTo((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
             }
-            else if ((MaxZoomRatio is not null) && (currentZoomRatio > MaxZoomRatio))
+            else if (MaxZoomRatio is not null && currentZoomRatio > MaxZoomRatio)
             {
                 ContainerData containerData = await CropperComponent.GetContainerDataAsync();
                 CropperComponent.ZoomTo((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);

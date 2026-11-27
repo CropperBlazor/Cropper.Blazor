@@ -1,0 +1,88 @@
+using OpenQA.Selenium;
+
+namespace Cropper.Blazor.IntegrationTests.Pages;
+
+internal sealed class DocsPage : BasePageObject
+{
+    public DocsPage(SeleniumTestFixture fixture) : base(fixture)
+    {
+    }
+
+    public void Open(string route)
+    {
+        Fixture.NavigateTo(route);
+        WaitForDocumentReady();
+        Fixture.WaitForElement(By.CssSelector(".docs-page-content, .docs-content, main, .mud-main-content"));
+        AssertNoBlazorError();
+    }
+
+    public bool HasRunnableExamples()
+    {
+        return Fixture.Driver.FindElements(By.CssSelector(".img-container, cropper-canvas, cropper-image, .docs-example, .docs-source-code")).Count > 0;
+    }
+
+    public bool HasCodeBlocks()
+    {
+        return Fixture.Driver.FindElements(By.CssSelector("pre, code, .docs-code")).Count > 0;
+    }
+
+    public bool HasContractMemberSections()
+    {
+        return Fixture.Driver.FindElements(By.XPath("//*[normalize-space()='Properties' or normalize-space()='Methods' or normalize-space()='EventCallbacks' or normalize-space()='Description']")).Count > 0;
+    }
+
+    public void WaitForText(string expectedText)
+    {
+        Fixture.WaitForElement(By.XPath($"//*[contains(normalize-space(), '{expectedText}')]"));
+    }
+
+    public void WaitForInitializedCropper()
+    {
+        Fixture.WaitForElement(By.CssSelector("cropper-canvas"));
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const canvas = document.querySelector('cropper-canvas');" +
+            "const image = document.querySelector('cropper-image');" +
+            "const selection = document.querySelector('cropper-selection');" +
+            "return !!canvas && !!image && !!selection && canvas.clientHeight > 0 && image.getBoundingClientRect().height > 0 && selection.width > 0 && selection.height > 0;"));
+    }
+
+    public void SelectPreviewTabAndVerifyViewers(string tabTitle, string previewTestId, int expectedPreviewCount)
+    {
+        ClickButtonByText(tabTitle);
+        Fixture.WaitForElement(By.CssSelector($"[data-testid='{previewTestId}']"));
+        AssertNoBlazorError();
+
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const previews = Array.from(document.querySelectorAll(`[data-testid='${arguments[0]}']`));" +
+            "return previews.length === arguments[1] && previews.every(preview => {" +
+            "  const rect = preview.getBoundingClientRect();" +
+            "  const viewer = preview.querySelector('cropper-viewer');" +
+            "  const viewerRect = viewer?.getBoundingClientRect();" +
+            "  return rect.width > 0 && rect.height > 0 && !!viewer && viewer.shadowRoot?.childElementCount > 0 && viewerRect.width > 0 && viewerRect.height > 0;" +
+            "});",
+            previewTestId,
+            expectedPreviewCount));
+    }
+
+    public void ResizeMinMaxDimensionsSelectionAndWait(int requestedWidth, int requestedHeight, int expectedWidth, int expectedHeight)
+    {
+        Fixture.ExecuteScript<object>(
+            "const section = document.querySelector('[data-testid=\"dimensions-min-max-section\"]');" +
+            "const selection = section?.querySelector('cropper-selection');" +
+            "const canvas = section?.querySelector('cropper-canvas');" +
+            "selection?.$change(selection.x, selection.y, arguments[0], arguments[1], selection.aspectRatio, true);" +
+            "canvas?.dispatchEvent(new CustomEvent('change', { bubbles: true, cancelable: true, composed: true, detail: { x: selection.x, y: selection.y, width: arguments[0], height: arguments[1] } }));",
+            requestedWidth,
+            requestedHeight);
+
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const section = document.querySelector('[data-testid=\"dimensions-min-max-section\"]');" +
+            "const selection = section?.querySelector('cropper-selection');" +
+            "const width = Math.round(selection?.width ?? 0);" +
+            "const height = Math.round(selection?.height ?? 0);" +
+            "return Math.abs(width - arguments[0]) <= 2 && Math.abs(height - arguments[1]) <= 2;",
+            expectedWidth,
+            expectedHeight));
+    }
+}
+
