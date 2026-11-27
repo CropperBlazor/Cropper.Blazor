@@ -1,4 +1,6 @@
 ﻿@using Cropper.Blazor.Client.Enums
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropReadyEvent
 @using Cropper.Blazor.Models
 @inject IJSRuntime JSRuntime
 
@@ -6,6 +8,7 @@
     <CropperComponent @ref="cropperComponent"
                       Src="images/Rivne.jpg"
                       Options="cropperOptions"
+                      OnReadyEvent="OnCropReadyEvent"
                       Class="big-img" />
 </div>
 
@@ -55,6 +58,11 @@
         {
             await ApplyViewModeAsync();
         }
+    }
+
+    private void OnCropReadyEvent(JSEventData<CropReadyEvent> readyEvent)
+    {
+        _ = ApplyViewModeAsync();
     }
 
     private async Task ApplyViewModeAsync()

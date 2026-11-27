@@ -274,4 +274,42 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
             Assert.Equal("24px", _page.Cropper.GetProperty<string>("cropper-selection", "borderRadius"));
         });
     }
+
+    [Fact]
+    public void Demo_ViewModes_ApplyCropper231MinFitAndInsetConstraints()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_ViewModes_ApplyCropper231MinFitAndInsetConstraints), () =>
+        {
+            // arrange
+            _page.Open();
+
+            // act & assert: VM2 applies minFit = contain
+            _page.ClickButtonByExactText("VM2");
+            Assert.Equal("contain", _page.Cropper.GetProperty<string>("cropper-image", "minFit"));
+
+            // act & assert: VM3 applies minFit = cover and maxInset = 0
+            _page.ClickButtonByExactText("VM3");
+            Assert.Equal("cover", _page.Cropper.GetProperty<string>("cropper-image", "minFit"));
+            Assert.Equal("0", _page.Cropper.GetProperty<string>("cropper-image", "maxInset"));
+
+            // act & assert: VM0 clears constraints back to unrestricted
+            _page.ClickButtonByExactText("VM0");
+            Assert.True(string.IsNullOrEmpty(_page.Cropper.GetProperty<string>("cropper-image", "minFit")));
+            Assert.Equal("auto", _page.Cropper.GetProperty<string>("cropper-image", "maxInset"));
+        });
+    }
+
+    [Fact]
+    public void Demo_StudioLayout_HasNoInspectorCardOverlapAndClearsAppBar()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_StudioLayout_HasNoInspectorCardOverlapAndClearsAppBar), () =>
+        {
+            // arrange
+            _page.Open();
+
+            // act & assert: studio menubar sits cleanly below the fixed app bar and inspector cards do not overlap
+            bool layoutClean = _page.HasCleanStudioGeometry();
+            Assert.True(layoutClean);
+        });
+    }
 }

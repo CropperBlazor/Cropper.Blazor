@@ -77,4 +77,17 @@ internal sealed class DemoPage : BasePageObject
             "return Array.from(document.querySelectorAll('.mud-snackbar')).some(el => el.textContent.toLowerCase().includes(arguments[0].toLowerCase()));",
             textFragment);
     }
+
+    public bool HasCleanStudioGeometry()
+    {
+        return Fixture.ExecuteScript<bool>(
+            "const appBar = document.querySelector('.mud-appbar')?.getBoundingClientRect();" +
+            "const menuBar = document.querySelector('[data-testid=\"studio-menubar\"]')?.getBoundingClientRect();" +
+            "const liveCard = document.querySelector('.live-selection-card')?.getBoundingClientRect();" +
+            "const exportCard = document.querySelector('.studio-subcard')?.getBoundingClientRect();" +
+            "if (!appBar || !menuBar || !liveCard || !exportCard) return false;" +
+            "const clearsAppBar = menuBar.top >= appBar.bottom - 1;" +
+            "const noInspectorOverlap = liveCard.bottom <= exportCard.top + 1;" +
+            "return clearsAppBar && noInspectorOverlap;");
+    }
 }
