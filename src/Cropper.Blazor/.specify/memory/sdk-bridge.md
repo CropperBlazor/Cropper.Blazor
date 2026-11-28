@@ -80,11 +80,12 @@ import Cropper, {
 - **`ImageReceiver`** chunked streaming path:
   `C# GetCroppedCanvasDataInBackgroundAsync / GetCanvasDataInBackgroundAsync` → JS `setTimeout(..., 0)` → `canvas.toBlob(blob => readBlobInChunks(blob, receiver, maxChunkSize), type, quality)` (`helpers/blob-helper.ts`) → `[JSInvokable] ReceiveImageChunkAsync(byte[])` → `CompleteImageTransfer()` (or `ReceiveImageError(msg)` → `ImageProcessingException`).
 
-### Phase F: URL Blob Streaming & Non-Blocking File Replacement (`IUrlImageInterop` & `ImageUrlReceiver`)
+### Phase F: Zero-Copy & Chunked URL Blob Streaming (`IUrlImageInterop` & Unified `ImageReceiver`)
 - Completely decoupled from `ICropperJsInterop` and `CropperComponent` for standalone file imports.
-- `UrlImageInterop.GetImageUsingStreamingAsync(IBrowserFile, maxAllowedSize)` and non-blocking `UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(IBrowserFile, onCompleted, maxAllowedSize)` stream `DotNetStreamReference` to `helpers/cropper-url-image-helper.ts` (`URL.createObjectURL(blob)`), delivering the resulting Object URL via `ImageUrlReceiver` (`ReceiveImageUrl` / `ReceiveImageUrlError`).
-- `CropperComponent.ReplaceInBackgroundAsync(IBrowserFile, onCompleted, onlyColorChanged, maxAllowedSize)` streams the file off the UI thread (`cropper.replaceImageInBackground`), updates the cropper image in place, and notifies `ImageUrlReceiver` so the caller can revoke the previous Object URL cleanly.
-- `UrlImageInterop.RevokeObjectUrlAsync(url)` releases browser blob memory (`URL.revokeObjectURL(url)`).
+- `UrlImageInterop.GetImageFromInputElementInBackgroundAsync(ElementReference, fileIndex)` creates `URL.createObjectURL(input.files[fileIndex])` directly in JS with zero byte copying across WASM or SignalR and streams the UTF-8 URL via `ImageReceiver`.
+- `UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(IBrowserFile / Stream, ...)` streams `DotNetStreamReference` via JS `ReadableStream` (`imageStream.stream()`) into `helpers/cropper-url-image-helper.ts` (`URL.createObjectURL(blob)`), delivering the resulting UTF-8 Object URL via `ImageReceiver` (`ReceiveImageChunk` → `CompleteImageTransfer` / `HandleImageProcessingError`).
+- `CropperComponent.ReplaceFromInputElementInBackgroundAsync(...)` and `CropperComponent.ReplaceInBackgroundAsync(...)` update the cropper image off the UI thread and deliver the created UTF-8 Object URL via `ImageReceiver`.
+- `UrlImageInterop.RevokeObjectUrlAsync(url)` releases browser blob memory (`URL.revokeObjectURL(url)`) when replacing or disposing a previous Object URL.
 
 ### Phase G: Disposal
 - `CropperComponent.Dispose()` / `DisposeAsync()` invokes `cropper.destroy(id)` (unregisters DOM listeners, calls SDK `instance.destroy()`, deletes state entries) and disposes `DotNetObjectReference<ICropperComponentBase>`.

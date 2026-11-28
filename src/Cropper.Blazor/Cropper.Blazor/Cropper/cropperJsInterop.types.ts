@@ -6,6 +6,7 @@ export type CropperEventHandlerRegistration = {
   element: EventTarget;
   type: string;
   listener: EventListener;
+  capture?: boolean;
 };
 
 export type NullableNumber = number | null | undefined;

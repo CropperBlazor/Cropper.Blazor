@@ -90,5 +90,19 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Should()
                 .BeEquivalentTo(chunk);
         }
+
+        [Fact]
+        public void CompleteImageTransfer_Should_Be_Idempotent()
+        {
+            // arrange
+            var receiver = new ImageReceiver();
+
+            // act
+            receiver.CompleteImageTransfer();
+            receiver.CompleteImageTransfer();
+
+            // assert
+            receiver.ImageProcessingException.Should().BeNull();
+        }
     }
 }

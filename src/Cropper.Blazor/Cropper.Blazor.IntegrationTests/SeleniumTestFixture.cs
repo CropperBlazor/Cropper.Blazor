@@ -81,39 +81,39 @@ public sealed class SeleniumTestFixture : IDisposable
         })!;
     }
 
-	public IWebElement WaitForStartupElement(By by, int retries = 3)
-	{
-		Exception? lastException = null;
+    public IWebElement WaitForStartupElement(By by, int retries = 3)
+    {
+        Exception? lastException = null;
 
-		for (int i = 0; i < retries; i++)
-		{
-			try
-			{
-				return StartupWait.Until(driver =>
-				{
-					IWebElement? element = driver
-						.FindElements(by)
-						.FirstOrDefault();
+        for (int i = 0; i < retries; i++)
+        {
+            try
+            {
+                return StartupWait.Until(driver =>
+                {
+                    IWebElement? element = driver
+                        .FindElements(by)
+                        .FirstOrDefault();
 
-					return element is { Displayed: true, Enabled: true }
-						? element
-						: null;
-				})!;
-			}
-			catch (WebDriverException ex)
-			{
-				lastException = ex;
+                    return element is { Displayed: true, Enabled: true }
+                        ? element
+                        : null;
+                })!;
+            }
+            catch (WebDriverException ex)
+            {
+                lastException = ex;
 
-				Thread.Sleep(250);
-			}
-		}
+                Thread.Sleep(250);
+            }
+        }
 
-		throw new WebDriverException(
-			$"Failed to find startup element: {by}",
-			lastException);
-	}
+        throw new WebDriverException(
+            $"Failed to find startup element: {by}",
+            lastException);
+    }
 
-	public IWebElement WaitForClickable(By by)
+    public IWebElement WaitForClickable(By by)
     {
         return Wait.Until(driver =>
         {
@@ -250,7 +250,7 @@ public sealed class SeleniumTestFixture : IDisposable
         {
             options.AddArgument("--headless=new");
         }
-      
+
         options.AddArgument("--disable-gpu");
         options.AddArgument("--no-sandbox");
         options.AddArgument("--disable-dev-shm-usage");

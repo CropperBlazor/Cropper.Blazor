@@ -15,6 +15,7 @@ export namespace CropperBlazor.Global {
 
   interface DotNetStreamReference {
     arrayBuffer(): Promise<ArrayBuffer>;
+    stream?(): Promise<ReadableStream<Uint8Array>>;
   }
 
   interface DotNetObjectReference<T> {

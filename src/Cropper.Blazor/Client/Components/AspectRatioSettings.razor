@@ -9,21 +9,25 @@
             </div>
         </CardHeaderContent>
     </MudCardHeader>
-    <MudCardContent Class="mud-height-full pt-0">
-        <MudNumericField @bind-Value="MinAspectRatio" Label="Min aspect ratio" data-testid="aspect-min-ratio"
-                         Disabled="!IsFreeAspectRatioEnabled"
-                         Min="0" Max="MaxAspectRatio">
-        </MudNumericField>
-        <MudNumericField @bind-Value="MaxAspectRatio" Label="Max aspect ratio" data-testid="aspect-max-ratio"
-                         Disabled="!IsFreeAspectRatioEnabled"
-                         Min="MinAspectRatio ?? 0">
-        </MudNumericField>
-        <div class="d-flex gap-x-6 align-end">
-            <MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary" Class="flex-1 ma-0 mt-4">
+    <MudCardContent Class="mud-height-full pt-3 d-flex flex-column gap-3">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: 0.75rem;">
+            <MudNumericField @bind-Value="MinAspectRatio" Label="Min aspect ratio" data-testid="aspect-min-ratio"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                             Disabled="!IsFreeAspectRatioEnabled"
+                             Min="0" Max="MaxAspectRatio">
+            </MudNumericField>
+            <MudNumericField @bind-Value="MaxAspectRatio" Label="Max aspect ratio" data-testid="aspect-max-ratio"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                             Disabled="!IsFreeAspectRatioEnabled"
+                             Min="MinAspectRatio ?? 0">
+            </MudNumericField>
+        </div>
+        <div class="d-flex align-center flex-wrap gap-2">
+            <MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary" Class="ma-0">
                 Current aspect ratio:
             </MudChip>
-            <MudNumericField @bind-Value="AspectRatio" Format="N4" Variant="Variant.Text" data-testid="aspect-current-ratio"
-                             HideSpinButtons="true" ReadOnly="true" Class="flex-1" />
+            <MudNumericField @bind-Value="AspectRatio" Format="N4" Variant="Variant.Text" Margin="Margin.Dense" data-testid="aspect-current-ratio"
+                             HideSpinButtons="true" ReadOnly="true" Class="flex-1" Style="min-width: 72px;" />
         </div>
     </MudCardContent>
 </MudCard>

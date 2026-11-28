@@ -76,6 +76,12 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
+        /// Default maximum receive chunk size (30 KB) automatically applied on Blazor Server
+        /// so JS-to-.NET chunked frames remain safely below SignalR's default 32 KB message limit.
+        /// </summary>
+        protected const int DefaultBlazorServerMaximumReceiveChunkSize = 30720;
+
+        /// <summary>
         /// Determines whether the application is running in a Blazor Server environment
         /// by checking if the JavaScript runtime type is RemoteJSRuntime.
         /// </summary>
@@ -84,6 +90,15 @@ namespace Cropper.Blazor.Services
         /// </returns>
         public bool IsBlazorServer =>
             string.Equals(_jsRuntime.GetType().Name, "RemoteJSRuntime", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Resolves the effective maximum receive chunk size, applying <see cref="DefaultBlazorServerMaximumReceiveChunkSize"/>
+        /// automatically when running on Blazor Server and no explicit chunk size was provided.
+        /// </summary>
+        /// <param name="maximumReceiveChunkSize">The caller-supplied maximum chunk size, if any.</param>
+        /// <returns>The effective maximum receive chunk size in bytes, or <c>null</c> to use native chunking.</returns>
+        protected int? ResolveMaximumReceiveChunkSize(int? maximumReceiveChunkSize = null) =>
+            maximumReceiveChunkSize ?? (IsBlazorServer ? DefaultBlazorServerMaximumReceiveChunkSize : null);
 
         /// <summary>
         /// Finds path to the cropper module.

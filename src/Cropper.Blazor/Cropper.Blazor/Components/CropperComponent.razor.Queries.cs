@@ -94,13 +94,26 @@ namespace Cropper.Blazor.Components
             Func<CroppedCanvas, CancellationToken, Task> onReceive,
             CancellationToken cancellationToken = default)
         {
-            CroppedCanvasReceiver croppedCanvasReceiver = new CroppedCanvasReceiver(onReceive, cancellationToken);
+            DotNetObjectReference<CroppedCanvasReceiver>? receiverReference = null;
+            CroppedCanvasReceiver croppedCanvasReceiver = new(
+                onReceive,
+                cancellationToken,
+                onCompleted: () => receiverReference?.Dispose());
+            receiverReference = DotNetObjectReference.Create(croppedCanvasReceiver);
 
-            await CropperJsIntertop!.GetSelectionCanvasInBackgroundAsync(
-                CropperComponentId,
-                getCroppedCanvasOptions,
-                DotNetObjectReference.Create(croppedCanvasReceiver),
-                cancellationToken);
+            try
+            {
+                await CropperJsIntertop!.GetSelectionCanvasInBackgroundAsync(
+                    CropperComponentId,
+                    getCroppedCanvasOptions,
+                    receiverReference,
+                    cancellationToken);
+            }
+            catch
+            {
+                croppedCanvasReceiver.Complete();
+                throw;
+            }
 
             return croppedCanvasReceiver;
         }
@@ -119,16 +132,62 @@ namespace Cropper.Blazor.Components
             Func<CroppedCanvas, CancellationToken, Task> onReceive,
             CancellationToken cancellationToken = default)
         {
-            CroppedCanvasReceiver croppedCanvasReceiver = new CroppedCanvasReceiver(onReceive, cancellationToken);
+            DotNetObjectReference<CroppedCanvasReceiver>? receiverReference = null;
+            CroppedCanvasReceiver croppedCanvasReceiver = new(
+                onReceive,
+                cancellationToken,
+                onCompleted: () => receiverReference?.Dispose());
+            receiverReference = DotNetObjectReference.Create(croppedCanvasReceiver);
 
-            await CropperJsIntertop!.GetSelectionCanvasByIndexInBackgroundAsync(
-                CropperComponentId,
-                selectionIndex,
-                getCroppedCanvasOptions,
-                DotNetObjectReference.Create(croppedCanvasReceiver),
-                cancellationToken);
+            try
+            {
+                await CropperJsIntertop!.GetSelectionCanvasByIndexInBackgroundAsync(
+                    CropperComponentId,
+                    selectionIndex,
+                    getCroppedCanvasOptions,
+                    receiverReference,
+                    cancellationToken);
+            }
+            catch
+            {
+                croppedCanvasReceiver.Complete();
+                throw;
+            }
 
             return croppedCanvasReceiver;
+        }
+
+        private static void ValidateImageExportParameters(float number, int? maximumReceiveChunkSize = null)
+        {
+            if (number < 0 || number > 1)
+            {
+                throw new ArgumentException($"The given number should be between 0 and 1 for indicating the image quality, but found {number}.", nameof(number));
+            }
+
+            if (maximumReceiveChunkSize is not null && maximumReceiveChunkSize <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maximumReceiveChunkSize), "Chunk size must be greater than 0 bytes when specified.");
+            }
+        }
+
+        private static async ValueTask<ImageReceiver> InvokeImageReceiverAsync(
+            Func<DotNetObjectReference<ImageReceiver>, ValueTask> invoker)
+        {
+            DotNetObjectReference<ImageReceiver>? receiverReference = null;
+            ImageReceiver imageReceiver = new(() => receiverReference?.Dispose());
+            receiverReference = DotNetObjectReference.Create(imageReceiver);
+
+            try
+            {
+                await invoker(receiverReference);
+            }
+            catch
+            {
+                imageReceiver.CompleteImageTransfer();
+                throw;
+            }
+
+            return imageReceiver;
         }
 
         /// <summary>
@@ -143,7 +202,7 @@ namespace Cropper.Blazor.Components
         /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> representing the asynchronous operation to stream canvas image data.</returns>
-        public async ValueTask<ImageReceiver> GetCanvasDataInBackgroundAsync(
+        public ValueTask<ImageReceiver> GetCanvasDataInBackgroundAsync(
             CroppedCanvas croppedCanvas,
             string type = "image/png",
             float number = 1,
@@ -155,27 +214,16 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentNullException(nameof(croppedCanvas));
             }
 
-            if (number < 0 || number > 1)
-            {
-                throw new ArgumentException($"The given number should be between 0 and 1 for indicating the image quality, but found {number}.", nameof(number));
-            }
+            ValidateImageExportParameters(number, maximumReceiveChunkSize);
 
-            if (maximumReceiveChunkSize is not null && maximumReceiveChunkSize <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maximumReceiveChunkSize), "Chunk size must be greater than 0 bytes when specified.");
-            }
-
-            ImageReceiver imageReceiver = new();
-
-            await CropperJsIntertop!.GetCanvasDataInBackgroundAsync(
-                croppedCanvas.JSRuntimeObjectRef,
-                DotNetObjectReference.Create(imageReceiver),
-                type,
-                number,
-                maximumReceiveChunkSize,
-                cancellationToken);
-
-            return imageReceiver;
+            return InvokeImageReceiverAsync(receiverReference =>
+                CropperJsIntertop!.GetCanvasDataInBackgroundAsync(
+                    croppedCanvas.JSRuntimeObjectRef,
+                    receiverReference,
+                    type,
+                    number,
+                    maximumReceiveChunkSize,
+                    cancellationToken));
         }
 
         /// <summary>
@@ -197,35 +245,132 @@ namespace Cropper.Blazor.Components
         /// <exception cref="ArgumentException">Thrown when the <paramref name="number"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> representing the asynchronous operation to retrieve cropped canvas data.</returns>
-        public async ValueTask<ImageReceiver> GetCroppedCanvasDataInBackgroundAsync(
+        public ValueTask<ImageReceiver> GetCroppedCanvasDataInBackgroundAsync(
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             string type = "image/png",
             float number = 1,
             int? maximumReceiveChunkSize = null,
             CancellationToken cancellationToken = default)
         {
-            if (number < 0 || number > 1)
+            ValidateImageExportParameters(number, maximumReceiveChunkSize);
+
+            return InvokeImageReceiverAsync(receiverReference =>
+                CropperJsIntertop!.GetCroppedCanvasDataInBackgroundAsync(
+                    CropperComponentId,
+                    getCroppedCanvasOptions,
+                    receiverReference,
+                    type,
+                    number,
+                    maximumReceiveChunkSize,
+                    cancellationToken));
+        }
+
+        /// <summary>
+        /// Get a canvas drawn from the active cropper selection in background for pull-based consumption via
+        /// <see cref="CroppedCanvasReceiver.GetCroppedCanvasAsync"/>.
+        /// </summary>
+        /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a selection canvas.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{CroppedCanvasReceiver}"/> representing the asynchronous operation to retrieve the selection canvas receiver.</returns>
+        public ValueTask<CroppedCanvasReceiver> GetSelectionCanvasInBackgroundAsync(
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            CancellationToken cancellationToken = default)
+        {
+            return GetSelectionCanvasInBackgroundAsync(getCroppedCanvasOptions, onReceive: null!, cancellationToken);
+        }
+
+        /// <summary>
+        /// Get a canvas drawn from a Cropper.js v2 selection by zero-based index in background for pull-based consumption via
+        /// <see cref="CroppedCanvasReceiver.GetCroppedCanvasAsync"/>.
+        /// </summary>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a selection canvas.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{CroppedCanvasReceiver}"/> representing the asynchronous operation to retrieve the selection canvas receiver.</returns>
+        public ValueTask<CroppedCanvasReceiver> GetSelectionCanvasByIndexInBackgroundAsync(
+            int selectionIndex,
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            CancellationToken cancellationToken = default)
+        {
+            return GetSelectionCanvasByIndexInBackgroundAsync(selectionIndex, getCroppedCanvasOptions, onReceive: null!, cancellationToken);
+        }
+
+        /// <summary>
+        /// Encodes an already-received <see cref="CroppedCanvas"/> into a browser <c>blob:</c> Object URL in the background
+        /// without transferring image bytes across the .NET/JavaScript boundary, delivering only the UTF-8 Object URL via <see cref="ImageReceiver"/>.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when the Object URL is no longer needed.
+        /// </summary>
+        /// <param name="croppedCanvas">The <see cref="CroppedCanvas"/> received asynchronously from JavaScript.</param>
+        /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="croppedCanvas"/> is null.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
+        public ValueTask<ImageReceiver> GetCanvasObjectUrlInBackgroundAsync(
+            CroppedCanvas croppedCanvas,
+            string type = "image/png",
+            float number = 1,
+            CancellationToken cancellationToken = default)
+        {
+            if (croppedCanvas is null)
             {
-                throw new ArgumentException($"The given number should be between 0 and 1 for indicating the image quality, but found {number}.", nameof(number));
+                throw new ArgumentNullException(nameof(croppedCanvas));
             }
 
-            if (maximumReceiveChunkSize is not null && maximumReceiveChunkSize <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maximumReceiveChunkSize), "Chunk size must be greater than 0 bytes when specified.");
-            }
+            ValidateImageExportParameters(number);
 
-            ImageReceiver imageReceiver = new();
+            return InvokeImageReceiverAsync(receiverReference =>
+                CropperJsIntertop!.GetCanvasObjectUrlInBackgroundAsync(
+                    croppedCanvas.JSRuntimeObjectRef,
+                    receiverReference,
+                    type,
+                    number,
+                    cancellationToken));
+        }
 
-            await CropperJsIntertop.GetCroppedCanvasDataInBackgroundAsync(
-                CropperComponentId,
-                getCroppedCanvasOptions,
-                DotNetObjectReference.Create(imageReceiver),
-                type,
-                number,
-                maximumReceiveChunkSize,
-                cancellationToken);
+        /// <summary>
+        /// Renders the cropped image into a browser <c>blob:</c> Object URL in the background without transferring image bytes
+        /// across the .NET/JavaScript boundary, delivering only the UTF-8 Object URL via <see cref="ImageReceiver"/>.
+        /// Ideal for zero-copy preview rendering (<c>&lt;img src&gt;</c>) and downloads across Blazor WebAssembly, Server, and Hybrid.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when the Object URL is no longer needed.
+        /// </summary>
+        /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a cropped canvas.</param>
+        /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
+        public ValueTask<ImageReceiver> GetCroppedCanvasObjectUrlInBackgroundAsync(
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            string type = "image/png",
+            float number = 1,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateImageExportParameters(number);
 
-            return imageReceiver;
+            return InvokeImageReceiverAsync(receiverReference =>
+                CropperJsIntertop!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+                    CropperComponentId,
+                    getCroppedCanvasOptions,
+                    receiverReference,
+                    type,
+                    number,
+                    cancellationToken));
+        }
+
+        /// <summary>
+        /// Get a canvas drawn from the cropped image in background for pull-based consumption via
+        /// <see cref="CroppedCanvasReceiver.GetCroppedCanvasAsync"/>.
+        /// </summary>
+        /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a cropped canvas.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{CroppedCanvasReceiver}"/> representing the asynchronous operation to retrieve cropped canvas receiver reference.</returns>
+        public ValueTask<CroppedCanvasReceiver> GetCroppedCanvasInBackgroundAsync(
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            CancellationToken cancellationToken = default)
+        {
+            return GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions, onReceive: null!, cancellationToken);
         }
 
         /// <summary>
@@ -241,13 +386,26 @@ namespace Cropper.Blazor.Components
             Func<CroppedCanvas, CancellationToken, Task> onReceive,
             CancellationToken cancellationToken = default)
         {
-            CroppedCanvasReceiver croppedCanvasReceiver = new CroppedCanvasReceiver(onReceive, cancellationToken);
+            DotNetObjectReference<CroppedCanvasReceiver>? receiverReference = null;
+            CroppedCanvasReceiver croppedCanvasReceiver = new(
+                onReceive,
+                cancellationToken,
+                onCompleted: () => receiverReference?.Dispose());
+            receiverReference = DotNetObjectReference.Create(croppedCanvasReceiver);
 
-            await CropperJsIntertop!.GetCroppedCanvasInBackgroundAsync(
-                CropperComponentId,
-                getCroppedCanvasOptions,
-                DotNetObjectReference.Create(croppedCanvasReceiver),
-                cancellationToken);
+            try
+            {
+                await CropperJsIntertop!.GetCroppedCanvasInBackgroundAsync(
+                    CropperComponentId,
+                    getCroppedCanvasOptions,
+                    receiverReference,
+                    cancellationToken);
+            }
+            catch
+            {
+                croppedCanvasReceiver.Complete();
+                throw;
+            }
 
             return croppedCanvasReceiver;
         }

@@ -11,12 +11,12 @@
 | File | Responsibility |
 | :--- | :--- |
 | `CropperComponent.razor` & `.razor.cs` | Renders `<img>` or `<canvas>` (`CropperComponentType`), parameters (`Src`, `Options`, `Class`, `InputAttributes`, `ErrorLoadImageSrc`, `IsErrorLoadImage`, `IsAvailableInitCropper`, `CropperState`), lifecycle (`OnAfterRenderAsync`, `Dispose`, `DisposeAsync`). |
-| `CropperComponent.razor.Commands.cs` | Core lifecycle commands: `Clear`, `Crop`, `Destroy`, `Disable`, `Enable`, `Reset`, `ReplaceAsync`, `ReplaceInBackgroundAsync`, `SetAspectRatio`, `SetDragMode`, `Rebuild`. |
+| `CropperComponent.razor.Commands.cs` | Core lifecycle commands: `Clear`, `Crop`, `Destroy`, `Disable`, `Enable`, `Reset`, `ReplaceAsync`, `ReplaceInBackgroundAsync`, `ReplaceFromInputElementInBackgroundAsync`, `SetAspectRatio`, `SetDragMode`, `Rebuild`. |
 | `CropperComponent.razor.CanvasCommands.cs` | Canvas commands (`SetCanvasData`, `GetCanvasDataAsync`). |
 | `CropperComponent.razor.ImageCommands.cs` | Image transform commands: `Move`, `MoveTo`, `Rotate`, `RotateTo`, `Scale`, `ScaleX`, `ScaleY`, `Zoom`, `ZoomTo`, `SetZoomLimits`, `Center`. |
 | `CropperComponent.razor.SelectionCommands.cs` | Selection & multi-selection commands: `ChangeSelection`, `ChangeSelectionByIndex`, `CenterSelection`, `ResetSelection`, `ClearSelection`, `MoveSelectionTo`, `CreateSelection`, `RemoveSelectionByIndex`, `SetSelectionShape`, `SetSelectionShapeByIndex`, `GetSelectionCountAsync`, `GetSelectionsDataAsync`. |
 | `CropperComponent.razor.DataCommands.cs` | `SetData`, `SetCropBoxData`. |
-| `CropperComponent.razor.Queries.cs` | Non-blocking queries & exports: `GetDataAsync`, `GetImageDataAsync`, `GetContainerDataAsync`, `GetCropBoxDataAsync`, `GetCroppedCanvasInBackgroundAsync`, `GetSelectionCanvasInBackgroundAsync`, `GetSelectionCanvasByIndexInBackgroundAsync`, `GetCanvasDataInBackgroundAsync`, `GetCroppedCanvasDataInBackgroundAsync`. |
+| `CropperComponent.razor.Queries.cs` | Non-blocking queries & exports: `GetDataAsync`, `GetImageDataAsync`, `GetContainerDataAsync`, `GetCropBoxDataAsync`, `GetCroppedCanvasInBackgroundAsync` (pull & callback), `GetSelectionCanvasInBackgroundAsync` (pull & callback), `GetSelectionCanvasByIndexInBackgroundAsync` (pull & callback), `GetCanvasDataInBackgroundAsync`, `GetCroppedCanvasDataInBackgroundAsync`, `GetCanvasObjectUrlInBackgroundAsync`, `GetCroppedCanvasObjectUrlInBackgroundAsync`. |
 | `CropperComponent.razor.Events.cs` | `[JSInvokable]` event handlers (`IsReady`, `CropperIsStarted`, `CropperIsMoved`, `CropperIsEnded`, `CropperIsCroped`, `CropperIsZoomed`) forwarding to `OnReadyEvent`, `OnCropStartEvent`, `OnCropMoveEvent`, `OnCropEndEvent`, `OnCropEvent`, `OnZoomEvent`. |
 
 ### Declarative Cropper.js v2 Custom Element Wrappers
@@ -33,9 +33,8 @@ All element components inherit from `CropperElementBase`:
 - **`CropperViewer`**: Renders `<cropper-viewer>` synchronized to active selection or specific `SelectionIndex` with zero snapshot polling.
 
 ### Async Receivers
-- **`CroppedCanvasReceiver`**: Receives `IJSObjectReference`, wraps in `CroppedCanvas`, runs async callback on background canvas completion.
-- **`ImageReceiver`**: Accumulates streamed chunks into `MemoryStream` via `GetImageChunkStreamAsync(CancellationToken)`.
-- **`ImageUrlReceiver`**: Receives streamed `blob:` Object URL or error message asynchronously for non-blocking `IBrowserFile` imports (`IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync`) and replacements (`CropperComponent.ReplaceInBackgroundAsync`).
+- **`CroppedCanvasReceiver`**: Receives `IJSObjectReference` (wraps in `CroppedCanvas`) or `HandleCanvasProcessingError`; supports non-blocking pull consumption via `GetCroppedCanvasAsync(CancellationToken)` as well as async callback delivery, automatically disposing internal interop refs on completion or error.
+- **`ImageReceiver`**: Unified pull-based `Channel<byte[]>` receiver for chunked canvas exports, zero-copy cropped `blob:` URLs, zero-copy `<InputFile>` Object URLs, and chunked `IBrowserFile`/`Stream` uploads & replacements via `GetImageChunkStreamAsync(CancellationToken)`.
 
 ---
 
@@ -43,8 +42,8 @@ All element components inherit from `CropperElementBase`:
 
 | Interface / Type | Registration | Purpose |
 | :--- | :--- | :--- |
-| `ICropperJsInterop` / `CropperJsInterop` (`.cs`, `.Commands.cs`, `.Queries.cs`, `.ViewerCommands.cs`) | Scoped via `AddCropper()` | Core JS interop for cropper lifecycle, commands, queries, async receivers, and viewers. |
-| `IUrlImageInterop` / `UrlImageInterop` | Scoped via `AddCropper()` | Dedicated `IBrowserFile` → Object URL streaming (`GetImageUsingStreamingAsync`) and `RevokeObjectUrlAsync`. |
+| `ICropperJsInterop` / `CropperJsInterop` (`.cs`, `.Commands.cs`, `.Queries.cs`, `.ViewerCommands.cs`) | Scoped via `AddCropper()` | Core JS interop for cropper lifecycle, commands, queries, async receivers (with automatic 30 KB Blazor Server chunk sizing), and viewers. |
+| `IUrlImageInterop` / `UrlImageInterop` | Scoped via `AddCropper()` | Dedicated non-blocking Object URL creation (`GetImageFromInputElementInBackgroundAsync`, `GetImageUsingStreamingInBackgroundAsync` returning `ImageReceiver`) and zero-copy, `JSDisconnectedException`-safe `RevokeObjectUrlAsync` / `RevokeObjectUrlFromElementAsync`. |
 | `IBaseJsInterop` / `BaseJsInterop` | Base class | Lazy ES module loader & disposal (`TryLoadModuleAsync`, `DisposeAsync`). |
 | `ICropperJsInteropOptions` / `CropperJsInteropOptions` | Singleton via `AddCropper(options)` | Custom internal/global `cropperJsInterop.min.js` module path overrides (e.g., IIS sub-paths). |
 | `ServiceCollectionExtensions.AddCropper` | DI extension | Single-call service registration for Blazor WASM, Server, and MAUI Hybrid. |

@@ -6,60 +6,130 @@ window.downloadFromUrl = (options) => {
   anchorElement.remove()
 }
 
+function reportHelperImageError (dotNetImageReceiverRef, error) {
+  const message = error instanceof Error ? error.message : String(error)
+  return dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)
+}
+
+function createEllipseCanvas (sourceCanvas) {
+  const newCanvas = document.createElement('canvas')
+  const ctxCanvas = newCanvas.getContext('2d')
+  if (!ctxCanvas) {
+    throw new Error('Failed to acquire 2D canvas rendering context.')
+  }
+
+  const widthCanvas = sourceCanvas.width
+  const heightCanvas = sourceCanvas.height
+
+  newCanvas.width = widthCanvas
+  newCanvas.height = heightCanvas
+  ctxCanvas.imageSmoothingEnabled = true
+
+  // Draw the source image
+  ctxCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
+
+  // Clip to ellipse
+  ctxCanvas.globalCompositeOperation = 'destination-in'
+  ctxCanvas.beginPath()
+  ctxCanvas.ellipse(
+    widthCanvas / 2,
+    heightCanvas / 2,
+    widthCanvas / 2,
+    heightCanvas / 2,
+    0,
+    0,
+    2 * Math.PI,
+    true
+  )
+  ctxCanvas.fill()
+
+  return newCanvas
+}
+
+function createPolygonCanvas (sourceCanvas, path) {
+  const createdCanvas = document.createElement('canvas')
+  const contextCanvas = createdCanvas.getContext('2d')
+  if (!contextCanvas) {
+    throw new Error('Failed to acquire 2D canvas rendering context.')
+  }
+
+  const widthCanvas = sourceCanvas.width
+  const heightCanvas = sourceCanvas.height
+
+  createdCanvas.width = widthCanvas
+  createdCanvas.height = heightCanvas
+  contextCanvas.imageSmoothingEnabled = true
+  contextCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
+  contextCanvas.globalCompositeOperation = 'destination-in'
+  fillPolygonPath(contextCanvas, path, widthCanvas, heightCanvas)
+
+  return createdCanvas
+}
+
+function streamCanvasResult (canvas, dotNetImageReceiverRef, maximumReceiveChunkSize, asObjectUrl) {
+  canvas.toBlob(async (blob) => {
+    try {
+      if (!(blob instanceof Blob)) {
+        throw new TypeError('Failed to create image Blob from canvas.')
+      }
+
+      if (asObjectUrl) {
+        const objectUrl = URL.createObjectURL(blob)
+        await window.cropperUrlImageHelper.sendTextToImageReceiver(
+          objectUrl,
+          dotNetImageReceiverRef,
+          maximumReceiveChunkSize
+        )
+      } else {
+        await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
+      }
+    } catch (error) {
+      await reportHelperImageError(dotNetImageReceiverRef, error)
+    }
+  }, 'image/png', 1)
+}
+
 window.getEllipseImageInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
   setTimeout(() => {
-    const newCanvas = document.createElement('canvas')
-    const ctxCanvas = newCanvas.getContext('2d')
-    const widthCanvas = sourceCanvas.width
-    const heightCanvas = sourceCanvas.height
+    try {
+      const newCanvas = createEllipseCanvas(sourceCanvas)
+      streamCanvasResult(newCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, false)
+    } catch (error) {
+      void reportHelperImageError(dotNetImageReceiverRef, error)
+    }
+  }, 0)
+}
 
-    newCanvas.width = widthCanvas
-    newCanvas.height = heightCanvas
-    ctxCanvas.imageSmoothingEnabled = true
-
-    // Draw the source image
-    ctxCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
-
-    // Clip to ellipse
-    ctxCanvas.globalCompositeOperation = 'destination-in'
-    ctxCanvas.beginPath()
-    ctxCanvas.ellipse(
-      widthCanvas / 2,
-      heightCanvas / 2,
-      widthCanvas / 2,
-      heightCanvas / 2,
-      0,
-      0,
-      2 * Math.PI,
-      true
-    )
-    ctxCanvas.fill()
-
-    // Convert to blob and stream in chunks
-    newCanvas.toBlob(async (blob) => {
-      await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
-    }, 'image/png', 1)
+window.getEllipseImageObjectUrlInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
+  setTimeout(() => {
+    try {
+      const newCanvas = createEllipseCanvas(sourceCanvas)
+      streamCanvasResult(newCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, true)
+    } catch (error) {
+      void reportHelperImageError(dotNetImageReceiverRef, error)
+    }
   }, 0)
 }
 
 window.getPolygonImageInBackground = (sourceCanvas, path, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
   setTimeout(() => {
-    const createdCanvas = document.createElement('canvas')
-    const contextCanvas = createdCanvas.getContext('2d')
-    const widthCanvas = sourceCanvas.width
-    const heightCanvas = sourceCanvas.height
+    try {
+      const createdCanvas = createPolygonCanvas(sourceCanvas, path)
+      streamCanvasResult(createdCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, false)
+    } catch (error) {
+      void reportHelperImageError(dotNetImageReceiverRef, error)
+    }
+  }, 0)
+}
 
-    createdCanvas.width = widthCanvas
-    createdCanvas.height = heightCanvas
-    contextCanvas.imageSmoothingEnabled = true
-    contextCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
-    contextCanvas.globalCompositeOperation = 'destination-in'
-    fillPolygonPath(contextCanvas, path, widthCanvas, heightCanvas)
-
-    // Convert to blob and stream in chunks
-    createdCanvas.toBlob(async (blob) => {
-      await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
-    }, 'image/png', 1)
+window.getPolygonImageObjectUrlInBackground = (sourceCanvas, path, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
+  setTimeout(() => {
+    try {
+      const createdCanvas = createPolygonCanvas(sourceCanvas, path)
+      streamCanvasResult(createdCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, true)
+    } catch (error) {
+      void reportHelperImageError(dotNetImageReceiverRef, error)
+    }
   }, 0)
 }
 
@@ -105,14 +175,16 @@ window.cropperViewMode = (() => {
 
     const state = {
       mode: Number(mode) || 0,
-      limitingSelection: false
+      limitingSelection: false,
+      applyingMode: false,
+      rafId: null
     }
 
-    state.onSelectionChange = (event) => limitSelection(container, state, event)
+    state.onElementChange = (event) => handleElementChange(container, state, event)
     state.onImageTransform = (event) => limitAfterImageTransform(container, state, event)
 
     // Delegate on container so listeners survive cropper re-init and multi-selection creation
-    container.addEventListener('change', state.onSelectionChange, true)
+    container.addEventListener('change', state.onElementChange, true)
     container.addEventListener('transform', state.onImageTransform, true)
     stateByContainer.set(container, state)
 
@@ -123,9 +195,64 @@ window.cropperViewMode = (() => {
     const state = stateByContainer.get(container)
     if (!state) return
 
-    container.removeEventListener('change', state.onSelectionChange, true)
+    if (state.rafId !== null) {
+      cancelAnimationFrame(state.rafId)
+      state.rafId = null
+    }
+
+    container.removeEventListener('change', state.onElementChange, true)
     container.removeEventListener('transform', state.onImageTransform, true)
     stateByContainer.delete(container)
+  }
+
+  function scheduleClampAllSelections (container, state) {
+    if (state.mode < 1 || state.rafId !== null) return
+
+    state.rafId = requestAnimationFrame(() => {
+      state.rafId = null
+      clampAllSelections(container, state)
+    })
+  }
+
+  function applyImageConstraints (container, state, previousMode, image) {
+    state.applyingMode = true
+    try {
+      // Configure native Cropper.js v2 fit and inset constraints on <cropper-image>
+      if (state.mode === 0 || state.mode === 1) {
+        if (previousMode >= 2) {
+          image.minFit = ''
+          image.maxFit = ''
+          image.minInset = 'auto'
+          image.maxInset = 'auto'
+          if (typeof image.$center === 'function') {
+            image.$center('contain')
+          }
+        }
+      } else if (state.mode === 2) {
+        image.minFit = 'contain'
+        image.maxFit = ''
+        image.minInset = 'auto'
+        image.maxInset = 'auto'
+        if (typeof image.$center === 'function') {
+          image.$center('contain')
+        }
+      } else if (state.mode >= 3) {
+        image.minFit = 'cover'
+        image.maxFit = ''
+        image.minInset = 'auto'
+        image.maxInset = '0'
+        if (typeof image.$center === 'function') {
+          image.$center('cover')
+        }
+      }
+    } finally {
+      state.applyingMode = false
+    }
+
+    if (state.mode >= 1) {
+      clampAllSelections(container, state)
+      scheduleClampAllSelections(container, state)
+    }
   }
 
   function applyModeNow (container, state, previousMode) {
@@ -133,36 +260,16 @@ window.cropperViewMode = (() => {
     const image = container.querySelector('cropper-image')
     if (!canvas || !image) return
 
-    // Configure native Cropper.js 2.3.1 fit and inset constraints on <cropper-image>
-    if (state.mode === 0 || state.mode === 1) {
-      image.minFit = ''
-      image.maxFit = ''
-      image.minInset = 'auto'
-      image.maxInset = 'auto'
-      if (previousMode >= 2 && typeof image.$center === 'function') {
-        image.$center('contain')
-      }
-    } else if (state.mode === 2) {
-      image.minFit = 'contain'
-      image.maxFit = ''
-      image.minInset = 'auto'
-      image.maxInset = 'auto'
-      if (typeof image.$center === 'function') {
-        image.$center('contain')
-      }
-    } else if (state.mode >= 3) {
-      image.minFit = 'cover'
-      image.maxFit = ''
-      image.minInset = 'auto'
-      image.maxInset = '0'
-      if (typeof image.$center === 'function') {
-        image.$center('cover')
-      }
+    if (image.$isReady === false && typeof image.$ready === 'function') {
+      image.$ready(() => {
+        if (stateByContainer.get(container) === state) {
+          applyImageConstraints(container, state, previousMode, image)
+        }
+      })
+      return
     }
 
-    if (state.mode >= 1) {
-      requestAnimationFrame(() => clampAllSelections(container, state))
-    }
+    applyImageConstraints(container, state, previousMode, image)
   }
 
   function getAllowedBounds (container, mode) {
@@ -228,6 +335,63 @@ window.cropperViewMode = (() => {
     })
   }
 
+  function handleElementChange (container, state, event) {
+    if (state.mode < 1) return
+
+    const target = event.target
+    if (!target) return
+
+    if (target.localName === 'cropper-selection') {
+      limitSelection(container, state, event)
+    } else if (target.localName === 'cropper-image') {
+      limitImage(container, state, event)
+    }
+  }
+
+  function limitImage (container, state, event) {
+    if (state.mode < 1 || state.applyingMode || state.limitingSelection) return
+
+    const detail = event.detail
+    if (
+      !detail ||
+      typeof detail.x !== 'number' ||
+      typeof detail.y !== 'number' ||
+      typeof detail.width !== 'number' ||
+      typeof detail.height !== 'number' ||
+      detail.width <= 0 ||
+      detail.height <= 0
+    ) {
+      return
+    }
+
+    const imgLeft = detail.x
+    const imgTop = detail.y
+    const imgRight = detail.x + detail.width
+    const imgBottom = detail.y + detail.height
+    const tolerance = 0.5
+
+    const selections = container.querySelectorAll('cropper-selection')
+    for (const selection of selections) {
+      if (selection.hidden || selection.width <= 0 || selection.height <= 0) continue
+
+      const selLeft = selection.x
+      const selTop = selection.y
+      const selRight = selection.x + selection.width
+      const selBottom = selection.y + selection.height
+
+      // Prevent moving or zooming the image so that any visible selection exceeds the image bounds
+      if (
+        imgLeft > selLeft + tolerance ||
+        imgTop > selTop + tolerance ||
+        imgRight < selRight - tolerance ||
+        imgBottom < selBottom - tolerance
+      ) {
+        event.preventDefault()
+        return
+      }
+    }
+  }
+
   function limitSelection (container, state, event) {
     if (state.mode < 1 || state.limitingSelection) return
 
@@ -261,12 +425,12 @@ window.cropperViewMode = (() => {
   }
 
   function limitAfterImageTransform (container, state, event) {
-    if (state.mode < 1) return
+    if (state.mode < 1 || state.applyingMode) return
 
     const image = event.target
     if (!image || image.localName !== 'cropper-image') return
 
-    requestAnimationFrame(() => clampAllSelections(container, state))
+    scheduleClampAllSelections(container, state)
   }
 
   function limitRectToBounds (rect, bounds, canvasRect) {

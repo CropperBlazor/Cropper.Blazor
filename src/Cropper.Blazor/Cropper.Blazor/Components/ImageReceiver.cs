@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -10,13 +11,31 @@ using Microsoft.JSInterop;
 namespace Cropper.Blazor.Components
 {
     /// <summary>
-    /// Represents a receiver for image data streamed from JavaScript to .NET, 
-    /// supporting chunked image transfer, error handling, and final image assembly.
+    /// Represents a receiver for image data or Object URLs streamed from JavaScript to .NET,
+    /// supporting non-blocking chunked transfer, error handling, and final data assembly.
     /// </summary>
     public class ImageReceiver
     {
         private readonly Channel<byte[]> _channel = Channel.CreateUnbounded<byte[]>();
+        private Action? _onCompleted;
         private ImageProcessingException? imageProcessingException;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ImageReceiver"/> class.
+        /// </summary>
+        public ImageReceiver()
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ImageReceiver"/> class with an internal cleanup action
+        /// invoked once the JavaScript transfer completes or fails.
+        /// </summary>
+        /// <param name="onCompleted">An optional cleanup callback executed once upon transfer completion.</param>
+        internal ImageReceiver(Action? onCompleted)
+        {
+            _onCompleted = onCompleted;
+        }
 
         /// <summary>
         /// Gets the exception that occurred during image processing.
@@ -52,7 +71,8 @@ namespace Cropper.Blazor.Components
         [JSInvokable("CompleteImageTransfer")]
         public void CompleteImageTransfer()
         {
-            _channel.Writer.Complete();
+            _channel.Writer.TryComplete();
+            Interlocked.Exchange(ref _onCompleted, null)?.Invoke();
         }
 
         /// <summary>

@@ -86,6 +86,81 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             // assert
             _page.WaitForText("Migration Guide: v1 to v2");
             Assert.True(_page.HasCodeBlocks());
+            Assert.True(_page.HasLinkHref("fengyuanchen.github.io/cropperjs/migration.html"));
+            Assert.True(_page.HasLinkHref("fengyuanchen.github.io/cropperjs/api/cropper-canvas.html"));
+            Assert.True(_page.HasLinkHref("fengyuanchen.github.io/cropperjs/api/cropper-image.html"));
+            Assert.True(_page.HasLinkHref("fengyuanchen.github.io/cropperjs/api/cropper-selection.html"));
+            Assert.True(_page.HasLinkHref("fengyuanchen.github.io/cropperjs/api/cropper-viewer.html"));
+        });
+    }
+
+    [Fact]
+    public void ViewModesExample_SwitchesAllFourModesCleanly()
+    {
+        _page.RunWithDiagnostics(nameof(ViewModesExample_SwitchesAllFourModesCleanly), () =>
+        {
+            // arrange
+            _page.Open("/examples/viewmodes");
+            _page.WaitForInitializedCropper();
+
+            // act & assert: VM2 -> contain, VM3 -> cover + maxInset 0, VM0 -> unrestricted
+            _page.ClickButtonByExactText("VM2");
+            Assert.Equal("contain", _page.GetElementProperty("cropper-image", "minFit"));
+
+            _page.ClickButtonByExactText("VM3");
+            Assert.Equal("cover", _page.GetElementProperty("cropper-image", "minFit"));
+            Assert.Equal("0", _page.GetElementProperty("cropper-image", "maxInset"));
+
+            _page.ClickButtonByExactText("VM0");
+            Assert.Equal(string.Empty, _page.GetElementProperty("cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty("cropper-image", "maxInset"));
+
+            _page.ClickButtonByExactText("VM1");
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void RebuildExample_ZeroCopyFileInputRebuildsCropperWithBlobUrl()
+    {
+        _page.RunWithDiagnostics(nameof(RebuildExample_ZeroCopyFileInputRebuildsCropperWithBlobUrl), () =>
+        {
+            string tempPngPath = Path.Combine(Path.GetTempPath(), $"cropper-rebuild-{Guid.NewGuid():N}.png");
+            byte[] tinyPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=");
+            File.WriteAllBytes(tempPngPath, tinyPng);
+
+            try
+            {
+                // arrange
+                _page.Open("/examples/rebuild");
+                _page.WaitForInitializedCropper();
+
+                // act & assert
+                _page.UploadImageToInputAndWaitForBlobSrc("imageRebuildInput", tempPngPath);
+                _page.AssertNoBlazorError();
+            }
+            finally
+            {
+                if (File.Exists(tempPngPath))
+                {
+                    File.Delete(tempPngPath);
+                }
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData("/api/CropperJsInterop")]
+    [InlineData("/api/ICropperJsInterop")]
+    public void ApiPage_ExcludesInternalCropperJsInteropServices(string route)
+    {
+        _page.RunWithDiagnostics($"ApiPage_Excluded_{route.Replace('/', '_')}", () =>
+        {
+            // act
+            _page.Open(route);
+
+            // assert
+            _page.WaitForText("The requested contract or component does not exist.");
         });
     }
 

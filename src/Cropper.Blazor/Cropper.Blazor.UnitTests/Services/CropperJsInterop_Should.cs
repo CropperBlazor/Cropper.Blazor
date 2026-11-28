@@ -279,11 +279,10 @@ namespace Cropper.Blazor.UnitTests.Services
             using MemoryStream stream = new(new byte[] { 1, 2, 3, 4 });
             using DotNetStreamReference streamRef = new(stream);
             bool onlyColorChanged = _faker.Random.Bool();
-            using DotNetObjectReference<ImageUrlReceiver> receiverRef = DotNetObjectReference.Create(
-                new ImageUrlReceiver((_, _) => Task.CompletedTask, default));
+            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(new ImageReceiver());
 
             _testContext.JSInterop
-                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, onlyColorChanged, receiverRef)
+                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, onlyColorChanged, receiverRef, (int?)null)
                 .SetVoidResult();
 
             // assert
@@ -295,6 +294,80 @@ namespace Cropper.Blazor.UnitTests.Services
                 streamRef,
                 onlyColorChanged,
                 receiverRef);
+        }
+
+        [Fact]
+        public async Task Verify_ReplaceImageFromInputElementInBackgroundAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            bool onlyColorChanged = _faker.Random.Bool();
+            int fileIndex = 0;
+            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(new ImageReceiver());
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.replaceImageFromInputElementInBackground", cropperComponentId, inputElement, onlyColorChanged, receiverRef, fileIndex, (int?)null)
+                .SetVoidResult();
+
+            // assert
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.ReplaceImageFromInputElementInBackgroundAsync(
+                cropperComponentId,
+                inputElement,
+                onlyColorChanged,
+                receiverRef,
+                fileIndex);
+        }
+
+        [Fact]
+        public async Task Verify_GetCanvasObjectUrlInBackground_Async()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockCanvasRef = new();
+            string type = "image/png";
+            float number = 0.9f;
+            using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(new ImageReceiver());
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.sendCanvasObjectUrlInBackground", mockCanvasRef.Object, refToImageReceiver, type, number, (int?)null)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.GetCanvasObjectUrlInBackgroundAsync(
+                mockCanvasRef.Object,
+                refToImageReceiver,
+                type,
+                number);
+        }
+
+        [Fact]
+        public async Task Verify_GetCroppedCanvasObjectUrlInBackground_Async()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            GetCroppedCanvasOptions options = new Faker<GetCroppedCanvasOptions>();
+            string type = "image/webp";
+            float number = 0.85f;
+            using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(new ImageReceiver());
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.sendCroppedCanvasObjectUrlInBackground", cropperComponentId, options, refToImageReceiver, type, number, (int?)null)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.GetCroppedCanvasObjectUrlInBackgroundAsync(
+                cropperComponentId,
+                options,
+                refToImageReceiver,
+                type,
+                number);
         }
 
         [Fact]

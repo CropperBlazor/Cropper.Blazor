@@ -504,9 +504,109 @@ describe("cropperJsInterop coverage", () => {
       "ReceiveCanvasReference",
       expect.anything(),
     );
-    expect(missingSelectionReceiver.invokeMethodAsync).not.toHaveBeenCalled();
+    expect(missingSelectionReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleCanvasProcessingError",
+      "Selection at index 99 was not found.",
+    );
     expect(canvasImageReceiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
     expect(imageReceiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
+
+    // Zero-copy Object URL export & error reporting paths
+    vi.useFakeTimers();
+    const createObjectUrlSpy = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:http://localhost/cropped");
+    const objectUrlReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const croppedObjectUrlReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const nullBlobReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const throwingCanvasReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const chunkErrorReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const missingCropperReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const missingCanvasReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const missingSelectionCanvasReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+
+    const nullBlobCanvas = document.createElement("canvas");
+    nullBlobCanvas.toBlob = vi.fn((callback: BlobCallback) => callback(null));
+    const throwingCanvas = document.createElement("canvas");
+    throwingCanvas.toBlob = vi.fn(() => {
+      throw new Error("toBlob exploded");
+    });
+
+    cropper.sendCanvasObjectUrlInBackground(
+      croppedCanvas,
+      objectUrlReceiver as any,
+      "image/png",
+      1,
+    );
+    cropper.sendCroppedCanvasObjectUrlInBackground(
+      "id",
+      {},
+      croppedObjectUrlReceiver as any,
+      "image/png",
+      1,
+    );
+    cropper.sendCanvasObjectUrlInBackground(
+      nullBlobCanvas,
+      nullBlobReceiver as any,
+      "image/png",
+      1,
+    );
+    cropper.sendCanvasObjectUrlInBackground(
+      throwingCanvas,
+      throwingCanvasReceiver as any,
+      "image/png",
+      1,
+    );
+    cropper.sendCanvasInChunks(nullBlobCanvas, chunkErrorReceiver as any, "image/png", 1);
+    cropper.sendCanvasInChunks(throwingCanvas, chunkErrorReceiver as any, "image/png", 1);
+    cropper.sendImageInChunks("missing", {}, missingCropperReceiver as any, "image/png", 1);
+    cropper.sendCroppedCanvasObjectUrlInBackground(
+      "missing",
+      {},
+      missingCropperReceiver as any,
+      "image/png",
+      1,
+    );
+    cropper.getCroppedCanvasInBackground("missing", {}, missingCanvasReceiver as any);
+    cropper.getSelectionCanvasInBackground("missing", {}, missingSelectionCanvasReceiver as any);
+    cropper.getSelectionCanvasByIndexInBackground(
+      "missing",
+      0,
+      {},
+      missingSelectionCanvasReceiver as any,
+    );
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
+    createObjectUrlSpy.mockRestore();
+
+    expect(objectUrlReceiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
+    expect(croppedObjectUrlReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "CompleteImageTransfer",
+    );
+    expect(nullBlobReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      "Failed to create image Blob from canvas.",
+    );
+    expect(throwingCanvasReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      "toBlob exploded",
+    );
+    expect(chunkErrorReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      expect.any(String),
+    );
+    expect(missingCropperReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      expect.stringContaining("missing"),
+    );
+    expect(missingCanvasReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleCanvasProcessingError",
+      expect.stringContaining("missing"),
+    );
+    expect(missingSelectionCanvasReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleCanvasProcessingError",
+      expect.stringContaining("missing"),
+    );
   });
 
   it("executes zoom limits and event serialization", async () => {
@@ -830,6 +930,68 @@ describe("cropperJsInterop coverage", () => {
       new CustomEvent("change", { cancelable: true, detail: { width: 1, height: 1 } }),
     );
 
+    // Cover remaining branch paths for 100% Codecov across Data, Selection, and Viewer commands
+    cropper.initCropper("cov-branches", createImage(), {} as any);
+    const covInstance = latestInstance();
+    cropper.setCropBoxData("cov-branches", { width: 0, height: 0 });
+    cropper.setData("cov-branches", { width: 0, height: 0 });
+    cropper.changeSelection("cov-branches", 0, 0, 0, 0);
+    covInstance.selection.width = 0;
+    covInstance.selection.height = 0;
+    cropper.changeSelectionByIndex("cov-branches", 0, 0, 0, 0, 0);
+    covInstance.selection.width = 120;
+    covInstance.selection.height = 80;
+
+    // Remove inactive selection while another selection stays active
+    const extraSel = document.createElement("cropper-selection") as MockCropperPart;
+    patchSelection(extraSel);
+    extraSel.active = false;
+    covInstance.selection.active = true;
+    covInstance.canvas.appendChild(extraSel);
+    cropper.removeSelectionByIndex("cov-branches", 1);
+
+    // Indexed viewers: single selection (selectionCount === 1), out-of-range index, multi-selection active/inactive, and viewer re-render branch
+    const indexedViewerHost = document.createElement("div");
+    covInstance.selection.removeAttribute("id");
+    covInstance.selection.id = "";
+    cropper.initializeViewer("cov-branches", indexedViewerHost);
+    expect(indexedViewerHost.firstElementChild?.getAttribute("selection")).toBe(
+      "#cropper-selection-cov-branches",
+    );
+    const createdViewer = indexedViewerHost.firstElementChild as any;
+    createdViewer.$render = vi.fn();
+    createdViewer.$selection = null;
+    cropper.initializeViewer("cov-branches", indexedViewerHost, 0);
+    expect(createdViewer.$render).toHaveBeenCalledTimes(1);
+    createdViewer.$selection = covInstance.selection;
+    cropper.initializeViewer("cov-branches", indexedViewerHost, 0);
+    expect(createdViewer.$render).toHaveBeenCalledTimes(2);
+
+    cropper.initializeViewer("cov-branches", indexedViewerHost, 99);
+    expect(indexedViewerHost.children.length).toBe(0);
+
+    const secondViewerSel = document.createElement("cropper-selection") as MockCropperPart;
+    patchSelection(secondViewerSel);
+    secondViewerSel.active = true;
+    secondViewerSel.id = "custom-active-id";
+    covInstance.selection.active = false;
+    covInstance.canvas.appendChild(secondViewerSel);
+    cropper.initializeViewer("cov-branches", indexedViewerHost, 1);
+    expect(indexedViewerHost.firstElementChild?.getAttribute("selection")).toBe(
+      "#custom-active-id",
+    );
+    cropper.initializeViewer("cov-branches", indexedViewerHost, 0);
+    expect(indexedViewerHost.firstElementChild?.getAttribute("selection")).toBe(
+      "#cropper-selection-cov-branches-0",
+    );
+
+    const originalGetSelections = covInstance.getCropperSelections;
+    covInstance.getCropperSelections = undefined;
+    cropper.initializeViewer("cov-branches", indexedViewerHost, 0);
+    expect(indexedViewerHost.children.length).toBe(0);
+    covInstance.getCropperSelections = originalGetSelections;
+    cropper.destroy("cov-branches");
+
     cropper.destroy("id");
     cropper.destroy("id");
     expect(idInstance.destroy).toHaveBeenCalled();
@@ -896,7 +1058,11 @@ describe("cropperJsInterop coverage", () => {
     cropper.removeSelectionByIndex("v231", 0);
     expect(shade.$change).toHaveBeenCalledWith(0, 0, 0, 0);
 
-    const createObjectUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:replaced");
+    const createObjectUrl = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValueOnce("blob:replaced-1")
+      .mockReturnValueOnce("blob:replaced-2");
+
     const receiverSuccess = { invokeMethodAsync: vi.fn(async () => undefined) };
     cropper.replaceImageInBackground(
       "v231",
@@ -905,9 +1071,31 @@ describe("cropperJsInterop coverage", () => {
       receiverSuccess as any,
     );
     await new Promise((resolve) => setTimeout(resolve, 25));
-    expect(receiverSuccess.invokeMethodAsync).toHaveBeenCalledWith(
-      "ReceiveImageUrl",
-      "blob:replaced",
+    expect(receiverSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
+      1,
+      "ReceiveImageChunk",
+      new TextEncoder().encode("blob:replaced-1"),
+    );
+    expect(receiverSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(2, "CompleteImageTransfer");
+
+    const file = new File(["img"], "test.png", { type: "image/png" });
+    const inputEl = { files: [file] } as unknown as HTMLInputElement;
+    const receiverInputSuccess = { invokeMethodAsync: vi.fn(async () => undefined) };
+    cropper.replaceImageFromInputElementInBackground(
+      "v231",
+      inputEl,
+      false,
+      receiverInputSuccess as any,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(receiverInputSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
+      1,
+      "ReceiveImageChunk",
+      new TextEncoder().encode("blob:replaced-2"),
+    );
+    expect(receiverInputSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
+      2,
+      "CompleteImageTransfer",
     );
 
     const receiverError = { invokeMethodAsync: vi.fn(async () => undefined) };
@@ -923,9 +1111,78 @@ describe("cropperJsInterop coverage", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 25));
     expect(receiverError.invokeMethodAsync).toHaveBeenCalledWith(
-      "ReceiveImageUrlError",
+      "HandleImageProcessingError",
       "stream failed",
     );
+
+    const receiverInputError = { invokeMethodAsync: vi.fn(async () => undefined) };
+    cropper.replaceImageFromInputElementInBackground(
+      "v231",
+      null,
+      false,
+      receiverInputError as any,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(receiverInputError.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      "A valid file input element with selected files is required.",
+    );
+
+    cropper.destroy("v231");
     createObjectUrl.mockRestore();
+  });
+
+  it("coalesces rapid onCrop and onCropMove bursts per animation frame and cleans up capture listeners on destroy", async () => {
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+    const cancelSpy = vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => {});
+
+    try {
+      const cropper = await createDecorator();
+      const dotNet = { invokeMethodAsync: vi.fn(async () => undefined) };
+      cropper.initCropper("perf", createImage(), {} as any, dotNet);
+      const instance = latestInstance();
+      dotNet.invokeMethodAsync.mockClear();
+
+      // Rapid burst of 5 move events inside one frame -> 1 leading + 1 trailing after rAF
+      for (let i = 0; i < 5; i++) {
+        instance.canvas.dispatchEvent(new CustomEvent("actionmove", { bubbles: true }));
+      }
+      expect(
+        dotNet.invokeMethodAsync.mock.calls.filter(([m]) => m === "CropperIsMoved").length,
+      ).toBe(1);
+
+      // Duplicate identical onCrop events in same frame -> deduplicated
+      instance.selection.x = 10;
+      instance.selection.width = 120;
+      instance.canvas.dispatchEvent(new CustomEvent("action", { detail: { action: "move" } }));
+      instance.canvas.dispatchEvent(new CustomEvent("change"));
+      expect(
+        dotNet.invokeMethodAsync.mock.calls.filter(([m]) => m === "CropperIsCroped").length,
+      ).toBe(1);
+
+      // Flush pending rAF callbacks after geometry changes
+      instance.selection.x = 25;
+      while (rafCallbacks.length > 0) {
+        rafCallbacks.shift()?.(16);
+      }
+      expect(
+        dotNet.invokeMethodAsync.mock.calls.filter(([m]) => m === "CropperIsMoved").length,
+      ).toBe(2);
+      expect(
+        dotNet.invokeMethodAsync.mock.calls.filter(([m]) => m === "CropperIsCroped").length,
+      ).toBe(2);
+
+      // Trigger another pending rAF then destroy -> cancels rAF and removes capture listeners
+      instance.canvas.dispatchEvent(new CustomEvent("actionmove", { bubbles: true }));
+      cropper.destroy("perf");
+      expect(cancelSpy).toHaveBeenCalled();
+    } finally {
+      rafSpy.mockRestore();
+      cancelSpy.mockRestore();
+    }
   });
 });

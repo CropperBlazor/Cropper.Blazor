@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Models
@@ -6,7 +7,7 @@ namespace Cropper.Blazor.Models
     /// <summary>
     /// Provides the metadata of Cropped Canvas.
     /// </summary>
-    public class CroppedCanvas : IDisposable
+    public class CroppedCanvas : IDisposable, IAsyncDisposable
     {
         /// <summary>
         /// Represents a reference to a JavaScript Cropped Canvas object.
@@ -28,6 +29,21 @@ namespace Cropper.Blazor.Models
         public void Dispose()
         {
             JSRuntimeObjectRef?.DisposeAsync();
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>
+        /// Asynchronously disposes the underlying JavaScript canvas reference.
+        /// </summary>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous disposal operation.</returns>
+        public async ValueTask DisposeAsync()
+        {
+            if (JSRuntimeObjectRef is not null)
+            {
+                await JSRuntimeObjectRef.DisposeAsync();
+            }
+
+            GC.SuppressFinalize(this);
         }
     }
 }

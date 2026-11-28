@@ -1,7 +1,9 @@
-﻿using System.Reflection;
+﻿using System;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
 using FluentAssertions;
 using Microsoft.JSInterop;
@@ -14,6 +16,7 @@ namespace Cropper.Blazor.UnitTests.Components
     {
         [Theory]
         [InlineData(nameof(CroppedCanvasReceiver.ReceiveCanvasReference))]
+        [InlineData(nameof(CroppedCanvasReceiver.HandleCanvasProcessingError))]
         public void Verify_Method_To_Be_Invokable_From_JS<T>(string methodName)
         {
             // act
@@ -93,6 +96,38 @@ namespace Cropper.Blazor.UnitTests.Components
             // assert
             receiver.CroppedCanvas.Should().NotBeNull();
             receiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
+        }
+
+        [Fact]
+        public async Task GetCroppedCanvasAsync_Should_Resolve_Pull_Based_Receiver()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockJsRef = new();
+            CroppedCanvasReceiver receiver = new();
+
+            // act
+            await receiver.ReceiveCanvasReference(mockJsRef.Object);
+            CroppedCanvas result = await receiver.GetCroppedCanvasAsync();
+
+            // assert
+            result.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
+            receiver.ImageProcessingException.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task HandleCanvasProcessingError_Should_Fault_GetCroppedCanvasAsync_With_ImageProcessingException()
+        {
+            // arrange
+            CroppedCanvasReceiver receiver = new();
+
+            // act
+            receiver.HandleCanvasProcessingError("Canvas creation failed");
+            Func<Task> act = async () => await receiver.GetCroppedCanvasAsync();
+
+            // assert
+            receiver.ImageProcessingException.Should().NotBeNull();
+            receiver.ImageProcessingException!.Message.Should().Be("Canvas creation failed");
+            await act.Should().ThrowAsync<ImageProcessingException>().WithMessage("Canvas creation failed");
         }
     }
 }

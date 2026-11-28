@@ -8,13 +8,17 @@ class MockDotNetStreamReference {
   async arrayBuffer(): Promise<ArrayBuffer> {
     return this.data;
   }
-}
 
-//1.	Debug via Node inspector:
-//•	npm run test:debug:watch --prefix Cropper.Blazor.Tests
-//•	Attach VS to 127.0.0.1:9229
-//2.	Debug using VS Code JavaScript debugger.
-//3.	Keep VS Test Explorer only for run/verify, not breakpoint debugging for these Vitest TS tests.
+  async stream(): Promise<ReadableStream<Uint8Array>> {
+    const bytes = new Uint8Array(this.data);
+    return new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes);
+        controller.close();
+      },
+    });
+  }
+}
 
 describe("CropperUrlImageHelper", () => {
   const mockObjectUrl = "blob:http://localhost/mock-url";
@@ -28,6 +32,7 @@ describe("CropperUrlImageHelper", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -44,8 +49,51 @@ describe("CropperUrlImageHelper", () => {
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
   });
 
-  it("should revoke object URL", () => {
-    new CropperBlazor.Helpers.CropperUrlImageHelper().revokeObjectUrl(mockObjectUrl);
+  it("should create zero-copy object URL from input element in background via ImageReceiver", async () => {
+    vi.useFakeTimers();
+    const file = new File(["img"], "pic.png", { type: "image/png" });
+    const input = { files: [file] } as unknown as HTMLInputElement;
+    const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageFromInputElementInBackground(
+      input,
+      receiver as any,
+    );
+
+    await vi.runAllTimersAsync();
+
+    expect(URL.createObjectURL).toHaveBeenCalledWith(file);
+    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(
+      1,
+      "ReceiveImageChunk",
+      new TextEncoder().encode(mockObjectUrl),
+    );
+    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(2, "CompleteImageTransfer");
+  });
+
+  it("should revoke blob object URL asynchronously and skip non-blob URLs", async () => {
+    vi.useFakeTimers();
+    const helper = new CropperBlazor.Helpers.CropperUrlImageHelper();
+
+    helper.revokeObjectUrl("images/static.jpg");
+    await vi.runAllTimersAsync();
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+    helper.revokeObjectUrl(mockObjectUrl);
+    await vi.runAllTimersAsync();
+
+    expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);
+  });
+
+  it("should revoke blob object URL directly from DOM element", async () => {
+    vi.useFakeTimers();
+    const helper = new CropperBlazor.Helpers.CropperUrlImageHelper();
+
+    helper.revokeObjectUrlFromElement({
+      getAttribute: () => mockObjectUrl,
+    } as unknown as Element);
+    await vi.runAllTimersAsync();
 
     expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);

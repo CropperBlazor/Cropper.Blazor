@@ -37,7 +37,7 @@ export class CropperViewerInteropCommands {
       return;
     }
 
-    const selections = selectionIndex === undefined ? [] : this.getSelections(id);
+    const selections = selectionIndex === undefined ? [] : this.getSelections(parts.instance);
     const selection = selectionIndex === undefined ? parts.selection : selections[selectionIndex];
 
     if (!selection) {
@@ -58,10 +58,7 @@ export class CropperViewerInteropCommands {
     ) {
       viewer = new CropperViewer();
       viewer.setAttribute("selection", selectionSelector);
-
-      if (viewer.parentElement !== element) {
-        element.replaceChildren(viewer);
-      }
+      element.replaceChildren(viewer);
 
       this.viewers.set(element, viewer);
     } else {
@@ -76,12 +73,8 @@ export class CropperViewerInteropCommands {
     }
   }
 
-  private getSelections(id: CropperId): CropperSelection[] {
-    const instance = this.tryGetParts(id)?.instance;
-
-    return Array.from(
-      (instance as CropperWithSelections | undefined)?.getCropperSelections?.() ?? [],
-    );
+  private getSelections(instance: CropperInstanceParts["instance"]): CropperSelection[] {
+    return Array.from((instance as CropperWithSelections).getCropperSelections?.() ?? []);
   }
 
   private getSelectionId(

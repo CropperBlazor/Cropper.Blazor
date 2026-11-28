@@ -23,6 +23,43 @@ class StreamableBlob extends Blob {
 }
 
 describe("readBlobInChunks coverage", () => {
+  it("calculates smart chunk sizes safely for serialized message limits", () => {
+    expect(() => CropperBlazor.Helpers.calculateSmartChunkSize(10, 0)).toThrow(
+      "maximumReceiveChunkSize must be greater than 0 bytes when specified.",
+    );
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(0, 100)).toBe(0);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(6, 8)).toBe(1);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(1200, 4000)).toBe(999);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(65536, 30720)).toBe(7679);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(2, 100)).toBe(2);
+  });
+
+  it("streams Uint8Array payloads using smart chunk sizing", async () => {
+    const receiver = new MockDotNetImageReceiver();
+
+    await expect(
+      CropperBlazor.Helpers.sendUint8ArrayChunks(new Uint8Array([1, 2]), receiver as any, 0),
+    ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+
+    await CropperBlazor.Helpers.sendUint8ArrayChunks(new Uint8Array([]), receiver as any, 32);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "ReceiveImageChunk",
+      new Uint8Array([]),
+    );
+
+    receiver.invokeMethodAsync.mockClear();
+    await CropperBlazor.Helpers.sendUint8ArrayChunks(new Uint8Array([1, 2, 3]), receiver as any);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(1);
+
+    receiver.invokeMethodAsync.mockClear();
+    await CropperBlazor.Helpers.sendUint8ArrayChunks(
+      new Uint8Array([1, 2, 3, 4, 5, 6]),
+      receiver as any,
+      9,
+    );
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(3);
+  });
+
   it("throws for invalid arguments", async () => {
     const blob = new StreamableBlob(new Uint8Array([1]));
     const receiver = new MockDotNetImageReceiver();

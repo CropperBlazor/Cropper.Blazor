@@ -275,9 +275,9 @@
 }
 
 .img-container cropper-selection[data-cropper-face="arrow"] {
-    outline: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #3399ff);
+    outline: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #39f);
     outline-offset: calc(var(--cropper-advanced-selection-line-width, 4px) * -1);
-    background-color: var(--cropper-advanced-selection-background, rgba(51, 153, 255, 0.18));
+    background-color: var(--cropper-advanced-selection-background, rgb(51 153 255 / 18%));
 }
 
 .img-container cropper-selection[data-cropper-face="arrow"]::after {
@@ -285,7 +285,7 @@
     position: absolute;
     inset: var(--cropper-advanced-selection-line-width, 4px);
     clip-path: polygon(40% 0%, 40% 40%, 100% 40%, 100% 60%, 40% 60%, 40% 100%, 0% 50%);
-    border: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #3399ff);
+    border: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #39f);
     pointer-events: none;
 }
 
@@ -304,9 +304,9 @@
 }
 
 .img-container cropper-selection[data-cropper-face="pentagon"] {
-    outline: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #3399ff);
+    outline: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #39f);
     outline-offset: calc(var(--cropper-advanced-selection-line-width, 4px) * -1);
-    background-color: var(--cropper-advanced-selection-background, rgba(51, 153, 255, 0.18));
+    background-color: var(--cropper-advanced-selection-background, rgb(51 153 255 / 18%));
 }
 
 .img-container cropper-selection[data-cropper-face="pentagon"]::after {
@@ -314,6 +314,6 @@
     position: absolute;
     inset: var(--cropper-advanced-selection-line-width, 4px);
     clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
-    border: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #3399ff);
+    border: var(--cropper-advanced-selection-line-width, 4px) solid var(--cropper-advanced-selection-color, #39f);
     pointer-events: none;
 }

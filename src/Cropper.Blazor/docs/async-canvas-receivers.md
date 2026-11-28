@@ -1,10 +1,11 @@
 # Asynchronous Canvas & Image Receivers in Cropper.Blazor
 
-Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL(...)` calls and blocking file-replacement roundtrips with three complementary non-blocking background receivers:
+Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL(...)` calls and blocking file-replacement roundtrips with two complementary non-blocking background receivers:
 
 1. **`CroppedCanvasReceiver`** — receives an `HTMLCanvasElement` JS reference asynchronously (`CroppedCanvas`) for custom JS post-processing or deferred encoding.
-2. **`ImageReceiver`** — receives encoded image bytes (`canvas.toBlob(...)`) asynchronously in chunks (`readBlobInChunks`) so neither the browser main thread nor Blazor Server's SignalR hub is blocked.
-3. **`ImageUrlReceiver`** — receives a streamed browser Object URL (`blob:...`) or error asynchronously when importing (`IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync`) or replacing (`CropperComponent.ReplaceInBackgroundAsync`) an `IBrowserFile` off the UI thread.
+2. **`ImageReceiver`** — a unified pull-based `Channel<byte[]>` receiver for all non-blocking JS→.NET transfers:
+   - Encoded image bytes (`canvas.toBlob(...)` → `readBlobInChunks`) so neither the browser main thread nor Blazor Server's SignalR hub is blocked.
+   - Browser Object URLs (`blob:...`) created off the UI thread via zero-copy `<InputFile>` `ElementReference` (`GetImageFromInputElementInBackgroundAsync` / `ReplaceFromInputElementInBackgroundAsync`) or chunked `ReadableStream` streaming (`GetImageUsingStreamingInBackgroundAsync` / `ReplaceInBackgroundAsync`).
 
 ---
 
@@ -12,41 +13,58 @@ Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL
 
 | Method | Underlying JS Interop | Receiver | Best For |
 | :--- | :--- | :--- | :--- |
-| `CropperComponent.GetCroppedCanvasDataInBackgroundAsync(...)` | `cropper.sendImageInChunks` | `ImageReceiver` | Standard rectangular image export to `MemoryStream` / `byte[]` / Base64 / upload |
-| `CropperComponent.GetCroppedCanvasInBackgroundAsync(...)` | `cropper.getCroppedCanvasInBackground` | `CroppedCanvasReceiver` | Custom canvas post-processing (ellipse, polygon, watermark) before streaming |
+| `CropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync(...)` | `cropper.sendCroppedCanvasObjectUrlInBackground` | `ImageReceiver` | **Zero-copy** cropped image export (`blob:` URL) for `<img src>` previews and browser downloads |
+| `CropperComponent.GetCanvasObjectUrlInBackgroundAsync(CroppedCanvas, ...)` | `cropper.sendCanvasObjectUrlInBackground` | `ImageReceiver` | **Zero-copy** `blob:` URL export from any received `CroppedCanvas` without transferring image bytes |
+| `CropperComponent.GetCroppedCanvasDataInBackgroundAsync(...)` | `cropper.sendImageInChunks` | `ImageReceiver` | Standard rectangular image export to raw `MemoryStream` / `byte[]` (e.g. server upload / DB save); auto-chunked for Blazor Server |
+| `CropperComponent.GetCroppedCanvasInBackgroundAsync(...)` | `cropper.getCroppedCanvasInBackground` | `CroppedCanvasReceiver` | Custom canvas post-processing (ellipse, polygon, watermark) via pull (`GetCroppedCanvasAsync`) or callback |
 | `CropperComponent.GetSelectionCanvasInBackgroundAsync(...)` | `cropper.getSelectionCanvasInBackground` | `CroppedCanvasReceiver` | Exporting the active `cropper-selection` element asynchronously |
 | `CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync(...)` | `cropper.getSelectionCanvasByIndexInBackground` | `CroppedCanvasReceiver` | Exporting a specific selection by index in multi-selection mode |
-| `CropperComponent.GetCanvasDataInBackgroundAsync(CroppedCanvas, ...)` | `cropper.sendCanvasInChunks` | `ImageReceiver` | Streaming bytes from any received `CroppedCanvas` without calling `toDataURL` |
-| `IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageUsingStreamingInBackground` | `ImageUrlReceiver` | Non-blocking file import to Object URL (e.g., rebuild cropper workflow) |
-| `CropperComponent.ReplaceInBackgroundAsync(...)` | `cropper.replaceImageInBackground` | `ImageUrlReceiver` | Non-blocking file streaming + in-place cropper image replacement |
+| `CropperComponent.GetCanvasDataInBackgroundAsync(CroppedCanvas, ...)` | `cropper.sendCanvasInChunks` | `ImageReceiver` | Streaming raw bytes from any received `CroppedCanvas` without calling `toDataURL` |
+| `IUrlImageInterop.GetImageFromInputElementInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageFromInputElementInBackground` | `ImageReceiver` | **Zero-copy** Object URL from `<InputFile>` (`ElementReference`) — 0 bytes transferred on WASM & Server |
+| `IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageUsingStreamingInBackground` | `ImageReceiver` | Non-blocking chunked `ReadableStream` file/stream import to Object URL |
+| `IUrlImageInterop.RevokeObjectUrlAsync(...)` / `RevokeObjectUrlFromElementAsync(...)` | `cropperUrlImageHelper.revokeObjectUrl` / `revokeObjectUrlFromElement` | `ValueTask` | Non-blocking, zero-copy `blob:` URL cleanup with C# `blob:` fast-path and `JSDisconnectedException` safety |
+| `CropperComponent.ReplaceFromInputElementInBackgroundAsync(...)` | `cropper.replaceImageFromInputElementInBackground` | `ImageReceiver` | **Zero-copy** in-place cropper image replacement via `ImageReceiver` |
+| `CropperComponent.ReplaceInBackgroundAsync(...)` | `cropper.replaceImageInBackground` | `ImageReceiver` | Non-blocking chunked `IBrowserFile` / `Stream` replacement via `ImageReceiver` |
 
 ---
 
 ## 2. How Non-Blocking Delivery Works
 
 ```text
-Blazor C#                              JavaScript (CropperDecorator)
----------                              -----------------------------
-GetCroppedCanvasInBackgroundAsync ---> setTimeout(..., 0)
-  (creates DotNetObjectReference       -> await dataCommands.getCroppedCanvas(...)
-   for CroppedCanvasReceiver)          -> DotNet.createJSObjectReference(canvas)
-                                       -> invokeMethodAsync('ReceiveCanvasReference', ref)
-ReceiveCanvasReference(ref)       <---
+Blazor C#                                    JavaScript (CropperDecorator / UrlImageHelper)
+---------                                    ----------------------------------------------
+GetCroppedCanvasInBackgroundAsync ---------> setTimeout(..., 0)
+  (creates DotNetObjectReference             -> await dataCommands.getCroppedCanvas(...)
+   for CroppedCanvasReceiver)                -> DotNet.createJSObjectReference(canvas)
+                                             -> invokeMethodAsync('ReceiveCanvasReference', ref)
+ReceiveCanvasReference(ref) <---------------
   -> wraps ref in CroppedCanvas
   -> awaits user callback(canvas, ct)
-     -> GetCanvasDataInBackgroundAsync -> setTimeout(..., 0)
-                                       -> canvas.toBlob(blob => readBlobInChunks(...))
-ReceiveImageChunkAsync(chunk)     <--- -> chunks <= maximumReceiveChunkSize
-CompleteImageTransfer()           <---
+     -> GetCanvasDataInBackgroundAsync ----> setTimeout(..., 0)
+                                             -> canvas.toBlob(blob => readBlobInChunks(...))
+ReceiveImageChunkAsync(chunk) <------------- -> chunks <= maximumReceiveChunkSize
+CompleteImageTransfer() <-------------------
   -> MemoryStream ready!
   -> finally { croppedCanvas.Dispose(); }
+
+ReplaceFromInputElementInBackgroundAsync --> setTimeout(..., 0)
+  (ElementReference of <InputFile>)          -> URL.createObjectURL(input.files[fileIndex]) // 0-copy!
+                                             -> this.replace(id, objectUrl)
+ReceiveImageChunkAsync(utf8UrlBytes) <------ -> new TextEncoder().encode(objectUrl) (~70 bytes)
+CompleteImageTransfer() <------------------- -> auto-disposes DotNetObjectReference<ImageReceiver>
+  -> Encoding.UTF8.GetString(stream.ToArray())
 ```
 
 ---
 
-## 3. Blazor Server & SignalR Chunk Size Tuning
+## 3. Blazor Server, WASM & Smart SignalR Chunk Sizing
 
-Blazor Server enforces a default SignalR incoming message limit of **32 KB** (`HubOptions.MaximumReceiveMessageSize`). Pass `maximumReceiveChunkSize` (for example `16384` or `65536` when SignalR's limit is increased) so `readBlobInChunks` splits outgoing binary frames cleanly:
+Blazor Server enforces a default SignalR incoming message limit of **32 KB** (`HubOptions.MaximumReceiveMessageSize`).
+
+- **For local file uploads/replacements**: Use `GetImageFromInputElementInBackgroundAsync` or `ReplaceFromInputElementInBackgroundAsync` with `InputFile.Element` — **0 file bytes** ever cross SignalR or the WASM heap!
+- **For cropped previews & browser downloads**: Use `GetCroppedCanvasObjectUrlInBackgroundAsync` / `GetCanvasObjectUrlInBackgroundAsync` — only the ~70-byte `blob:` URL crosses interop instead of megabytes of Base64 strings.
+- **For `.NET Stream` / `IBrowserFile` uploads**: `DotNetStreamReference` streams ~32 KB chunks natively into JS `imageStream.stream()` (`ReadableStream`) without contiguous `ArrayBuffer` memory spikes.
+- **Automatic Blazor Server chunking**: When running on Blazor Server (`BaseJsInterop.IsBlazorServer == true`) and `maximumReceiveChunkSize` is not specified, Cropper.Blazor automatically applies a **30 KB (`30720` bytes)** SignalR budget and uses `calculateSmartChunkSize` + zero-copy `Uint8Array.subarray()` slicing across both `readBlobInChunks` and `sendTextToImageReceiver` so no JS→.NET message exceeds the default 32 KB hub limit. You can still override `maximumReceiveChunkSize` explicitly when your hub allows larger frames:
 
 ```csharp
 ImageReceiver receiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
@@ -65,7 +83,6 @@ using MemoryStream imageStream = await receiver.GetImageChunkStreamAsync(cancell
 
 ## 4. Error Handling & Resource Disposal
 
-- Wrap `GetImageChunkStreamAsync` in `try { ... } catch (ImageProcessingException ex)` to handle browser canvas/blob failures gracefully.
-- Always dispose `CroppedCanvas` inside a `finally` block once you finish streaming or custom JS processing so the browser `IJSObjectReference` is released.
-- Remember to invoke `await InvokeAsync(StateHasChanged)` when updating Blazor UI state from inside a `CroppedCanvasReceiver` async callback.
-
+- Wrap `GetImageChunkStreamAsync` in `try { ... } catch (ImageProcessingException ex)` to handle browser canvas/blob/file failures uniformly across exports, imports, and replacements.
+- Always dispose `CroppedCanvas` (`await croppedCanvas.DisposeAsync()` or `Dispose()`) inside a `finally` block once you finish streaming or custom JS processing so the browser `IJSObjectReference` is released.
+- Always call `IUrlImageInterop.RevokeObjectUrlAsync(oldUrl)` when replacing or disposing a previous `blob:` Object URL so browser blob memory is released cleanly.

@@ -53,6 +53,13 @@ namespace Cropper.Blazor.Client.Components
             ZoomRatioSettings!.SetRatio(ratio);
         }
 
+        public Task ReapplyZoomLimitsAsync()
+        {
+            return ZoomRatioSettings is not null
+                ? ZoomRatioSettings.ApplyZoomRulesForCropperAsync()
+                : Task.CompletedTask;
+        }
+
         public async Task ResetSettingsAsync()
         {
             CroppedDimensionsSettings.Reset();

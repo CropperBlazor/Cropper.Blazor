@@ -13,12 +13,12 @@ Provide clean, dedicated services for streaming `IBrowserFile` images into brows
 
 ## 2. User Stories & Acceptance Scenarios
 
-### US-1: Dedicated `IUrlImageInterop` Service (Obsolete Forwarding Removed)
-- **As a** developer, **I want** to inject `IUrlImageInterop` directly to call `GetImageUsingStreamingAsync(IBrowserFile, maxAllowedSize)` and `RevokeObjectUrlAsync(url)` without redundant obsolete shims on `CropperComponent` or `ICropperJsInterop`.
+### US-1: Dedicated `IUrlImageInterop` Service (Unified `ImageReceiver` & Zero-Copy Input)
+- **As a** developer, **I want** to inject `IUrlImageInterop` directly to call zero-copy `GetImageFromInputElementInBackgroundAsync(ElementReference)` or chunked `GetImageUsingStreamingInBackgroundAsync(IBrowserFile / Stream)` (returning `ImageReceiver`) and `RevokeObjectUrlAsync(url)` without redundant obsolete shims on `CropperComponent` or `ICropperJsInterop`.
 - **Acceptance**:
-  1. `UrlImageInterop` streams `IBrowserFile` through `DotNetStreamReference` into `cropper-url-image-helper.ts` (`URL.createObjectURL`).
+  1. `UrlImageInterop` supports zero-copy `<InputFile>` `ElementReference` (`URL.createObjectURL(input.files[fileIndex])`) and chunked `DotNetStreamReference` → `ReadableStream` (`cropper-url-image-helper.ts`), delivering the UTF-8 Object URL via `ImageReceiver`.
   2. `RevokeObjectUrlAsync` calls `URL.revokeObjectURL` cleanly.
-  3. Removed obsolete `CropperComponent.GetImageUsingStreamingAsync`, `CropperComponent.RevokeObjectUrlAsync`, `ICropperJsInterop : IUrlImageInterop`, and `CropperJsInterop.UrlImageInterop.cs`.
+  3. Removed obsolete `CropperComponent.GetImageUsingStreamingAsync`, `CropperComponent.RevokeObjectUrlAsync`, `IUrlImageInterop.GetImageUsingStreamingAsync`, `ImageUrlReceiver`, `ICropperJsInterop : IUrlImageInterop`, and `CropperJsInterop.UrlImageInterop.cs`.
 
 ### US-2: DataUrlDecoder & Chunked Blob Streaming Helpers
 - **As a** developer, **I want** `DataUrlDecoder.Decode(dataUrl)` to parse media type and Base64 payload reliably, and `blob-helper.ts` (`readBlobInChunks`) to stream blobs safely with optional `maximumReceiveChunkSize`.

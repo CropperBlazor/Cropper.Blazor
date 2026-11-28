@@ -66,7 +66,7 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
   - `cropperViewerInteropCommands.ts`: binds/updates/detaches `<cropper-viewer>` elements against active or indexed selections.
 - **Helpers**:
   - `helpers/blob-helper.ts`: converts `HTMLCanvasElement` via `canvas.toBlob` and streams `Blob` chunks over JS interop to `ImageReceiver`.
-  - `helpers/cropper-url-image-helper.ts`: `getImageUsingStreaming` (DotNetStreamReference -> Object URL) and `revokeObjectUrl`.
+  - `helpers/cropper-url-image-helper.ts`: non-blocking chunked `ReadableStream` (`getImageUsingStreaming` / `getImageUsingStreamingInBackground`), zero-copy HTML input Object URL (`getObjectUrlFromInputElement` / `getImageFromInputElementInBackground`), unified `ImageReceiver` delivery (`sendTextToImageReceiver`), and `revokeObjectUrl`.
 - **Bundling (`webpack.config.js`)**:
   - Bundles `cropperJsInterop.ts` into `wwwroot/cropperJsInterop.min.js` + `.d.ts` declarations and `cropperjs` into `wwwroot/cropper.min.js`. No `cropper.min.css` is needed in v2 because Cropper.js v2 uses Shadow DOM.
 

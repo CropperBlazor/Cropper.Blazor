@@ -2,5 +2,5 @@
     align-items: start;
     display: grid;
     gap: 0.65rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
 }

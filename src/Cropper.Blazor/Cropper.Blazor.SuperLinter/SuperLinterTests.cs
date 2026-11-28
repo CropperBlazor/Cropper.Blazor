@@ -95,13 +95,13 @@ public sealed class SuperLinterTests
         RunSuperLinter("YAML", "/github/workspace/.github/.*");
     }
 
-    [Fact]
+    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0 projects.")]
     public void SuperLinter_DotNetFormatStyle_PassesLocally()
     {
         RunSuperLinter("DOTNET_SLN_FORMAT_STYLE", "/github/workspace/src/Cropper.Blazor/.*");
     }
 
-    [Fact]
+    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0 projects.")]
     public void SuperLinter_DotNetFormatAnalyzers_PassesLocally()
     {
         RunSuperLinter("DOTNET_SLN_FORMAT_ANALYZERS", "/github/workspace/src/Cropper.Blazor/.*");
@@ -125,7 +125,7 @@ public sealed class SuperLinterTests
             "-e LOG_LEVEL=WARN",
             $"-e VALIDATE_ALL_CODEBASE={validateAllCodebase.ToString().ToLowerInvariant()}",
             $"-e VALIDATE_{linterName}=true",
-            "-e FILTER_REGEX_EXCLUDE=\"(\\W|^)(obj/|bin/|node_modules/|webpack\\.config\\.js)|(\\W|^).*([.]min[.]css)($)|(\\W|^).*([.]min[.]js)($)\"",
+            "-e FILTER_REGEX_EXCLUDE=\"(\\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|webpack\\.config\\.js)|(\\W|^).*([.]min[.]css)($)|(\\W|^).*([.]min[.]js)($)\"",
             $"-e FILTER_REGEX_INCLUDE=\"{includeRegex}\"",
             "-e LINTER_RULES_PATH=.github/linters",
             "-e JSCPD_CONFIG_FILE=\".jscpd.json\"",
@@ -158,11 +158,12 @@ public sealed class SuperLinterTests
         };
 
         using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Could not start {fileName}.");
-        string output = process.StandardOutput.ReadToEnd();
-        string error = process.StandardError.ReadToEnd();
+        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> errorTask = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
+        Task.WaitAll(outputTask, errorTask);
 
-        return new CommandResult(process.ExitCode, output + error);
+        return new CommandResult(process.ExitCode, outputTask.Result + errorTask.Result);
     }
 
     private static string FindSolutionRoot()

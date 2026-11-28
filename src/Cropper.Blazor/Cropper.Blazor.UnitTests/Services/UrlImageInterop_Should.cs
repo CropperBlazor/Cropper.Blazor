@@ -5,9 +5,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bogus;
 using Bunit;
+using Cropper.Blazor.Components;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -40,49 +42,7 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
-        public async Task Verify_GetImageUsingStreamingAsync()
-        {
-            // arrange
-            string expectedImageData = _faker.Random.Word();
-            long maxAllowedSize = _faker.Random.Long();
-            CancellationToken cancellationToken = new();
-            Mock<IBrowserFile> mockImageFile = new();
-            string expectedText = _faker.Random.Word();
-
-            using (MemoryStream stream = new(Encoding.UTF8.GetBytes(expectedText)))
-            {
-                mockImageFile
-                    .Setup(m => m.OpenReadStream(maxAllowedSize, cancellationToken))
-                    .Returns(stream);
-
-                Stream jsImageStream = mockImageFile.Object.OpenReadStream(maxAllowedSize, cancellationToken);
-                using DotNetStreamReference dotnetImageStream = new(jsImageStream);
-                _testContext.JSInterop
-                    .Setup<string>("cropperUrlImageHelper.getImageUsingStreaming",
-                    jSRuntimeInvocation => jSRuntimeInvocation.Arguments.Count == 1 && VerifyStreamArgument(jSRuntimeInvocation))
-                    .SetResult(expectedImageData);
-
-                bool VerifyStreamArgument(JSRuntimeInvocation jSRuntimeInvocation)
-                {
-                    DotNetStreamReference? streamReference = (DotNetStreamReference?)jSRuntimeInvocation.Arguments[0];
-                    string textStream = Encoding.UTF8.GetString(((MemoryStream)streamReference!.Stream).ToArray());
-
-                    return expectedText == textStream;
-                }
-            }
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            string imageData = await _urlImageInterop.GetImageUsingStreamingAsync(mockImageFile.Object, maxAllowedSize);
-
-            // assert
-            expectedImageData.Should().BeEquivalentTo(imageData);
-        }
-
-        [Fact]
-        public async Task Verify_GetImageUsingStreamingInBackgroundAsync()
+        public async Task Verify_GetImageUsingStreamingInBackgroundAsync_From_BrowserFile()
         {
             // arrange
             long maxAllowedSize = _faker.Random.Long(1, 1024);
@@ -97,27 +57,108 @@ namespace Cropper.Blazor.UnitTests.Services
 
             _testContext.JSInterop
                 .SetupVoid("cropperUrlImageHelper.getImageUsingStreamingInBackground",
-                    invocation => invocation.Arguments.Count == 2)
+                    invocation => invocation.Arguments.Count == 3 &&
+                        invocation.Arguments[0] is DotNetStreamReference &&
+                        invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> &&
+                        invocation.Arguments[2] is null)
                 .SetVoidResult();
 
             VerifyLoadCropperModule(DefaultPathToCropperModule);
 
             // act
-            Cropper.Blazor.Components.ImageUrlReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+            ImageReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                 mockImageFile.Object,
-                (_, _) => Task.CompletedTask,
                 maxAllowedSize,
-                cancellationToken: cancellationToken);
+                cancellationToken);
 
             // assert
             receiver.Should().NotBeNull();
+            receiver.CompleteImageTransfer();
         }
 
         [Fact]
-        public async Task Verify_RevokeObjectUrlAsync()
+        public async Task Verify_GetImageUsingStreamingInBackgroundAsync_From_Stream()
         {
             // arrange
-            string url = _faker.Random.Word();
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes("image-bytes"));
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.getImageUsingStreamingInBackground",
+                    invocation => invocation.Arguments.Count == 3 &&
+                        invocation.Arguments[0] is DotNetStreamReference &&
+                        invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> &&
+                        invocation.Arguments[2] is null)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            ImageReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+                stream,
+                leaveOpen: true);
+
+            // assert
+            receiver.Should().NotBeNull();
+            receiver.CompleteImageTransfer();
+        }
+
+        [Fact]
+        public async Task Throw_ArgumentNullException_When_BrowserFile_Or_Stream_Is_Null()
+        {
+            // act & assert
+            Func<Task> nullFileAct = async () => await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync((IBrowserFile)null!);
+            Func<Task> nullStreamAct = async () => await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync((Stream)null!);
+
+            await nullFileAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("imageFile");
+            await nullStreamAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("imageStream");
+        }
+
+        [Fact]
+        public async Task Verify_GetImageFromInputElementInBackgroundAsync()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            int fileIndex = 0;
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.getImageFromInputElementInBackground",
+                    invocation => invocation.Arguments.Count == 4 &&
+                        invocation.Arguments[0] is ElementReference &&
+                        invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> &&
+                        invocation.Arguments[2] is int idx && idx == fileIndex &&
+                        invocation.Arguments[3] is null)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            ImageReceiver receiver = await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(
+                inputElement,
+                fileIndex);
+
+            // assert
+            receiver.Should().NotBeNull();
+            receiver.CompleteImageTransfer();
+        }
+
+        [Fact]
+        public async Task Throw_ArgumentOutOfRangeException_When_FileIndex_Is_Negative()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+
+            // act
+            Func<Task> act = async () => await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement, -1);
+
+            // assert
+            await act.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("fileIndex");
+        }
+
+        [Fact]
+        public async Task Verify_RevokeObjectUrlAsync_For_Blob_Url()
+        {
+            // arrange
+            string url = $"blob:https://localhost/{_faker.Random.Guid()}";
 
             _testContext.JSInterop
                 .SetupVoid("cropperUrlImageHelper.revokeObjectUrl", url)
@@ -128,6 +169,59 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // act
             await _urlImageInterop.RevokeObjectUrlAsync(url);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("images/static.jpg")]
+        [InlineData("data:image/png;base64,AAAA")]
+        public async Task Verify_RevokeObjectUrlAsync_Skips_Interop_For_Non_Blob_Url(string? url)
+        {
+            // act
+            await _urlImageInterop.RevokeObjectUrlAsync(url);
+
+            // assert: zero JS interop calls made
+            _testContext.JSInterop.Invocations.Should().BeEmpty();
+        }
+
+        [Fact]
+        public async Task Verify_RevokeObjectUrlFromElementAsync()
+        {
+            // arrange
+            ElementReference element = new(Guid.NewGuid().ToString());
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.revokeObjectUrlFromElement", element)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _urlImageInterop.RevokeObjectUrlFromElementAsync(element);
+        }
+
+        [Fact]
+        public async Task Verify_Revoke_Methods_Ignore_JSDisconnectedException()
+        {
+            // arrange
+            Mock<IJSRuntime> disconnectedJsRuntime = new();
+            disconnectedJsRuntime
+                .Setup(js => js.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]>()))
+                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"));
+
+            FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
+            UrlImageInterop urlImageInterop = new(disconnectedJsRuntime.Object, fakeNavigationManager, new CropperJsInteropOptions());
+            ElementReference element = new(Guid.NewGuid().ToString());
+
+            // act
+            Func<Task> revokeUrlAct = async () => await urlImageInterop.RevokeObjectUrlAsync("blob:https://localhost/test");
+            Func<Task> revokeElementAct = async () => await urlImageInterop.RevokeObjectUrlFromElementAsync(element);
+
+            // assert
+            await revokeUrlAct.Should().NotThrowAsync();
+            await revokeElementAct.Should().NotThrowAsync();
         }
 
         [Fact]

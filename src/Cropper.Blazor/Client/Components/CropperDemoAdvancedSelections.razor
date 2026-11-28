@@ -34,7 +34,7 @@
         {
             CropperDemoSelectionLimitSettings limits = GetSelectionLimits.Invoke(selection.Index);
 
-            <MudPaper Class="pa-2 selection-card" Outlined="true" data-testid="selection-card">
+            <MudPaper @key="selection.Index" Class="pa-2 selection-card" Outlined="true" data-testid="selection-card">
                 <div class="selection-card-header">
                     <MudText Typo="Typo.subtitle2">Selection #@(selection.Index + 1)</MudText>
                     <div class="d-flex align-center gap-1">

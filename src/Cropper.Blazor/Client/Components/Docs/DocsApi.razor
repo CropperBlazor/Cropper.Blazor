@@ -51,6 +51,12 @@
                             Interface <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
                         </div>
                     }
+                    else if (Type.IsAbstract && Type.IsSealed)
+                    {
+                        <div>
+                            Helper <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
+                        </div>
+                    }
                     else
                     {
                         <div>

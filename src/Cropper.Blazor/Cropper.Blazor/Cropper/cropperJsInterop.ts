@@ -15,7 +15,6 @@ import Cropper, {
 import type { CropperBlazor as CropperComponentBaseTypes } from "./types/components/cropper-component-base.custom";
 import type { CropperBlazor as CroppedCanvasReceiverTypes } from "./types/components/cropped-canvas-receiver.custom";
 import type { CropperBlazor as ImageReceiverTypes } from "./types/components/image-receiver.custom";
-import type { CropperBlazor as ImageUrlReceiverTypes } from "./types/components/image-url-receiver.custom";
 import type { CropperBlazor as DataEventTypes } from "./types/data/cropper-event-data";
 import type { CropperBlazor as DataOptionsTypes } from "./types/data/cropper-extended-options";
 import type { CropperBlazor as DotNetTypes } from "./types/global/dotnet-global.custom";
@@ -60,6 +59,31 @@ export class CropperDecorator {
     zoomLimits: {},
     zoomEventRatios: {},
   };
+  private readonly cropDispatchState: Record<
+    CropperId,
+    {
+      framePending: boolean;
+      rafId: number | null;
+      lastSignature: string | null;
+      pendingArgs: {
+        imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>;
+        event: Event;
+        correlationId: string | undefined;
+      } | null;
+    }
+  > = {};
+  private readonly moveDispatchState: Record<
+    CropperId,
+    {
+      framePending: boolean;
+      rafId: number | null;
+      pendingArgs: {
+        imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>;
+        event: Event;
+        correlationId: string | undefined;
+      } | null;
+    }
+  > = {};
   private readonly canvasCommands = new CropperCanvasInteropCommands(
     (id) => this.getCropperParts(id),
     (action) => this.getCanvasAction(action),
@@ -151,10 +175,17 @@ export class CropperDecorator {
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     setTimeout(async () => {
-      const canvas: HTMLCanvasElement = await this.dataCommands.getCroppedCanvas(id, options);
-      const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
+      try {
+        const canvas: HTMLCanvasElement = await this.dataCommands.getCroppedCanvas(id, options);
+        const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
 
-      await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+        await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+      } catch (error) {
+        await dotNetCanvasReceiverRef.invokeMethodAsync(
+          "HandleCanvasProcessingError",
+          this.getErrorMessage(error),
+        );
+      }
     }, 0);
   }
 
@@ -252,7 +283,8 @@ export class CropperDecorator {
     id: CropperId,
     imageStream: DotNetTypes.Global.DotNetStreamReference,
     _onlyColorChanged: boolean,
-    dotNetImageUrlReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageUrlReceiverTypes.Components.ImageUrlReceiver>,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    maximumReceiveChunkSize?: number,
   ) {
     setTimeout(async () => {
       try {
@@ -261,11 +293,45 @@ export class CropperDecorator {
         const objectUrl: string = await helper.getImageUsingStreaming(imageStream);
 
         this.replace(id, objectUrl);
-        await dotNetImageUrlReceiverRef.invokeMethodAsync("ReceiveImageUrl", objectUrl);
+        await helper.sendTextToImageReceiver(
+          objectUrl,
+          dotNetImageReceiverRef,
+          maximumReceiveChunkSize,
+        );
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        await dotNetImageReceiverRef.invokeMethodAsync(
+          "HandleImageProcessingError",
+          this.getErrorMessage(error),
+        );
+      }
+    }, 0);
+  }
 
-        await dotNetImageUrlReceiverRef.invokeMethodAsync("ReceiveImageUrlError", message);
+  replaceImageFromInputElementInBackground(
+    id: CropperId,
+    inputElement: HTMLInputElement | null,
+    _onlyColorChanged: boolean,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    fileIndex = 0,
+    maximumReceiveChunkSize?: number,
+  ) {
+    setTimeout(async () => {
+      try {
+        const helper =
+          window.cropperUrlImageHelper ?? new UrlImageHelper.Helpers.CropperUrlImageHelper();
+        const objectUrl: string = helper.getObjectUrlFromInputElement(inputElement, fileIndex);
+
+        this.replace(id, objectUrl);
+        await helper.sendTextToImageReceiver(
+          objectUrl,
+          dotNetImageReceiverRef,
+          maximumReceiveChunkSize,
+        );
+      } catch (error) {
+        await dotNetImageReceiverRef.invokeMethodAsync(
+          "HandleImageProcessingError",
+          this.getErrorMessage(error),
+        );
       }
     }, 0);
   }
@@ -284,10 +350,20 @@ export class CropperDecorator {
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     setTimeout(async () => {
-      const canvas: HTMLCanvasElement = await this.selectionCommands.selectionToCanvas(id, options);
-      const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
+      try {
+        const canvas: HTMLCanvasElement = await this.selectionCommands.selectionToCanvas(
+          id,
+          options,
+        );
+        const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
 
-      await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+        await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+      } catch (error) {
+        await dotNetCanvasReceiverRef.invokeMethodAsync(
+          "HandleCanvasProcessingError",
+          this.getErrorMessage(error),
+        );
+      }
     }, 0);
   }
 
@@ -298,15 +374,27 @@ export class CropperDecorator {
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     setTimeout(async () => {
-      const canvas = await this.selectionCommands.selectionToCanvasByIndex(id, index, options);
+      try {
+        const canvas = await this.selectionCommands.selectionToCanvasByIndex(id, index, options);
 
-      if (!canvas) {
-        return;
+        if (!canvas) {
+          await dotNetCanvasReceiverRef.invokeMethodAsync(
+            "HandleCanvasProcessingError",
+            `Selection at index ${index} was not found.`,
+          );
+
+          return;
+        }
+
+        const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
+
+        await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
+      } catch (error) {
+        await dotNetCanvasReceiverRef.invokeMethodAsync(
+          "HandleCanvasProcessingError",
+          this.getErrorMessage(error),
+        );
       }
-
-      const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
-
-      await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
     }, 0);
   }
 
@@ -524,7 +612,36 @@ export class CropperDecorator {
     e: Event,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("CropperIsMoved", this.getJSEventData(e, id));
+    if (!id || typeof requestAnimationFrame !== "function") {
+      imageObject.invokeMethodAsync("CropperIsMoved", this.getJSEventData(e, id));
+      return;
+    }
+
+    const state = (this.moveDispatchState[id] ??= {
+      framePending: false,
+      rafId: null,
+      pendingArgs: null,
+    });
+
+    if (!state.framePending) {
+      state.framePending = true;
+      imageObject.invokeMethodAsync("CropperIsMoved", this.getJSEventData(e, id));
+      state.rafId = requestAnimationFrame(() => {
+        state.framePending = false;
+        state.rafId = null;
+        const pending = state.pendingArgs;
+        state.pendingArgs = null;
+
+        if (pending && this.state.instances[id]) {
+          pending.imageObject.invokeMethodAsync(
+            "CropperIsMoved",
+            this.getJSEventData(pending.event, pending.correlationId),
+          );
+        }
+      });
+    } else {
+      state.pendingArgs = { imageObject, event: e, correlationId: id };
+    }
   }
 
   onCropEnd(
@@ -540,11 +657,57 @@ export class CropperDecorator {
     e: Event,
     id: string | undefined,
   ) {
-    const detail = this.getData(
-      id ?? "",
-      false,
-    ) as unknown as DataEventTypes.Data.CropperEventDataJS;
+    if (!id || typeof requestAnimationFrame !== "function") {
+      this.dispatchCropNow(imageObject, e, id);
+      return;
+    }
 
+    const state = (this.cropDispatchState[id] ??= {
+      framePending: false,
+      rafId: null,
+      lastSignature: null,
+      pendingArgs: null,
+    });
+
+    if (!state.framePending) {
+      state.framePending = true;
+      state.lastSignature = null;
+      this.dispatchCropNow(imageObject, e, id, state);
+      state.rafId = requestAnimationFrame(() => {
+        state.framePending = false;
+        state.rafId = null;
+        const pending = state.pendingArgs;
+        state.pendingArgs = null;
+
+        if (pending && this.state.instances[id]) {
+          this.dispatchCropNow(pending.imageObject, pending.event, pending.correlationId, state);
+        }
+
+        state.lastSignature = null;
+      });
+    } else {
+      state.pendingArgs = { imageObject, event: e, correlationId: id };
+    }
+  }
+
+  private dispatchCropNow(
+    imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
+    e: Event,
+    id: string | undefined,
+    state?: { lastSignature: string | null },
+  ) {
+    const rawDetail = this.getData(id ?? "", false);
+    const signature = `${rawDetail.x}|${rawDetail.y}|${rawDetail.width}|${rawDetail.height}|${rawDetail.rotate}|${rawDetail.scaleX}|${rawDetail.scaleY}`;
+
+    if (state && state.lastSignature === signature) {
+      return;
+    }
+
+    if (state) {
+      state.lastSignature = signature;
+    }
+
+    const detail = rawDetail as unknown as DataEventTypes.Data.CropperEventDataJS;
     imageObject.invokeMethodAsync("CropperIsCroped", this.getJSEventData(e, id, detail));
   }
 
@@ -653,13 +816,27 @@ export class CropperDecorator {
     maximumReceiveChunkSize?: number,
   ) {
     setTimeout(() => {
-      canvas.toBlob(
-        async (blob: Blob | null) => {
-          await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
-        },
-        type,
-        encoderOptions,
-      );
+      try {
+        canvas.toBlob(
+          async (blob: Blob | null) => {
+            try {
+              await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
+            } catch (error) {
+              await dotNetImageReceiverRef.invokeMethodAsync(
+                "HandleImageProcessingError",
+                this.getErrorMessage(error),
+              );
+            }
+          },
+          type,
+          encoderOptions,
+        );
+      } catch (error) {
+        void dotNetImageReceiverRef.invokeMethodAsync(
+          "HandleImageProcessingError",
+          this.getErrorMessage(error),
+        );
+      }
     }, 0);
   }
 
@@ -672,16 +849,122 @@ export class CropperDecorator {
     maximumReceiveChunkSize?: number,
   ) {
     setTimeout(async () => {
-      const canvas = await this.dataCommands.getCroppedCanvas(cropperComponentId, options);
+      try {
+        const canvas = await this.dataCommands.getCroppedCanvas(cropperComponentId, options);
 
+        canvas.toBlob(
+          async (blob: Blob | null) => {
+            try {
+              await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
+            } catch (error) {
+              await dotNetImageReceiverRef.invokeMethodAsync(
+                "HandleImageProcessingError",
+                this.getErrorMessage(error),
+              );
+            }
+          },
+          type,
+          encoderOptions,
+        );
+      } catch (error) {
+        await dotNetImageReceiverRef.invokeMethodAsync(
+          "HandleImageProcessingError",
+          this.getErrorMessage(error),
+        );
+      }
+    }, 0);
+  }
+
+  sendCanvasObjectUrlInBackground(
+    canvas: HTMLCanvasElement,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    setTimeout(() => {
+      this.streamCanvasAsObjectUrl(
+        canvas,
+        dotNetImageReceiverRef,
+        type,
+        encoderOptions,
+        maximumReceiveChunkSize,
+      );
+    }, 0);
+  }
+
+  sendCroppedCanvasObjectUrlInBackground(
+    cropperComponentId: CropperId,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    setTimeout(async () => {
+      try {
+        const canvas = await this.dataCommands.getCroppedCanvas(cropperComponentId, options);
+
+        this.streamCanvasAsObjectUrl(
+          canvas,
+          dotNetImageReceiverRef,
+          type,
+          encoderOptions,
+          maximumReceiveChunkSize,
+        );
+      } catch (error) {
+        await dotNetImageReceiverRef.invokeMethodAsync(
+          "HandleImageProcessingError",
+          this.getErrorMessage(error),
+        );
+      }
+    }, 0);
+  }
+
+  private streamCanvasAsObjectUrl(
+    canvas: HTMLCanvasElement,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    try {
       canvas.toBlob(
         async (blob: Blob | null) => {
-          await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
+          try {
+            if (!(blob instanceof Blob)) {
+              throw new TypeError("Failed to create image Blob from canvas.");
+            }
+
+            const helper =
+              window.cropperUrlImageHelper ?? new UrlImageHelper.Helpers.CropperUrlImageHelper();
+            const objectUrl: string = URL.createObjectURL(blob);
+
+            await helper.sendTextToImageReceiver(
+              objectUrl,
+              dotNetImageReceiverRef,
+              maximumReceiveChunkSize,
+            );
+          } catch (error) {
+            await dotNetImageReceiverRef.invokeMethodAsync(
+              "HandleImageProcessingError",
+              this.getErrorMessage(error),
+            );
+          }
         },
         type,
         encoderOptions,
       );
-    }, 0);
+    } catch (error) {
+      void dotNetImageReceiverRef.invokeMethodAsync(
+        "HandleImageProcessingError",
+        this.getErrorMessage(error),
+      );
+    }
+  }
+
+  private getErrorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 
   private getCropperParts(id: CropperId): CropperInstanceParts {
@@ -1172,19 +1455,24 @@ export class CropperDecorator {
     correlationId: string | undefined,
   ) {
     const { canvas, image } = this.getCropperParts(id);
-    const handlers: Array<{ element: EventTarget; type: string; listener: EventListener }> = [];
+    const handlers: Array<{
+      element: EventTarget;
+      type: string;
+      listener: EventListener;
+      capture?: boolean;
+    }> = [];
     const add = (element: EventTarget, type: string, listener: EventListener) => {
       element.addEventListener(type, listener);
-      handlers.push({ element, type, listener });
+      handlers.push({ element, type, listener, capture: false });
     };
     const addCapture = (element: EventTarget, type: string, listener: EventListener) => {
       element.addEventListener(type, listener, true);
-      handlers.push({ element, type, listener });
+      handlers.push({ element, type, listener, capture: true });
     };
 
     image.$ready(() => {
       this.onReady(imageObject, correlationId);
-      this.onCrop(imageObject, this.getSyntheticEvent("crop"), correlationId);
+      this.dispatchCropNow(imageObject, this.getSyntheticEvent("crop"), correlationId);
     });
     add(canvas, "actionstart", (event) => this.onCropStart(imageObject, event, correlationId));
     add(canvas, "actionmove", (event) => this.onCropMove(imageObject, event, correlationId));
@@ -1438,10 +1726,30 @@ export class CropperDecorator {
     const handlers = this.state.eventHandlers[id] ?? [];
 
     for (const handler of handlers) {
-      handler.element.removeEventListener(handler.type, handler.listener);
+      handler.element.removeEventListener(handler.type, handler.listener, handler.capture);
     }
 
     delete this.state.eventHandlers[id];
+
+    const cropState = this.cropDispatchState[id];
+    if (
+      cropState?.rafId !== null &&
+      cropState?.rafId !== undefined &&
+      typeof cancelAnimationFrame === "function"
+    ) {
+      cancelAnimationFrame(cropState.rafId);
+    }
+    delete this.cropDispatchState[id];
+
+    const moveState = this.moveDispatchState[id];
+    if (
+      moveState?.rafId !== null &&
+      moveState?.rafId !== undefined &&
+      typeof cancelAnimationFrame === "function"
+    ) {
+      cancelAnimationFrame(moveState.rafId);
+    }
+    delete this.moveDispatchState[id];
   }
 
   private initializePreviewElements(

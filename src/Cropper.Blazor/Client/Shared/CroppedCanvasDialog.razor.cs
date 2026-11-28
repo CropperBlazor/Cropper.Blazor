@@ -1,15 +1,17 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using Cropper.Blazor.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Client.Shared
 {
-    public partial class CroppedCanvasDialog
+    public partial class CroppedCanvasDialog : IAsyncDisposable
     {
         [Parameter]
         [System.ComponentModel.DataAnnotations.Required]
         public string Src { get; set; } = null!;
 
         [Inject] private IJSRuntime? JSRuntime { get; set; }
+        [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
 
         public async Task DownloadImageSrcAsync()
         {
@@ -24,5 +26,10 @@ namespace Cropper.Blazor.Client.Shared
                 { "loading", "lazy" },
                 { "alt", "Cropped image" }
             };
+
+        public async ValueTask DisposeAsync()
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        }
     }
 }

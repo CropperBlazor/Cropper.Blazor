@@ -35,7 +35,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         protected override async Task OnParametersSetAsync()
         {
-            CompInstance = !Type.IsAssignableTo(typeof(IComponent)) ? null : Activator.CreateInstance(Type);
+            CompInstance = Type is null || !Type.IsAssignableTo(typeof(IComponent)) ? null : Activator.CreateInstance(Type);
 
             await base.OnParametersSetAsync();
         }
@@ -46,17 +46,21 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 return ("examples/cropperusage", "");
             }
+            else if (Type == typeof(CropperViewer) || Type == typeof(CropperState))
+            {
+                return ("examples/preview", "See live CropperViewer preview examples.");
+            }
             else if (Type == typeof(CroppedCanvasReceiver))
             {
                 return ("examples/cropping#crop-a-polygon-image-in-background", "See 'Crop in Background' example.");
             }
             else if (Type == typeof(ImageReceiver))
             {
-                return ("examples/cropping#crop-a-round-image-in-background", "See 'Crop a polygon image in Background' or 'Crop a round image in Background' examples.");
+                return ("examples/cropping#crop-a-round-image-in-background", "See 'Crop in Background', 'Replace image', or 'Rebuild cropper' non-blocking ImageReceiver examples.");
             }
-            else if (Type == typeof(ImageUrlReceiver))
+            else if (Type is not null && Type.IsAssignableTo(typeof(IComponent)))
             {
-                return ("examples/replacing", "See 'Replace image' or 'Rebuild cropper' non-blocking file streaming examples.");
+                return ("demo", "Explore custom element options live in the interactive Studio Demo.");
             }
 
             return (null, null);
@@ -184,7 +188,7 @@ namespace Cropper.Blazor.Client.Components.Docs
             string saveTypename = DocStrings.GetSaveTypename(Type);
             IEnumerable<PropertyInfo> types = null!;
 
-            if (IsContract || IsComponentContract == true)
+            if (IsContract || IsComponentContract == true || Type.IsInterface)
             {
                 types = Type
                     .GetPropertyInfos();
@@ -301,6 +305,11 @@ namespace Cropper.Blazor.Client.Components.Docs
         {
             if (CompInstance == null)
             {
+                if (Type.IsInterface || (Type.IsAbstract && Type.IsSealed))
+                {
+                    return null;
+                }
+
                 var constructors = Type.GetConstructors();
 
                 if (!constructors.Any())
@@ -329,10 +338,6 @@ namespace Cropper.Blazor.Client.Components.Docs
                 else if (Type == typeof(CroppedCanvasReceiver))
                 {
                     return info.GetValue(new CroppedCanvasReceiver(default, default));
-                }
-                else if (Type == typeof(ImageUrlReceiver))
-                {
-                    return info.GetValue(new ImageUrlReceiver(default!, default));
                 }
                 else if (Type == typeof(ImageProcessingException))
                 {

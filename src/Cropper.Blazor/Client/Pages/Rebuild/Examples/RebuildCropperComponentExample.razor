@@ -1,5 +1,9 @@
-﻿@using Cropper.Blazor.Models
+﻿@using System.Text
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
+@implements IAsyncDisposable
 @inject IUrlImageInterop UrlImageInterop
 
 <div class="img-container">
@@ -14,7 +18,7 @@
                       Options="new Options()" />
 </div>
 
-<InputFile id="imageRebuildInput" OnChange="RebuildImageAsync" accept="image/*" />
+<InputFile @ref="RebuildInputFile" id="imageRebuildInput" OnChange="RebuildImageAsync" accept="image/*" />
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -61,6 +65,7 @@
     private bool IsAvailableInitCropper { get; set; } = true;
     private string src = "images/underwater-magic-world.jpeg";
     private CropperComponent? cropperComponent = null!;
+    private InputFile? RebuildInputFile;
 
     public async Task RebuildImageAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
     {
@@ -70,24 +75,28 @@
         {
             string oldSrc = src;
 
-            // Stream the selected file in the background via ImageUrlReceiver without blocking the UI thread
-            await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
-                imageFile,
-                async (newSrc, ct) =>
+            // Zero-copy background Object URL creation via ImageReceiver (falls back to chunked streaming when ElementReference is unavailable)
+            ImageReceiver imageReceiver = RebuildInputFile?.Element is ElementReference inputElement
+                ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
+                : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
+
+            try
+            {
+                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
+                src = Encoding.UTF8.GetString(urlStream.ToArray());
+                IsAvailableInitCropper = true;
+                IsErrorLoadImage = false;
+
+                cropperComponent?.Destroy();
+                if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
                 {
-                    src = newSrc;
-                    IsAvailableInitCropper = true;
-                    IsErrorLoadImage = false;
-
-                    cropperComponent?.Destroy();
-                    if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        await UrlImageInterop.RevokeObjectUrlAsync(oldSrc, ct);
-                    }
-
-                    await InvokeAsync(StateHasChanged);
-                },
-                maxAllowedSize: imageFile.Size);
+                    await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+                }
+            }
+            catch (ImageProcessingException)
+            {
+                IsErrorLoadImage = true;
+            }
         }
     }
 
@@ -101,6 +110,17 @@
     private void Destroy()
     {
         cropperComponent?.Destroy();
-        _ = UrlImageInterop.RevokeObjectUrlAsync(src);
+        if (src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = UrlImageInterop.RevokeObjectUrlAsync(src);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(src);
+        }
     }
 }

@@ -144,6 +144,57 @@ internal sealed class CropperBlock : BasePageObject
         Fixture.Wait.Until(_ => string.Join(",", GetImageTransform()) != previous);
     }
 
+    public bool IsSelectionWithinImageBounds(double tolerance = 1.5)
+    {
+        return Fixture.ExecuteScript<bool>(
+            "const canvas = document.querySelector('cropper-canvas');" +
+            "const image = document.querySelector('cropper-image');" +
+            "const sel = document.querySelector('cropper-selection');" +
+            "if (!canvas || !image || !sel) return false;" +
+            "const c = canvas.getBoundingClientRect();" +
+            "const img = image.getBoundingClientRect();" +
+            "const sLeft = c.left + sel.x; const sTop = c.top + sel.y;" +
+            "const sRight = sLeft + sel.width; const sBottom = sTop + sel.height;" +
+            "const t = arguments[0];" +
+            "return sLeft >= img.left - t && sTop >= img.top - t && sRight <= img.right + t && sBottom <= img.bottom + t" +
+            " && sLeft >= c.left - t && sTop >= c.top - t && sRight <= c.right + t && sBottom <= c.bottom + t;",
+            tolerance);
+    }
+
+    public bool DoesImageCoverCanvas(double tolerance = 1.5)
+    {
+        return Fixture.ExecuteScript<bool>(
+            "const canvas = document.querySelector('cropper-canvas');" +
+            "const image = document.querySelector('cropper-image');" +
+            "if (!canvas || !image) return false;" +
+            "const c = canvas.getBoundingClientRect();" +
+            "const img = image.getBoundingClientRect();" +
+            "const t = arguments[0];" +
+            "return img.left <= c.left + t && img.top <= c.top + t && img.right >= c.right - t && img.bottom >= c.bottom - t;",
+            tolerance);
+    }
+
+    public bool DoesImageMeetContainFit(double tolerance = 1.5)
+    {
+        return Fixture.ExecuteScript<bool>(
+            "const canvas = document.querySelector('cropper-canvas');" +
+            "const image = document.querySelector('cropper-image');" +
+            "if (!canvas || !image) return false;" +
+            "const c = canvas.getBoundingClientRect();" +
+            "const img = image.getBoundingClientRect();" +
+            "const t = arguments[0];" +
+            "return img.width >= c.width - t || img.height >= c.height - t;",
+            tolerance);
+    }
+
+    public void MoveSelectionTo(double x, double y)
+    {
+        Fixture.ExecuteScript<object>(
+            "const sel = document.querySelector('cropper-selection');" +
+            "if (sel) sel.$change(arguments[0], arguments[1], sel.width, sel.height);",
+            x, y);
+    }
+
     public void WaitForPreviewImages()
     {
         Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(

@@ -1,7 +1,7 @@
 ﻿/* ==========================================================================
-   Photoshop-Style Single-Screen Studio Layout for Cropper.Blazor Demo
-   Responsive across 270px (mini mobile) to 4000px (4K/ultrawide displays)
-   ========================================================================== */
+    Photoshop-Style Single-Screen Studio Layout for Cropper.Blazor Demo
+    Responsive across 270px (mini mobile) to 4000px (4K/ultrawide displays)
+    ========================================================================== */
 
 .studio-page-root {
     background-color: var(--mud-palette-background);
@@ -132,12 +132,11 @@
     flex-direction: column;
     gap: 0.1rem;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden auto;
     padding: 0.35rem 0.2rem;
 }
 
-.studio-rail-divider {
+.studio-tool-rail ::deep .studio-rail-divider {
     width: 26px;
 }
 
@@ -170,7 +169,7 @@
     background-color: var(--mud-palette-background-gray);
     border: 1px solid var(--mud-palette-lines-default);
     border-radius: var(--mud-default-borderradius);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
     height: 100%;
     max-height: 100%;
     min-height: 220px;
@@ -286,8 +285,7 @@
     gap: 0.75rem;
     min-height: 0;
     min-width: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden auto;
     padding: 0.75rem;
 }
 
@@ -313,10 +311,10 @@
     line-height: 1.25;
     min-height: 34px;
     min-width: 0;
+    overflow-wrap: anywhere;
     padding: 0.35rem 0.45rem;
     text-align: center;
     white-space: normal;
-    word-break: break-word;
 }
 
 /* Stack GetSetCropperData cleanly inside the docked inspector */
@@ -326,16 +324,17 @@
 }
 
 .studio-dialog-body {
-    max-height: 68vh;
-    overflow-y: auto;
+    max-height: min(68dvh, 620px);
+    max-width: 100%;
+    overflow: hidden auto;
     padding-right: 0.25rem;
 }
 
 /* Multi-Selection & Custom Shapes (Cropper.js v2 Shadow DOM-safe selectors) */
 .img-container > ::deep cropper-selection[data-cropper-face] {
-    animation: cropper-advanced-selection-pulse 1.8s ease-in-out infinite alternate;
     background-color: var(--cropper-advanced-selection-background);
     border: var(--cropper-advanced-selection-line-width) solid var(--cropper-advanced-selection-color);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cropper-advanced-selection-color), transparent 55%);
     box-sizing: border-box;
     opacity: 1;
     outline: 2px solid color-mix(in srgb, var(--cropper-advanced-selection-color), transparent 35%);
@@ -384,8 +383,8 @@
 }
 
 /* ==========================================================================
-   BIG PC / QHD / 4K / ULTRAWIDE (1920px - 4000px)
-   ========================================================================== */
+    BIG PC / QHD / 4K / ULTRAWIDE (1920px - 4000px)
+    ========================================================================== */
 @media (min-width: 1920px) {
     .studio-workspace {
         grid-template-columns: 56px minmax(0, 1fr) clamp(420px, 24vw, 540px);
@@ -418,8 +417,8 @@
 }
 
 /* ==========================================================================
-   TABLET & SMALL LAPTOP (601px - 1024px)
-   ========================================================================== */
+    TABLET & SMALL LAPTOP (601px - 1024px)
+    ========================================================================== */
 @media (max-width: 1024px) {
     .studio-page-root {
         height: auto;
@@ -456,9 +455,13 @@
 }
 
 /* ==========================================================================
-   MOBILE (361px - 600px)
-   ========================================================================== */
+    MOBILE (361px - 600px)
+    ========================================================================== */
 @media (max-width: 600px) {
+    .studio-page-root {
+        overflow-x: hidden;
+    }
+
     .studio-menubar,
     .studio-options-bar,
     .studio-stage-footer {
@@ -474,6 +477,16 @@
         display: none;
     }
 
+    .studio-options-group ::deep .mud-button-group-root {
+        flex-wrap: wrap;
+        max-width: 100%;
+    }
+
+    .studio-options-group ::deep .mud-button-root {
+        min-width: 0;
+        padding-inline: 0.45rem;
+    }
+
     .studio-workspace {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -481,15 +494,18 @@
     .studio-tool-rail {
         border-bottom: 1px solid var(--mud-palette-lines-default);
         border-right: none;
-        flex-direction: row;
-        flex-wrap: nowrap;
+        flex-flow: row wrap;
+        gap: 0.15rem;
         justify-content: flex-start;
-        overflow-x: auto;
-        overflow-y: hidden;
-        padding: 0.25rem 0.4rem;
+        overflow: visible;
+        padding: 0.3rem 0.4rem;
     }
 
-    .studio-rail-divider {
+    .studio-tool-rail > * {
+        flex-shrink: 0;
+    }
+
+    .studio-tool-rail ::deep .studio-rail-divider {
         display: none;
     }
 
@@ -506,11 +522,15 @@
     .studio-inspector-scroll {
         padding: 0.5rem;
     }
+
+    .studio-dialog-body {
+        max-height: calc(100dvh - 190px);
+    }
 }
 
 /* ==========================================================================
-   SMALL MOBILE / MINI / FOLD COVER SCREENS (270px - 360px)
-   ========================================================================== */
+    SMALL MOBILE / MINI / FOLD COVER SCREENS (270px - 360px)
+    ========================================================================== */
 @media (max-width: 360px) {
     .studio-menubar,
     .studio-options-bar,

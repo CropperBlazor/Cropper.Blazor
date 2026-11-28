@@ -168,7 +168,7 @@
 		<Content Remove="excubowebcompiler.json" />
 	</ItemGroup>
 	<ItemGroup>
-	  <Folder Include="Pages\ViewModes\Code\" />
+		<Folder Include="Pages\ViewModes\Code\" />
 	</ItemGroup>
 
 </Project>

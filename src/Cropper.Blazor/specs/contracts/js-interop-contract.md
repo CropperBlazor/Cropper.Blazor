@@ -17,7 +17,8 @@
 | `enable` | `(id: string)` | `void` | `ICropperJsInterop.EnableAsync` |
 | `disable` | `(id: string)` | `void` | `ICropperJsInterop.DisableAsync` |
 | `replace` | `(id: string, url: string, onlyColorChanged: boolean)` | `void` | `ICropperJsInterop.ReplaceAsync` |
-| `replaceImageInBackground` | `(id: string, streamRef: DotNetStreamReference, onlyColorChanged: boolean, receiverRef: DotNetRef<ImageUrlReceiver>)` | `void` | `ICropperJsInterop.ReplaceImageInBackgroundAsync` |
+| `replaceImageInBackground` | `(id: string, streamRef: DotNetStreamReference, onlyColorChanged: boolean, receiverRef: DotNetRef<ImageReceiver>)` | `void` | `ICropperJsInterop.ReplaceImageInBackgroundAsync` |
+| `replaceImageFromInputElementInBackground` | `(id: string, inputElement: HTMLInputElement, onlyColorChanged: boolean, receiverRef: DotNetRef<ImageReceiver>, fileIndex?: number)` | `void` | `ICropperJsInterop.ReplaceImageFromInputElementInBackgroundAsync` |
 | `noConflict` | `()` | `void` | `ICropperJsInterop.NoConflictAsync` |
 
 ### Image & Canvas Transforms
@@ -57,12 +58,14 @@
 ### Non-Blocking Async Canvas & Image Streaming (Zero `toDataURL`)
 | JS Method | Parameters | Delivery Mechanism |
 | :--- | :--- | :--- |
-| `getCroppedCanvasInBackground` | `(id, options, canvasReceiverRef)` | Deferred `setTimeout(..., 0)` → `ReceiveCanvasReference(JsObjectReference)` |
-| `getSelectionCanvasInBackground` | `(id, options, canvasReceiverRef)` | Deferred `setTimeout(..., 0)` → `ReceiveCanvasReference(JsObjectReference)` |
-| `getSelectionCanvasByIndexInBackground` | `(id, index, options, canvasReceiverRef)` | Deferred `setTimeout(..., 0)` → `ReceiveCanvasReference(JsObjectReference)` (no-op if index out of bounds) |
-| `sendImageInChunks` | `(id, options, imageReceiverRef, type, quality, maxChunkSize?)` | `canvas.toBlob` → `readBlobInChunks` → `ReceiveImageChunkAsync` + `CompleteImageTransfer` |
-| `sendCanvasInChunks` | `(canvas, imageReceiverRef, type, quality, maxChunkSize?)` | `canvas.toBlob` → `readBlobInChunks` → `ReceiveImageChunkAsync` + `CompleteImageTransfer` |
-| `readBlobInChunks` | `(blob, imageReceiverRef, maxChunkSize?)` | Streams `Uint8Array` slices via `ReceiveImageChunkAsync` → `CompleteImageTransfer` / `ReceiveImageError` |
+| `getCroppedCanvasInBackground` | `(id, options, canvasReceiverRef)` | Deferred `setTimeout(..., 0)` → `ReceiveCanvasReference(JsObjectReference)` / `HandleCanvasProcessingError(message)` |
+| `getSelectionCanvasInBackground` | `(id, options, canvasReceiverRef)` | Deferred `setTimeout(..., 0)` → `ReceiveCanvasReference(JsObjectReference)` / `HandleCanvasProcessingError(message)` |
+| `getSelectionCanvasByIndexInBackground` | `(id, index, options, canvasReceiverRef)` | Deferred `setTimeout(..., 0)` → `ReceiveCanvasReference(JsObjectReference)` / `HandleCanvasProcessingError(message)` (including out-of-bounds index) |
+| `sendImageInChunks` | `(id, options, imageReceiverRef, type, quality, maxChunkSize?)` | `canvas.toBlob` → `readBlobInChunks` → `ReceiveImageChunk` + `CompleteImageTransfer` / `HandleImageProcessingError` |
+| `sendCanvasInChunks` | `(canvas, imageReceiverRef, type, quality, maxChunkSize?)` | `canvas.toBlob` → `readBlobInChunks` → `ReceiveImageChunk` + `CompleteImageTransfer` / `HandleImageProcessingError` |
+| `sendCroppedCanvasObjectUrlInBackground` | `(id, options, imageReceiverRef, type, quality, maxChunkSize?)` | Zero-copy `canvas.toBlob` → `URL.createObjectURL(blob)` → `sendTextToImageReceiver` (~70-byte `blob:` URL) |
+| `sendCanvasObjectUrlInBackground` | `(canvas, imageReceiverRef, type, quality, maxChunkSize?)` | Zero-copy `canvas.toBlob` → `URL.createObjectURL(blob)` → `sendTextToImageReceiver` (~70-byte `blob:` URL) |
+| `readBlobInChunks` | `(blob, imageReceiverRef, maxChunkSize?)` | Streams zero-copy `Uint8Array.subarray()` slices sized with `calculateSmartChunkSize` via `ReceiveImageChunk` → `CompleteImageTransfer` / `HandleImageProcessingError` |
 
 ### Viewer Synchronization (`CropperViewerInteropCommands`)
 | JS Method | Parameters | Behavior |
@@ -75,9 +78,12 @@
 
 | JS Method | Parameters | Returns | C# Caller |
 | :--- | :--- | :--- | :--- |
-| `getImageUsingStreaming` | `(streamRef: DotNetStreamReference)` | `Promise<string>` (`blob:...` Object URL) | `UrlImageInterop.GetImageUsingStreamingAsync` |
-| `getImageUsingStreamingInBackground` | `(streamRef: DotNetStreamReference, receiverRef: DotNetRef<ImageUrlReceiver>)` | `void` (invokes `ReceiveImageUrl` / `ReceiveImageUrlError`) | `UrlImageInterop.GetImageUsingStreamingInBackgroundAsync` |
-| `revokeObjectUrl` | `(url: string)` | `void` | `UrlImageInterop.RevokeObjectUrlAsync` |
+| `getImageUsingStreaming` | `(streamRef: DotNetStreamReference)` | `Promise<string>` (`blob:...` Object URL via `ReadableStream`) | Internal helper used by background streaming methods |
+| `getImageUsingStreamingInBackground` | `(streamRef: DotNetStreamReference, receiverRef: DotNetRef<ImageReceiver>, maxChunkSize?)` | `void` (invokes `ReceiveImageChunk` + `CompleteImageTransfer` / `HandleImageProcessingError`) | `UrlImageInterop.GetImageUsingStreamingInBackgroundAsync` |
+| `getImageFromInputElementInBackground` | `(inputElement: HTMLInputElement, receiverRef: DotNetRef<ImageReceiver>, fileIndex?: number, maxChunkSize?)` | `void` (zero-copy `URL.createObjectURL(input.files[fileIndex])` → `ImageReceiver`) | `UrlImageInterop.GetImageFromInputElementInBackgroundAsync` |
+| `sendTextToImageReceiver` | `(text: string, receiverRef: DotNetRef<ImageReceiver>, maxChunkSize?)` | `Promise<void>` (uses `sendUint8ArrayChunks` + `calculateSmartChunkSize`) | Shared UTF-8 delivery helper |
+| `revokeObjectUrl` | `(url: string \| null \| undefined)` | `void` (`blob:`-guarded, deferred `setTimeout(..., 0)`) | `UrlImageInterop.RevokeObjectUrlAsync` |
+| `revokeObjectUrlFromElement` | `(element: Element \| null \| undefined)` | `void` (reads `src` directly in JS, zero string transfer) | `UrlImageInterop.RevokeObjectUrlFromElementAsync` |
 
 ---
 
@@ -92,14 +98,11 @@
 - `CropperIsZoomed(JSEventData<ZoomEvent>)`
 
 ### `CroppedCanvasReceiver`
-- `ReceiveCanvasReference(IJSObjectReference jsRuntimeObjectRef)` → wraps in `CroppedCanvas`, invokes async user callback `Func<CroppedCanvas, CancellationToken, Task>`.
+- `ReceiveCanvasReference(IJSObjectReference jsRuntimeObjectRef)` → wraps in `CroppedCanvas`, resolves `GetCroppedCanvasAsync`, invokes optional async callback, and releases internal interop ref.
+- `HandleCanvasProcessingError(string errorMessage)` → stores `ImageProcessingException`, faults `GetCroppedCanvasAsync`, and releases internal interop ref.
 
 ### `ImageReceiver`
-- `ReceiveImageChunkAsync(byte[] chunk)` → appends chunk to internal `MemoryStream`.
-- `CompleteImageTransfer()` → completes `TaskCompletionSource<MemoryStream>`.
-- `ReceiveImageError(string errorMessage)` → faults `TaskCompletionSource` with `ImageProcessingException`.
-
-### `ImageUrlReceiver`
-- `ReceiveImageUrl(string objectUrl)` → stores `ObjectUrl`, runs async callback `Func<ImageUrlReceiver, CancellationToken, Task>`, and disposes its `DotNetObjectReference`.
-- `ReceiveImageUrlError(string errorMessage)` → stores `ErrorMessage`, runs async callback so caller can display error cleanly, and disposes its `DotNetObjectReference`.
+- `ReceiveImageChunk(byte[] chunk)` → writes chunk into unbounded `Channel<byte[]>`.
+- `CompleteImageTransfer()` → completes channel (`TryComplete`) and disposes any internal interop references.
+- `HandleImageProcessingError(string errorMessage)` → stores `ImageProcessingException` and completes transfer.
 

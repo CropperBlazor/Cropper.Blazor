@@ -166,7 +166,36 @@ namespace Cropper.Blazor.Services
                 imageReceiverReference,
                 type,
                 number,
-                maximumReceiveChunkSize);
+                ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize));
+        }
+
+        /// <summary>
+        /// Encodes an existing JavaScript canvas element into a browser Blob in the background without transferring image bytes
+        /// to .NET, delivering only the resulting UTF-8 <c>blob:</c> Object URL via <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="canvasReference">JavaScript object reference to the source canvas element.</param>
+        /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
+        /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        public async ValueTask GetCanvasObjectUrlInBackgroundAsync(
+            [NotNull] IJSObjectReference canvasReference,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                "cropper.sendCanvasObjectUrlInBackground",
+                cancellationToken,
+                canvasReference,
+                imageReceiverReference,
+                type,
+                number,
+                ResolveMaximumReceiveChunkSize());
         }
 
         /// <summary>
@@ -245,7 +274,39 @@ namespace Cropper.Blazor.Services
                 imageReceiverReference,
                 type,
                 number,
-                maximumReceiveChunkSize);
+                ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize));
+        }
+
+        /// <summary>
+        /// Renders the cropped image to a browser Blob in the background without transferring image bytes to .NET,
+        /// delivering only the resulting UTF-8 <c>blob:</c> Object URL via <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="getCroppedCanvasOptions">The config options.</param>
+        /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
+        /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        public async ValueTask GetCroppedCanvasObjectUrlInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                "cropper.sendCroppedCanvasObjectUrlInBackground",
+                cancellationToken,
+                cropperComponentId,
+                getCroppedCanvasOptions,
+                imageReceiverReference,
+                type,
+                number,
+                ResolveMaximumReceiveChunkSize());
         }
     }
 }

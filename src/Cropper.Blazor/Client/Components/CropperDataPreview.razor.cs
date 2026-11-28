@@ -14,6 +14,17 @@ namespace Cropper.Blazor.Client.Components
 
         public void OnCropEvent(CropEvent cropEvent)
         {
+            if (NearlyEqual(X, cropEvent.X)
+                && NearlyEqual(Y, cropEvent.Y)
+                && NearlyEqual(Width, cropEvent.Width)
+                && NearlyEqual(Height, cropEvent.Height)
+                && NearlyEqual(Rotate, cropEvent.Rotate)
+                && NearlyEqual(ScaleX, cropEvent.ScaleX)
+                && NearlyEqual(ScaleY, cropEvent.ScaleY))
+            {
+                return;
+            }
+
             X = cropEvent.X;
             Y = cropEvent.Y;
             Width = cropEvent.Width;
@@ -23,6 +34,21 @@ namespace Cropper.Blazor.Client.Components
             ScaleY = cropEvent.ScaleY;
 
             StateHasChanged();
+        }
+
+        private static bool NearlyEqual(decimal? left, decimal? right)
+        {
+            if (left is null && right is null)
+            {
+                return true;
+            }
+
+            if (left is null || right is null)
+            {
+                return false;
+            }
+
+            return Math.Abs(left.Value - right.Value) < 0.0001m;
         }
     }
 }

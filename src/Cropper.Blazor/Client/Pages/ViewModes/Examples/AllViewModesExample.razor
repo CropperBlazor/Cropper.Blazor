@@ -2,6 +2,7 @@
 @using Cropper.Blazor.Events
 @using Cropper.Blazor.Events.CropReadyEvent
 @using Cropper.Blazor.Models
+@implements IAsyncDisposable
 @inject IJSRuntime JSRuntime
 
 <div class="img-container" @ref="cropperContainer">
@@ -68,6 +69,17 @@
     private async Task ApplyViewModeAsync()
     {
         await JSRuntime.InvokeVoidAsync("window.cropperViewMode.attach", cropperContainer, (int)viewMode);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.cropperViewMode.detach", cropperContainer);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
     }
 }
 

@@ -1,11 +1,21 @@
 ﻿using Cropper.Blazor.Client.Components.Docs;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.Client.Pages
 {
     public partial class DataContract
     {
+        private static readonly HashSet<Type> ExcludedInternalServices =
+        [
+            typeof(CropperJsInterop),
+            typeof(ICropperJsInterop),
+            typeof(BaseJsInterop),
+            typeof(IBaseJsInterop),
+            typeof(UrlImageInterop)
+        ];
+
         [Parameter]
         public string Name { get; set; }
 
@@ -24,22 +34,28 @@ namespace Cropper.Blazor.Client.Pages
             IsContract = true;
             IsComponentContract = null;
 
-            ComponentType = HasName
+            Type? resolvedType = HasName
                 ? ApiLink.GetTypeFromComponentLink(Name)
                 : typeof(CropperComponent);
 
-            if (ComponentType is not null && ComponentType.IsInterface)
+            ComponentType = resolvedType is not null && ExcludedInternalServices.Contains(resolvedType)
+                ? null
+                : resolvedType;
+
+            if (ComponentType is not null && (ComponentType.IsInterface || (ComponentType.IsAbstract && ComponentType.IsSealed)))
             {
                 IsHelper = true;
                 IsContract = false;
                 IsComponentContract = false;
             }
-            else if (ComponentType == typeof(CropperComponent))
+            else if (ComponentType is not null && ComponentType.IsAssignableTo(typeof(IComponent)))
             {
                 IsContract = false;
                 IsComponentContract = false;
             }
-            else if (ComponentType == typeof(ImageReceiver) || ComponentType == typeof(CroppedCanvasReceiver) || ComponentType == typeof(ImageUrlReceiver))
+            else if (ComponentType == typeof(ImageReceiver)
+                || ComponentType == typeof(CroppedCanvasReceiver)
+                || ComponentType == typeof(CropperState))
             {
                 IsContract = false;
                 IsComponentContract = true;

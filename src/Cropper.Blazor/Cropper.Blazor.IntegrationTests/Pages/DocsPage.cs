@@ -12,7 +12,7 @@ internal sealed class DocsPage : BasePageObject
     {
         Fixture.NavigateTo(route);
         WaitForDocumentReady();
-        Fixture.WaitForElement(By.CssSelector(".docs-page-content, .docs-content, main, .mud-main-content"));
+        Fixture.WaitForStartupElement(By.CssSelector(".docs-page-content, .docs-content, main, .mud-main-content"));
         AssertNoBlazorError();
     }
 
@@ -83,6 +83,32 @@ internal sealed class DocsPage : BasePageObject
             "return Math.abs(width - arguments[0]) <= 2 && Math.abs(height - arguments[1]) <= 2;",
             expectedWidth,
             expectedHeight));
+    }
+
+    public bool HasLinkHref(string hrefFragment)
+    {
+        return Fixture.ExecuteScript<bool>(
+            "return Array.from(document.querySelectorAll('a[href]')).some(a => (a.getAttribute('href') ?? '').includes(arguments[0]));",
+            hrefFragment);
+    }
+
+    public string GetElementProperty(string selector, string propertyName)
+    {
+        return Fixture.ExecuteScript<string>(
+            "const el = document.querySelector(arguments[0]); return el ? String(el[arguments[1]] ?? '') : '';",
+            selector,
+            propertyName);
+    }
+
+    public void UploadImageToInputAndWaitForBlobSrc(string inputElementId, string filePath)
+    {
+        IWebElement input = Fixture.Driver.FindElement(By.Id(inputElementId));
+        input.SendKeys(filePath);
+
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const img = document.querySelector('cropper-image');" +
+            "const src = img?.getAttribute('src') ?? img?.src ?? '';" +
+            "return src.startsWith('blob:');"));
     }
 }
 

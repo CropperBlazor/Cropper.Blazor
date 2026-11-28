@@ -9,13 +9,15 @@
         </MudText>
     </TitleContent>
     <DialogContent>
-        <MudImage Src="@Src" UserAttributes="@CroppedImageInputAttributes" Style="max-height: calc(80vh);" ObjectFit="ObjectFit.Contain" Class="mud-width-full">
+        <MudImage Src="@Src" UserAttributes="@CroppedImageInputAttributes" Style="max-height: min(70dvh, 720px); max-width: 100%;" ObjectFit="ObjectFit.Contain" Class="mud-width-full">
 
         </MudImage>
     </DialogContent>
     <DialogActions>
-        <a href="@Src" download="@($"{Guid.NewGuid()}.png")" target="_top">
-            Download image by link
-        </a>
+        <div class="d-flex flex-wrap align-center justify-end gap-2 px-2">
+            <a href="@Src" download="@($"{Guid.NewGuid()}.png")" target="_top">
+                Download image by link
+            </a>
+        </div>
     </DialogActions>
 </MudDialog>

@@ -20,7 +20,9 @@
     "**/*excubowebcompiler.json",
     "**/bin/**",
     "**/obj/**",
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "**/TestResults/**",
+    "**/Reports/**"
   ],
   "absolute": true,
   "minTokens": 75

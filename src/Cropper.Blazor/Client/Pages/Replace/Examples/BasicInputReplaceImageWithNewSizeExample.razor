@@ -1,11 +1,14 @@
-﻿@using Cropper.Blazor.Models
+﻿@using System.Text
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
+@implements IAsyncDisposable
 @inject IUrlImageInterop UrlImageInterop
 
 <div class="img-container">
     <CropperComponent Class="big-img"
                       Src="@Src"
-                      OnLoadImageEvent="OnLoadImageEvent"
                       ErrorLoadImageSrc="@_errorLoadImageSrc"
                       ErrorLoadImageClass="cropper-error-load center"
                       IsAvailableInitCropper="@IsAvailableInitCropper"
@@ -15,7 +18,7 @@
                       Options="new Options()" />
 </div>
 
-<InputFile id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" />
+<InputFile @ref="ReplaceInputFile" id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" />
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -61,17 +64,15 @@
     private bool IsErrorLoadImage { get; set; } = false;
     private bool IsAvailableInitCropper { get; set; } = true;
     private string Src = "images/Landscape-Color.jpg";
-    private string OldSrc = string.Empty;
     private CropperComponent? CropperComponent = null!;
+    private InputFile? ReplaceInputFile;
 
     public async Task ReplaceImageAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
     {
         IBrowserFile? imageFile = inputFileChangeEventArgs.File;
 
-        if (imageFile != null)
+        if (imageFile != null && CropperComponent != null)
         {
-            OldSrc = Src;
-
             /* These conditions are required for error handling. */
             if (IsErrorLoadImage)
             {
@@ -83,37 +84,42 @@
                 IsAvailableInitCropper = false;
             }
 
-            // Stream the selected file in the background via ImageUrlReceiver without blocking the UI thread
-            await CropperComponent!.ReplaceInBackgroundAsync(
-                imageFile,
-                hasSameSize: false,
-                async (newSrc, _) =>
-                {
-                    Src = newSrc;
-                    await InvokeAsync(StateHasChanged);
-                },
-                maxAllowedSize: imageFile.Size);
-        }
-    }
+            string oldSrc = Src;
 
-    public async void OnLoadImageEvent()
-    {
-        if (!string.IsNullOrWhiteSpace(OldSrc))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(OldSrc);
+            // Zero-copy background replacement via ImageReceiver (falls back to chunked streaming when ElementReference is unavailable)
+            ImageReceiver imageReceiver = ReplaceInputFile?.Element is ElementReference inputElement
+                ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement, hasSameSize: false)
+                : await CropperComponent.ReplaceInBackgroundAsync(imageFile, hasSameSize: false, maxAllowedSize: imageFile.Size);
+
+            try
+            {
+                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
+                Src = Encoding.UTF8.GetString(urlStream.ToArray());
+
+                if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                {
+                    await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+                }
+            }
+            catch (ImageProcessingException)
+            {
+                IsErrorLoadImage = true;
+            }
         }
     }
 
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
     {
         IsErrorLoadImage = true;
-        Destroy();
+        CropperComponent?.Destroy();
         StateHasChanged();
     }
 
-    private void Destroy()
+    public async ValueTask DisposeAsync()
     {
-        CropperComponent?.Destroy();
-        _ = UrlImageInterop.RevokeObjectUrlAsync(Src);
+        if (Src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        }
     }
 }

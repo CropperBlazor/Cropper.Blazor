@@ -62,37 +62,49 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Super-Linter
-        uses: super-linter/super-linter@v8.2.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
 
-          OUTPUT_FOLDER: Reports
-          OUTPUT_DETAILS: detailed
-          LOG_LEVEL: WARN
+      - name: Pull Super-Linter Docker image
+        run: docker pull ghcr.io/super-linter/super-linter:v8.2.1
 
-          VALIDATE_ALL_CODEBASE: true
-          VALIDATE_YAML: false
-          VALIDATE_MARKDOWN: false
-          VALIDATE_JAVASCRIPT_PRETTIER: false
-          VALIDATE_BIOME_FORMAT: false
-          VALIDATE_BIOME_LINT: false
-          VALIDATE_DOTNET_SLN_FORMAT_STYLE: false
-          VALIDATE_DOTNET_SLN_FORMAT_ANALYZERS: false
-          VALIDATE_NATURAL_LANGUAGE: false
-          VALIDATE_CSS_PRETTIER: false
-          VALIDATE_HTML_PRETTIER: false
-          VALIDATE_MARKDOWN_PRETTIER: false
-          VALIDATE_YAML_PRETTIER: false
-          VALIDATE_JSON_PRETTIER: false
-          VALIDATE_TYPESCRIPT_PRETTIER: false
-          VALIDATE_TYPESCRIPT_ES: false
+      - name: Run Super-Linter project tests
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.SuperLinter/Cropper.Blazor.SuperLinter.csproj
+          --configuration Release
+          --verbosity normal
+          --logger "console;verbosity=detailed"
 
-          FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
-          FILTER_REGEX_INCLUDE: "/github/workspace/src/Cropper.Blazor/.*|/github/workspace/.github/.*"
-
-          JSCPD_CONFIG_FILE: ".jscpd.json"
-          HTML_FILE_NAME: ".htmlhintrc"
-          CSS_FILE_NAME: ".stylelintrc.json"
-          GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE: ".zizmor.yaml"
-          YAML_CONFIG_FILE: ".yaml-lint.yml"
+      # Legacy direct Super-Linter GitHub Action approach (kept commented for reference):
+      # - name: Super-Linter
+      #   uses: super-linter/super-linter@v8.2.1
+      #   env:
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #     OUTPUT_FOLDER: Reports
+      #     OUTPUT_DETAILS: detailed
+      #     LOG_LEVEL: WARN
+      #     VALIDATE_ALL_CODEBASE: true
+      #     VALIDATE_YAML: false
+      #     VALIDATE_MARKDOWN: false
+      #     VALIDATE_JAVASCRIPT_PRETTIER: false
+      #     VALIDATE_BIOME_FORMAT: false
+      #     VALIDATE_BIOME_LINT: false
+      #     VALIDATE_DOTNET_SLN_FORMAT_STYLE: false
+      #     VALIDATE_DOTNET_SLN_FORMAT_ANALYZERS: false
+      #     VALIDATE_NATURAL_LANGUAGE: false
+      #     VALIDATE_CSS_PRETTIER: false
+      #     VALIDATE_HTML_PRETTIER: false
+      #     VALIDATE_MARKDOWN_PRETTIER: false
+      #     VALIDATE_YAML_PRETTIER: false
+      #     VALIDATE_JSON_PRETTIER: false
+      #     VALIDATE_TYPESCRIPT_PRETTIER: false
+      #     VALIDATE_TYPESCRIPT_ES: false
+      #     FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
+      #     FILTER_REGEX_INCLUDE: "/github/workspace/src/Cropper.Blazor/.*|/github/workspace/.github/.*"
+      #     JSCPD_CONFIG_FILE: ".jscpd.json"
+      #     HTML_FILE_NAME: ".htmlhintrc"
+      #     CSS_FILE_NAME: ".stylelintrc.json"
+      #     GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE: ".zizmor.yaml"
+      #     YAML_CONFIG_FILE: ".yaml-lint.yml"

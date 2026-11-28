@@ -1,7 +1,9 @@
 ﻿using System.Reflection;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Events;
 using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
+using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Shared.Extensions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -15,6 +17,41 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 [typeof(CropperComponent)] = "cropper-component"
             };
+
+        private static readonly HashSet<Type> _linkedTypes =
+        [
+            typeof(Options),
+            typeof(CanvasElementOptions),
+            typeof(ImageElementOptions),
+            typeof(SelectionElementOptions),
+            typeof(ShadeElementOptions),
+            typeof(HandleElementOptions),
+            typeof(ResizeHandleElementOptions),
+            typeof(GridElementOptions),
+            typeof(CrosshairElementOptions),
+            typeof(CropperJsInteropOptions),
+            typeof(ICropperJsInteropOptions),
+            typeof(SetDataOptions),
+            typeof(SetCanvasDataOptions),
+            typeof(SetCropBoxDataOptions),
+            typeof(GetCroppedCanvasOptions),
+            typeof(CropperComponentType),
+            typeof(CropperAction),
+            typeof(CropperHandleElementTarget),
+            typeof(CropperSelectionData),
+            typeof(CropperState),
+            typeof(CropperViewer),
+            typeof(DragMode),
+            typeof(ImageSmoothingQuality),
+            typeof(OriginalEvent),
+            typeof(RenderFragment),
+            typeof(IJSObjectReference),
+            typeof(ImageReceiver),
+            typeof(CroppedCanvasReceiver),
+            typeof(CropperImageFit),
+            typeof(CroppedCanvas),
+            typeof(ImageProcessingException)
+        ];
 
         public static string GetComponentLinkFor(Type type)
         {
@@ -67,54 +104,12 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         public static string GetContextType(this Type type)
         {
-            string value = string.Empty;
-
-            if (type == typeof(Options))
+            if (_linkedTypes.Contains(type))
             {
-                value = nameof(Options).CreateLink();
-            }
-            else if (type == typeof(SetDataOptions))
-            {
-                value = nameof(SetDataOptions).CreateLink();
-            }
-            else if (type == typeof(CropperComponentType))
-            {
-                value = nameof(CropperComponentType).CreateLink();
-            }
-            else if (type == typeof(RenderFragment))
-            {
-                value = nameof(RenderFragment).CreateLink();
-            }
-            else if (type == typeof(IJSObjectReference))
-            {
-                value = nameof(IJSObjectReference).CreateLink();
-            }
-            else if (type == typeof(ImageReceiver))
-            {
-                value = nameof(ImageReceiver).CreateLink();
-            }
-            else if (type == typeof(CroppedCanvasReceiver))
-            {
-                value = nameof(CroppedCanvasReceiver).CreateLink();
-            }
-            else if (type == typeof(ImageUrlReceiver))
-            {
-                value = nameof(ImageUrlReceiver).CreateLink();
-            }
-            else if (type == typeof(CropperImageFit))
-            {
-                value = nameof(CropperImageFit).CreateLink();
-            }
-            else if (type == typeof(CroppedCanvas))
-            {
-                value = nameof(CroppedCanvas).CreateLink();
-            }
-            else if (type == typeof(ImageProcessingException))
-            {
-                value = nameof(ImageProcessingException).CreateLink();
+                return type.Name.CreateLink();
             }
 
-            return value;
+            return string.Empty;
         }
     }
 }
