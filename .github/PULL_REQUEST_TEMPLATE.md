@@ -26,6 +26,16 @@
 - [ ] Includes breaking changes
 - [ ] Version bumped
 
+## CI Options
+
+<!--
+  Check any box below and save the PR description to run that optional CI job.
+  Unchecking a box and saving cancels any in-progress run and skips that job.
+-->
+
+- [ ] Build example projects (`examples/`) in CI
+- [ ] Run Selenium E2E tests (`Cropper.Blazor.IntegrationTests`) in CI
+
 ## Visuals
 
 <!-- OPTIONAL

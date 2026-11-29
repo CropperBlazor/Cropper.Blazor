@@ -120,10 +120,15 @@ namespace Cropper.Blazor.Shared.Extensions
             return stringBuilder.ToString();
         }
 
-        private static DefaultConverter<object> _converter = new DefaultConverter<object>()
+        private static string FormatInvariant(object value)
         {
-            Culture = CultureInfo.InvariantCulture
-        };
+            return value switch
+            {
+                bool boolValue => boolValue ? "true" : "false",
+                IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+                _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+            };
+        }
 
         public static string PresentDefaultValue(this object value, PropertyInfo? propertyInfo = null)
         {
@@ -153,7 +158,7 @@ namespace Cropper.Blazor.Shared.Extensions
 
             if (Nullable.GetUnderlyingType(type) != null)
             {
-                return _converter.Set(value);
+                return FormatInvariant(value);
             }
 
             if (type.IsGenericType) // for instance event callbacks
@@ -177,7 +182,7 @@ namespace Cropper.Blazor.Shared.Extensions
 
             if (type.IsValueType)
             {
-                return _converter.Set(value);
+                return FormatInvariant(value);
             }
 
             if (type.IsClass)

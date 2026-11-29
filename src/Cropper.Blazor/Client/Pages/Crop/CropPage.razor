@@ -69,6 +69,34 @@
         </DocsPageSection>
 
         <DocsPageSection>
+            <SectionHeader Title="Zero-Copy Object URL Export &amp; Revocation">
+                <Description>
+                    For UI previews, use <CodeInline Class="docs-code-warning">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>
+                    to encode the canvas off the UI thread and return only a lightweight <CodeInline>blob:</CodeInline> URL via
+                    <CodeInline>ImageReceiver</CodeInline> without transferring image bytes or Base64 strings across JS interop.
+                    Release previous Object URLs cleanly with <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlAsync</CodeInline>
+                    or zero-string-transfer <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlFromElementAsync</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(ZeroCopyObjectUrlCropExample)">
+                <ZeroCopyObjectUrlCropExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Pull-Based CroppedCanvasReceiver">
+                <Description>
+                    Instead of passing a callback delegate, you can await <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync(options)</CodeInline>
+                    and pull the <CodeInline>CroppedCanvas</CodeInline> with <CodeInline>await receiver.GetCroppedCanvasAsync()</CodeInline>,
+                    then export it via <CodeInline Class="docs-code-warning">GetCanvasObjectUrlInBackgroundAsync</CodeInline> or <CodeInline>GetCanvasDataInBackgroundAsync</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(PullBasedCanvasReceiverExample)">
+                <PullBasedCanvasReceiverExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
             <SectionHeader Title="Advanced Usage">
                 <Description>
                     With the <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync</CodeInline> and <CodeInline Class="docs-code-warning">GetSelectionCanvasInBackgroundAsync</CodeInline> methods

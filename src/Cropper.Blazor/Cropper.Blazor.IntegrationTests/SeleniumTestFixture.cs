@@ -324,7 +324,7 @@ public sealed class SeleniumTestFixture : IDisposable
         else
         {
             serverOutputDirectory = null;
-            outputDirectory = Path.Combine(solutionDirectory, "Server", "bin", "Debug", "net10.0");
+            outputDirectory = Path.Combine(solutionDirectory, "Server", "bin", "Debug", "net11.0");
         }
 
         string serverAssemblyPath = Path.Combine(outputDirectory, "Cropper.Blazor.Server.dll");
@@ -388,7 +388,7 @@ public sealed class SeleniumTestFixture : IDisposable
         startInfo.ArgumentList.Add("build");
         startInfo.ArgumentList.Add(serverProjectPath);
         startInfo.ArgumentList.Add("-f");
-        startInfo.ArgumentList.Add("net10.0");
+        startInfo.ArgumentList.Add("net11.0");
         startInfo.ArgumentList.Add("-c");
         startInfo.ArgumentList.Add("Debug");
         startInfo.ArgumentList.Add("-o");

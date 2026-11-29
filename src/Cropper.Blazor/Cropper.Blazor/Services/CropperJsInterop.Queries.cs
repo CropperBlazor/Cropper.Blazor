@@ -178,14 +178,18 @@ namespace Cropper.Blazor.Services
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
         /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         public async ValueTask GetCanvasObjectUrlInBackgroundAsync(
             [NotNull] IJSObjectReference canvasReference,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
             float number,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
         {
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
@@ -195,7 +199,7 @@ namespace Cropper.Blazor.Services
                 imageReceiverReference,
                 type,
                 number,
-                ResolveMaximumReceiveChunkSize());
+                effectiveMaximumReceiveChunkSize);
         }
 
         /// <summary>
@@ -287,6 +291,7 @@ namespace Cropper.Blazor.Services
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
         /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         public async ValueTask GetCroppedCanvasObjectUrlInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
@@ -294,8 +299,11 @@ namespace Cropper.Blazor.Services
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
             float number,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
         {
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
@@ -306,7 +314,7 @@ namespace Cropper.Blazor.Services
                 imageReceiverReference,
                 type,
                 number,
-                ResolveMaximumReceiveChunkSize());
+                effectiveMaximumReceiveChunkSize);
         }
     }
 }

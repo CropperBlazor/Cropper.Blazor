@@ -1,0 +1,134 @@
+@using System.Text
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="img-container">
+    <CropperComponent Class="big-img"
+                      Src="images/budir-church-bu-akirkja-iceland.jpg"
+                      @ref="cropperComponent"
+                      Options="new Options()" />
+</div>
+
+<div class="button-row">
+    <button type="button" class="button" data-testid="zero-copy-crop-btn" @onclick="GetCroppedCanvasObjectUrlAsync">
+        Get cropped Object URL (zero-copy)
+    </button>
+    @if (!string.IsNullOrEmpty(croppedObjectUrl))
+    {
+        <button type="button" class="button button-secondary" data-testid="revoke-element-url-btn" @onclick="ClearAndRevokeFromElementAsync">
+            Clear &amp; Revoke from Element
+        </button>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(croppedObjectUrl))
+{
+    <img @ref="previewImageElement" class="cropped-img-container" data-testid="zero-copy-crop-img" src="@croppedObjectUrl" alt="Zero-copy cropped preview" />
+}
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .cropped-img-container {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .button {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        text-align: center;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    .button-secondary {
+        background-color: #6c757d;
+    }
+</style>
+
+@code {
+    private CropperComponent? cropperComponent = null!;
+    private ElementReference previewImageElement;
+    private string? croppedObjectUrl;
+
+    public async Task GetCroppedCanvasObjectUrlAsync()
+    {
+        GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
+        {
+            MaxHeight = 4096,
+            MaxWidth = 4096,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        string? previousUrl = croppedObjectUrl;
+
+        // Zero-copy, non-blocking export: browser encodes Blob asynchronously and returns only a ~70-byte blob: URL.
+        ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+            getCroppedCanvasOptions,
+            "image/png",
+            1);
+
+        try
+        {
+            using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
+            croppedObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+
+            // Non-blocking revocation of the previous blob: URL (no-op for non-blob URLs).
+            if (!string.IsNullOrEmpty(previousUrl))
+            {
+                await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+            }
+        }
+        catch (ImageProcessingException)
+        {
+            // Handle any image processing errors
+        }
+    }
+
+    public async Task ClearAndRevokeFromElementAsync()
+    {
+        if (!string.IsNullOrEmpty(croppedObjectUrl))
+        {
+            // Zero-string-transfer revoke: JS reads previewImageElement.src directly and revokes it off the UI thread.
+            await UrlImageInterop.RevokeObjectUrlFromElementAsync(previewImageElement);
+            croppedObjectUrl = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!string.IsNullOrEmpty(croppedObjectUrl))
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
+        }
+    }
+}
+

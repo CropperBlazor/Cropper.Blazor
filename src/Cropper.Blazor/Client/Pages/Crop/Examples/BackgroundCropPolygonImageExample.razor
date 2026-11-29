@@ -120,6 +120,10 @@
                 {
                     // Handle any image processing errors (currently empty - consider logging or rethrowing)
                 }
+                finally
+                {
+                    croppedCanvas.Dispose();
+                }
             });
     }
 }

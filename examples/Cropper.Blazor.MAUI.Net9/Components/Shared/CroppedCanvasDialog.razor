@@ -1,4 +1,8 @@
-﻿@using MudBlazor
+@using Cropper.Blazor.Services
+@using MudBlazor
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
 <MudDialog>
     <TitleContent>
         <MudText Typo="Typo.h6">
@@ -7,12 +11,9 @@
         </MudText>
     </TitleContent>
     <DialogContent>
-        <MudImage Src="@Src" Style="max-height: calc(80vh);" ObjectFit="ObjectFit.Contain" Class="mud-width-full">
-
-        </MudImage>
+        <MudImage Src="@Src" Style="max-height: calc(80vh);" ObjectFit="ObjectFit.Contain" Class="mud-width-full" />
     </DialogContent>
     <DialogActions>
-
     </DialogActions>
 </MudDialog>
 
@@ -22,4 +23,9 @@
     [Parameter]
     [System.ComponentModel.DataAnnotations.Required]
     public string Src { get; set; } = null!;
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+    }
 }

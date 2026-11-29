@@ -2,6 +2,7 @@
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 
 @using Cropper.Blazor.Client.Components.Docs
+@using Cropper.Blazor.Client.Pages.Migration.Examples
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
 
@@ -27,8 +28,8 @@
         <DocsPageSection>
             <SectionHeader Title="Official Cropper.js v2 Documentation">
                 <Description>
-                    Cropper.Blazor v2 wraps the official <MudLink Href="https://github.com/fengyuanchen/cropperjs" Target="_blank" Rel="noopener">Cropper.js v2</MudLink> Web Components library.
-                    Consult the <MudLink Href="https://fengyuanchen.github.io/cropperjs/migration.html" Target="_blank" Rel="noopener">official Cropper.js Migration Guide</MudLink> and element API references alongside this Blazor guide:
+                    Cropper.Blazor v2 wraps the official <MudLink Href="https://github.com/fengyuanchen/cropperjs" Target="_blank" rel="noopener">Cropper.js v2</MudLink> Web Components library.
+                    Consult the <MudLink Href="https://fengyuanchen.github.io/cropperjs/migration.html" Target="_blank" rel="noopener">official Cropper.js Migration Guide</MudLink> and element API references alongside this Blazor guide:
                 </Description>
             </SectionHeader>
             <div class="d-flex flex-wrap gap-2 mt-3">
@@ -52,6 +53,12 @@
                     Cropper.Blazor v2 wraps <b>Cropper.js v2</b> custom elements with Shadow DOM encapsulation, non-blocking asynchronous background receivers (<CodeInline>CroppedCanvasReceiver</CodeInline> and unified <CodeInline>ImageReceiver</CodeInline>), strongly-typed element options, and zero-copy / chunked URL streaming services.
                 </Description>
             </SectionHeader>
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-3">
+                <b>Color legend:</b>
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Text">v1 Removed / Blocking</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">v2 Non-Blocking / Zero-Copy</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Text">Blazor Server 32 KB Safe</MudChip>
+            </MudAlert>
             <MudSimpleTable Dense="true" Hover="true" Outlined="true" Class="mt-3">
                 <thead>
                     <tr>
@@ -63,38 +70,43 @@
                 <tbody>
                     <tr>
                         <td><b>Stylesheet</b></td>
-                        <td><CodeInline>cropper.min.css</CodeInline> required in <CodeInline>&lt;head&gt;</CodeInline></td>
-                        <td>Removed — Shadow DOM encapsulates core styles automatically</td>
+                        <td><CodeInline Class="docs-code-error">cropper.min.css</CodeInline> required in <CodeInline>&lt;head&gt;</CodeInline></td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Removed</MudChip> Shadow DOM encapsulates core styles automatically</td>
                     </tr>
                     <tr>
                         <td><b>Custom Shape CSS</b></td>
-                        <td><CodeInline>.cropper-crop-box .cropper-face</CodeInline></td>
-                        <td><CodeInline>cropper-selection</CodeInline>, <CodeInline>SelectionBorderRadius</CodeInline>, &amp; <CodeInline>ShadeBorderRadius</CodeInline></td>
+                        <td><CodeInline Class="docs-code-error">.cropper-crop-box .cropper-face</CodeInline></td>
+                        <td><CodeInline Class="docs-code-primary">cropper-selection</CodeInline>, <CodeInline Class="docs-code-primary">SelectionBorderRadius</CodeInline>, &amp; <CodeInline Class="docs-code-primary">ShadeBorderRadius</CodeInline></td>
                     </tr>
                     <tr>
                         <td><b>Blocking Exports</b></td>
-                        <td><CodeInline>GetCroppedCanvasDataURLAsync</CodeInline> / <CodeInline>toDataURL</CodeInline></td>
-                        <td><CodeInline>GetCroppedCanvasDataInBackgroundAsync</CodeInline> (<CodeInline>ImageReceiver</CodeInline>)</td>
+                        <td><CodeInline Class="docs-code-error">GetCroppedCanvasDataURLAsync</CodeInline> / <CodeInline Class="docs-code-error">toDataURL</CodeInline></td>
+                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline> (zero-copy <CodeInline>blob:</CodeInline>) &amp; <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> (<CodeInline>ImageReceiver</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>Canvas References</b></td>
-                        <td><CodeInline>GetCroppedCanvasAsync</CodeInline>, <CodeInline>GetSelectionCanvasReferenceByIndexAsync</CodeInline></td>
-                        <td><CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline>GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (<CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
+                        <td><CodeInline Class="docs-code-error">GetCroppedCanvasAsync</CodeInline>, <CodeInline Class="docs-code-error">GetSelectionCanvasReferenceByIndexAsync</CodeInline></td>
+                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (callback or pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>URL / File Streaming &amp; Replace</b></td>
-                        <td>Blocking <CodeInline>GetImageUsingStreamingAsync</CodeInline> &amp; forwarding shims</td>
-                        <td>Inject <CodeInline>IUrlImageInterop</CodeInline> (<CodeInline>GetImageFromInputElementInBackgroundAsync</CodeInline> / <CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline>) &amp; <CodeInline>ReplaceFromInputElementInBackgroundAsync</CodeInline> / <CodeInline>ReplaceInBackgroundAsync</CodeInline> (all unified on <CodeInline>ImageReceiver</CodeInline>)</td>
+                        <td>Blocking <CodeInline Class="docs-code-error">GetImageUsingStreamingAsync</CodeInline> &amp; forwarding shims</td>
+                        <td>Inject <CodeInline Class="docs-code-primary">IUrlImageInterop</CodeInline> (<CodeInline>GetImageFromInputElementInBackgroundAsync</CodeInline> / <CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline> / <CodeInline>RevokeObjectUrlAsync</CodeInline> / <CodeInline>RevokeObjectUrlFromElementAsync</CodeInline>) &amp; <CodeInline Class="docs-code-primary">ReplaceFromInputElementInBackgroundAsync</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceInBackgroundAsync</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><b>Blazor Server SignalR</b></td>
+                        <td>Manual chunk sizing required to stay under 32 KB limit</td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Auto 30 KB</MudChip> Smart chunk sizing automatically protects default 32 KB hubs (override via optional <CodeInline>maximumReceiveChunkSize</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>ViewMode (0–3)</b></td>
-                        <td>Built-in <CodeInline>viewMode</CodeInline> option</td>
-                        <td>Native <CodeInline>cropper-image</CodeInline> (<CodeInline>MinFit</CodeInline>, <CodeInline>MaxInset</CodeInline>, <CodeInline>transform</CodeInline>) &amp; <CodeInline>cropper-selection</CodeInline> (<CodeInline>change</CodeInline>) boundary constraints</td>
+                        <td>Built-in <CodeInline Class="docs-code-error">viewMode</CodeInline> option</td>
+                        <td>Native <CodeInline Class="docs-code-primary">cropper-image</CodeInline> (<CodeInline>MinFit</CodeInline>, <CodeInline>MaxInset</CodeInline>, <CodeInline>transform</CodeInline>) &amp; <CodeInline Class="docs-code-primary">cropper-selection</CodeInline> (<CodeInline>change</CodeInline>) boundary constraints</td>
                     </tr>
                     <tr>
                         <td><b>Live Previews</b></td>
-                        <td>CSS <CodeInline>.preview</CodeInline> selector</td>
-                        <td><CodeInline>&lt;CropperViewer&gt;</CodeInline> bound to <CodeInline>CropperState</CodeInline></td>
+                        <td>CSS <CodeInline Class="docs-code-error">.preview</CodeInline> selector</td>
+                        <td><CodeInline Class="docs-code-primary">&lt;CropperViewer&gt;</CodeInline> bound to <CodeInline Class="docs-code-primary">CropperState</CodeInline></td>
                     </tr>
                     <tr>
                         <td><b>Configuration</b></td>
@@ -108,20 +120,11 @@
         <DocsPageSection>
             <SectionHeader Title="1. Remove cropper.min.css &amp; Update Selection CSS">
                 <Description>
-                    Delete <CodeInline>&lt;link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" /&gt;</CodeInline> from your HTML head and keep <CodeInline>&lt;script src="_content/Cropper.Blazor/cropper.min.js"&gt;&lt;/script&gt;</CodeInline>.
-                    Update custom circle or polygon selection styles to target <CodeInline>cropper-selection</CodeInline>:
+                    Delete <CodeInline Class="docs-code-error">&lt;link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" /&gt;</CodeInline> from your HTML head and keep <CodeInline Class="docs-code-primary">&lt;script src="_content/Cropper.Blazor/cropper.min.js"&gt;&lt;/script&gt;</CodeInline>.
+                    Update custom circle or polygon selection styles to target <CodeInline Class="docs-code-primary">cropper-selection</CodeInline>:
                 </Description>
             </SectionHeader>
-            <MudPaper Class="pa-4 mt-2" Outlined="true">
-                <pre><code>/* v2 Circle &amp; Polygon Selection CSS */
-.img-container.cropper-face-circle cropper-selection {
-    border-radius: 50%;
-}
-
-.img-container.cropper-face-pentagon cropper-selection {
-    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
-}</code></pre>
-            </MudPaper>
+            <SectionContent Code="typeof(MigrationSelectionCssExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
         </DocsPageSection>
 
         <DocsPageSection>
@@ -179,81 +182,26 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="3. Switch from Blocking toDataURL to Async Receivers">
+            <SectionHeader Title="3. Switch from Blocking toDataURL to Zero-Copy &amp; Async Receivers">
                 <Description>
-                    Synchronous <CodeInline>toDataURL</CodeInline> calls and obsolete synchronous canvas methods are removed in v2 so image encoding never freezes the Blazor UI thread.
+                    Synchronous <CodeInline Class="docs-code-error">toDataURL</CodeInline> calls and obsolete synchronous canvas methods are removed in v2 so image encoding never freezes the Blazor UI thread.
                 </Description>
             </SectionHeader>
-            <MudAlert Severity="Severity.Success" Class="my-3">
-                Use <CodeInline>GetCroppedCanvasDataInBackgroundAsync</CodeInline> for direct chunked byte streaming (<CodeInline>ImageReceiver</CodeInline>), or <CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline> / <CodeInline>GetSelectionCanvasInBackgroundAsync</CodeInline> / <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (<CodeInline>CroppedCanvasReceiver</CodeInline>) when you need custom canvas post-processing before calling <CodeInline>GetCanvasDataInBackgroundAsync</CodeInline>.
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="my-3">
+                Prefer <CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline> / <CodeInline Class="docs-code-primary">GetCanvasObjectUrlInBackgroundAsync</CodeInline> for zero-copy <CodeInline>blob:</CodeInline> previews,
+                <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> for chunked binary bytes (with automatic 30 KB Blazor Server SignalR chunking),
+                or <CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline> (callback or pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>) for custom canvas post-processing.
             </MudAlert>
-            <MudPaper Class="pa-4 mt-2" Outlined="true">
-                <pre><code>// Direct chunked background streaming (ImageReceiver)
-ImageReceiver imageReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
-    getCroppedCanvasOptions,
-    type: "image/png",
-    number: 1f,
-    maximumReceiveChunkSize: 65536);
-
-using MemoryStream stream = await imageReceiver.GetImageChunkStreamAsync();
-string dataUrl = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
-
-// Background canvas reference (CroppedCanvasReceiver)
-await cropperComponent.GetCroppedCanvasInBackgroundAsync(
-    getCroppedCanvasOptions,
-    async (croppedCanvas, ct) =&gt;
-    {
-        try
-        {
-            ImageReceiver receiver = await cropperComponent.GetCanvasDataInBackgroundAsync(
-                croppedCanvas, "image/png", 1f, cancellationToken: ct);
-            using MemoryStream ms = await receiver.GetImageChunkStreamAsync(ct);
-            // use streamed bytes and call InvokeAsync(StateHasChanged)
-        }
-        finally
-        {
-            await croppedCanvas.DisposeAsync();
-        }
-    });</code></pre>
-            </MudPaper>
+            <SectionContent Code="typeof(MigrationAsyncCanvasReceiversExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="4. Non-Blocking Zero-Copy File Import &amp; Replace (IUrlImageInterop &amp; ImageReceiver)">
+            <SectionHeader Title="4. Non-Blocking Zero-Copy File Import, Replace &amp; Revocation (IUrlImageInterop)">
                 <Description>
-                    Obsolete forwarding helpers and blocking <CodeInline>GetImageUsingStreamingAsync</CodeInline> have been removed. Inject <CodeInline>IUrlImageInterop</CodeInline> directly and use the unified <CodeInline>ImageReceiver</CodeInline> APIs — zero-copy <CodeInline>ElementReference</CodeInline> for local <CodeInline>&lt;InputFile&gt;</CodeInline> picks (0 bytes transferred on WASM &amp; Blazor Server) or chunked <CodeInline>ReadableStream</CodeInline> for <CodeInline>IBrowserFile</CodeInline> / .NET <CodeInline>Stream</CodeInline>:
+                    Obsolete forwarding helpers and blocking <CodeInline Class="docs-code-error">GetImageUsingStreamingAsync</CodeInline> have been removed. Inject <CodeInline Class="docs-code-primary">IUrlImageInterop</CodeInline> directly and use the unified <CodeInline Class="docs-code-primary">ImageReceiver</CodeInline> APIs — zero-copy <CodeInline>ElementReference</CodeInline> for local <CodeInline>&lt;InputFile&gt;</CodeInline> picks (0 bytes transferred on WASM &amp; Blazor Server) or chunked <CodeInline>ReadableStream</CodeInline> for <CodeInline>IBrowserFile</CodeInline> / .NET <CodeInline>Stream</CodeInline>:
                 </Description>
             </SectionHeader>
-            <MudPaper Class="pa-4 mt-2" Outlined="true">
-                <pre><code>@@using System.Text
-@@inject IUrlImageInterop UrlImageInterop
-
-// Zero-copy background file import (0 bytes copied on WASM &amp; Blazor Server)
-ImageReceiver importReceiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(
-    inputFile.Element!.Value);
-using MemoryStream importStream = await importReceiver.GetImageChunkStreamAsync();
-string newUrl = Encoding.UTF8.GetString(importStream.ToArray());
-
-// Zero-copy background in-place replacement
-ImageReceiver replaceReceiver = await cropperComponent.ReplaceFromInputElementInBackgroundAsync(
-    inputFile.Element!.Value,
-    hasSameSize: false);
-using MemoryStream replaceStream = await replaceReceiver.GetImageChunkStreamAsync();
-string oldSrc = src;
-src = Encoding.UTF8.GetString(replaceStream.ToArray());
-if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-{
-    await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
-}
-
-// Chunked background replacement from IBrowserFile or any .NET Stream
-ImageReceiver streamReceiver = await cropperComponent.ReplaceInBackgroundAsync(
-    browserFile,
-    hasSameSize: false,
-    maxAllowedSize: browserFile.Size);
-using MemoryStream urlStream = await streamReceiver.GetImageChunkStreamAsync();
-src = Encoding.UTF8.GetString(urlStream.ToArray());</code></pre>
-            </MudPaper>
+            <SectionContent Code="typeof(MigrationZeroCopyFileImportExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
         </DocsPageSection>
 
         <DocsPageSection>
@@ -284,9 +232,10 @@ src = Encoding.UTF8.GetString(urlStream.ToArray());</code></pre>
         <DocsPageSection>
             <SectionHeader Title="6. Live Previews with CropperViewer &amp; Multi-Selection">
                 <Description>
-                    Replace CSS <CodeInline>.preview</CodeInline> snapshots with <CodeInline>&lt;CropperViewer&gt;</CodeInline>, and explore multi-selection shapes, typed element options, and native event-driven ViewModes on the <MudLink Href="demo">Demo</MudLink>, <MudLink Href="examples/viewmodes">View Modes</MudLink>, and <MudLink Href="examples/cropping">Cropping Examples</MudLink> pages.
+                    Replace CSS <CodeInline Class="docs-code-error">.preview</CodeInline> snapshots with <CodeInline Class="docs-code-primary">&lt;CropperViewer&gt;</CodeInline>, and explore multi-selection shapes, typed element options, and native event-driven ViewModes on the <MudLink Href="demo">Demo</MudLink>, <MudLink Href="examples/viewmodes">View Modes</MudLink>, and <MudLink Href="examples/cropping">Cropping Examples</MudLink> pages.
                 </Description>
             </SectionHeader>
+            <SectionContent Code="typeof(MigrationViewerAndMultiSelectionExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
         </DocsPageSection>
 
     </DocsPageContent>

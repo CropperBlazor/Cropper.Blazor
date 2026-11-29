@@ -2,20 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 import { CropperBlazor } from "./blob-helper";
 
 class MockDotNetImageReceiver {
-  readonly invokeMethodAsync = vi.fn<[string, unknown?], Promise<void>>(async () => undefined);
+  readonly invokeMethodAsync = vi.fn<(method: string, arg?: unknown) => Promise<void>>(
+    async () => undefined,
+  );
 }
 
 class StreamableBlob extends Blob {
-  constructor(private readonly bytes: Uint8Array<ArrayBuffer>) {
-    super([bytes.buffer]);
+  constructor(private readonly content: Uint8Array<ArrayBuffer>) {
+    super([content.buffer]);
   }
 
   stream(): ReadableStream<Uint8Array<ArrayBuffer>> {
-    const bytes = this.bytes;
+    const content = this.content;
 
     return new ReadableStream<Uint8Array<ArrayBuffer>>({
       start(controller) {
-        controller.enqueue(bytes);
+        controller.enqueue(content);
         controller.close();
       },
     });

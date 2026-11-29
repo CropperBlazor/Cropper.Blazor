@@ -221,7 +221,11 @@ describe("CropperUrlImageHelper coverage", () => {
   });
 
   it("chunks text sent to ImageReceiver when maximumReceiveChunkSize is specified", async () => {
-    const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const receiver = {
+      invokeMethodAsync: vi.fn<(method: string, ...args: unknown[]) => Promise<void>>(
+        async () => undefined,
+      ),
+    };
 
     await new CropperBlazor.Helpers.CropperUrlImageHelper().sendTextToImageReceiver(
       "blob:http://localhost/chunked",

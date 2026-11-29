@@ -1,4 +1,9 @@
-﻿using Cropper.Blazor.Components;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using Cropper.Blazor.Components;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Events.CropEndEvent;
 using Cropper.Blazor.Events.CropEvent;
@@ -8,6 +13,7 @@ using Cropper.Blazor.Events.CropStartEvent;
 using Cropper.Blazor.Events.ZoomEvent;
 using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
+using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
@@ -16,15 +22,16 @@ using ErrorEventArgs = Microsoft.AspNetCore.Components.Web.ErrorEventArgs;
 
 namespace Cropper.Blazor.MAUI.Net8.Components.Pages
 {
-    public partial class Home : IDisposable
+    public partial class Home : IAsyncDisposable
     {
         [Inject] private IJSRuntime? JSRuntime { get; set; }
+        [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
 
         private CropperComponent? cropperComponent = null!;
+        private InputFile? inputFile;
         private Options options = null!;
         private decimal? scaleX;
         private decimal? scaleY;
-        private decimal aspectRatio = 1.7777777777777777m;
 
         private string Src = "https://fengyuanchen.github.io/cropperjs/images/picture.jpg";
         private bool IsErrorLoadImage { get; set; } = false;
@@ -32,16 +39,19 @@ namespace Cropper.Blazor.MAUI.Net8.Components.Pages
         public Dictionary<string, object> InputAttributes { get; set; } =
             new Dictionary<string, object>()
             {
-                        { "loading", "lazy" },
-                        { "test-Attribute", "123-test" }
+                { "loading", "lazy" },
+                { "test-Attribute", "123-test" }
             };
+
         protected override void OnInitialized()
         {
-            options = new Options()
+            options = new Options
             {
-                Preview = ".img-preview",
-                AspectRatio = (decimal)16 / 9,
-                ViewMode = ViewMode.Vm0
+                SelectionOptions = new SelectionElementOptions
+                {
+                    AspectRatio = 16m / 9m,
+                    InitialCoverage = 0.8m
+                }
             };
         }
 
@@ -88,66 +98,77 @@ namespace Cropper.Blazor.MAUI.Net8.Components.Pages
             StateHasChanged();
         }
 
-        public async void GetCroppedCanvasDataURL(GetCroppedCanvasOptions getCroppedCanvasOptions)
+        public async Task GetCroppedCanvasDataURL(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
-            ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
-                            getCroppedCanvasOptions);
+            // Zero-copy, non-blocking Object URL export (safe even under Blazor Server's default 32 KB SignalR limit).
+            ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+                getCroppedCanvasOptions);
 
-            InvokeAsync(async () =>
+            try
             {
-                try
-                {
-                    using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
-                    byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
+                string croppedCanvasObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
 
-                    string croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
-
-                    DialogParameters parameters = new()
-                    {
-                        { "Src", croppedCanvasDataURL }
-                    };
-                    var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true, BackdropClick = true };
-                    _dialogService!.ShowAsync<Shared.CroppedCanvasDialog>("CroppedCanvasDialog", parameters, options);
-                }
-                catch (ImageProcessingException ex)
+                DialogParameters parameters = new()
                 {
-                    JSRuntime.InvokeVoidAsync("console.log", ex.ToString());
-                }
-            });
+                    { "Src", croppedCanvasObjectUrl }
+                };
+                DialogOptions dialogOptions = new()
+                {
+                    CloseButton = true,
+                    MaxWidth = MaxWidth.Medium,
+                    FullWidth = true,
+                    BackdropClick = true
+                };
+                await _dialogService!.ShowAsync<Shared.CroppedCanvasDialog>("CroppedCanvasDialog", parameters, dialogOptions);
+            }
+            catch (ImageProcessingException ex)
+            {
+                await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
+            }
         }
 
         public async Task InputFileChange(InputFileChangeEventArgs inputFileChangeEventArgs)
         {
-            var imageFile = inputFileChangeEventArgs.File;
+            IBrowserFile? imageFile = inputFileChangeEventArgs.File;
             if (imageFile != null)
             {
-                var oldSrc = Src;
-                Src = await cropperComponent!.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
-                IsErrorLoadImage = false;
-                cropperComponent?.Destroy();
-                cropperComponent?.RevokeObjectUrlAsync(oldSrc).AsTask();
+                string oldSrc = Src;
+
+                // Zero-copy background Object URL import (falls back to chunked streaming when ElementReference is unavailable).
+                ImageReceiver imageReceiver = inputFile?.Element is ElementReference inputElement
+                    ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
+                    : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
+
+                try
+                {
+                    using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
+                    Src = Encoding.UTF8.GetString(urlStream.ToArray());
+                    IsErrorLoadImage = false;
+                    cropperComponent?.Destroy();
+                    await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+                }
+                catch (ImageProcessingException ex)
+                {
+                    IsErrorLoadImage = true;
+                    await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
+                }
             }
         }
 
         private void Destroy()
         {
             cropperComponent?.Destroy();
-            cropperComponent?.RevokeObjectUrlAsync(Src).AsTask();
+            _ = UrlImageInterop.RevokeObjectUrlAsync(Src);
         }
 
-        public void Dispose()
+        public async ValueTask DisposeAsync()
         {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (disposing)
+            cropperComponent?.Destroy();
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+            if (cropperComponent != null)
             {
-                Destroy();
-                cropperComponent?.DisposeAsync();
-                JSRuntime!.InvokeVoidAsync("console.log", "Cropper Demo component is destroyed");
+                await cropperComponent.DisposeAsync();
             }
         }
     }

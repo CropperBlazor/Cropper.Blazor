@@ -35,11 +35,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 10
+      - name: Setup .NET 11
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
-            10.0.x
+            11.0.x
+
+      - name: Install WASM tools Workloads
+        run: dotnet workload install wasm-tools --ignore-failed-sources
 
       - name: Restore dependencies
         run: dotnet restore
@@ -47,7 +50,7 @@ jobs:
 
       - name: Restore dotnet tool
         run: dotnet tool restore
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
+        working-directory: src/Cropper.Blazor/Client
 
       - name: Wait for Exit Code 0 for Cropper.Blazor.Sitemap.Generator project
         run: |
@@ -91,7 +94,7 @@ jobs:
             path="${path:1:-1}"
             # shellcheck disable=2086
             newHash="sha256-$(openssl dgst -sha256 -binary $path | openssl base64 -A)"
-            
+
             # shellcheck disable=2086
             if [ $oldHash != $newHash ]; then
               # escape slashes for json
@@ -128,97 +131,5 @@ jobs:
     permissions:
       contents: read
     name: Build Demo Projects
-    runs-on: windows-latest
     needs: code-quality-check
-    env:
-      JAVA_HOME: "/home/runner/android-sdk"
-
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-
-      - name: Setup .NET 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: |
-            6.0.x
-            7.0.x
-            8.0.x
-            9.0.x
-            10.0.x
-
-      - name: Cache JDK
-        id: cache-jdk
-        uses: actions/cache@v4.3.0
-        with:
-          path: ${{ env.JAVA_HOME }}
-          key: ${{ runner.os }}-jdk-11
-          restore-keys: |
-            ${{ runner.os }}-jdk-
-
-      - name: Setup Java JDK
-        if: steps.cache-jdk.outputs.cache-hit != 'true'
-        uses: actions/setup-java@v5
-        with:
-          distribution: "microsoft"
-          java-version: 11
-
-      - name: search workloads
-        run: dotnet workload search
-
-      - name: Install Windows, Android MAUI Workloads
-        run: |
-          dotnet workload install maui-windows maui-android --ignore-failed-sources
-          dotnet workload install wasm-tools --ignore-failed-sources
-
-      - name: list workloads
-        run: dotnet workload list
-
-      - name: Restore dotnet workload
-        run: dotnet workload restore
-        working-directory: examples
-
-      - name: Restore dependencies for Cropper.Blazor.Demo
-        run: dotnet restore
-        working-directory: examples
-
-      - name: Restore dotnet tool
-        run: dotnet tool restore
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
-
-      - name: DotNet Build MVC with Blazor Server Demo Project for .net 7
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.MVC.With.Blazor.Server.Net7
-
-      - name: DotNet Build Blazor Server Demo Project for .net 7
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.Blazor.Server.Net7
-
-      # - name: DotNet Build Blazor MAUI Demo Project for .net 7
-      #   run: dotnet build --no-restore
-      #   working-directory: examples\Cropper.Blazor.MAUI.Net7
-
-      - name: DotNet Build Blazor Server Demo Project for .net 6
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.Blazor.Server.Net6
-
-      # - name: DotNet Build Blazor MAUI Demo Project for .net 6
-      #   run: dotnet build --no-restore
-      #   working-directory: examples\Cropper.Blazor.MAUI.Net6
-
-      - name: DotNet Build Blazor Server Demo Project for .net 8
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.Blazor.Server.Net8
-
-      # - name: DotNet Build Blazor MAUI Demo Project for .net 8
-      #   run: dotnet build --no-restore
-      #   working-directory: examples\Cropper.Blazor.MAUI.Net8
-
-      - name: DotNet Build Blazor Server Demo Project for .net 9
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.Blazor.Server.Net9
-
-      - name: DotNet Build Blazor MAUI Demo Project for .net 9
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.Blazor.MAUI.Net9
+    uses: ./.github/workflows/build-demo-projects-template.yml

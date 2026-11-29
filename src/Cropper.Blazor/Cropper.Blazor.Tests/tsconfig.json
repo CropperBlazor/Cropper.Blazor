@@ -3,7 +3,9 @@
   "compilerOptions": {
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "types": [ "vitest/globals", "jsdom" ],
+    "lib": [ "es2020", "dom", "esnext.disposable" ],
+    "types": [ "vitest/globals" ],
+    "skipLibCheck": true,
     "noEmit": true
   },
   "include": [

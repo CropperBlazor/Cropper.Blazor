@@ -14,6 +14,7 @@ public sealed class CodecovVerificationTests
         "Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml",
         "Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml",
         "Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml",
+        "Cropper.Blazor.UnitTests/coverage.net11.0.cobertura.xml",
     ];
 
     private static readonly string[] TypeScriptUnitCoverageRequiredFiles =

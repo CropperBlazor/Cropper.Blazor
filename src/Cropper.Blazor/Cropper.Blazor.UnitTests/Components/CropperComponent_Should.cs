@@ -1262,7 +1262,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
             elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
+            expectedElement.ClassName.Should().BeNullOrEmpty();
             expectedElement.GetAttribute("src").Should().BeNull();
             expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
 
@@ -1322,7 +1322,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
             elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
+            expectedElement.ClassName.Should().BeNullOrEmpty();
             expectedElement.GetAttribute("src").Should().BeNull();
             expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
 
@@ -1395,7 +1395,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
             elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
+            expectedElement.ClassName.Should().BeNullOrEmpty();
             expectedElement.GetAttribute("src").Should().BeNull();
             expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
 
@@ -1447,7 +1447,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
             elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
+            expectedElement.ClassName.Should().BeNullOrEmpty();
             expectedElement.GetAttribute("src").Should().BeNull();
             expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
 
@@ -1515,9 +1515,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<DotNetStreamReference>(),
                     false,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    It.IsAny<CancellationToken>()))
-                .Callback<Guid, DotNetStreamReference, bool, DotNetObjectReference<ImageReceiver>, CancellationToken>(
-                    async (_, _, _, receiverRef, _) =>
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .Callback<Guid, DotNetStreamReference, bool, DotNetObjectReference<ImageReceiver>, CancellationToken, int?>(
+                    async (_, _, _, receiverRef, _, _) =>
                     {
                         await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
                         receiverRef.Value.CompleteImageTransfer();
@@ -1530,9 +1531,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     true,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     0,
-                    It.IsAny<CancellationToken>()))
-                .Callback<Guid, ElementReference, bool, DotNetObjectReference<ImageReceiver>, int, CancellationToken>(
-                    async (_, _, _, receiverRef, _, _) =>
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .Callback<Guid, ElementReference, bool, DotNetObjectReference<ImageReceiver>, int, CancellationToken, int?>(
+                    async (_, _, _, receiverRef, _, _, _) =>
                     {
                         await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
                         receiverRef.Value.CompleteImageTransfer();
@@ -1597,9 +1599,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     "image/png",
                     1f,
-                    It.IsAny<CancellationToken>()))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken>(
-                    async (_, _, receiverRef, _, _, _) =>
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
                     {
                         await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
                         receiverRef.Value.CompleteImageTransfer();
@@ -1611,9 +1614,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     "image/webp",
                     0.8f,
-                    It.IsAny<CancellationToken>()))
-                .Callback<IJSObjectReference, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken>(
-                    async (_, receiverRef, _, _, _) =>
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .Callback<IJSObjectReference, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, receiverRef, _, _, _, _) =>
                     {
                         await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
                         receiverRef.Value.CompleteImageTransfer();

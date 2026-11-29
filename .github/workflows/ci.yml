@@ -7,6 +7,7 @@ concurrency:
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches-ignore:
       - master
     paths-ignore:
@@ -62,15 +63,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Pull Super-Linter Docker image
         run: docker pull ghcr.io/super-linter/super-linter:v8.2.1
 
       - name: Run Super-Linter project tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >
           dotnet test src/Cropper.Blazor/Cropper.Blazor.SuperLinter/Cropper.Blazor.SuperLinter.csproj
           --configuration Release
@@ -108,3 +111,66 @@ jobs:
       #     CSS_FILE_NAME: ".stylelintrc.json"
       #     GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE: ".zizmor.yaml"
       #     YAML_CONFIG_FILE: ".yaml-lint.yml"
+
+  demo-projects-build:
+    permissions:
+      contents: read
+    name: Build Demo Projects
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (contains(github.event.pull_request.body, '- [x] Build example projects') ||
+      contains(github.event.pull_request.body, '- [X] Build example projects'))
+    needs: code-quality-check
+    uses: ./.github/workflows/build-demo-projects-template.yml
+
+  e2e-tests:
+    permissions:
+      contents: read
+    name: Selenium E2E Tests
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (contains(github.event.pull_request.body, '- [x] Run Selenium E2E tests') ||
+      contains(github.event.pull_request.body, '- [X] Run Selenium E2E tests'))
+    runs-on: ubuntu-latest
+    needs: code-quality-check
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install WASM tools Workloads
+        run: dotnet workload install wasm-tools --ignore-failed-sources
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Restore dotnet tool
+        run: dotnet tool restore
+        working-directory: src/Cropper.Blazor/Client
+
+      - name: Build Cropper.Blazor npm assets
+        run: |
+          npm install
+          npm run build:debug
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Run Selenium E2E tests
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --verbosity normal
+          --logger "console;verbosity=detailed"
+
+      - name: Upload Selenium failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-e2e-diagnostics
+          path: src/Cropper.Blazor/TestResults/Selenium
+          if-no-files-found: ignore

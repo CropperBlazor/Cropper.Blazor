@@ -95,13 +95,13 @@ public sealed class SuperLinterTests
         RunSuperLinter("YAML", "/github/workspace/.github/.*");
     }
 
-    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0 projects.")]
+    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0/net11.0 projects.")]
     public void SuperLinter_DotNetFormatStyle_PassesLocally()
     {
         RunSuperLinter("DOTNET_SLN_FORMAT_STYLE", "/github/workspace/src/Cropper.Blazor/.*");
     }
 
-    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0 projects.")]
+    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0/net11.0 projects.")]
     public void SuperLinter_DotNetFormatAnalyzers_PassesLocally()
     {
         RunSuperLinter("DOTNET_SLN_FORMAT_ANALYZERS", "/github/workspace/src/Cropper.Blazor/.*");
@@ -111,12 +111,29 @@ public sealed class SuperLinterTests
     {
         string solutionRoot = FindSolutionRoot();
         string gitRepositoryRoot = FindGitRepositoryRoot(solutionRoot);
-        string dockerArguments = string.Join(' ',
+        bool hasGitHubToken = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GITHUB_TOKEN"));
+
+        List<string> args =
         [
             "run --rm",
             "-e RUN_LOCAL=true",
             "-e GITHUB_WORKSPACE=/github/workspace",
-            "-e GITHUB_TOKEN=dummy",
+        ];
+
+        if (hasGitHubToken)
+        {
+            // Inherit GITHUB_TOKEN from the host environment (e.g. GitHub Actions secrets.GITHUB_TOKEN)
+            // without embedding the secret value in the command line or test failure logs.
+            args.Add("-e GITHUB_TOKEN");
+        }
+        else
+        {
+            // Avoid sending a dummy token to api.github.com (which causes 401 Unauthorized in Zizmor online audits).
+            args.Add("-e ZIZMOR_OFFLINE=true");
+        }
+
+        args.AddRange(
+        [
             "-e DEFAULT_BRANCH=dev",
             "-e FROM_REF=HEAD~1",
             "-e TO_REF=HEAD",
@@ -136,6 +153,8 @@ public sealed class SuperLinterTests
             $"-v \"{gitRepositoryRoot}:/github/workspace\"",
             "ghcr.io/super-linter/super-linter:v8.2.1"
         ]);
+
+        string dockerArguments = string.Join(' ', args);
 
         CommandResult dockerVersion = Run("docker", "--version", solutionRoot);
         Assert.True(dockerVersion.ExitCode == 0, $"Docker is required for the Super-Linter test. Output:{Environment.NewLine}{dockerVersion.Output}");

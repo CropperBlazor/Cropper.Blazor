@@ -2,6 +2,7 @@
   "name": "cropper.blazor.tests",
   "version": "1.5.1",
   "private": true,
+  "_visualStudioTestExplorerNote": "Do NOT upgrade vitest (5.x), @vitest/*, jsdom (28+), or typescript (7.x) without verifying Visual Studio Test Explorer (Microsoft.VisualStudio.JavaScript.Sdk Vitest adapter), otherwise Cropper.Blazor.Tests tests can disappear from VS Test Explorer.",
   "scripts": {
     "test": "vitest run",
     "test:debug": "vitest run --inspect-brk=127.0.0.1:9229 --pool=threads --poolOptions.threads.singleThread=true --poolOptions.threads.isolate=false --no-file-parallelism",

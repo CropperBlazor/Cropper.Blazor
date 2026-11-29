@@ -41,8 +41,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v5.0.0
+      - name: Setup .NET 11, 10, 9, 8, 7, 6
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
             6.0.x
@@ -50,6 +50,7 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
 
       - name: Install WASM tools Workloads
         run: |
@@ -61,8 +62,8 @@ jobs:
 
       - name: Restore dotnet tool
         run: dotnet tool restore
-        working-directory: src/Cropper.Blazor/Cropper.Blazor  
-        
+        working-directory: src/Cropper.Blazor/Client
+
       - name: DotNet Build
         run: dotnet build -c "$CONFIGURATION" --no-restore
         working-directory: src/Cropper.Blazor
@@ -87,6 +88,7 @@ jobs:
             Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml
             Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml
             Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml
+            Cropper.Blazor.UnitTests/coverage.net11.0.cobertura.xml
           )
 
           if [ "${{ inputs.run-js-tests }}" = "true" ]; then
@@ -106,7 +108,7 @@ jobs:
         uses: codecov/codecov-action@v5.5.2
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net6.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net7.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml
+          files: src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net6.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net7.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net11.0.cobertura.xml
           flags: DotNet
           fail_ci_if_error: true
           disable_search: true
@@ -118,7 +120,7 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: src/Cropper.Blazor/Cropper.Blazor/coverage/cobertura-coverage.xml
-          flags: TypeScript 
+          flags: TypeScript
           fail_ci_if_error: true
           disable_search: true
-          verbose: true    
+          verbose: true

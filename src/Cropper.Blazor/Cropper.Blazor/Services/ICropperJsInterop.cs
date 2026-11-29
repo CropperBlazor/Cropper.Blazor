@@ -361,13 +361,15 @@ namespace Cropper.Blazor.Services
         /// <param name="hasSameSize">If the new image has the same size as the old one, only updates the URLs without rebuilding the cropper.</param>
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         ValueTask ReplaceImageInBackgroundAsync(
             Guid cropperComponentId,
             [NotNull] DotNetStreamReference imageStream,
             bool hasSameSize,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
 
         /// <summary>
         /// Replaces the active cropper image directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
@@ -379,6 +381,7 @@ namespace Cropper.Blazor.Services
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         ValueTask ReplaceImageFromInputElementInBackgroundAsync(
             Guid cropperComponentId,
@@ -386,7 +389,8 @@ namespace Cropper.Blazor.Services
             bool hasSameSize,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             int fileIndex = 0,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
 
         /// <summary>
         /// Reset the image and crop box to their initial states.
@@ -622,13 +626,15 @@ namespace Cropper.Blazor.Services
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
         /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         ValueTask GetCanvasObjectUrlInBackgroundAsync(
             [NotNull] IJSObjectReference canvasReference,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
             float number,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
 
         /// <summary>
         /// Renders the cropped image to a browser Blob in the background without transferring image bytes to .NET,
@@ -640,6 +646,7 @@ namespace Cropper.Blazor.Services
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
         /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         ValueTask GetCroppedCanvasObjectUrlInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
@@ -647,7 +654,8 @@ namespace Cropper.Blazor.Services
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
             float number,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
 
         /// <summary>
         /// Get a canvas drawn the cropped image in background.

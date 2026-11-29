@@ -2,7 +2,9 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { CropperBlazor } from "../../../Cropper.Blazor/Cropper/helpers/blob-helper";
 
 class MockDotNetImageReceiver {
-  readonly invokeMethodAsync = vi.fn(async () => undefined);
+  readonly invokeMethodAsync = vi.fn<(method: string, ...args: unknown[]) => Promise<void>>(
+    async () => undefined,
+  );
 }
 
 describe("readBlobInChunks", () => {
@@ -57,7 +59,7 @@ describe("readBlobInChunks", () => {
     await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any);
 
     expect(receiver.invokeMethodAsync.mock.calls[0][0]).toBe("ReceiveImageChunk");
-    expect(receiver.invokeMethodAsync.mock.calls[0][1].constructor.name).toBe("Uint8Array");
+    expect((receiver.invokeMethodAsync.mock.calls[0][1] as Uint8Array).constructor.name).toBe("Uint8Array");
     expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
   });
 

@@ -95,10 +95,20 @@ namespace Cropper.Blazor.Services
         /// Resolves the effective maximum receive chunk size, applying <see cref="DefaultBlazorServerMaximumReceiveChunkSize"/>
         /// automatically when running on Blazor Server and no explicit chunk size was provided.
         /// </summary>
-        /// <param name="maximumReceiveChunkSize">The caller-supplied maximum chunk size, if any.</param>
+        /// <param name="maximumReceiveChunkSize">The caller-supplied maximum chunk size in bytes, if any.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>The effective maximum receive chunk size in bytes, or <c>null</c> to use native chunking.</returns>
-        protected int? ResolveMaximumReceiveChunkSize(int? maximumReceiveChunkSize = null) =>
-            maximumReceiveChunkSize ?? (IsBlazorServer ? DefaultBlazorServerMaximumReceiveChunkSize : null);
+        protected int? ResolveMaximumReceiveChunkSize(int? maximumReceiveChunkSize = null)
+        {
+            if (maximumReceiveChunkSize is <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximumReceiveChunkSize),
+                    "Chunk size must be greater than 0 bytes when specified.");
+            }
+
+            return maximumReceiveChunkSize ?? (IsBlazorServer ? DefaultBlazorServerMaximumReceiveChunkSize : null);
+        }
 
         /// <summary>
         /// Finds path to the cropper module.

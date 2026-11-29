@@ -1,0 +1,35 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+
+@@using System.Text
+@@using Cropper.Blazor.Services
+@@implements IAsyncDisposable
+@@inject IUrlImageInterop UrlImageInterop
+
+// Zero-copy background file import (0 image bytes transferred across WASM or Blazor Server SignalR)
+ImageReceiver importReceiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(
+    inputFile.Element!.Value);
+using MemoryStream importStream = await importReceiver.GetImageChunkStreamAsync();
+string newUrl = Encoding.UTF8.GetString(importStream.ToArray());
+
+// Zero-copy background in-place replacement
+ImageReceiver replaceReceiver = await cropperComponent.ReplaceFromInputElementInBackgroundAsync(
+    inputFile.Element!.Value,
+    hasSameSize: false);
+using MemoryStream replaceStream = await replaceReceiver.GetImageChunkStreamAsync();
+string oldSrc = src;
+src = Encoding.UTF8.GetString(replaceStream.ToArray());
+await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+
+// Chunked background replacement from IBrowserFile or any .NET Stream (auto 30 KB SignalR budget on Blazor Server)
+ImageReceiver streamReceiver = await cropperComponent.ReplaceInBackgroundAsync(
+    browserFile,
+    hasSameSize: false,
+    maxAllowedSize: browserFile.Size);
+using MemoryStream urlStream = await streamReceiver.GetImageChunkStreamAsync();
+src = Encoding.UTF8.GetString(urlStream.ToArray());
+
+public async ValueTask DisposeAsync()
+{
+    await UrlImageInterop.RevokeObjectUrlAsync(src);
+}
+

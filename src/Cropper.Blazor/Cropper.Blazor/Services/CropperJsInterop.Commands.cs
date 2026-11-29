@@ -491,14 +491,18 @@ namespace Cropper.Blazor.Services
         /// <param name="hasSameSize">If the new image has the same size as the old one, only updates the URLs without rebuilding the cropper.</param>
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         public async ValueTask ReplaceImageInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             [NotNull] DotNetStreamReference imageStream,
             bool hasSameSize,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
         {
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
@@ -508,7 +512,7 @@ namespace Cropper.Blazor.Services
                 imageStream,
                 hasSameSize,
                 imageReceiverReference,
-                ResolveMaximumReceiveChunkSize());
+                effectiveMaximumReceiveChunkSize);
         }
 
         /// <summary>
@@ -521,6 +525,7 @@ namespace Cropper.Blazor.Services
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         public async ValueTask ReplaceImageFromInputElementInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
@@ -528,8 +533,11 @@ namespace Cropper.Blazor.Services
             bool hasSameSize,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             int fileIndex = 0,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
         {
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
@@ -540,7 +548,7 @@ namespace Cropper.Blazor.Services
                 hasSameSize,
                 imageReceiverReference,
                 fileIndex,
-                ResolveMaximumReceiveChunkSize());
+                effectiveMaximumReceiveChunkSize);
         }
 
         /// <summary>

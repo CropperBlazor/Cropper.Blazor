@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.5581896">
     <PropertyGroup>
+        <!--
+            IMPORTANT (Visual Studio Test Explorer):
+            Do NOT upgrade vitest (to 5.x), @vitest/*, jsdom (to 28+), or typescript (to 7.x) in package.json
+            without verifying Visual Studio's Microsoft.VisualStudio.JavaScript.Sdk Vitest adapter;
+            incompatible major versions cause Cropper.Blazor.Tests to disappear from VS Test Explorer.
+        -->
         <JavaScriptTestRoot>Cropper\</JavaScriptTestRoot>
         <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
         <ShouldRunBuildScript>false</ShouldRunBuildScript>

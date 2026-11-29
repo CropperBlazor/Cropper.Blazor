@@ -9,11 +9,11 @@
                       Options="new Options()" />
 </div>
 
-<div class="button" @onclick="GetCroppedCanvasDataInBackgroundAsync">
+<div class="button" data-testid="basic-crop-btn" @onclick="GetCroppedCanvasDataInBackgroundAsync">
     Get cropped image
 </div>
 
-<img class="cropped-img-container" src="@croppedCanvasDataURL" />
+<img class="cropped-img-container" data-testid="basic-crop-img" src="@croppedCanvasDataURL" />
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>

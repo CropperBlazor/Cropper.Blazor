@@ -110,5 +110,49 @@ internal sealed class DocsPage : BasePageObject
             "const src = img?.getAttribute('src') ?? img?.src ?? '';" +
             "return src.startsWith('blob:');"));
     }
+
+    public string ClickTestIdAndWaitForImageSrc(string buttonTestId, string imageTestId, string expectedPrefix, string? previousSrc = null)
+    {
+        IWebElement button = Fixture.WaitForClickable(By.CssSelector($"[data-testid='{buttonTestId}']"));
+        Fixture.ExecuteScript<object>("arguments[0].scrollIntoView({ block: 'center' });", button);
+        button.Click();
+
+        return Fixture.Wait.Until(_ =>
+        {
+            string? src = Fixture.ExecuteScript<string>(
+                "const img = document.querySelector(`[data-testid='${arguments[0]}']`);" +
+                "const value = img?.getAttribute('src') ?? '';" +
+                "return value;",
+                imageTestId);
+
+            if (string.IsNullOrEmpty(src) || !src.StartsWith(expectedPrefix, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            if (previousSrc is not null && string.Equals(src, previousSrc, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            return src;
+        })!;
+    }
+
+    public void ClickTestIdAndWaitForElementRemoved(string buttonTestId, string targetTestId)
+    {
+        IWebElement button = Fixture.WaitForClickable(By.CssSelector($"[data-testid='{buttonTestId}']"));
+        Fixture.ExecuteScript<object>("arguments[0].scrollIntoView({ block: 'center' });", button);
+        button.Click();
+
+        Fixture.Wait.Until(_ => Fixture.Driver.FindElements(By.CssSelector($"[data-testid='{targetTestId}']")).Count == 0);
+    }
+
+    public string GetActiveCropperImageSrc()
+    {
+        return Fixture.ExecuteScript<string>(
+            "const img = document.querySelector('cropper-image');" +
+            "return img?.getAttribute('src') ?? img?.src ?? '';") ?? string.Empty;
+    }
 }
 

@@ -155,6 +155,49 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Throw_ArgumentOutOfRangeException_When_MaximumReceiveChunkSize_Is_Not_Positive()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            using MemoryStream stream = new(new byte[] { 1, 2, 3 });
+
+            // act
+            Func<Task> streamAct = async () => await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(stream, maximumReceiveChunkSize: 0);
+            Func<Task> inputAct = async () => await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement, maximumReceiveChunkSize: -16);
+
+            // assert
+            await streamAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+            await inputAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+        }
+
+        [Fact]
+        public async Task Verify_Explicit_MaximumReceiveChunkSize_Is_Forwarded()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            int explicitChunkSize = 16384;
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.getImageFromInputElementInBackground", invocation =>
+                    invocation.Arguments.Count == 4 &&
+                    Equals(invocation.Arguments[2], 0) &&
+                    Equals(invocation.Arguments[3], explicitChunkSize))
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            ImageReceiver receiver = await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(
+                inputElement,
+                fileIndex: 0,
+                maximumReceiveChunkSize: explicitChunkSize);
+
+            // assert
+            receiver.Should().NotBeNull();
+            receiver.CompleteImageTransfer();
+        }
+
+        [Fact]
         public async Task Verify_RevokeObjectUrlAsync_For_Blob_Url()
         {
             // arrange

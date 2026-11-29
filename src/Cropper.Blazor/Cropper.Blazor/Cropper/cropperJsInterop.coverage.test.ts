@@ -219,7 +219,7 @@ describe("cropperJsInterop coverage", () => {
 
   async function createDecorator() {
     vi.resetModules();
-    const module = await import("./cropperJsInterop");
+    const module = await import("./cropperJsInterop.js");
     return new module.CropperDecorator();
   }
 
@@ -236,7 +236,7 @@ describe("cropperJsInterop coverage", () => {
   }
 
   it("registers cropper globals", async () => {
-    await import("./cropperJsInterop");
+    await import("./cropperJsInterop.js");
 
     expect(window.cropper).toBeDefined();
     expect(window.cropperUrlImageHelper).toBeDefined();
@@ -1142,7 +1142,11 @@ describe("cropperJsInterop coverage", () => {
 
     try {
       const cropper = await createDecorator();
-      const dotNet = { invokeMethodAsync: vi.fn(async () => undefined) };
+      const dotNet = {
+        invokeMethodAsync: vi.fn<(method: string, ...args: unknown[]) => Promise<void>>(
+          async () => undefined,
+        ),
+      };
       cropper.initCropper("perf", createImage(), {} as any, dotNet);
       const instance = latestInstance();
       dotNet.invokeMethodAsync.mockClear();

@@ -149,6 +149,69 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
         });
     }
 
+    [Fact]
+    public void CroppingExamples_BasicZeroCopyPullBasedAndAdvancedAllProduceImagesAndRevokeCleanly()
+    {
+        _page.RunWithDiagnostics(nameof(CroppingExamples_BasicZeroCopyPullBasedAndAdvancedAllProduceImagesAndRevokeCleanly), () =>
+        {
+            // arrange
+            _page.Open("/examples/cropping");
+            _page.WaitForInitializedCropper();
+
+            // act & assert: Basic chunked streaming export
+            string basicSrc = _page.ClickTestIdAndWaitForImageSrc("basic-crop-btn", "basic-crop-img", "data:image/png;base64,");
+            Assert.True(basicSrc.Length > 64);
+
+            // act & assert: Zero-copy Object URL export + re-crop revocation + RevokeObjectUrlFromElementAsync
+            string firstBlobUrl = _page.ClickTestIdAndWaitForImageSrc("zero-copy-crop-btn", "zero-copy-crop-img", "blob:");
+            string secondBlobUrl = _page.ClickTestIdAndWaitForImageSrc("zero-copy-crop-btn", "zero-copy-crop-img", "blob:", previousSrc: firstBlobUrl);
+            Assert.NotEqual(firstBlobUrl, secondBlobUrl);
+            _page.ClickTestIdAndWaitForElementRemoved("revoke-element-url-btn", "zero-copy-crop-img");
+
+            // act & assert: Pull-based CroppedCanvasReceiver + GetCanvasObjectUrlInBackgroundAsync
+            string pullBlobUrl = _page.ClickTestIdAndWaitForImageSrc("pull-receiver-crop-btn", "pull-receiver-crop-img", "blob:");
+            Assert.StartsWith("blob:", pullBlobUrl, StringComparison.Ordinal);
+
+            // act & assert: Advanced callback CroppedCanvasReceiver + GetCanvasDataInBackgroundAsync
+            string advancedSrc = _page.ClickTestIdAndWaitForImageSrc("advanced-crop-btn", "advanced-crop-img", "data:image/png;base64,");
+            Assert.True(advancedSrc.Length > 64);
+
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void ReplacingExample_ZeroCopyFileInputReplacesCropperWithBlobUrl()
+    {
+        _page.RunWithDiagnostics(nameof(ReplacingExample_ZeroCopyFileInputReplacesCropperWithBlobUrl), () =>
+        {
+            string tempPngPath = Path.Combine(Path.GetTempPath(), $"cropper-replace-{Guid.NewGuid():N}.png");
+            byte[] tinyPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=");
+            File.WriteAllBytes(tempPngPath, tinyPng);
+
+            try
+            {
+                // arrange
+                _page.Open("/examples/replacing");
+                _page.WaitForInitializedCropper();
+                _page.ClickButtonByText("Replace with the new size from file");
+                _page.WaitForInitializedCropper();
+
+                // act & assert
+                _page.UploadImageToInputAndWaitForBlobSrc("imageReplaceInput", tempPngPath);
+                Assert.StartsWith("blob:", _page.GetActiveCropperImageSrc(), StringComparison.Ordinal);
+                _page.AssertNoBlazorError();
+            }
+            finally
+            {
+                if (File.Exists(tempPngPath))
+                {
+                    File.Delete(tempPngPath);
+                }
+            }
+        });
+    }
+
     [Theory]
     [InlineData("/api/CropperJsInterop")]
     [InlineData("/api/ICropperJsInterop")]
