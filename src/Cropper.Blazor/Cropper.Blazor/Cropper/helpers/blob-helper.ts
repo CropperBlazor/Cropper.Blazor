@@ -8,6 +8,15 @@ import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global
 // Useful for Blazor interop, SignalR, or other large file transfers.
 // --------------------------
 export namespace CropperBlazor.Helpers {
+  const INVALID_CHUNK_SIZE_MESSAGE =
+    "maximumReceiveChunkSize must be greater than 0 bytes when specified.";
+
+  function assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize: number): void {
+    if (!Number.isFinite(maximumReceiveChunkSize) || maximumReceiveChunkSize <= 0) {
+      throw new RangeError(INVALID_CHUNK_SIZE_MESSAGE);
+    }
+  }
+
   /**
    * Calculates the maximum safe byte chunk length whose worst-case serialized JSON array
    * representation (up to 3 digits per byte + commas + brackets = 4 * n + 1) fits within
@@ -18,11 +27,9 @@ export namespace CropperBlazor.Helpers {
     remainingLength: number,
     maximumReceiveChunkSize: number,
   ): number {
-    if (maximumReceiveChunkSize <= 0) {
-      throw new RangeError("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
-    }
+    assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-    if (remainingLength <= 0) {
+    if (!Number.isFinite(remainingLength) || remainingLength <= 0) {
       return 0;
     }
 
@@ -46,9 +53,7 @@ export namespace CropperBlazor.Helpers {
       return;
     }
 
-    if (maximumReceiveChunkSize <= 0) {
-      throw new RangeError("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
-    }
+    assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
     if (bytes.byteLength === 0) {
       await dotNetImageReceiverRef.invokeMethodAsync("ReceiveImageChunk", bytes);
@@ -90,53 +95,20 @@ export namespace CropperBlazor.Helpers {
     }
 
     // Validate maximumReceiveChunkSize
-    if (maximumReceiveChunkSize != null && maximumReceiveChunkSize <= 0) {
-      throw new RangeError("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+    if (maximumReceiveChunkSize != null) {
+      assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
     }
 
-    // By default, blob.stream() reads the blob using internal chunking (typically 65536 bytes per chunk).
-    // To enforce a custom chunk size (for example to stay under Blazor Server's 32 KB SignalR frame limit),
-    // we size each chunk using calculateSmartChunkSize and slice with zero-copy subarray() views.
-    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-
-    if (maximumReceiveChunkSize == null) {
-      reader = blob.stream().getReader();
-    } else {
-      const blobStream: ReadableStreamDefaultReader<Uint8Array> = blob.stream().getReader();
-
-      const transformedStream = new ReadableStream<Uint8Array>({
-        async pull(controller) {
-          const { done, value } = await blobStream.read();
-
-          if (done) {
-            controller.close();
-
-            return;
-          }
-
-          let offset = 0;
-
-          while (offset < value.length) {
-            const chunkSize: number = calculateSmartChunkSize(
-              value.length - offset,
-              maximumReceiveChunkSize,
-            );
-
-            controller.enqueue(value.subarray(offset, offset + chunkSize));
-            offset += chunkSize;
-          }
-        },
-      });
-
-      reader = transformedStream.getReader();
-    }
+    // Read directly from blob.stream() (single reader, zero wrapper ReadableStream overhead)
+    // and slice chunks with zero-copy subarray() views when maximumReceiveChunkSize is specified.
+    const reader: ReadableStreamDefaultReader<Uint8Array> = blob.stream().getReader();
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        await dotNetImageReceiverRef.invokeMethodAsync("ReceiveImageChunk", value);
+        await sendUint8ArrayChunks(value, dotNetImageReceiverRef, maximumReceiveChunkSize);
       }
 
       await dotNetImageReceiverRef.invokeMethodAsync("CompleteImageTransfer");

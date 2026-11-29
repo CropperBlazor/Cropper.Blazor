@@ -549,6 +549,41 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
         });
     }
 
+    [Fact]
+    public void Demo_100MbImage_Works_With_ZeroCopyImport_CropExport_And_SmartChunkStreaming()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_100MbImage_Works_With_ZeroCopyImport_CropExport_And_SmartChunkStreaming), () =>
+        {
+            using TempLargeBmpImage large100Mb = TempLargeBmpImage.Create();
+
+            // arrange
+            _page.Open();
+
+            // act & assert 1: zero-copy import of ~100 MiB BMP via GetImageFromInputElementInBackgroundAsync
+            _page.UploadImageToInputAndWaitForBlobSrc("imageInput", large100Mb.FilePath, timeoutSeconds: 60);
+            string importedBlobUrl = _page.GetCropperImageSrc();
+            Assert.StartsWith("blob:", importedBlobUrl, StringComparison.OrdinalIgnoreCase);
+            _page.Cropper.WaitForSelectionVisible();
+
+            // act & assert 2: zero-copy background crop export on the ~100 MiB image
+            _page.ClickTestIdAndWaitForExportDialog("export-active-selection-shape-aware");
+            Assert.StartsWith("blob:", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.OrdinalIgnoreCase);
+            (long exportWidth, long exportHeight) = _page.Dialog.GetCroppedCanvasDialogImageSize();
+            Assert.True(exportWidth > 0 && exportHeight > 0, $"Expected rendered cropped image dimensions > 0, got {exportWidth}x{exportHeight}.");
+            _page.Dialog.Close();
+
+            // act & assert 3: chunked stream background export in Blazor WebAssembly on the ~100 MiB image
+            _page.ClickAndWaitForExportDialog("Get Chunked Stream Image In Background");
+            Assert.StartsWith("data:image/", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.Ordinal);
+            _page.Dialog.Close();
+
+            // act & assert 4: full ~100 MiB lossless binary streaming via readBlobInChunks (both native WASM & 30 KB smart-chunking, CRC32-verified)
+            string chunkResult = _page.ExecuteAsyncLargeFileChunkingVerification("imageInput", large100Mb.ByteLength, large100Mb.Crc32);
+            Assert.StartsWith("OK|", chunkResult, StringComparison.Ordinal);
+            _page.AssertNoBlazorError();
+        });
+    }
+
     [Theory]
     [InlineData(375, 812)]  // Mobile (iPhone)
     [InlineData(768, 1024)] // Tablet (iPad portrait)

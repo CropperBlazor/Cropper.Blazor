@@ -36,18 +36,6 @@ namespace Cropper.Blazor.Models
             // A selector for adding extra containers to preview
             Preview = null;
 
-            // Re-render the cropper when resize the window
-            Responsive = true;
-
-            // Restore the cropped area after resize the window
-            Restore = true;
-
-            // Check if the current image is a cross-origin image
-            CheckCrossOrigin = true;
-
-            // Check the current image's Exif Orientation information
-            CheckOrientation = true;
-
             // Show the black modal
             Modal = true;
 
@@ -96,16 +84,11 @@ namespace Cropper.Blazor.Models
             // Enable to resize the crop box
             CropBoxResizable = true;
 
-            // Toggle drag mode between "crop" and "move" when click twice on the cropper
-            ToggleDragModeOnDblclick = true;
-
             // Size limitation
             MinCanvasWidth = 0;
             MinCanvasHeight = 0;
             MinCropBoxWidth = 0;
             MinCropBoxHeight = 0;
-            MinContainerWidth = 200;
-            MinContainerHeight = 100;
         }
 
         private object? preview = null;
@@ -232,45 +215,6 @@ namespace Cropper.Blazor.Models
         public bool? Center { get; set; }
 
         /// <summary>
-        /// Check if the current image is a cross-origin image.
-        /// </summary>
-        /// <remarks>
-        /// If the image is cross-origin, a <c>crossOrigin</c> attribute will be added to the cloned image element,  
-        /// and a timestamp parameter will be appended to its <c>src</c> attribute to reload the source image and avoid browser cache errors.  
-        /// <para>
-        /// Once the <c>crossOrigin</c> attribute is added, the timestamp will no longer be appended to the image URL,  
-        /// preventing unnecessary reloads. However, the request (<c>XMLHttpRequest</c>) used to read the image data for orientation checking  
-        /// will still require a timestamp to bypass browser cache. To disable this behavior, set the <c>checkOrientation</c> option to <c>false</c>.
-        /// </para>
-        /// <para>
-        /// If the image's <c>crossOrigin</c> attribute is set to <c>"use-credentials"</c>, the <c>withCredentials</c> flag  
-        /// will be enabled when reading the image data via <c>XMLHttpRequest</c>.
-        /// </para>
-        /// <para>
-        /// Default: <c>true</c>
-        /// </para>
-        /// <para>
-        /// For more information, see the official
-        /// <see href="https://github.com/fengyuanchen/cropperjs/tree/v1#checkcrossorigin">Cropper.js documentation</see>.
-        /// </para>
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("checkCrossOrigin")]
-        public bool? CheckCrossOrigin { get; set; }
-
-        /// <summary>
-        /// Check the current image's Exif Orientation information.
-        /// </summary>
-        /// <remarks>
-        /// <b>Note that only a JPEG image may contain Exif Orientation information.</b>
-        /// <br/>
-        /// Default: true
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("checkOrientation")]
-        public bool? CheckOrientation { get; set; }
-
-        /// <summary>
         /// Enable to move the crop box by dragging.
         /// </summary>
         /// <remarks>
@@ -379,26 +323,6 @@ namespace Cropper.Blazor.Models
         public decimal? MinCanvasWidth { get; set; }
 
         /// <summary>
-        /// The minimum height of the container.
-        /// </summary>
-        /// <remarks>
-        /// Default: 100
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("minContainerHeight")]
-        public decimal? MinContainerHeight { get; set; }
-
-        /// <summary>
-        /// The minimum width of the container.
-        /// </summary>
-        /// <remarks>
-        /// Default: 200
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("minContainerWidth")]
-        public decimal? MinContainerWidth { get; set; }
-
-        /// <summary>
         /// The minimum height of the crop box.
         /// <br/>
         /// This size is relative to the page, not the image.
@@ -444,26 +368,6 @@ namespace Cropper.Blazor.Models
         public bool? Movable { get; set; }
 
         /// <summary>
-        /// Re-render the cropper when resizing the window.
-        /// </summary>
-        /// <remarks>
-        /// Default: true
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("responsive")]
-        public bool? Responsive { get; set; }
-
-        /// <summary>
-        /// Restore the cropped area after resizing the window.
-        /// </summary>
-        /// <remarks>
-        /// Default: true
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("restore")]
-        public bool? Restore { get; set; }
-
-        /// <summary>
         /// Enable to rotate the image.
         /// </summary>
         /// <remarks>
@@ -503,18 +407,6 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("outlined")]
         public bool? Outlined { get; set; }
-
-        /// <summary>
-        /// Enable to toggle drag mode between "crop" and "move" when clicking twice on the cropper.
-        /// <br/>
-        /// Requires <seealso href="https://developer.mozilla.org/en-US/docs/Web/API/Element/dblclick_event">dblclick</seealso> event support.
-        /// </summary>
-        /// <remarks>
-        /// Default: true
-        /// </remarks>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("toggleDragModeOnDblclick")]
-        public bool? ToggleDragModeOnDblclick { get; set; }
 
         /// <summary>
         /// Define zoom ratio when zooming the image by mouse wheeling.

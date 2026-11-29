@@ -339,17 +339,15 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Replace the image's src and rebuild the cropper.
+        /// Replace the image's src in the active Cropper.js v2 instance.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="url">The new URL.</param>
-        /// <param name="hasSameSize">If the new image has the same size as the old one, then it will not rebuild the cropper and only update the URLs of all related images. This can be used for applying filters.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask ReplaceAsync(
             Guid cropperComponentId,
             string url,
-            bool hasSameSize,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -358,7 +356,6 @@ namespace Cropper.Blazor.Services
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="imageStream">The <see cref="DotNetStreamReference"/> containing the replacement image file stream.</param>
-        /// <param name="hasSameSize">If the new image has the same size as the old one, only updates the URLs without rebuilding the cropper.</param>
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
@@ -366,7 +363,6 @@ namespace Cropper.Blazor.Services
         ValueTask ReplaceImageInBackgroundAsync(
             Guid cropperComponentId,
             [NotNull] DotNetStreamReference imageStream,
-            bool hasSameSize,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
@@ -377,7 +373,6 @@ namespace Cropper.Blazor.Services
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
-        /// <param name="hasSameSize">If the new image has the same size as the old one, only updates the URLs without rebuilding the cropper.</param>
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
@@ -386,7 +381,6 @@ namespace Cropper.Blazor.Services
         ValueTask ReplaceImageFromInputElementInBackgroundAsync(
             Guid cropperComponentId,
             ElementReference inputFileElement,
-            bool hasSameSize,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             int fileIndex = 0,
             CancellationToken cancellationToken = default,
@@ -538,23 +532,6 @@ namespace Cropper.Blazor.Services
             decimal ratio,
             decimal pivotX,
             decimal pivotY,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Get the no conflict cropper class.
-        /// </summary>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        ValueTask NoConflictAsync(CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Change the default options.
-        /// </summary>
-        /// <param name="options">The new default options.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        ValueTask SetDefaultsAsync(
-            [NotNull] Options options,
             CancellationToken cancellationToken = default);
 
         /// <summary>

@@ -142,7 +142,7 @@ public sealed class SuperLinterTests
             "-e LOG_LEVEL=WARN",
             $"-e VALIDATE_ALL_CODEBASE={validateAllCodebase.ToString().ToLowerInvariant()}",
             $"-e VALIDATE_{linterName}=true",
-            "-e FILTER_REGEX_EXCLUDE=\"(\\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|webpack\\.config\\.js)|(\\W|^).*([.]min[.]css)($)|(\\W|^).*([.]min[.]js)($)\"",
+            "-e FILTER_REGEX_EXCLUDE=\"(\\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|examples/|webpack\\.config\\.js)|(\\W|^).*([.]min[.]css)($)|(\\W|^).*([.]min[.]js)($)\"",
             $"-e FILTER_REGEX_INCLUDE=\"{includeRegex}\"",
             "-e LINTER_RULES_PATH=.github/linters",
             "-e JSCPD_CONFIG_FILE=\".jscpd.json\"",

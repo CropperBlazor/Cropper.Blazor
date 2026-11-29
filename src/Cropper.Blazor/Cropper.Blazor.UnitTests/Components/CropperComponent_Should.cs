@@ -333,7 +333,6 @@ namespace Cropper.Blazor.UnitTests.Components
             decimal pivotX = faker.Random.Decimal();
             decimal pivotY = faker.Random.Decimal();
             string newUrlImage = faker.Random.Word();
-            bool hasSameSize = faker.Random.Bool();
             string imageFormatType = faker.Random.Word();
             float numberImageQuality = faker.Random.Float(0, 1);
             int? maximumReceiveChunkSize = null;
@@ -644,8 +643,8 @@ namespace Cropper.Blazor.UnitTests.Components
                 expectedImageData.Should().Be(imageData);
                 _mockCropperJsInterop.Verify(c => c.GetImageDataAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                await cropperComponent.Instance.ReplaceAsync(newUrlImage, hasSameSize);
-                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, hasSameSize, cancellationToken), Times.Once());
+                await cropperComponent.Instance.ReplaceAsync(newUrlImage);
+                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, cancellationToken), Times.Once());
                 cropperComponent.Instance.Src.Should().BeEquivalentTo(newUrlImage);
 
                 cropperComponent.Instance.IsReady(cropReadyEvent);
@@ -801,7 +800,6 @@ namespace Cropper.Blazor.UnitTests.Components
             decimal pivotX = faker.Random.Decimal();
             decimal pivotY = faker.Random.Decimal();
             string newUrlImage = faker.Random.Word();
-            bool hasSameSize = faker.Random.Bool();
             string imageFormatType = faker.Random.Word();
             float numberImageQuality = faker.Random.Float(0, 1);
             int? maximumReceiveChunkSize = faker.Random.Int(1, 100);
@@ -1012,8 +1010,8 @@ namespace Cropper.Blazor.UnitTests.Components
                 expectedImageData.Should().Be(imageData);
                 _mockCropperJsInterop.Verify(c => c.GetImageDataAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                await cropperComponent.Instance.ReplaceAsync(newUrlImage, hasSameSize);
-                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, hasSameSize, cancellationToken), Times.Once());
+                await cropperComponent.Instance.ReplaceAsync(newUrlImage);
+                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, cancellationToken), Times.Once());
                 cropperComponent.Instance.Src.Should().BeEquivalentTo(newUrlImage);
 
                 cropperComponent.Instance.IsReady(cropReadyEvent);
@@ -1513,12 +1511,11 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Setup(c => c.ReplaceImageInBackgroundAsync(
                     It.IsAny<Guid>(),
                     It.IsAny<DotNetStreamReference>(),
-                    false,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     It.IsAny<CancellationToken>(),
                     It.IsAny<int?>()))
-                .Callback<Guid, DotNetStreamReference, bool, DotNetObjectReference<ImageReceiver>, CancellationToken, int?>(
-                    async (_, _, _, receiverRef, _, _) =>
+                .Callback<Guid, DotNetStreamReference, DotNetObjectReference<ImageReceiver>, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _) =>
                     {
                         await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
                         receiverRef.Value.CompleteImageTransfer();
@@ -1528,13 +1525,12 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Setup(c => c.ReplaceImageFromInputElementInBackgroundAsync(
                     It.IsAny<Guid>(),
                     It.IsAny<ElementReference>(),
-                    true,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     0,
                     It.IsAny<CancellationToken>(),
                     It.IsAny<int?>()))
-                .Callback<Guid, ElementReference, bool, DotNetObjectReference<ImageReceiver>, int, CancellationToken, int?>(
-                    async (_, _, _, receiverRef, _, _, _) =>
+                .Callback<Guid, ElementReference, DotNetObjectReference<ImageReceiver>, int, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _) =>
                     {
                         await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
                         receiverRef.Value.CompleteImageTransfer();
@@ -1548,7 +1544,6 @@ namespace Cropper.Blazor.UnitTests.Components
                 // act & assert: IBrowserFile
                 ImageReceiver fileReceiver = await cropperComponent.Instance.ReplaceInBackgroundAsync(
                     mockImageFile.Object,
-                    hasSameSize: false,
                     maxAllowedSize: 1024L);
                 using MemoryStream fileUrlStream = await fileReceiver.GetImageChunkStreamAsync();
                 Encoding.UTF8.GetString(fileUrlStream.ToArray()).Should().Be(expectedBlobUrl);
@@ -1557,7 +1552,6 @@ namespace Cropper.Blazor.UnitTests.Components
                 using MemoryStream rawStream = new(new byte[] { 5, 6, 7 });
                 ImageReceiver streamReceiver = await cropperComponent.Instance.ReplaceInBackgroundAsync(
                     rawStream,
-                    hasSameSize: false,
                     leaveOpen: true);
                 using MemoryStream streamUrlStream = await streamReceiver.GetImageChunkStreamAsync();
                 Encoding.UTF8.GetString(streamUrlStream.ToArray()).Should().Be(expectedBlobUrl);
@@ -1566,7 +1560,6 @@ namespace Cropper.Blazor.UnitTests.Components
                 ElementReference inputElement = new(Guid.NewGuid().ToString());
                 ImageReceiver inputReceiver = await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(
                     inputElement,
-                    hasSameSize: true,
                     fileIndex: 0);
                 using MemoryStream inputUrlStream = await inputReceiver.GetImageChunkStreamAsync();
                 Encoding.UTF8.GetString(inputUrlStream.ToArray()).Should().Be(expectedBlobUrl);
@@ -1666,16 +1659,32 @@ namespace Cropper.Blazor.UnitTests.Components
             });
         }
 
+        [Fact]
+        public async Task DisposeAsync_Should_Ignore_JSDisconnectedException_And_TaskCanceledException()
+        {
+            // arrange
+            _mockCropperJsInterop
+                .SetupSequence(c => c.DestroyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"))
+                .ThrowsAsync(new TaskCanceledException("Circuit canceled"));
+
+            IRenderedComponent<CropperComponent> cropperComponent = _testContext
+                .GetIRenderedComponent<CropperComponent>();
+
+            // act & assert
+            Func<Task> actDisconnected = async () => await cropperComponent.Instance.DisposeAsync();
+            Func<Task> actCanceled = async () => await cropperComponent.Instance.DisposeAsync();
+
+            await actDisconnected.Should().NotThrowAsync();
+            await actCanceled.Should().NotThrowAsync();
+        }
+
         private bool VerifyOptions(Options options) =>
             options.DragMode == DragMode.Crop
             && options.InitialAspectRatio == null
             && options.AspectRatio == null
             && options.SetDataOptions == null
             && options.Preview == null
-            && options.Responsive == true
-            && options.Restore == true
-            && options.CheckCrossOrigin == true
-            && options.CheckOrientation == true
             && options.Modal == true
             && options.Guides == true
             && options.Center == true
@@ -1692,13 +1701,10 @@ namespace Cropper.Blazor.UnitTests.Components
             && options.WheelZoomRatio == 0.1m
             && options.CropBoxMovable == true
             && options.CropBoxResizable == true
-            && options.ToggleDragModeOnDblclick == true
             && options.MinCanvasWidth == 0
             && options.MinCanvasHeight == 0
             && options.MinCropBoxWidth == 0
             && options.MinCropBoxHeight == 0
-            && options.MinContainerWidth == 200
-            && options.MinContainerHeight == 100
             && options.CorrelationId == "Cropper.Blazor";
 
         public void Dispose()

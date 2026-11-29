@@ -280,7 +280,16 @@ namespace Cropper.Blazor.Components
 
             if (cropperElementReference.HasValue)
             {
-                await DestroyAsync();
+                try
+                {
+                    await DestroyAsync();
+                }
+                catch (JSDisconnectedException)
+                {
+                }
+                catch (TaskCanceledException)
+                {
+                }
             }
 
             cropperComponentBaseReference?.Dispose();

@@ -278,11 +278,10 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
             using MemoryStream stream = new(new byte[] { 1, 2, 3, 4 });
             using DotNetStreamReference streamRef = new(stream);
-            bool onlyColorChanged = _faker.Random.Bool();
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(new ImageReceiver());
 
             _testContext.JSInterop
-                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, onlyColorChanged, receiverRef, (int?)null)
+                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, receiverRef, (int?)null)
                 .SetVoidResult();
 
             // assert
@@ -292,7 +291,6 @@ namespace Cropper.Blazor.UnitTests.Services
             await _cropperJsInterop.ReplaceImageInBackgroundAsync(
                 cropperComponentId,
                 streamRef,
-                onlyColorChanged,
                 receiverRef);
         }
 
@@ -302,12 +300,11 @@ namespace Cropper.Blazor.UnitTests.Services
             // arrange
             Guid cropperComponentId = Guid.NewGuid();
             ElementReference inputElement = new(Guid.NewGuid().ToString());
-            bool onlyColorChanged = _faker.Random.Bool();
             int fileIndex = 0;
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(new ImageReceiver());
 
             _testContext.JSInterop
-                .SetupVoid("cropper.replaceImageFromInputElementInBackground", cropperComponentId, inputElement, onlyColorChanged, receiverRef, fileIndex, (int?)null)
+                .SetupVoid("cropper.replaceImageFromInputElementInBackground", cropperComponentId, inputElement, receiverRef, fileIndex, (int?)null)
                 .SetVoidResult();
 
             // assert
@@ -317,7 +314,6 @@ namespace Cropper.Blazor.UnitTests.Services
             await _cropperJsInterop.ReplaceImageFromInputElementInBackgroundAsync(
                 cropperComponentId,
                 inputElement,
-                onlyColorChanged,
                 receiverRef,
                 fileIndex);
         }
@@ -536,37 +532,21 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
-        public async Task Verify_NoConflictAsync()
-        {
-            // arrange
-            _testContext.JSInterop
-                .SetupVoid("cropper.noConflict")
-                .SetVoidResult();
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            await _cropperJsInterop.NoConflictAsync();
-        }
-
-        [Fact]
         public async Task Verify_ReplaceAsync()
         {
             // arrange
             Guid cropperComponentId = Guid.NewGuid();
             string url = _faker.Random.String();
-            bool onlyColorChanged = _faker.Random.Bool();
 
             _testContext.JSInterop
-                .SetupVoid("cropper.replace", cropperComponentId, url, onlyColorChanged)
+                .SetupVoid("cropper.replace", cropperComponentId, url)
                 .SetVoidResult();
 
             // assert
             VerifyLoadCropperModule(DefaultPathToCropperModule);
 
             // act
-            await _cropperJsInterop.ReplaceAsync(cropperComponentId, url, onlyColorChanged);
+            await _cropperJsInterop.ReplaceAsync(cropperComponentId, url);
         }
 
         [Fact]
@@ -746,23 +726,6 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // act
             await _cropperJsInterop.SetDataAsync(cropperComponentId, setDataOptions);
-        }
-
-        [Fact]
-        public async Task Verify_SetDefaultsAsync()
-        {
-            // arrange
-            Options options = new Faker<Options>();
-
-            _testContext.JSInterop
-                .SetupVoid("cropper.setDefaults", options)
-                .SetVoidResult();
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            await _cropperJsInterop.SetDefaultsAsync(options);
         }
 
         [Fact]

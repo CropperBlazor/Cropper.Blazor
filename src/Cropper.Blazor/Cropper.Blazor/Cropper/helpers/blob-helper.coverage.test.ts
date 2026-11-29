@@ -29,7 +29,18 @@ describe("readBlobInChunks coverage", () => {
     expect(() => CropperBlazor.Helpers.calculateSmartChunkSize(10, 0)).toThrow(
       "maximumReceiveChunkSize must be greater than 0 bytes when specified.",
     );
+    expect(() => CropperBlazor.Helpers.calculateSmartChunkSize(10, -5)).toThrow(
+      "maximumReceiveChunkSize must be greater than 0 bytes when specified.",
+    );
+    expect(() => CropperBlazor.Helpers.calculateSmartChunkSize(10, Number.NaN)).toThrow(
+      "maximumReceiveChunkSize must be greater than 0 bytes when specified.",
+    );
+    expect(() =>
+      CropperBlazor.Helpers.calculateSmartChunkSize(10, Number.POSITIVE_INFINITY),
+    ).toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(0, 100)).toBe(0);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(-1, 100)).toBe(0);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(Number.NaN, 100)).toBe(0);
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(6, 8)).toBe(1);
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(1200, 4000)).toBe(999);
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(65536, 30720)).toBe(7679);
@@ -41,6 +52,13 @@ describe("readBlobInChunks coverage", () => {
 
     await expect(
       CropperBlazor.Helpers.sendUint8ArrayChunks(new Uint8Array([1, 2]), receiver as any, 0),
+    ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+    await expect(
+      CropperBlazor.Helpers.sendUint8ArrayChunks(
+        new Uint8Array([1, 2]),
+        receiver as any,
+        Number.NaN,
+      ),
     ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
 
     await CropperBlazor.Helpers.sendUint8ArrayChunks(new Uint8Array([]), receiver as any, 32);
@@ -75,6 +93,12 @@ describe("readBlobInChunks coverage", () => {
     await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, 0)).rejects.toThrow(
       "maximumReceiveChunkSize must be greater than 0 bytes when specified.",
     );
+    await expect(
+      CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, Number.NaN),
+    ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+    await expect(
+      CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, Number.POSITIVE_INFINITY),
+    ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
   });
 
   it("streams blob with default chunking", async () => {
@@ -148,5 +172,61 @@ describe("readBlobInChunks coverage", () => {
     await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any)).rejects.toThrow(
       "receiver failed",
     );
+  });
+
+  it("releases underlying blob stream reader lock on mid-transfer error with custom chunk size", async () => {
+    let released = false;
+    const content = new Uint8Array(2048).fill(7);
+    const underlyingStream = new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(controller) {
+        controller.enqueue(content);
+        controller.close();
+      },
+    });
+    const originalGetReader = underlyingStream.getReader.bind(underlyingStream);
+    underlyingStream.getReader = ((...args: Parameters<typeof originalGetReader>) => {
+      const reader = originalGetReader(...args);
+      const originalReleaseLock = reader.releaseLock.bind(reader);
+      reader.releaseLock = () => {
+        released = true;
+        originalReleaseLock();
+      };
+      return reader;
+    }) as typeof underlyingStream.getReader;
+
+    const blob = new Blob([content]);
+    blob.stream = () => underlyingStream;
+
+    const receiver = new MockDotNetImageReceiver();
+    receiver.invokeMethodAsync
+      .mockImplementationOnce(async () => undefined)
+      .mockImplementationOnce(async () => {
+        throw new Error("signalr frame failure");
+      })
+      .mockImplementationOnce(async () => undefined);
+
+    await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, 256);
+
+    expect(released).toBe(true);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      expect.stringContaining("signalr frame failure"),
+    );
+  });
+
+  it("streams empty blobs cleanly without emitting empty chunks", async () => {
+    const blob = new Blob([]);
+    blob.stream = () =>
+      new ReadableStream<Uint8Array<ArrayBuffer>>({
+        start(controller) {
+          controller.close();
+        },
+      });
+    const receiver = new MockDotNetImageReceiver();
+
+    await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, 30720);
+
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(1);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
   });
 });

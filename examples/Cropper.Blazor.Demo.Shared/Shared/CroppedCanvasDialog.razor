@@ -18,7 +18,11 @@
 </MudDialog>
 
 @code {
+#if NET8_0_OR_GREATER
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+#else
+    [CascadingParameter] private MudDialogInstance MudDialog { get; set; } = null!;
+#endif
 
     [Parameter]
     [System.ComponentModel.DataAnnotations.Required]
@@ -29,3 +33,4 @@
         await UrlImageInterop.RevokeObjectUrlAsync(Src);
     }
 }
+

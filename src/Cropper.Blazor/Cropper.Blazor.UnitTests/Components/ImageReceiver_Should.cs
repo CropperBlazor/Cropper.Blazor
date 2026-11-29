@@ -1,6 +1,10 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Exceptions;
@@ -103,6 +107,77 @@ namespace Cropper.Blazor.UnitTests.Components
 
             // assert
             receiver.ImageProcessingException.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task GetImageChunkStreamAsync_Should_Reset_Position_To_Zero_And_Skip_Empty_Chunks()
+        {
+            // arrange
+            var receiver = new ImageReceiver();
+            byte[] payload = new byte[] { 10, 20, 30, 40 };
+
+            // act
+            await receiver.ReceiveImageChunkAsync(Array.Empty<byte>());
+            await receiver.ReceiveImageChunkAsync(null!);
+            await receiver.ReceiveImageChunkAsync(payload);
+            receiver.CompleteImageTransfer();
+
+            using MemoryStream resultStream = await receiver.GetImageChunkStreamAsync();
+            byte[] readViaStream = new byte[payload.Length];
+            int bytesRead = await resultStream.ReadAsync(readViaStream, 0, readViaStream.Length);
+
+            // assert
+            bytesRead.Should().Be(payload.Length);
+            readViaStream.Should().Equal(payload);
+        }
+
+        [Fact]
+        public async Task GetImageChunkStreamAsync_Should_Throw_OperationCanceledException_When_Canceled()
+        {
+            // arrange
+            var receiver = new ImageReceiver();
+            using CancellationTokenSource cts = new();
+            await receiver.ReceiveImageChunkAsync(new byte[] { 1, 2, 3 });
+            cts.Cancel();
+
+            // act & assert
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                receiver.GetImageChunkStreamAsync(cts.Token));
+        }
+
+        [Fact]
+        public async Task GetImageChunkStreamAsync_Should_Reassemble_MultiMegabyte_SmartChunked_Payload_Efficiently()
+        {
+            // arrange - simulate a 10 MB image delivered in 7,679-byte SignalR-safe chunks
+            const int totalSize = 10 * 1024 * 1024;
+            const int chunkSize = 7679;
+            byte[] expected = new byte[totalSize];
+            for (int i = 0; i < totalSize; i++)
+            {
+                expected[i] = (byte)(i & 0xFF);
+            }
+
+            var receiver = new ImageReceiver();
+            Stopwatch stopwatch = Stopwatch.StartNew();
+
+            // act
+            for (int offset = 0; offset < totalSize; offset += chunkSize)
+            {
+                int count = Math.Min(chunkSize, totalSize - offset);
+                byte[] chunk = new byte[count];
+                Buffer.BlockCopy(expected, offset, chunk, 0, count);
+                await receiver.ReceiveImageChunkAsync(chunk);
+            }
+            receiver.CompleteImageTransfer();
+
+            using MemoryStream stream = await receiver.GetImageChunkStreamAsync();
+            stopwatch.Stop();
+
+            // assert
+            stream.Position.Should().Be(0);
+            stream.Length.Should().Be(totalSize);
+            stream.ToArray().AsSpan().SequenceEqual(expected).Should().BeTrue();
+            stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
         }
     }
 }

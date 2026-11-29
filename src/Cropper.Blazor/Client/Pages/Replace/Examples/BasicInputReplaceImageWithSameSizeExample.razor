@@ -88,8 +88,8 @@
 
             // Zero-copy background replacement via ImageReceiver (falls back to chunked streaming when ElementReference is unavailable)
             ImageReceiver imageReceiver = ReplaceInputFile?.Element is ElementReference inputElement
-                ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement, hasSameSize: true)
-                : await CropperComponent.ReplaceInBackgroundAsync(imageFile, hasSameSize: true, maxAllowedSize: imageFile.Size);
+                ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement)
+                : await CropperComponent.ReplaceInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
 
             try
             {

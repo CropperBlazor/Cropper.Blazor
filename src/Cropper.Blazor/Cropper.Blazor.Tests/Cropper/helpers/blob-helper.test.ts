@@ -100,4 +100,94 @@ describe("readBlobInChunks", () => {
       "receiver failed",
     );
   });
+
+  it.each([
+    { label: "smaller than default SignalR limit (26.8 KB @ 30 KB limit)", sizeBytes: 27443, limitBytes: 30 * 1024 },
+    { label: "smaller than increased SignalR limit (26.8 KB @ 128 KB limit)", sizeBytes: 27443, limitBytes: 128 * 1024 },
+    { label: "medium image over default SignalR limit (202 KB @ 30 KB limit)", sizeBytes: 207053, limitBytes: 30 * 1024 },
+    { label: "large image over default SignalR limit (1.37 MB @ 30 KB limit)", sizeBytes: 1407898, limitBytes: 30 * 1024 },
+    { label: "multi-MB image with increased limit (4 MB @ 512 KB limit)", sizeBytes: 4 * 1024 * 1024, limitBytes: 512 * 1024 },
+  ])("losslessly streams $label with zero-copy subarray slices and bounded frame sizes", async ({ sizeBytes, limitBytes }) => {
+    const source = new Uint8Array(sizeBytes);
+    for (let i = 0; i < sizeBytes; i++) {
+      source[i] = (i * 31 + 17) & 0xff;
+    }
+
+    const blob = new Blob([source]);
+    Object.defineProperty(blob, "stream", {
+      configurable: true,
+      value: () =>
+        new ReadableStream<Uint8Array<ArrayBuffer>>({
+          start(controller) {
+            // Simulate browser 64 KB internal ReadableStream chunks
+            const streamChunkSize = 65536;
+            for (let offset = 0; offset < source.byteLength; offset += streamChunkSize) {
+              controller.enqueue(source.subarray(offset, Math.min(offset + streamChunkSize, source.byteLength)));
+            }
+            controller.close();
+          },
+        }),
+    });
+
+    const receivedChunks: Uint8Array[] = [];
+    const receiver = {
+      invokeMethodAsync: vi.fn(async (method: string, arg?: unknown) => {
+        if (method === "ReceiveImageChunk" && arg instanceof Uint8Array) {
+          receivedChunks.push(arg);
+        }
+      }),
+    };
+
+    const startTime = performance.now();
+    await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, limitBytes);
+    const elapsedMs = performance.now() - startTime;
+
+    const maxSafeBytes = Math.max(Math.floor((limitBytes - 1) / 4), 1);
+    const expectedChunks = Math.ceil(sizeBytes / maxSafeBytes);
+
+    expect(receivedChunks.length).toBeGreaterThanOrEqual(expectedChunks);
+    expect(elapsedMs).toBeLessThan(2000);
+
+    let totalBytes = 0;
+    for (const chunk of receivedChunks) {
+      expect(chunk.byteLength).toBeGreaterThan(0);
+      expect(chunk.byteLength).toBeLessThanOrEqual(maxSafeBytes);
+      // Verify worst-case JSON array serialization (4 * n + 1) never exceeds SignalR limit
+      expect(chunk.byteLength * 4 + 1).toBeLessThanOrEqual(limitBytes);
+      // Zero-copy subarray shares source ArrayBuffer
+      expect(chunk.buffer).toBe(source.buffer);
+      totalBytes += chunk.byteLength;
+    }
+
+    expect(totalBytes).toBe(sizeBytes);
+
+    // Byte-for-byte integrity verification (O(n) typed-array scan instead of deep-equality diffing)
+    const reassembled = new Uint8Array(totalBytes);
+    let writeOffset = 0;
+    for (const chunk of receivedChunks) {
+      reassembled.set(chunk, writeOffset);
+      writeOffset += chunk.byteLength;
+    }
+    let mismatchIndex = -1;
+    for (let i = 0; i < sizeBytes; i++) {
+      if (reassembled[i] !== source[i]) {
+        mismatchIndex = i;
+        break;
+      }
+    }
+    expect(mismatchIndex).toBe(-1);
+    expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith("CompleteImageTransfer");
+  });
+
+  it("rejects NaN and Infinity for maximumReceiveChunkSize", async () => {
+    const blob = new Blob([new Uint8Array([1, 2, 3])]);
+    const receiver = new MockDotNetImageReceiver();
+
+    await expect(
+      CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, Number.NaN),
+    ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+    await expect(
+      CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, Number.POSITIVE_INFINITY),
+    ).rejects.toThrow("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+  });
 });

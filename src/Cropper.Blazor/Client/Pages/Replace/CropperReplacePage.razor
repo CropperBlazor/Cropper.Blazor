@@ -24,15 +24,12 @@
             <SectionHeader Title="Simple Usage">
                 <Description>
                     With the <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method
-                    you can replace the image's src and rebuild the cropper.
+                    you can replace the image's src in the active Cropper.js v2 instance.
                     <br><br>
-                    <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method have following arguments:
+                    <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method accepts the following arguments:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline>url (required)</CodeInline> - used to set a new URL;
-                        </MudListItem>
-                        <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline>hasSameSize (not required, default - true)</CodeInline> - If the new image has the same size as the old one, then it will not rebuild the cropper and only update the URLs of all related images. This can be used for applying filters;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
                             <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
@@ -41,8 +38,8 @@
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         For local <CodeInline>&lt;InputFile&gt;</CodeInline> selections, prefer zero-copy
-                        <CodeInline>ReplaceFromInputElementInBackgroundAsync(inputElement, hasSameSize)</CodeInline>,
-                        or <CodeInline>ReplaceInBackgroundAsync(browserFile / stream, hasSameSize, ...)</CodeInline> for .NET streams —
+                        <CodeInline>ReplaceFromInputElementInBackgroundAsync(inputElement)</CodeInline>,
+                        or <CodeInline>ReplaceInBackgroundAsync(browserFile / stream, ...)</CodeInline> for .NET streams —
                         both deliver the created Object URL via <CodeInline>ImageReceiver</CodeInline> off the UI thread.
                     </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Warning">

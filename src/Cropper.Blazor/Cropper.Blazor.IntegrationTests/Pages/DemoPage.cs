@@ -96,12 +96,18 @@ internal sealed class DemoPage : BasePageObject
         return Fixture.ExecuteScript<string>("return document.body?.innerText ?? '';");
     }
 
-    public void UploadImageToInputAndWaitForBlobSrc(string inputElementId, string filePath, string? previousSrc = null)
+    public void UploadImageToInputAndWaitForBlobSrc(string inputElementId, string filePath, string? previousSrc = null, int timeoutSeconds = 15)
     {
         IWebElement input = Fixture.Driver.FindElement(By.Id(inputElementId));
         input.SendKeys(filePath);
 
-        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+        OpenQA.Selenium.Support.UI.WebDriverWait wait = new(Fixture.Driver, TimeSpan.FromSeconds(timeoutSeconds))
+        {
+            PollingInterval = TimeSpan.FromMilliseconds(200)
+        };
+        wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException));
+
+        wait.Until(_ => Fixture.ExecuteScript<bool>(
             "const img = document.querySelector('cropper-image');" +
             "const src = img?.getAttribute('src') ?? img?.src ?? '';" +
             "return src.startsWith('blob:') && src !== (arguments[0] ?? '');",
@@ -257,5 +263,87 @@ const done = arguments[arguments.length - 1];
   }
 })();
 ");
+    }
+
+    public string ExecuteAsyncLargeFileChunkingVerification(string inputElementId, long expectedBytes, uint expectedCrc32)
+    {
+        return Fixture.ExecuteAsyncScript<string>(@"
+const inputId = arguments[0];
+const expectedBytes = arguments[1];
+const expectedCrc32 = arguments[2] >>> 0;
+const done = arguments[arguments.length - 1];
+(async () => {
+  try {
+    const input = document.getElementById(inputId);
+    const file = input?.files?.[0];
+    if (!file) throw new Error(`No file found on #${inputId}`);
+    if (file.size !== expectedBytes) throw new Error(`File size mismatch: ${file.size} !== ${expectedBytes}`);
+
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      crcTable[i] = c >>> 0;
+    }
+
+    const streamAndVerify = async (chunkBudget) => {
+      let crc = 0xFFFFFFFF;
+      let totalBytes = 0;
+      let chunkCount = 0;
+      let maxChunkBytes = 0;
+      let completed = false;
+      const started = performance.now();
+
+      const receiver = {
+        invokeMethodAsync: async (method, payload) => {
+          if (method === 'ReceiveImageChunk') {
+            if (chunkBudget !== undefined && payload.length * 4 + 1 > chunkBudget) {
+              throw new Error(`Chunk exceeded budget ${chunkBudget}: ${payload.length * 4 + 1}`);
+            }
+            chunkCount++;
+            totalBytes += payload.length;
+            if (payload.length > maxChunkBytes) maxChunkBytes = payload.length;
+            for (let i = 0; i < payload.length; i++) {
+              crc = crcTable[(crc ^ payload[i]) & 0xFF] ^ (crc >>> 8);
+            }
+          } else if (method === 'CompleteImageTransfer') {
+            completed = true;
+          } else if (method === 'HandleImageProcessingError') {
+            throw new Error(`Unexpected receiver error: ${payload}`);
+          }
+        }
+      };
+
+      await window.cropper.readBlobInChunks(file, receiver, chunkBudget);
+      const elapsedMs = Math.round(performance.now() - started);
+      const actualCrc32 = (~crc) >>> 0;
+
+      if (!completed) throw new Error(`Transfer did not complete (budget=${chunkBudget})`);
+      if (totalBytes !== expectedBytes) throw new Error(`Byte mismatch (budget=${chunkBudget}): ${totalBytes} !== ${expectedBytes}`);
+      if (actualCrc32 !== expectedCrc32) throw new Error(`CRC32 mismatch (budget=${chunkBudget}): ${actualCrc32} !== ${expectedCrc32}`);
+      return { totalBytes, chunkCount, maxChunkBytes, elapsedMs };
+    };
+
+    // 1. Native WASM unthrottled streaming (undefined budget -> full ReadableStream chunks)
+    const nativeResult = await streamAndVerify(undefined);
+
+    // 2. Strict Blazor Server 30 KB smart-chunking mode over the exact same ~100 MiB file
+    const serverBudget = 30720;
+    const smartResult = await streamAndVerify(serverBudget);
+    if (smartResult.chunkCount < 13000) {
+      throw new Error(`Expected >= 13,000 chunks under 30 KB limit, got ${smartResult.chunkCount}`);
+    }
+    if (smartResult.maxChunkBytes > 7679) {
+      throw new Error(`Max smart chunk exceeded 7,679 B: ${smartResult.maxChunkBytes}`);
+    }
+
+    done(`OK|native:${nativeResult.chunkCount}chunks/${nativeResult.elapsedMs}ms|smart30KB:${smartResult.chunkCount}chunks/max${smartResult.maxChunkBytes}B/${smartResult.elapsedMs}ms`);
+  } catch (err) {
+    done('ERROR: ' + (err instanceof Error ? err.message : String(err)));
+  }
+})();
+", inputElementId, expectedBytes, (long)expectedCrc32);
     }
 }

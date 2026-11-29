@@ -84,33 +84,15 @@ namespace Cropper.Blazor.Services
 
             await TryLoadModuleAsync(cancellationToken);
 
-            DotNetStreamReference dotnetImageStream = new(imageStream, leaveOpen);
-            DotNetObjectReference<ImageReceiver>? receiverReference = null;
-
-            ImageReceiver receiver = new(() =>
-            {
-                receiverReference?.Dispose();
-                dotnetImageStream.Dispose();
-            });
-
-            receiverReference = DotNetObjectReference.Create(receiver);
-
-            try
-            {
-                await _jsRuntime.InvokeVoidAsync(
+            return await ImageReceiver.InvokeWithStreamReceiverAsync(
+                imageStream,
+                leaveOpen,
+                (dotnetImageStream, receiverReference) => _jsRuntime.InvokeVoidAsync(
                     "cropperUrlImageHelper.getImageUsingStreamingInBackground",
                     cancellationToken,
                     dotnetImageStream,
                     receiverReference,
-                    effectiveMaximumReceiveChunkSize);
-            }
-            catch
-            {
-                receiver.CompleteImageTransfer();
-                throw;
-            }
-
-            return receiver;
+                    effectiveMaximumReceiveChunkSize));
         }
 
         /// <summary>
@@ -138,28 +120,14 @@ namespace Cropper.Blazor.Services
 
             await TryLoadModuleAsync(cancellationToken);
 
-            DotNetObjectReference<ImageReceiver>? receiverReference = null;
-
-            ImageReceiver receiver = new(() => receiverReference?.Dispose());
-            receiverReference = DotNetObjectReference.Create(receiver);
-
-            try
-            {
-                await _jsRuntime.InvokeVoidAsync(
+            return await ImageReceiver.InvokeWithReceiverAsync(
+                receiverReference => _jsRuntime.InvokeVoidAsync(
                     "cropperUrlImageHelper.getImageFromInputElementInBackground",
                     cancellationToken,
                     inputFileElement,
                     receiverReference,
                     fileIndex,
-                    effectiveMaximumReceiveChunkSize);
-            }
-            catch
-            {
-                receiver.CompleteImageTransfer();
-                throw;
-            }
-
-            return receiver;
+                    effectiveMaximumReceiveChunkSize));
         }
 
         /// <summary>

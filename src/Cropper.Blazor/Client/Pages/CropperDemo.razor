@@ -228,7 +228,7 @@
                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ZoomIn" OnClick="@(() => Zoom(0.1m))" title="Zoom In" />
             </MudTooltip>
             <MudTooltip Text="Zoom Out (-0.1)" Placement="Placement.Right">
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ZoomOut" OnClick="@(() => Zoom(-0.1m))" Title="Zoom Out" />
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ZoomOut" OnClick="@(() => Zoom(-0.1m))" title="Zoom Out" />
             </MudTooltip>
             <MudTooltip Text="Rotate Left (-45°)" Placement="Placement.Right">
                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.RotateLeft" OnClick="@(() => Rotate(-45))" title="Rotate Left" />
@@ -629,15 +629,15 @@
 
 @code {
     private RenderFragment RenderCanvasShadeControls(bool forDialog = false) => @<MudStack Spacing="2">
-        <MudSwitch T="bool" Label="Canvas hidden" Value="@(Options.CanvasHidden ?? false)" ValueChanged="SetCanvasHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-hidden" : "v2-main-canvas-hidden")" />
-        <MudSwitch T="bool" Label="Background grid" Value="@(Options.Background ?? true)" ValueChanged="SetCanvasBackground" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-background" : "v2-main-background")" />
-        <MudSwitch T="bool" Label="Shade overlay (modal)" Value="@(Options.Modal ?? true)" ValueChanged="SetModalVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-modal" : "v2-main-modal")" />
-        <MudSwitch T="bool" Label="Disabled" Value="@(Options.Disabled ?? false)" ValueChanged="SetCanvasDisabled" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-canvas-disabled" : "v2-main-disabled")" />
+        <MudSwitch T="bool" Label="Canvas hidden" Value="@(Options.CanvasHidden ?? false)" ValueChanged="SetCanvasHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-canvas-hidden" : "v2-main-canvas-hidden")" />
+        <MudSwitch T="bool" Label="Background grid" Value="@(Options.Background ?? true)" ValueChanged="SetCanvasBackground" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-canvas-background" : "v2-main-background")" />
+        <MudSwitch T="bool" Label="Shade overlay (modal)" Value="@(Options.Modal ?? true)" ValueChanged="SetModalVisible" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-canvas-modal" : "v2-main-modal")" />
+        <MudSwitch T="bool" Label="Disabled" Value="@(Options.Disabled ?? false)" ValueChanged="SetCanvasDisabled" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-canvas-disabled" : "v2-main-disabled")" />
         <MudNumericField T="decimal" Label="Scale step" Value="@(Options.WheelZoomRatio ?? 0.1m)" ValueChanged="SetWheelZoomRatio" Min="0.05m" Max="1m" Step="0.05m" data-testid="@(forDialog ? "dialog-scale-step" : "v2-main-scale-step")" />
         <MudTextField T="string" Label="Canvas theme color" Value="@CanvasThemeColor" ValueChanged="SetCanvasThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-canvas-theme-color" : "v2-main-canvas-theme-color")" />
         <MudDivider Class="my-1" />
         <MudText Typo="Typo.overline" Color="Color.Secondary">Shade (&lt;cropper-shade&gt;)</MudText>
-        <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? true)" ValueChanged="SetShadeHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-shade-hidden" : "v2-main-shade-hidden")" />
+        <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? true)" ValueChanged="SetShadeHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-shade-hidden" : "v2-main-shade-hidden")" />
         <MudTextField T="string" Label="Shade theme color" Value="@ShadeThemeColor" ValueChanged="SetShadeThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-shade-theme-color" : "v2-main-shade-theme-color")" />
         <MudSlider T="decimal" Value="ShadeThemeAlpha" ValueChanged="SetShadeThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-shade-theme-alpha" : "v2-main-shade-theme-alpha")">
             Shade alpha: @ShadeThemeAlpha.ToString("0.00")
@@ -646,12 +646,12 @@
     </MudStack>;
 
     private RenderFragment RenderImageControls(bool forDialog = false) => @<MudStack Spacing="2">
-        <MudSwitch T="bool" Label="Hidden" Value="@(Options.ImageHidden ?? false)" ValueChanged="SetImageHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-image-hidden" : "v2-main-image-hidden")" />
-        <MudSwitch T="bool" Label="Rotatable" Value="@(Options.Rotatable ?? true)" ValueChanged="SetImageRotatable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-rotatable" : "v2-main-rotatable")" />
-        <MudSwitch T="bool" Label="Scalable" Value="@(Options.Scalable ?? true)" ValueChanged="SetImageScalable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-scalable" : "v2-main-scalable")" />
-        <MudSwitch T="bool" Label="Skewable" Value="@(Options.Skewable ?? true)" ValueChanged="SetImageSkewable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-skewable" : "v2-main-skewable")" />
-        <MudSwitch T="bool" Label="Translatable (Movable)" Value="@(Options.Movable ?? true)" ValueChanged="SetImageMovable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-movable" : "v2-main-movable")" />
-        <MudSwitch T="bool" Label="Zoom around center" Value="@(Options.ImageZoomAroundCenter ?? false)" ValueChanged="SetImageZoomAroundCenter" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-image-zoom-around-center" : "v2-main-image-zoom-around-center")" />
+        <MudSwitch T="bool" Label="Hidden" Value="@(Options.ImageHidden ?? false)" ValueChanged="SetImageHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-image-hidden" : "v2-main-image-hidden")" />
+        <MudSwitch T="bool" Label="Rotatable" Value="@(Options.Rotatable ?? true)" ValueChanged="SetImageRotatable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-rotatable" : "v2-main-rotatable")" />
+        <MudSwitch T="bool" Label="Scalable" Value="@(Options.Scalable ?? true)" ValueChanged="SetImageScalable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-scalable" : "v2-main-scalable")" />
+        <MudSwitch T="bool" Label="Skewable" Value="@(Options.Skewable ?? true)" ValueChanged="SetImageSkewable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-skewable" : "v2-main-skewable")" />
+        <MudSwitch T="bool" Label="Translatable (Movable)" Value="@(Options.Movable ?? true)" ValueChanged="SetImageMovable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-movable" : "v2-main-movable")" />
+        <MudSwitch T="bool" Label="Zoom around center" Value="@(Options.ImageZoomAroundCenter ?? false)" ValueChanged="SetImageZoomAroundCenter" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-image-zoom-around-center" : "v2-main-image-zoom-around-center")" />
         <MudSelect T="CropperImageFit" Label="Initial fit" Value="@(Options.ImageInitialFit ?? CropperImageFit.Contain)" ValueChanged="SetImageInitialFit" Dense="true" data-testid="@(forDialog ? "dialog-image-initial-fit" : "v2-main-image-initial-fit")">
             <MudSelectItem T="CropperImageFit" Value="CropperImageFit.Contain">contain</MudSelectItem>
             <MudSelectItem T="CropperImageFit" Value="CropperImageFit.Cover">cover</MudSelectItem>
@@ -679,21 +679,21 @@
     </MudStack>;
 
     private RenderFragment RenderSelectionControls(bool forDialog = false) => @<MudStack Spacing="2">
-        <MudSwitch T="bool" Label="Hidden" Value="@(Options.SelectionHidden ?? false)" ValueChanged="SetSelectionHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-hidden" : "v2-main-selection-hidden")" />
+        <MudSwitch T="bool" Label="Hidden" Value="@(Options.SelectionHidden ?? false)" ValueChanged="SetSelectionHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-hidden" : "v2-main-selection-hidden")" />
         <MudSlider T="decimal" Value="@(Options.AutoCropArea ?? 0.5m)" ValueChanged="SetAutoCropArea" Min="0.1m" Max="1m" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-initial-coverage" : "v2-main-initial-coverage")">
             Initial coverage: @((Options.AutoCropArea ?? 0.5m).ToString("0.00"))
         </MudSlider>
-        <MudSwitch T="bool" Label="Dynamic" Value="@(Options.SelectionDynamic ?? false)" ValueChanged="SetSelectionDynamic" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-dynamic" : "v2-main-selection-dynamic")" />
-        <MudSwitch T="bool" Label="Linked" Value="@(Options.SelectionLinked ?? false)" ValueChanged="SetSelectionLinked" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-linked" : "v2-main-selection-linked")" />
-        <MudSwitch T="bool" Label="Movable" Value="@(Options.CropBoxMovable ?? true)" ValueChanged="SetSelectionMovable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-movable" : "v2-main-selection-movable")" />
-        <MudSwitch T="bool" Label="Resizable" Value="@(Options.CropBoxResizable ?? true)" ValueChanged="SetSelectionResizable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-resizable" : "v2-main-selection-resizable")" />
-        <MudSwitch T="bool" Label="Resize around center" Value="@(Options.SelectionResizeAroundCenter ?? false)" ValueChanged="SetSelectionResizeAroundCenter" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-resize-around-center" : "v2-main-selection-resize-around-center")" />
-        <MudSwitch T="bool" Label="Zoomable" Value="@(Options.Zoomable ?? false)" ValueChanged="SetSelectionZoomable" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-zoomable" : "v2-main-selection-zoomable")" />
-        <MudSwitch T="bool" Label="Zoom around center" Value="@(Options.SelectionZoomAroundCenter ?? false)" ValueChanged="SetSelectionZoomAroundCenter" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-zoom-around-center" : "v2-main-selection-zoom-around-center")" />
-        <MudSwitch T="bool" Label="Multiple" Value="@(Options.SelectionMultiple ?? false)" ValueChanged="SetSelectionMultiple" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-multiple" : "v2-main-selection-multiple")" />
-        <MudSwitch T="bool" Label="Keyboard" Value="@(Options.Keyboard ?? false)" ValueChanged="SetSelectionKeyboard" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-keyboard" : "v2-main-selection-keyboard")" />
-        <MudSwitch T="bool" Label="Outlined" Value="@(Options.Outlined ?? false)" ValueChanged="SetSelectionOutlined" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-outlined" : "v2-main-selection-outlined")" />
-        <MudSwitch T="bool" Label="Precise" Value="@(Options.SelectionPrecise ?? false)" ValueChanged="SetSelectionPrecise" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-selection-precise" : "v2-main-selection-precise")" />
+        <MudSwitch T="bool" Label="Dynamic" Value="@(Options.SelectionDynamic ?? false)" ValueChanged="SetSelectionDynamic" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-dynamic" : "v2-main-selection-dynamic")" />
+        <MudSwitch T="bool" Label="Linked" Value="@(Options.SelectionLinked ?? false)" ValueChanged="SetSelectionLinked" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-linked" : "v2-main-selection-linked")" />
+        <MudSwitch T="bool" Label="Movable" Value="@(Options.CropBoxMovable ?? true)" ValueChanged="SetSelectionMovable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-movable" : "v2-main-selection-movable")" />
+        <MudSwitch T="bool" Label="Resizable" Value="@(Options.CropBoxResizable ?? true)" ValueChanged="SetSelectionResizable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-resizable" : "v2-main-selection-resizable")" />
+        <MudSwitch T="bool" Label="Resize around center" Value="@(Options.SelectionResizeAroundCenter ?? false)" ValueChanged="SetSelectionResizeAroundCenter" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-resize-around-center" : "v2-main-selection-resize-around-center")" />
+        <MudSwitch T="bool" Label="Zoomable" Value="@(Options.Zoomable ?? false)" ValueChanged="SetSelectionZoomable" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-zoomable" : "v2-main-selection-zoomable")" />
+        <MudSwitch T="bool" Label="Zoom around center" Value="@(Options.SelectionZoomAroundCenter ?? false)" ValueChanged="SetSelectionZoomAroundCenter" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-zoom-around-center" : "v2-main-selection-zoom-around-center")" />
+        <MudSwitch T="bool" Label="Multiple" Value="@(Options.SelectionMultiple ?? false)" ValueChanged="SetSelectionMultiple" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-multiple" : "v2-main-selection-multiple")" />
+        <MudSwitch T="bool" Label="Keyboard" Value="@(Options.Keyboard ?? false)" ValueChanged="SetSelectionKeyboard" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-keyboard" : "v2-main-selection-keyboard")" />
+        <MudSwitch T="bool" Label="Outlined" Value="@(Options.Outlined ?? false)" ValueChanged="SetSelectionOutlined" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-outlined" : "v2-main-selection-outlined")" />
+        <MudSwitch T="bool" Label="Precise" Value="@(Options.SelectionPrecise ?? false)" ValueChanged="SetSelectionPrecise" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-selection-precise" : "v2-main-selection-precise")" />
         <MudTextField T="string" Label="Border radius" Placeholder="e.g. 16px or 50%" Value="@(Options.SelectionBorderRadius ?? string.Empty)" ValueChanged="SetSelectionBorderRadius" data-testid="@(forDialog ? "dialog-selection-border-radius" : "v2-main-selection-border-radius")" />
         <MudTextField T="string" Label="Min inset" Placeholder="auto, 0, 12px" Value="@(Options.SelectionMinInset ?? string.Empty)" ValueChanged="SetSelectionMinInset" data-testid="@(forDialog ? "dialog-selection-min-inset" : "v2-main-selection-min-inset")" />
         <MudTextField T="string" Label="Max inset" Placeholder="auto, 24px, 10%" Value="@(Options.SelectionMaxInset ?? string.Empty)" ValueChanged="SetSelectionMaxInset" data-testid="@(forDialog ? "dialog-selection-max-inset" : "v2-main-selection-max-inset")" />
@@ -701,12 +701,12 @@
 
     private RenderFragment RenderGuidesHandlesControls(bool forDialog = false) => @<MudStack Spacing="2">
         <MudText Typo="Typo.overline" Color="Color.Secondary">Grid (&lt;cropper-grid&gt;)</MudText>
-        <MudSwitch T="bool" Label="Grid" Value="@(Options.Guides ?? true)" ValueChanged="SetGridVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid" : "v2-main-grid")" />
-        <MudSwitch T="bool" Label="Grid hidden" Value="@(Options.GridHidden ?? false)" ValueChanged="SetGridHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid-hidden" : "v2-main-grid-hidden")" />
+        <MudSwitch T="bool" Label="Grid" Value="@(Options.Guides ?? true)" ValueChanged="SetGridVisible" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-grid" : "v2-main-grid")" />
+        <MudSwitch T="bool" Label="Grid hidden" Value="@(Options.GridHidden ?? false)" ValueChanged="SetGridHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-grid-hidden" : "v2-main-grid-hidden")" />
         <MudNumericField T="decimal" Label="Grid rows" Value="@(Options.GridRows ?? 3)" ValueChanged="SetGridRows" Min="0" Max="9" data-testid="@(forDialog ? "dialog-grid-rows" : "v2-main-grid-rows")" />
         <MudNumericField T="decimal" Label="Grid columns" Value="@(Options.GridColumns ?? 3)" ValueChanged="SetGridColumns" Min="0" Max="9" data-testid="@(forDialog ? "dialog-grid-columns" : "v2-main-grid-columns")" />
-        <MudSwitch T="bool" Label="Grid bordered" Value="@(Options.GridBordered ?? true)" ValueChanged="SetGridBordered" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid-bordered" : "v2-main-grid-bordered")" />
-        <MudSwitch T="bool" Label="Grid covered" Value="@(Options.GridCovered ?? true)" ValueChanged="SetGridCovered" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-grid-covered" : "v2-main-grid-covered")" />
+        <MudSwitch T="bool" Label="Grid bordered" Value="@(Options.GridBordered ?? true)" ValueChanged="SetGridBordered" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-grid-bordered" : "v2-main-grid-bordered")" />
+        <MudSwitch T="bool" Label="Grid covered" Value="@(Options.GridCovered ?? true)" ValueChanged="SetGridCovered" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-grid-covered" : "v2-main-grid-covered")" />
         <MudTextField T="string" Label="Grid theme color" Value="@GridThemeColor" ValueChanged="SetGridThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-grid-theme-color" : "v2-main-grid-theme-color")" />
         <MudSlider T="decimal" Value="GridThemeAlpha" ValueChanged="SetGridThemeAlpha" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small">
             Grid alpha: @GridThemeAlpha.ToString("0.00")
@@ -714,29 +714,29 @@
 
         <MudDivider Class="my-1" />
         <MudText Typo="Typo.overline" Color="Color.Secondary">Crosshair (&lt;cropper-crosshair&gt;)</MudText>
-        <MudSwitch T="bool" Label="Crosshair" Value="@(Options.Center ?? true)" ValueChanged="SetCrosshairVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-crosshair" : "v2-main-crosshair")" />
-        <MudSwitch T="bool" Label="Crosshair hidden" Value="@(Options.CrosshairHidden ?? false)" ValueChanged="SetCrosshairHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-crosshair-hidden" : "v2-main-crosshair-hidden")" />
-        <MudSwitch T="bool" Label="Crosshair centered" Value="@(Options.CrosshairCentered ?? true)" ValueChanged="SetCrosshairCentered" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-crosshair-centered" : "v2-main-crosshair-centered")" />
+        <MudSwitch T="bool" Label="Crosshair" Value="@(Options.Center ?? true)" ValueChanged="SetCrosshairVisible" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-crosshair" : "v2-main-crosshair")" />
+        <MudSwitch T="bool" Label="Crosshair hidden" Value="@(Options.CrosshairHidden ?? false)" ValueChanged="SetCrosshairHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-crosshair-hidden" : "v2-main-crosshair-hidden")" />
+        <MudSwitch T="bool" Label="Crosshair centered" Value="@(Options.CrosshairCentered ?? true)" ValueChanged="SetCrosshairCentered" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-crosshair-centered" : "v2-main-crosshair-centered")" />
         <MudTextField T="string" Label="Crosshair theme color" Value="@CrosshairThemeColor" ValueChanged="SetCrosshairThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-crosshair-theme-color" : "v2-main-crosshair-theme-color")" />
 
         <MudDivider Class="my-1" />
         <MudText Typo="Typo.overline" Color="Color.Secondary">Handles (&lt;cropper-handle&gt;)</MudText>
-        <MudSwitch T="bool" Label="Move handle" Value="@(Options.Highlight ?? true)" ValueChanged="SetMoveHandleVisible" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-move-handle" : "v2-main-move-handle")" />
-        <MudSwitch T="bool" Label="Move handle hidden" Value="@(Options.MoveHandleHidden ?? false)" ValueChanged="SetMoveHandleHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-move-handle-hidden" : "v2-main-move-handle-hidden")" />
+        <MudSwitch T="bool" Label="Move handle" Value="@(Options.Highlight ?? true)" ValueChanged="SetMoveHandleVisible" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-move-handle" : "v2-main-move-handle")" />
+        <MudSwitch T="bool" Label="Move handle hidden" Value="@(Options.MoveHandleHidden ?? false)" ValueChanged="SetMoveHandleHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-move-handle-hidden" : "v2-main-move-handle-hidden")" />
         <MudSelect T="CropperAction" Label="Move handle action" Value="@(Options.MoveHandleAction ?? CropperAction.Move)" ValueChanged="SetMoveHandleAction" Dense="true" data-testid="@(forDialog ? "dialog-move-handle-action" : "v2-main-move-handle-action")">
             <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
             <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
             <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
         </MudSelect>
-        <MudSwitch T="bool" Label="Resize handles hidden" Value="@(Options.ResizeHandleHidden ?? false)" ValueChanged="SetResizeHandleHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-resize-handle-hidden" : "v2-main-resize-handle-hidden")" />
+        <MudSwitch T="bool" Label="Resize handles hidden" Value="@(Options.ResizeHandleHidden ?? false)" ValueChanged="SetResizeHandleHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-resize-handle-hidden" : "v2-main-resize-handle-hidden")" />
         <MudTextField T="string" Label="Resize handle color" Value="@ResizeHandleThemeColor" ValueChanged="SetResizeHandleThemeColor" InputType="InputType.Color" data-testid="@(forDialog ? "dialog-resize-handle-theme-color" : "v2-main-resize-handle-theme-color")" />
-        <MudSwitch T="bool" Label="Plain handle hidden" Value="@(Options.HandleHidden ?? false)" ValueChanged="SetHandleHidden" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-handle-hidden" : "v2-main-handle-hidden")" />
+        <MudSwitch T="bool" Label="Plain handle hidden" Value="@(Options.HandleHidden ?? false)" ValueChanged="SetHandleHidden" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-handle-hidden" : "v2-main-handle-hidden")" />
         <MudSelect T="CropperAction" Label="Plain handle action" Value="@(Options.HandleAction ?? CropperAction.Select)" ValueChanged="SetHandleAction" Dense="true" data-testid="@(forDialog ? "dialog-handle-action" : "v2-main-handle-action")">
             <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
             <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
             <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
             <MudSelectItem T="CropperAction" Value="CropperAction.Scale">scale</MudSelectItem>
         </MudSelect>
-        <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? true)" ValueChanged="SetHandlePlain" Color="Color.Primary" Dense="true" data-testid="@(forDialog ? "dialog-handle-plain" : "v2-main-handle-plain")" />
+        <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? true)" ValueChanged="SetHandlePlain" Color="Color.Primary" Size="Size.Small" data-testid="@(forDialog ? "dialog-handle-plain" : "v2-main-handle-plain")" />
     </MudStack>;
 }

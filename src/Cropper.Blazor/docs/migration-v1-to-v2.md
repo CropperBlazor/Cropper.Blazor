@@ -31,9 +31,11 @@ Cropper.js v2 is rebuilt on Web Components (Custom Elements) with Shadow DOM enc
 | :--- | :--- | :--- |
 | **CSS Stylesheet** | Required `<link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" />` | **Removed** — Cropper.js v2 encapsulates core styles inside Shadow DOM. Remove the `cropper.min.css` link. |
 | **Custom Shape CSS & Border Radius** | `.cropper-crop-box .cropper-face { border-radius: 50%; }` | Use `SelectionBorderRadius` / `ShadeBorderRadius` or target `<cropper-selection>` directly (`clip-path`, `border-radius`). |
-| **Blocking `toDataURL` Exports** | `GetCroppedCanvasDataURLAsync(...)` / `canvas.toDataURL(...)` | **Removed** — Use non-blocking `GetCroppedCanvasDataInBackgroundAsync(...)` (`ImageReceiver`) or `GetCroppedCanvasInBackgroundAsync(...)` (`CroppedCanvasReceiver`). |
+| **Blocking `toDataURL` Exports** | `GetCroppedCanvasDataURLAsync(...)` / `canvas.toDataURL(...)` | **Removed** — Use zero-copy `GetCroppedCanvasObjectUrlInBackgroundAsync(...)`, non-blocking `GetCroppedCanvasDataInBackgroundAsync(...)` (`ImageReceiver`, with automatic 30 KB Blazor Server smart chunking), or `GetCroppedCanvasInBackgroundAsync(...)` (`CroppedCanvasReceiver`). |
 | **Synchronous Canvas References** | `GetCroppedCanvasAsync(...)` & `GetSelectionCanvasReferenceByIndexAsync(...)` | **Removed** — Use `GetCroppedCanvasInBackgroundAsync`, `GetSelectionCanvasInBackgroundAsync`, and `GetSelectionCanvasByIndexInBackgroundAsync`. |
-| **URL / File Import & Replace** | Blocking `GetImageUsingStreamingAsync(...)` & forwarding shims on `CropperComponent` / `ICropperJsInterop` | **Removed** — Inject `IUrlImageInterop` (`GetImageFromInputElementInBackgroundAsync` for zero-copy `<InputFile>`, `GetImageUsingStreamingInBackgroundAsync` for `IBrowserFile`/`Stream`, `RevokeObjectUrlAsync`) and use `CropperComponent.ReplaceFromInputElementInBackgroundAsync` / `ReplaceInBackgroundAsync` — all unified on **`ImageReceiver`**. |
+| **URL / File Import & Replace** | Blocking `GetImageUsingStreamingAsync(...)`, forwarding shims, & unused `hasSameSize` parameter on `Replace*` | **Removed** — Inject `IUrlImageInterop` (`GetImageFromInputElementInBackgroundAsync` for zero-copy `<InputFile>`, `GetImageUsingStreamingInBackgroundAsync` for `IBrowserFile`/`Stream`, `RevokeObjectUrlAsync`) and use `CropperComponent.ReplaceAsync(url)`, `ReplaceFromInputElementInBackgroundAsync(element)`, or `ReplaceInBackgroundAsync(stream)` — all unified on **`ImageReceiver`**. |
+| **Removed Dead v1 Options & Global Helpers** | `Responsive`, `Restore`, `CheckCrossOrigin`, `CheckOrientation`, `ToggleDragModeOnDblclick`, `MinContainerWidth`, `MinContainerHeight`, `NoConflictAsync()`, `SetDefaultsAsync(...)` | **Removed** — Cropper.js v2 custom elements handle layout responsiveness natively via CSS/Shadow DOM, modern browsers handle EXIF orientation natively, and global static defaults/noConflict no longer exist in v2. |
+| **Blazor Server SignalR & Teardown** | Manual chunk sizing & unguarded `DisposeAsync` | **Auto 30 KB Smart Chunking** protects default 32 KB SignalR hubs automatically (override via optional `maximumReceiveChunkSize`), and `CropperComponent.DisposeAsync()` safely handles `JSDisconnectedException` / `TaskCanceledException`. |
 | **ViewMode (`viewMode` 0–3)** | Built-in `Options.ViewMode` | Removed in Cropper.js v2 — enforce boundaries via native `<cropper-image>` (`MinFit`, `MaxFit`, `MinInset`, `MaxInset`, `transform` event) and `<cropper-selection>` (`change` event, `MinInset`, `MaxInset`). |
 | **Live Previews** | CSS `.preview` selector + `Options.Preview` | Use `<CropperViewer>` bound via `CropperState` (active or indexed selections, zero snapshot polling). |
 | **Options Architecture** | Single flat option bag | Element-specific typed option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`, `GridElementOptions`, `CrosshairElementOptions`) and declarative Razor element components (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, etc.). |
@@ -98,6 +100,8 @@ Matches the [official Cropper.js options migration table](https://fengyuanchen.g
 | `scalable` | `<cropper-image scalable>` | `Options.Scalable` / `ImageElementOptions.Scalable` |
 | `cropBoxMovable` / `cropBoxResizable` | `<cropper-selection movable resizable>` | `SelectionElementOptions.Movable` / `Resizable` |
 | `wheelZoomRatio` | `<cropper-canvas scale-step>` | `Options.WheelZoomRatio` / `CanvasElementOptions.ScaleStep` |
+| `responsive`, `restore`, `minContainerWidth`, `minContainerHeight` | *(Removed — native CSS layout & Shadow DOM)* | **Removed** from `Options` — style `<CropperComponent Class="...">` with standard CSS (`width`, `height`, `min-width`, `min-height`) |
+| `checkCrossOrigin`, `checkOrientation`, `toggleDragModeOnDblclick` | *(Removed in Cropper.js v2)* | **Removed** from `Options` — set `CrossOrigin` on `<cropper-image>` / `InputAttributes`, rely on browser EXIF orientation, and wire double-click drag-mode toggles via Blazor/DOM events |
 | *(New in v2)* Fit & Insets | `<cropper-image>` `initialFit`, `minFit`, `maxFit`, `minInset`, `maxInset`, `zoomAroundCenter` | `ImageElementOptions` (`CropperImageFit` enum) |
 | *(New in v2)* Selection Geometry | `<cropper-selection>` `borderRadius`, `linked`, `minInset`, `maxInset`, `resizeAroundCenter`, `zoomAroundCenter`, `multiple`, `precise` | `SelectionElementOptions` |
 
@@ -143,7 +147,8 @@ See the live interactive switcher in `/examples/viewmodes` and on the `/demo` St
 | `setDragMode(mode)` | `<cropper-handle>.action` | `SetDragMode(DragMode)` |
 | `setAspectRatio(ratio)` | `<cropper-selection>.aspectRatio` | `SetAspectRatio(decimal)` |
 | `clear()` / `reset()` / `destroy()` | `selection.$clear()` / `$reset()` / `cropper.destroy()` | `Clear()` / `Reset()` / `Destroy()` |
-| `replace(url)` / `GetImageUsingStreamingAsync` | `image.$image.src = url` + `URL.createObjectURL` | **`ReplaceFromInputElementInBackgroundAsync`** (zero-copy) / **`ReplaceInBackgroundAsync`** (`ImageReceiver`) |
+| `replace(url, hasSameSize)` / `GetImageUsingStreamingAsync` | `image.$image.src = url` + `URL.createObjectURL` | **`ReplaceAsync(url)`** / **`ReplaceFromInputElementInBackgroundAsync`** (zero-copy) / **`ReplaceInBackgroundAsync`** (`ImageReceiver`) — unused `hasSameSize` parameter removed |
+| `noConflict()` / `setDefaults(options)` | *(Removed in Cropper.js v2)* | **Removed** — pass shared `Options` instances or defaults via DI/component parameters |
 
 ### Simple Image Bytes Export (`ImageReceiver`)
 
@@ -213,8 +218,7 @@ if (previousUrl.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
 
 // 2. Zero-copy background in-place image replacement
 ImageReceiver replaceReceiver = await cropperComponent.ReplaceFromInputElementInBackgroundAsync(
-    inputFile.Element!.Value,
-    hasSameSize: false);
+    inputFile.Element!.Value);
 
 using MemoryStream replaceUrlStream = await replaceReceiver.GetImageChunkStreamAsync();
 string replacedUrl = Encoding.UTF8.GetString(replaceUrlStream.ToArray());
@@ -227,7 +231,6 @@ src = replacedUrl;
 // 3. Chunked background replacement from any .NET Stream or IBrowserFile
 ImageReceiver streamReceiver = await cropperComponent.ReplaceInBackgroundAsync(
     browserFile,
-    hasSameSize: false,
     maxAllowedSize: browserFile.Size);
 
 using MemoryStream streamUrl = await streamReceiver.GetImageChunkStreamAsync();

@@ -282,7 +282,6 @@ export class CropperDecorator {
   replaceImageInBackground(
     id: CropperId,
     imageStream: DotNetTypes.Global.DotNetStreamReference,
-    _onlyColorChanged: boolean,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     maximumReceiveChunkSize?: number,
   ) {
@@ -310,7 +309,6 @@ export class CropperDecorator {
   replaceImageFromInputElementInBackground(
     id: CropperId,
     inputElement: HTMLInputElement | null,
-    _onlyColorChanged: boolean,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     fileIndex = 0,
     maximumReceiveChunkSize?: number,
@@ -472,10 +470,6 @@ export class CropperDecorator {
     return this.state.instances;
   }
 
-  noConflict() {
-    return Cropper;
-  }
-
   private clampZoomRatio(id: CropperId, ratio: number) {
     const limits = this.state.zoomLimits[id];
 
@@ -514,12 +508,6 @@ export class CropperDecorator {
     const transform = image.$getTransform();
 
     return Math.hypot(transform[0], transform[1]) || 1;
-  }
-
-  setDefaults(_options: DataOptionsTypes.Data.CropperExtendedOptions) {
-    console.warn(
-      "Cropper.js 2 does not support global setDefaults. Pass options to each CropperComponent instance instead.",
-    );
   }
 
   // --------------------------

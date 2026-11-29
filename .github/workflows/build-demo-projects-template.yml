@@ -80,6 +80,10 @@ jobs:
         run: dotnet build --no-restore
         working-directory: examples\Cropper.Blazor.Server.Net9
 
+      - name: Build Blazor Server Demo Project (.NET 10)
+        run: dotnet build --no-restore
+        working-directory: examples\Cropper.Blazor.Server.Net10
+
       - name: Build Blazor Server Demo Project (.NET 11)
         run: dotnet build --no-restore
         working-directory: examples\Cropper.Blazor.Server.Net11
@@ -95,4 +99,3 @@ jobs:
       - name: Build Blazor MAUI Demo Project (.NET 11)
         run: dotnet build --no-restore
         working-directory: examples\Cropper.Blazor.MAUI.Net11
-

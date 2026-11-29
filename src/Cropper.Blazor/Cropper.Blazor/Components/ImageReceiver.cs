@@ -16,7 +16,11 @@ namespace Cropper.Blazor.Components
     /// </summary>
     public class ImageReceiver
     {
-        private readonly Channel<byte[]> _channel = Channel.CreateUnbounded<byte[]>();
+        private readonly Channel<byte[]> _channel = Channel.CreateUnbounded<byte[]>(
+            new UnboundedChannelOptions
+            {
+                SingleReader = true
+            });
         private Action? _onCompleted;
         private ImageProcessingException? imageProcessingException;
 
@@ -35,6 +39,63 @@ namespace Cropper.Blazor.Components
         internal ImageReceiver(Action? onCompleted)
         {
             _onCompleted = onCompleted;
+        }
+
+        /// <summary>
+        /// Creates an <see cref="ImageReceiver"/> with a managed <see cref="DotNetObjectReference{ImageReceiver}"/>,
+        /// executes <paramref name="invokeJsAsync"/>, and guarantees disposal when the transfer completes or initiation fails.
+        /// </summary>
+        internal static async ValueTask<ImageReceiver> InvokeWithReceiverAsync(
+            Func<DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync)
+        {
+            DotNetObjectReference<ImageReceiver>? receiverReference = null;
+            ImageReceiver receiver = new(() => receiverReference?.Dispose());
+            receiverReference = DotNetObjectReference.Create(receiver);
+
+            try
+            {
+                await invokeJsAsync(receiverReference);
+            }
+            catch
+            {
+                receiver.CompleteImageTransfer();
+                throw;
+            }
+
+            return receiver;
+        }
+
+        /// <summary>
+        /// Creates an <see cref="ImageReceiver"/> paired with a <see cref="DotNetStreamReference"/>,
+        /// executes <paramref name="invokeJsAsync"/>, and guarantees both references are disposed when the transfer completes or initiation fails.
+        /// </summary>
+        internal static async ValueTask<ImageReceiver> InvokeWithStreamReceiverAsync(
+            Stream imageStream,
+            bool leaveOpen,
+            Func<DotNetStreamReference, DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync)
+        {
+            DotNetStreamReference dotnetImageStream = new(imageStream, leaveOpen);
+            DotNetObjectReference<ImageReceiver>? receiverReference = null;
+
+            ImageReceiver receiver = new(() =>
+            {
+                receiverReference?.Dispose();
+                dotnetImageStream.Dispose();
+            });
+
+            receiverReference = DotNetObjectReference.Create(receiver);
+
+            try
+            {
+                await invokeJsAsync(dotnetImageStream, receiverReference);
+            }
+            catch
+            {
+                receiver.CompleteImageTransfer();
+                throw;
+            }
+
+            return receiver;
         }
 
         /// <summary>
@@ -60,9 +121,14 @@ namespace Cropper.Blazor.Components
         /// <param name="chunk">The image data chunk.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         [JSInvokable("ReceiveImageChunk")]
-        public async ValueTask ReceiveImageChunkAsync(byte[] chunk)
+        public ValueTask ReceiveImageChunkAsync(byte[] chunk)
         {
-            await _channel.Writer.WriteAsync(chunk);
+            if (chunk is { Length: > 0 })
+            {
+                _channel.Writer.TryWrite(chunk);
+            }
+
+            return ValueTask.CompletedTask;
         }
 
         /// <summary>
@@ -100,19 +166,27 @@ namespace Cropper.Blazor.Components
         {
             MemoryStream memoryStream = new MemoryStream();
 
-            await foreach (var chunk in GetImageStreamAsync(cancellationToken))
+            try
             {
-                await memoryStream.WriteAsync(chunk, 0, chunk.Length, cancellationToken);
-            }
+                await foreach (var chunk in GetImageStreamAsync(cancellationToken))
+                {
+                    await memoryStream.WriteAsync(chunk, 0, chunk.Length, cancellationToken);
+                }
 
-            if (ImageProcessingException != null)
+                if (ImageProcessingException != null)
+                {
+                    throw ImageProcessingException;
+                }
+
+                memoryStream.Position = 0;
+
+                return memoryStream;
+            }
+            catch
             {
                 await memoryStream.DisposeAsync();
-
-                throw ImageProcessingException;
+                throw;
             }
-
-            return memoryStream;
         }
     }
 }

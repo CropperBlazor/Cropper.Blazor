@@ -103,7 +103,7 @@
                     <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTML/CORS_settings_attributes">HTML5 CORS settings attributes</MudLink>,
                     and your image server supports the Access-Control-Allow-Origin option (see the <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Access_control_CORS">HTTP access control (CORS)</MudLink>).
                     <br><br>
-                    If your image isn't be a cross-origin, set the <CodeInline>CheckCrossOrigin</CodeInline> in the <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to <CodeInline>false</CodeInline>.
+                    If your image is hosted on the same origin, simply omit the <CodeInline>crossorigin</CodeInline> attribute from <CodeInline>InputAttributes</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(LoadCrossOriginImageExample)">

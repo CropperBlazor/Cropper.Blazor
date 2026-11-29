@@ -19,7 +19,7 @@ jobs:
       id-token: write
       contents: read
     name: Check code quality
-    uses: CropperBlazor/Cropper.Blazor/.github/workflows/build-test-template.yml@dev
+    uses: ./.github/workflows/build-test-template.yml
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     with:
@@ -28,7 +28,6 @@ jobs:
   es-linting:
     permissions:
       contents: read
-    needs: code-quality-check
     name: ESLint - TypeScript Linting
     runs-on: ubuntu-latest
     steps:
@@ -104,7 +103,7 @@ jobs:
       #     VALIDATE_JSON_PRETTIER: false
       #     VALIDATE_TYPESCRIPT_PRETTIER: false
       #     VALIDATE_TYPESCRIPT_ES: false
-      #     FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
+      #     FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|examples/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
       #     FILTER_REGEX_INCLUDE: "/github/workspace/src/Cropper.Blazor/.*|/github/workspace/.github/.*"
       #     JSCPD_CONFIG_FILE: ".jscpd.json"
       #     HTML_FILE_NAME: ".htmlhintrc"
@@ -139,10 +138,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 11
+      - name: Setup .NET 11, 10, 9, 8, 7, 6
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 11.0.x
+          dotnet-version: |
+            6.0.x
+            7.0.x
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
 
       - name: Install WASM tools Workloads
         run: dotnet workload install wasm-tools --ignore-failed-sources

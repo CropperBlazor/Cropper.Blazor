@@ -9,7 +9,7 @@ on:
 jobs:
   build-and-test:
     name: Build & Test
-    uses: CropperBlazor/Cropper.Blazor/.github/workflows/build-test-template.yml@dev
+    uses: ./.github/workflows/build-test-template.yml
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
@@ -48,7 +48,7 @@ jobs:
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Pack package
-        run: dotnet pack -c Release
+        run: dotnet pack -c Release --no-build
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Verify file keys in Cropper.Blazor.staticwebassets.runtime.json
@@ -83,6 +83,48 @@ jobs:
             exit 1
           else
             echo "All keys exist for .NET 6, .NET 7, .NET 8, .NET 9, .NET 10 and .NET 11."
+          fi
+
+      - name: Verify NuGet package contents
+        run: |
+          nupkg_path=$(find src/Cropper.Blazor/Cropper.Blazor/bin/Release -maxdepth 1 -name 'Cropper.Blazor.*.nupkg' | head -n 1)
+          if [ -z "$nupkg_path" ] || [ ! -f "$nupkg_path" ]; then
+            echo "NuGet package not found in bin/Release."
+            exit 1
+          fi
+
+          entries=$(unzip -Z1 "$nupkg_path")
+          required_entries=(
+            "staticwebassets/cropper.min.js"
+            "staticwebassets/cropperJsInterop.min.js"
+            "staticwebassets/blob-helper.d.ts"
+            "staticwebassets/cropperJsInterop.d.ts"
+            "staticwebassets/cropper-url-image-helper.d.ts"
+            "build/Microsoft.AspNetCore.StaticWebAssets.targets"
+            "lib/net6.0/Cropper.Blazor.dll"
+            "lib/net7.0/Cropper.Blazor.dll"
+            "lib/net8.0/Cropper.Blazor.dll"
+            "lib/net9.0/Cropper.Blazor.dll"
+            "lib/net10.0/Cropper.Blazor.dll"
+            "lib/net11.0/Cropper.Blazor.dll"
+          )
+
+          error_messages=""
+          for entry in "${required_entries[@]}"; do
+            if ! grep -qxF "$entry" <<< "$entries"; then
+              error_messages+="Missing expected NuGet entry: $entry\n"
+            fi
+          done
+
+          if grep -qE '^staticwebassets/.*\.map$' <<< "$entries"; then
+            error_messages+="Unexpected source map file found in NuGet staticwebassets/.\n"
+          fi
+
+          if [ -n "$error_messages" ]; then
+            echo -e "$error_messages"
+            exit 1
+          else
+            echo "Verified all expected staticwebassets and TFM assemblies in $nupkg_path."
           fi
 
       - name: Push to NuGet Gallery

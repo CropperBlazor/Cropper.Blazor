@@ -59,7 +59,7 @@
         // As an option, make a separate wrapper with minimal functionality in this case.
         //StateHasChanged();
 
-        await CropperComponent!.ReplaceAsync("images/raspberry.jpg", false);
+        await CropperComponent!.ReplaceAsync("images/raspberry.jpg");
 
         // Releases an existing object URL which was previously created by calling URL.createObjectURL.
         // Call IUrlImageInterop.RevokeObjectUrlAsync(oldSrc) (or RevokeObjectUrlFromElementAsync) when replacing a blob: URL

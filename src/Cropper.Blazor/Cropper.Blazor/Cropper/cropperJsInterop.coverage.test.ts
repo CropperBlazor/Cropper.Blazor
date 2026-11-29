@@ -631,8 +631,6 @@ describe("cropperJsInterop coverage", () => {
     cropper.setZoomLimits("id", undefined, undefined);
     cropper.zoom("id", 0.5);
     cropper.zoomTo("id", 1, 0, 0);
-    cropper.setDefaults({} as any);
-    expect(cropper.noConflict()).toBeDefined();
 
     cropper.initCropper("disabled-zoom", createImage(), {
       zoomOnWheel: false,
@@ -1067,7 +1065,6 @@ describe("cropperJsInterop coverage", () => {
     cropper.replaceImageInBackground(
       "v231",
       { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer } as any,
-      false,
       receiverSuccess as any,
     );
     await new Promise((resolve) => setTimeout(resolve, 25));
@@ -1084,7 +1081,6 @@ describe("cropperJsInterop coverage", () => {
     cropper.replaceImageFromInputElementInBackground(
       "v231",
       inputEl,
-      false,
       receiverInputSuccess as any,
     );
     await new Promise((resolve) => setTimeout(resolve, 25));
@@ -1106,7 +1102,6 @@ describe("cropperJsInterop coverage", () => {
           throw new Error("stream failed");
         },
       } as any,
-      false,
       receiverError as any,
     );
     await new Promise((resolve) => setTimeout(resolve, 25));
@@ -1119,7 +1114,6 @@ describe("cropperJsInterop coverage", () => {
     cropper.replaceImageFromInputElementInBackground(
       "v231",
       null,
-      false,
       receiverInputError as any,
     );
     await new Promise((resolve) => setTimeout(resolve, 25));

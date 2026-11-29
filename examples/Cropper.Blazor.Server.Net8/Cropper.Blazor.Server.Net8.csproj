@@ -12,6 +12,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Cropper.Blazor\Cropper.Blazor\Cropper.Blazor.csproj" />
+		<ProjectReference Include="..\Cropper.Blazor.Demo.Shared\Cropper.Blazor.Demo.Shared.csproj" />
 	</ItemGroup>
 
 </Project>

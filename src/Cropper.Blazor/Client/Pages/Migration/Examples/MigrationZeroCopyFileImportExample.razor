@@ -13,8 +13,7 @@ string newUrl = Encoding.UTF8.GetString(importStream.ToArray());
 
 // Zero-copy background in-place replacement
 ImageReceiver replaceReceiver = await cropperComponent.ReplaceFromInputElementInBackgroundAsync(
-    inputFile.Element!.Value,
-    hasSameSize: false);
+    inputFile.Element!.Value);
 using MemoryStream replaceStream = await replaceReceiver.GetImageChunkStreamAsync();
 string oldSrc = src;
 src = Encoding.UTF8.GetString(replaceStream.ToArray());
@@ -23,7 +22,6 @@ await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
 // Chunked background replacement from IBrowserFile or any .NET Stream (auto 30 KB SignalR budget on Blazor Server)
 ImageReceiver streamReceiver = await cropperComponent.ReplaceInBackgroundAsync(
     browserFile,
-    hasSameSize: false,
     maxAllowedSize: browserFile.Size);
 using MemoryStream urlStream = await streamReceiver.GetImageChunkStreamAsync();
 src = Encoding.UTF8.GetString(urlStream.ToArray());

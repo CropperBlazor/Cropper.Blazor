@@ -4,6 +4,13 @@ using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+long maximumReceiveMessageSize = 64 * 1024;
+string? configuredSignalRSize = Environment.GetEnvironmentVariable("CROPPER_SIGNALR_MAX_RECEIVE_MESSAGE_SIZE");
+if (long.TryParse(configuredSignalRSize, out long parsedSignalRSize) && parsedSignalRSize > 0)
+{
+    maximumReceiveMessageSize = parsedSignalRSize;
+}
+
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor()
@@ -14,7 +21,7 @@ builder.Services.AddServerSideBlazor()
         options.HandshakeTimeout = TimeSpan.FromSeconds(15);
         options.KeepAliveInterval = TimeSpan.FromSeconds(15);
         options.MaximumParallelInvocationsPerClient = 1;
-        options.MaximumReceiveMessageSize = 64 * 1024;
+        options.MaximumReceiveMessageSize = maximumReceiveMessageSize;
         options.StreamBufferCapacity = 10;
     });
 builder.Services.AddCropper();
@@ -29,9 +36,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
-
-app.UseHttpsRedirection();
 
 app.UseStaticFiles();
 

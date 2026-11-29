@@ -1,0 +1,550 @@
+using System.Globalization;
+using System.Reflection;
+using Cropper.Blazor.Models;
+
+namespace Cropper.Blazor.Client.Pages
+{
+    public partial class CropperDemo
+    {
+        public void OptionsChecked(string property, bool? newValue)
+        {
+            Type type = Options.GetType();
+            PropertyInfo? propertyInfo = type!.GetProperty(property);
+            if (propertyInfo != null)
+            {
+                propertyInfo.SetValue(Options, newValue, null);
+                CropperComponent?.Destroy();
+                CropperComponent?.InitCropper();
+            }
+        }
+
+        private void OptionsChecked((string Property, bool? Value) option)
+        {
+            OptionsChecked(option.Property, option.Value);
+        }
+
+        private void ScheduleReinitializeCropper(int debounceMilliseconds = 120)
+        {
+            _reinitializeDebounceCts?.Cancel();
+            _reinitializeDebounceCts?.Dispose();
+            _reinitializeDebounceCts = new CancellationTokenSource();
+            CancellationToken token = _reinitializeDebounceCts.Token;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(debounceMilliseconds, token);
+                    if (!token.IsCancellationRequested)
+                    {
+                        await InvokeAsync(ReinitializeCropper);
+                    }
+                }
+                catch (TaskCanceledException)
+                {
+                }
+            }, token);
+        }
+
+        private void SetAutoCropArea(decimal value)
+        {
+            Options.AutoCropArea = value;
+            ScheduleReinitializeCropper();
+        }
+
+        private void SetCanvasHidden(bool value)
+        {
+            Options.CanvasHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetCanvasBackground(bool value)
+        {
+            Options.Background = value;
+            ReinitializeCropper();
+        }
+
+        private void SetCanvasDisabled(bool value)
+        {
+            Options.Disabled = value;
+            ReinitializeCropper();
+        }
+
+        private void SetCanvasThemeColor(string value)
+        {
+            CanvasThemeColor = NormalizeHexColor(value, CanvasThemeColor);
+            Options.CanvasThemeColor = CanvasThemeColor;
+            ReinitializeCropper();
+        }
+
+        private void SetModalVisible(bool value)
+        {
+            Options.Modal = value;
+            ReinitializeCropper();
+        }
+
+        private void SetShadeHidden(bool value)
+        {
+            Options.ShadeHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetShadeThemeColor(string value)
+        {
+            ShadeThemeColor = NormalizeHexColor(value, ShadeThemeColor);
+            Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetShadeThemeAlpha(decimal value)
+        {
+            ShadeThemeAlpha = Math.Clamp(value, 0, 1);
+            Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
+            ScheduleReinitializeCropper();
+        }
+
+        private void SetCrosshairHidden(bool value)
+        {
+            Options.CrosshairHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetCrosshairCentered(bool value)
+        {
+            Options.CrosshairCentered = value;
+            ReinitializeCropper();
+        }
+
+        private void SetCrosshairThemeColor(string value)
+        {
+            CrosshairThemeColor = NormalizeHexColor(value, CrosshairThemeColor);
+            Options.CrosshairThemeColor = ToRgba(CrosshairThemeColor, CrosshairThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetCrosshairThemeAlpha(decimal value)
+        {
+            CrosshairThemeAlpha = Math.Clamp(value, 0, 1);
+            Options.CrosshairThemeColor = ToRgba(CrosshairThemeColor, CrosshairThemeAlpha);
+            ScheduleReinitializeCropper();
+        }
+
+        private void SetCrosshairVisible(bool value)
+        {
+            Options.Center = value;
+            ReinitializeCropper();
+        }
+
+        private void SetGridHidden(bool value)
+        {
+            Options.GridHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetGridRows(decimal value)
+        {
+            Options.GridRows = value;
+            ReinitializeCropper();
+        }
+
+        private void SetGridColumns(decimal value)
+        {
+            Options.GridColumns = value;
+            ReinitializeCropper();
+        }
+
+        private void SetGridBordered(bool value)
+        {
+            Options.GridBordered = value;
+            ReinitializeCropper();
+        }
+
+        private void SetGridCovered(bool value)
+        {
+            Options.GridCovered = value;
+            ReinitializeCropper();
+        }
+
+        private void SetGridThemeColor(string value)
+        {
+            GridThemeColor = NormalizeHexColor(value, GridThemeColor);
+            Options.GridThemeColor = ToRgba(GridThemeColor, GridThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetGridThemeAlpha(decimal value)
+        {
+            GridThemeAlpha = Math.Clamp(value, 0, 1);
+            Options.GridThemeColor = ToRgba(GridThemeColor, GridThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetGridVisible(bool value)
+        {
+            Options.Guides = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageHidden(bool value)
+        {
+            Options.ImageHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMovable(bool value)
+        {
+            Options.Movable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageInitialFit(CropperImageFit value)
+        {
+            Options.ImageInitialFit = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMinFit(CropperImageFit? value)
+        {
+            Options.ImageMinFit = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMaxFit(CropperImageFit? value)
+        {
+            Options.ImageMaxFit = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageMinInset(string value)
+        {
+            Options.ImageMinInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetImageMaxInset(string value)
+        {
+            Options.ImageMaxInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetImageZoomAroundCenter(bool value)
+        {
+            Options.ImageZoomAroundCenter = value;
+            ReinitializeCropper();
+        }
+
+        private void SetShadeBorderRadius(string value)
+        {
+            Options.ShadeBorderRadius = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetImageAlt(string value)
+        {
+            Options.ImageAlt = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageRotatable(bool value)
+        {
+            Options.Rotatable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageScalable(bool value)
+        {
+            Options.Scalable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetImageSkewable(bool value)
+        {
+            Options.Skewable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetHandleHidden(bool value)
+        {
+            Options.HandleHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetHandleAction(CropperAction value)
+        {
+            Options.HandleAction = value;
+            ReinitializeCropper();
+        }
+
+        private void SetHandlePlain(bool value)
+        {
+            Options.HandlePlain = value;
+            ReinitializeCropper();
+        }
+
+        private void SetHandleThemeColor(string value)
+        {
+            HandleThemeColor = NormalizeHexColor(value, HandleThemeColor);
+            Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetHandleThemeAlpha(decimal value)
+        {
+            HandleThemeAlpha = Math.Clamp(value, 0, 1);
+            Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetMoveHandleHidden(bool value)
+        {
+            Options.MoveHandleHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetMoveHandleAction(CropperAction value)
+        {
+            Options.MoveHandleAction = value;
+            ReinitializeCropper();
+        }
+
+        private void SetMoveHandleThemeColor(string value)
+        {
+            MoveHandleThemeColor = NormalizeHexColor(value, MoveHandleThemeColor);
+            Options.MoveHandleThemeColor = ToRgba(MoveHandleThemeColor, MoveHandleThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetMoveHandleThemeAlpha(decimal value)
+        {
+            MoveHandleThemeAlpha = Math.Clamp(value, 0, 1);
+            Options.MoveHandleThemeColor = ToRgba(MoveHandleThemeColor, MoveHandleThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetResizeHandleHidden(bool value)
+        {
+            Options.ResizeHandleHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetResizeHandleThemeColor(string value)
+        {
+            ResizeHandleThemeColor = NormalizeHexColor(value, ResizeHandleThemeColor);
+            Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private void SetResizeHandleThemeAlpha(decimal value)
+        {
+            ResizeHandleThemeAlpha = Math.Clamp(value, 0, 1);
+            Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
+            ReinitializeCropper();
+        }
+
+        private static string NormalizeHexColor(string? value, string fallback) =>
+            string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+
+        private static string ToRgba(string hexColor, decimal alpha)
+        {
+            string color = hexColor.TrimStart('#');
+
+            if (color.Length == 3)
+            {
+                color = string.Concat(color.Select(character => new string(character, 2)));
+            }
+
+            if (color.Length != 6
+                || !int.TryParse(color[..2], NumberStyles.HexNumber, null, out int red)
+                || !int.TryParse(color[2..4], NumberStyles.HexNumber, null, out int green)
+                || !int.TryParse(color[4..6], NumberStyles.HexNumber, null, out int blue))
+            {
+                return hexColor;
+            }
+
+            return $"rgba({red}, {green}, {blue}, {Math.Clamp(alpha, 0, 1):0.##})";
+        }
+
+        private void SetMoveHandleVisible(bool value)
+        {
+            Options.Highlight = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionMovable(bool value)
+        {
+            Options.CropBoxMovable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionHidden(bool value)
+        {
+            Options.SelectionHidden = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionDynamic(bool value)
+        {
+            Options.SelectionDynamic = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionLinked(bool value)
+        {
+            Options.SelectionLinked = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionBorderRadius(string value)
+        {
+            Options.SelectionBorderRadius = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionMinInset(string value)
+        {
+            Options.SelectionMinInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionMaxInset(string value)
+        {
+            Options.SelectionMaxInset = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionResizeAroundCenter(bool value)
+        {
+            Options.SelectionResizeAroundCenter = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionZoomAroundCenter(bool value)
+        {
+            Options.SelectionZoomAroundCenter = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionMultiple(bool value)
+        {
+            Options.SelectionMultiple = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionKeyboard(bool value)
+        {
+            Options.Keyboard = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionOutlined(bool value)
+        {
+            Options.Outlined = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionPrecise(bool value)
+        {
+            Options.SelectionPrecise = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionResizable(bool value)
+        {
+            Options.CropBoxResizable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetSelectionZoomable(bool value)
+        {
+            Options.Zoomable = value;
+            ReinitializeCropper();
+        }
+
+        private void SetWheelZoomRatio(decimal value)
+        {
+            Options.WheelZoomRatio = value;
+            ReinitializeCropper();
+        }
+
+        private void ResetMainCropperSettings()
+        {
+            Options.CanvasHidden = false;
+            Options.Background = true;
+            Options.Modal = true;
+            Options.Disabled = false;
+            Options.WheelZoomRatio = 0.1m;
+            CanvasThemeColor = "#3399ff";
+            Options.CanvasThemeColor = CanvasThemeColor;
+            Options.ImageHidden = false;
+            Options.Rotatable = true;
+            Options.Scalable = true;
+            Options.Skewable = true;
+            Options.Movable = true;
+            Options.ImageInitialFit = CropperImageFit.Contain;
+            Options.ImageMaxFit = null;
+            Options.ImageMinFit = null;
+            Options.ImageMaxInset = null;
+            Options.ImageMinInset = null;
+            Options.ImageZoomAroundCenter = false;
+            Options.ImageAlt = "Cropper.Blazor demo image";
+            Options.ShadeHidden = true;
+            Options.ShadeBorderRadius = null;
+            ShadeThemeColor = "#000000";
+            ShadeThemeAlpha = 0.65m;
+            Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
+            Options.HandleHidden = false;
+            Options.HandleAction = CropperAction.Select;
+            Options.HandlePlain = true;
+            HandleThemeColor = "#3399ff";
+            HandleThemeAlpha = 0.5m;
+            Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
+            Options.SelectionHidden = false;
+            Options.SelectionMaximumCount = MaximumSelectionCount;
+            Options.AutoCropArea = 0.5m;
+            Options.SelectionDynamic = false;
+            Options.SelectionLinked = false;
+            Options.SelectionBorderRadius = null;
+            Options.SelectionMaxInset = null;
+            Options.SelectionMinInset = null;
+            Options.CropBoxMovable = true;
+            Options.CropBoxResizable = true;
+            Options.SelectionResizeAroundCenter = false;
+            Options.Zoomable = false;
+            Options.SelectionZoomAroundCenter = false;
+            Options.SelectionMultiple = false;
+            Options.Keyboard = false;
+            Options.Outlined = false;
+            Options.SelectionPrecise = false;
+            Options.Guides = true;
+            Options.GridHidden = false;
+            Options.GridRows = 3;
+            Options.GridColumns = 3;
+            Options.GridBordered = true;
+            Options.GridCovered = true;
+            GridThemeColor = "#eeeeee";
+            GridThemeAlpha = 0.5m;
+            Options.GridThemeColor = ToRgba(GridThemeColor, GridThemeAlpha);
+            Options.Center = true;
+            Options.CrosshairHidden = false;
+            Options.CrosshairCentered = true;
+            CrosshairThemeColor = "#eeeeee";
+            CrosshairThemeAlpha = 0.5m;
+            Options.CrosshairThemeColor = ToRgba(CrosshairThemeColor, CrosshairThemeAlpha);
+            Options.Highlight = true;
+            Options.MoveHandleHidden = false;
+            Options.MoveHandleAction = CropperAction.Select;
+            MoveHandleThemeColor = "#ffffff";
+            MoveHandleThemeAlpha = 0.35m;
+            Options.MoveHandleThemeColor = ToRgba(MoveHandleThemeColor, MoveHandleThemeAlpha);
+            Options.ResizeHandleHidden = false;
+            ResizeHandleThemeColor = "#3399ff";
+            ResizeHandleThemeAlpha = 0.5m;
+            Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
+            SelectionLimits.Clear();
+            SelectionItems = [];
+            MinimumSelectionCount = 0;
+            MaximumSelectionCount = 5;
+            ReinitializeCropper();
+        }
+    }
+}
