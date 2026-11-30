@@ -58,7 +58,7 @@ internal abstract class BasePageObject
     public void AssertNoBlazorError()
     {
         bool hasError = Fixture.ExecuteScript<bool>(
-            "return document.querySelector('#blazor-error-ui')?.style.display === 'block';");
+            "const err = document.querySelector('#blazor-error-ui'); return !!err && window.getComputedStyle(err).display !== 'none';");
         Assert.False(hasError, "Blazor unhandled error banner is visible.");
     }
 

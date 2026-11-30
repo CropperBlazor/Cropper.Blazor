@@ -31,6 +31,15 @@ jobs:
             10.0.x
             11.0.x
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-examples-${{ hashFiles('examples/**/*.csproj', 'src/Cropper.Blazor/Cropper.Blazor/Cropper.Blazor.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-examples-
+            ${{ runner.os }}-nuget-
+
       - name: Cache JDK
         id: cache-jdk
         uses: actions/cache@v5
@@ -91,10 +100,6 @@ jobs:
       - name: Build Blazor WPF Demo Project (.NET 6)
         run: dotnet build --no-restore
         working-directory: examples\Cropper.Blazor.WPF.Net6
-
-      - name: Build Blazor MAUI Demo Project (.NET 9)
-        run: dotnet build --no-restore
-        working-directory: examples\Cropper.Blazor.MAUI.Net9
 
       - name: Build Blazor MAUI Demo Project (.NET 11)
         run: dotnet build --no-restore

@@ -68,6 +68,9 @@ builder.Services.AddCropper();
 Optional module path customization if hosting static assets under a custom base path or CDN:
 
 ```csharp
+using Cropper.Blazor.Extensions;
+using Cropper.Blazor.ModuleOptions;
+
 builder.Services.AddCropper(new CropperJsInteropOptions
 {
     DefaultInternalPathToCropperModule = "<YourPath>/_content/Cropper.Blazor/cropperJsInterop.min.js"
@@ -77,6 +80,9 @@ builder.Services.AddCropper(new CropperJsInteropOptions
 Or using an absolute URL:
 
 ```csharp
+using Cropper.Blazor.Extensions;
+using Cropper.Blazor.ModuleOptions;
+
 builder.Services.AddCropper(new CropperJsInteropOptions
 {
     IsActiveGlobalPath = true,
@@ -126,6 +132,11 @@ builder.Services.AddServerSideBlazor()
 
 <CropperViewer CropperState="cropperState" Class="preview-box" />
 
+@if (!string.IsNullOrEmpty(croppedPreviewUrl))
+{
+    <img src="@croppedPreviewUrl" alt="Cropped result" />
+}
+
 @code {
     private CropperComponent? cropperComponent;
     private InputFile? inputFile;
@@ -161,7 +172,7 @@ builder.Services.AddServerSideBlazor()
     private async Task ExportZeroCopyPreviewAsync()
     {
         ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
-            new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080 },
+            new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080, FillColor = "#ffffff" },
             type: "image/jpeg");
 
         using MemoryStream urlStream = await receiver.GetImageChunkStreamAsync();

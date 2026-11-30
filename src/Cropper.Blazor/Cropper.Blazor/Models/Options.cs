@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -442,7 +442,7 @@ namespace Cropper.Blazor.Models
         /// Enable to zoom the image.
         /// </summary>
         /// <remarks>
-        /// Default: true
+        /// Default: false
         /// </remarks>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("zoomable")]

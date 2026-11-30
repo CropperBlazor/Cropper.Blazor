@@ -4,7 +4,7 @@ using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-long maximumReceiveMessageSize = 128 * 1024;
+long maximumReceiveMessageSize = 1024 * 32;
 string? configuredSignalRSize = Environment.GetEnvironmentVariable("CROPPER_SIGNALR_MAX_RECEIVE_MESSAGE_SIZE");
 if (long.TryParse(configuredSignalRSize, out long parsedSignalRSize) && parsedSignalRSize > 0)
 {

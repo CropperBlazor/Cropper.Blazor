@@ -1,4 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  clamp,
+  getCropperSelectionCanvasOptions,
+  roundNumericProperties,
+} from "./cropperEventHelpers";
+import { buildCropperTemplate } from "./cropperTemplateBuilder";
 
 type MockCropperPart = HTMLElement & Record<string, any>;
 
@@ -246,9 +252,9 @@ describe("cropperJsInterop coverage", () => {
     const cropper = await createDecorator();
     const image = createImage();
 
-    expect((cropper as any).getTemplate(null)).toContain("cropper-canvas");
+    expect(buildCropperTemplate(null)).toContain("cropper-canvas");
     expect(
-      (cropper as any).getTemplate({
+      buildCropperTemplate({
         canvasOptions: {
           hidden: true,
           background: false,
@@ -843,7 +849,7 @@ describe("cropperJsInterop coverage", () => {
     instance.selection.style.minWidth = "5px";
     instance.selection.style.minHeight = "6px";
     cropper.changeSelection("id", 1, 2, 1, 1);
-    expect((cropper as any).getTemplate({})).toContain("cropper-selection");
+    expect(buildCropperTemplate({})).toContain("cropper-selection");
     expect((cropper as any).getLimitedSelection("id", { left: 1, top: 2 })).toEqual({
       x: 1,
       y: 2,
@@ -862,9 +868,9 @@ describe("cropperJsInterop coverage", () => {
       width: 1,
       height: 1,
     });
-    expect((cropper as any).getCropperSelectionCanvasOptions().width).toBeUndefined();
-    expect((cropper as any).clamp(1, null, null)).toBe(1);
-    expect((cropper as any).roundNumericProperties({ value: 1.2, text: "x" })).toEqual({
+    expect(getCropperSelectionCanvasOptions().width).toBeUndefined();
+    expect(clamp(1, null, null)).toBe(1);
+    expect(roundNumericProperties({ value: 1.2, text: "x" })).toEqual({
       value: 1,
       text: "x",
     });

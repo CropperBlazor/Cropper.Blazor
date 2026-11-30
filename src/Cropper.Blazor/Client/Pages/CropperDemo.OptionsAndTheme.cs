@@ -361,7 +361,7 @@ namespace Cropper.Blazor.Client.Pages
                 return hexColor;
             }
 
-            return $"rgba({red}, {green}, {blue}, {Math.Clamp(alpha, 0, 1):0.##})";
+            return $"rgba({red}, {green}, {blue}, {Math.Clamp(alpha, 0, 1).ToString("0.##", CultureInfo.InvariantCulture)})";
         }
 
         private void SetMoveHandleVisible(bool value)
@@ -487,14 +487,14 @@ namespace Cropper.Blazor.Client.Pages
             Options.ImageMinInset = null;
             Options.ImageZoomAroundCenter = false;
             Options.ImageAlt = "Cropper.Blazor demo image";
-            Options.ShadeHidden = true;
+            Options.ShadeHidden = false;
             Options.ShadeBorderRadius = null;
             ShadeThemeColor = "#000000";
             ShadeThemeAlpha = 0.65m;
             Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
             Options.HandleHidden = false;
             Options.HandleAction = CropperAction.Select;
-            Options.HandlePlain = true;
+            Options.HandlePlain = false;
             HandleThemeColor = "#3399ff";
             HandleThemeAlpha = 0.5m;
             Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
@@ -532,7 +532,7 @@ namespace Cropper.Blazor.Client.Pages
             Options.CrosshairThemeColor = ToRgba(CrosshairThemeColor, CrosshairThemeAlpha);
             Options.Highlight = true;
             Options.MoveHandleHidden = false;
-            Options.MoveHandleAction = CropperAction.Select;
+            Options.MoveHandleAction = CropperAction.Move;
             MoveHandleThemeColor = "#ffffff";
             MoveHandleThemeAlpha = 0.35m;
             Options.MoveHandleThemeColor = ToRgba(MoveHandleThemeColor, MoveHandleThemeAlpha);

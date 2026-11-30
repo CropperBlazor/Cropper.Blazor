@@ -1,6 +1,6 @@
 {
   "name": "Cropper.Blazor",
-  "version": "1.5.1",
+  "version": "2.0.0",
   "description": "The most powerful image cropping tool for Blazor Web App / WebAssembly / Server, Hybrid with MAUI, MVC and other frameworks.",
   "main": "index.js",
   "scripts": {

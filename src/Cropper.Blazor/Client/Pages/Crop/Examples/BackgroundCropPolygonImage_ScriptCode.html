@@ -12,20 +12,18 @@
 			createdCanvas.width = widthCanvas
 			createdCanvas.height = heightCanvas
 			contextCanvas.imageSmoothingEnabled = true
+			contextCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
+			contextCanvas.globalCompositeOperation = 'destination-in'
 
 			contextCanvas.beginPath()
 			contextCanvas.moveTo(path[0] * widthCanvas / 100, path[1] * heightCanvas / 100)
-			contextCanvas.fillStyle = 'rgba(255, 255, 255, 0)'
 
-			for (let i = 2; i < path.length; i += 2) {
+			for (let i = 2; i &lt; path.length; i += 2) {
 				contextCanvas.lineTo(path[i] * widthCanvas / 100, path[i + 1] * heightCanvas / 100)
 			}
 
 			contextCanvas.closePath()
-			contextCanvas.clip()
 			contextCanvas.fill()
-			contextCanvas.globalCompositeOperation = 'lighter'
-			contextCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
 
 			// Convert to blob and stream in chunks
 			createdCanvas.toBlob(async (blob) => {

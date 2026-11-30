@@ -1,4 +1,4 @@
-﻿using Cropper.Blazor.Services;
+using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -10,6 +10,9 @@ namespace Cropper.Blazor.Client.Shared
         [System.ComponentModel.DataAnnotations.Required]
         public string Src { get; set; } = null!;
 
+        [Parameter]
+        public string FileExtension { get; set; } = "png";
+
         [Inject] private IJSRuntime? JSRuntime { get; set; }
         [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
 
@@ -17,7 +20,7 @@ namespace Cropper.Blazor.Client.Shared
         {
             await JSRuntime!.InvokeVoidAsync(
                 "downloadFromUrl",
-                new { Url = Src, FileName = $"{Guid.NewGuid()}.png" });
+                new { Url = Src, FileName = $"{Guid.NewGuid()}.{FileExtension}" });
         }
 
         public Dictionary<string, object> CroppedImageInputAttributes { get; set; } =

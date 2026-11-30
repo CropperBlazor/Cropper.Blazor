@@ -19,9 +19,11 @@
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
             <MudNumericField Class="mb-2" @bind-Value="MinZoomRatio" Label="Min zoom ratio"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "min-zoom-ratio-input" })"
                              Min="0" Max="MaxZoomRatio" Variant="Variant.Text" Step=".1M">
             </MudNumericField>
             <MudNumericField Class="mb-2" @bind-Value="MaxZoomRatio" Label="Max zoom ratio"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "max-zoom-ratio-input" })"
                              Min="MinZoomRatio ?? 0" Variant="Variant.Text" Step=".1M">
             </MudNumericField>
 
@@ -88,28 +90,41 @@
         await InvokeAsync(async () =>
         {
             ImageData imageData = await cropperComponent!.GetImageDataAsync();
-            decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
-            CurrentRatio = initZoomRatio;
-            StateHasChanged();
+
+            if (imageData.NaturalWidth > 0)
+            {
+                decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+                CurrentRatio = initZoomRatio;
+                StateHasChanged();
+            }
         });
     }
 
     public async Task ApplyZoomRulesForCropperAsync()
     {
-        ImageData currentImageData = await cropperComponent!.GetImageDataAsync();
+        if (cropperComponent is null)
+        {
+            return;
+        }
+
+        ImageData currentImageData = await cropperComponent.GetImageDataAsync();
         ContainerData containerData = await cropperComponent.GetContainerDataAsync();
-        decimal currentZoomRatio = currentImageData.Width / currentImageData.NaturalWidth;
 
-        if ((MinZoomRatio is not null) && (MinZoomRatio > currentZoomRatio))
+        if (currentImageData.NaturalWidth > 0)
         {
-            cropperComponent.ZoomTo((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
-        }
-        else if ((MaxZoomRatio is not null) && (currentZoomRatio > MaxZoomRatio))
-        {
-            cropperComponent.ZoomTo((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
+            decimal currentZoomRatio = currentImageData.Width / currentImageData.NaturalWidth;
+
+            if ((MinZoomRatio is not null) && (MinZoomRatio > currentZoomRatio))
+            {
+                cropperComponent.ZoomTo((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
+            }
+            else if ((MaxZoomRatio is not null) && (currentZoomRatio > MaxZoomRatio))
+            {
+                cropperComponent.ZoomTo((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
+            }
         }
 
-        await JSRuntime!.InvokeVoidAsync("window.overrideOnZoomCropperEvent", MinZoomRatio, MaxZoomRatio);
+        await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", cropperComponent.CropperComponentId, MinZoomRatio, MaxZoomRatio);
     }
 }
 

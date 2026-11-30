@@ -28,9 +28,15 @@
     [System.ComponentModel.DataAnnotations.Required]
     public string Src { get; set; } = null!;
 
+    [Parameter]
+    public bool RevokeOnDispose { get; set; }
+
     public async ValueTask DisposeAsync()
     {
-        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        if (RevokeOnDispose)
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        }
     }
 }
 

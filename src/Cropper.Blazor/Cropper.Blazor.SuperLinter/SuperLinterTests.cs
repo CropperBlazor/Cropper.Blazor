@@ -3,111 +3,9 @@ using Xunit;
 
 namespace Cropper.Blazor.SuperLinter;
 
-public sealed class SuperLinterTests
+internal static class SuperLinterRunner
 {
-    [Fact]
-    public void SuperLinter_Checkov_PassesLocally()
-    {
-        RunSuperLinter("CHECKOV", "/github/workspace/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_CSharp_PassesLocally()
-    {
-        RunSuperLinter("CSHARP", "/github/workspace/src/Cropper.Blazor/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_GitHubActions_PassesLocally()
-    {
-        RunSuperLinter("GITHUB_ACTIONS", "/github/workspace/.github/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_GitHubActionsZizmor_PassesLocally()
-    {
-        RunSuperLinter("GITHUB_ACTIONS_ZIZMOR", "/github/workspace/.github/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_Html_PassesLocally()
-    {
-        RunSuperLinter("HTML", "/github/workspace/src/Cropper.Blazor/Client/.*|/github/workspace/src/Cropper.Blazor/Client.V1/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_Css_PassesLocally()
-    {
-        RunSuperLinter("CSS", "/github/workspace/src/Cropper.Blazor/Client/.*|/github/workspace/src/Cropper.Blazor/Cropper.Blazor/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_DotNetSolutionFormatWhitespace_PassesLocally()
-    {
-        RunSuperLinter("DOTNET_SLN_FORMAT_WHITESPACE", "/github/workspace/src/Cropper.Blazor/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_EditorConfig_PassesLocally()
-    {
-        RunSuperLinter("EDITORCONFIG", "/github/workspace/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_GitMergeConflictMarkers_PassesLocally()
-    {
-        RunSuperLinter("GIT_MERGE_CONFLICT_MARKERS", "/github/workspace/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_Gitleaks_PassesLocally()
-    {
-        RunSuperLinter("GITLEAKS", "/github/workspace/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_Jscpd_PassesLocally()
-    {
-        RunSuperLinter("JSCPD", "/github/workspace/src/Cropper.Blazor/Cropper.Blazor/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_JavaScriptEs_PassesLocally()
-    {
-        RunSuperLinter("JAVASCRIPT_ES", "/github/workspace/src/Cropper.Blazor/Cropper.Blazor/.*");
-    }
-
-    [Fact]
-    public void SuperLinter_Json_PassesLocally()
-    {
-        RunSuperLinter("JSON", "/github/workspace/.*[.]json$");
-    }
-
-    [Fact]
-    public void SuperLinter_PreCommit_PassesLocally()
-    {
-        RunSuperLinter("PRE_COMMIT", "/github/workspace/.*", validateAllCodebase: true);
-    }
-
-    [Fact]
-    public void SuperLinter_Yaml_PassesLocally()
-    {
-        RunSuperLinter("YAML", "/github/workspace/.github/.*");
-    }
-
-    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0/net11.0 projects.")]
-    public void SuperLinter_DotNetFormatStyle_PassesLocally()
-    {
-        RunSuperLinter("DOTNET_SLN_FORMAT_STYLE", "/github/workspace/src/Cropper.Blazor/.*");
-    }
-
-    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter v8.2.1 bundles .NET 8 SDK and cannot restore net10.0/net11.0 projects.")]
-    public void SuperLinter_DotNetFormatAnalyzers_PassesLocally()
-    {
-        RunSuperLinter("DOTNET_SLN_FORMAT_ANALYZERS", "/github/workspace/src/Cropper.Blazor/.*");
-    }
-
-    private static void RunSuperLinter(string linterName, string includeRegex, bool validateAllCodebase = false)
+    public static void RunSuperLinter(string linterName, string includeRegex, bool validateAllCodebase = false)
     {
         string solutionRoot = FindSolutionRoot();
         string gitRepositoryRoot = FindGitRepositoryRoot(solutionRoot);
@@ -132,15 +30,24 @@ public sealed class SuperLinterTests
             args.Add("-e ZIZMOR_OFFLINE=true");
         }
 
+        string defaultBranch = Environment.GetEnvironmentVariable("SUPER_LINTER_DEFAULT_BRANCH")
+            ?? Environment.GetEnvironmentVariable("GITHUB_BASE_REF")
+            ?? "dev";
+        string fromRef = Environment.GetEnvironmentVariable("SUPER_LINTER_FROM_REF") ?? "HEAD~1";
+        string toRef = Environment.GetEnvironmentVariable("SUPER_LINTER_TO_REF") ?? "HEAD";
+        string? validateAllEnv = Environment.GetEnvironmentVariable("SUPER_LINTER_VALIDATE_ALL_CODEBASE");
+        bool effectiveValidateAll = string.Equals(validateAllEnv, "true", StringComparison.OrdinalIgnoreCase)
+            || (string.IsNullOrWhiteSpace(validateAllEnv) && validateAllCodebase);
+
         args.AddRange(
         [
-            "-e DEFAULT_BRANCH=dev",
-            "-e FROM_REF=HEAD~1",
-            "-e TO_REF=HEAD",
+            $"-e DEFAULT_BRANCH={defaultBranch}",
+            $"-e FROM_REF={fromRef}",
+            $"-e TO_REF={toRef}",
             $"-e OUTPUT_FOLDER=Reports/{linterName}",
             "-e OUTPUT_DETAILS=detailed",
             "-e LOG_LEVEL=WARN",
-            $"-e VALIDATE_ALL_CODEBASE={validateAllCodebase.ToString().ToLowerInvariant()}",
+            $"-e VALIDATE_ALL_CODEBASE={effectiveValidateAll.ToString().ToLowerInvariant()}",
             $"-e VALIDATE_{linterName}=true",
             "-e FILTER_REGEX_EXCLUDE=\"(\\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|examples/|webpack\\.config\\.js)|(\\W|^).*([.]min[.]css)($)|(\\W|^).*([.]min[.]js)($)\"",
             $"-e FILTER_REGEX_INCLUDE=\"{includeRegex}\"",
@@ -220,4 +127,118 @@ public sealed class SuperLinterTests
     }
 
     private sealed record CommandResult(int ExitCode, string Output);
+}
+
+public sealed class SuperLinterSecurityTests
+{
+    [Fact]
+    public void SuperLinter_Checkov_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("CHECKOV", "/github/workspace/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_Gitleaks_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("GITLEAKS", "/github/workspace/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_GitHubActionsZizmor_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("GITHUB_ACTIONS_ZIZMOR", "/github/workspace/.github/.*");
+    }
+}
+
+public sealed class SuperLinterDotNetTests
+{
+    [Fact]
+    public void SuperLinter_CSharp_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("CSHARP", "/github/workspace/src/Cropper.Blazor/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_DotNetSolutionFormatWhitespace_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("DOTNET_SLN_FORMAT_WHITESPACE", "/github/workspace/src/Cropper.Blazor/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_EditorConfig_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("EDITORCONFIG", "/github/workspace/.*");
+    }
+
+    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter bundled .NET SDK cannot restore net10.0/net11.0 projects.")]
+    public void SuperLinter_DotNetFormatStyle_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("DOTNET_SLN_FORMAT_STYLE", "/github/workspace/src/Cropper.Blazor/.*");
+    }
+
+    [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter bundled .NET SDK cannot restore net10.0/net11.0 projects.")]
+    public void SuperLinter_DotNetFormatAnalyzers_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("DOTNET_SLN_FORMAT_ANALYZERS", "/github/workspace/src/Cropper.Blazor/.*");
+    }
+}
+
+public sealed class SuperLinterWebAndConfigTests
+{
+    [Fact]
+    public void SuperLinter_GitHubActions_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("GITHUB_ACTIONS", "/github/workspace/.github/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_Html_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("HTML", "/github/workspace/src/Cropper.Blazor/Client/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_Css_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("CSS", "/github/workspace/src/Cropper.Blazor/Client/.*|/github/workspace/src/Cropper.Blazor/Cropper.Blazor/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_GitMergeConflictMarkers_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("GIT_MERGE_CONFLICT_MARKERS", "/github/workspace/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_Jscpd_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("JSCPD", "/github/workspace/src/Cropper.Blazor/Cropper.Blazor/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_JavaScriptEs_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("JAVASCRIPT_ES", "/github/workspace/src/Cropper.Blazor/Cropper.Blazor/.*");
+    }
+
+    [Fact]
+    public void SuperLinter_Json_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("JSON", "/github/workspace/.*[.]json$");
+    }
+
+    [Fact]
+    public void SuperLinter_Yaml_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("YAML", "/github/workspace/.github/.*");
+    }
+}
+
+public sealed class SuperLinterPreCommitTests
+{
+    [Fact]
+    public void SuperLinter_PreCommit_PassesLocally()
+    {
+        SuperLinterRunner.RunSuperLinter("PRE_COMMIT", "/github/workspace/.*", validateAllCodebase: true);
+    }
 }

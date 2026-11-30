@@ -76,6 +76,9 @@ builder.Services.AddCropper();
 Optional: customize the `cropperJsInterop.min.js` module path if hosting static assets under a custom base path or CDN:
 
 ```csharp
+using Cropper.Blazor.Extensions;
+using Cropper.Blazor.ModuleOptions;
+
 // Override internal relative module path
 builder.Services.AddCropper(new CropperJsInteropOptions
 {
@@ -184,7 +187,7 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
     private async Task ExportZeroCopyPreviewAsync()
     {
         ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
-            new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080 },
+            new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080, FillColor = "#ffffff" },
             type: "image/jpeg");
 
         using MemoryStream urlStream = await receiver.GetImageChunkStreamAsync();

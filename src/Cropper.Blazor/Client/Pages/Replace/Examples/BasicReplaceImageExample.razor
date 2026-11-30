@@ -1,0 +1,96 @@
+@using Cropper.Blazor.Models
+
+<div class="img-container">
+    <CropperComponent Class="big-img"
+                      Src="@Src"
+                      IsAvailableInitCropper="@IsAvailableInitCropper"
+                      @ref="CropperComponent"
+                      Options="CropperOptions" />
+</div>
+
+<div class="replace-actions">
+    <button type="button" class="button" data-testid="replace-url-button" @onclick="ReplaceImageAsync">
+        @(IsReplaced ? "Restore original image" : "Replace image")
+    </button>
+    <button type="button" class="button button-secondary" data-testid="replace-url-reset-button" @onclick="ReplaceAndResetAsync">
+        Replace &amp; reset selection
+    </button>
+</div>
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .replace-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    /* These styles are just needed for a nice button and don't relate to the cropper component */
+    .button {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        text-align: center;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    .button-secondary {
+        background-color: #495057;
+    }
+</style>
+
+@code {
+    private const string OriginalImageSrc = "images/Landscape-Color.jpg";
+    private const string ReplacementImageSrc = "images/raspberry.jpg";
+
+    private readonly Options CropperOptions = new Options();
+    private CropperComponent? CropperComponent;
+    private string Src = OriginalImageSrc;
+    private bool IsAvailableInitCropper = true;
+    private bool IsReplaced = false;
+
+    public async Task ReplaceImageAsync()
+    {
+        if (CropperComponent is null)
+        {
+            return;
+        }
+
+        IsAvailableInitCropper = false;
+        IsReplaced = !IsReplaced;
+        Src = IsReplaced ? ReplacementImageSrc : OriginalImageSrc;
+
+        // Cropper.js v2 updates <cropper-image>.src in place while preserving the current selection.
+        await CropperComponent.ReplaceAsync(Src);
+    }
+
+    public async Task ReplaceAndResetAsync()
+    {
+        if (CropperComponent is null)
+        {
+            return;
+        }
+
+        await ReplaceImageAsync();
+        // Optional v2 equivalent of resetting when switching to an image with different dimensions.
+        CropperComponent.Reset();
+    }
+}
+

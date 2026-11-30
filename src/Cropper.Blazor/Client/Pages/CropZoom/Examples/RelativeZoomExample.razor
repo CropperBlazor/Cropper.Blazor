@@ -45,10 +45,14 @@
         await InvokeAsync(async () =>
         {
             ImageData imageData = await cropperComponent!.GetImageDataAsync();
-            decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
 
-            _zoomRatio = initZoomRatio;
-            StateHasChanged();
+            if (imageData.NaturalWidth > 0)
+            {
+                decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+
+                _zoomRatio = initZoomRatio;
+                StateHasChanged();
+            }
         });
     }
 

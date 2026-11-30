@@ -62,7 +62,10 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
     - `replaceImageFromInputElementInBackground(id, inputElement, imageReceiver, fileIndex, maxChunkSize)`
     - `replaceImageInBackground(id, imageStream, imageReceiver, maxChunkSize)`
     - `readBlobInChunks(blob, imageReceiver, maxChunkSize)`
-- **Command Classes**:
+- **Command & Support Modules**:
+  - `cropperBackgroundExports.ts`: non-blocking background canvas reference delivery, Object URL exports, chunked canvas streaming, and background image replacement (`CropperBackgroundExports`).
+  - `cropperTemplateBuilder.ts`: pure HTML template and attribute builders for Cropper.js v2 custom elements (`buildCropperTemplate`, `getCanvasAction`, `getSelectionMoveAction`, `getResizeHandles`).
+  - `cropperEventHelpers.ts`: pure DOM event normalization, `getJSEventData`, sanitized original event extraction, rotation/clamp math, and canvas draw options.
   - `cropperCanvasInteropCommands.ts`: canvas action/drag mode, disable/enable, move handle behavior (default `select`, allowing selection count of zero).
   - `cropperImageInteropCommands.ts`: image transform matrix, rotate, rotateTo, scale, scaleX, scaleY, move, moveTo, zoom, zoomTo, center, fit/contain/cover.
   - `cropperSelectionInteropCommands.ts`: active & indexed selection CRUD (`createSelection`, `changeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`), selection limits.

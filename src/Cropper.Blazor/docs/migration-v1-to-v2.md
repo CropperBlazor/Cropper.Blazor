@@ -35,7 +35,7 @@ Cropper.js v2 is rebuilt on Web Components (Custom Elements) with Shadow DOM enc
 | **Synchronous Canvas References** | `GetCroppedCanvasAsync(...)` & `GetSelectionCanvasReferenceByIndexAsync(...)` | **Removed** — Use `GetCroppedCanvasInBackgroundAsync`, `GetSelectionCanvasInBackgroundAsync`, and `GetSelectionCanvasByIndexInBackgroundAsync`. |
 | **URL / File Import & Replace** | Blocking `GetImageUsingStreamingAsync(...)`, forwarding shims, & unused `hasSameSize` parameter on `Replace*` | **Removed** — Inject `IUrlImageInterop` (`GetImageFromInputElementInBackgroundAsync` for zero-copy `<InputFile>`, `GetImageUsingStreamingInBackgroundAsync` for `IBrowserFile`/`Stream`, `RevokeObjectUrlAsync`) and use `CropperComponent.ReplaceAsync(url)`, `ReplaceFromInputElementInBackgroundAsync(element)`, or `ReplaceInBackgroundAsync(stream)` — all unified on **`ImageReceiver`**. |
 | **Removed Dead v1 Options & Global Helpers** | `Responsive`, `Restore`, `CheckCrossOrigin`, `CheckOrientation`, `ToggleDragModeOnDblclick`, `MinContainerWidth`, `MinContainerHeight`, `NoConflictAsync()`, `SetDefaultsAsync(...)` | **Removed** — Cropper.js v2 custom elements handle layout responsiveness natively via CSS/Shadow DOM, modern browsers handle EXIF orientation natively, and global static defaults/noConflict no longer exist in v2. |
-| **Blazor Server SignalR & Teardown** | Manual chunk sizing & unguarded `DisposeAsync` | **Auto 30 KB Smart Chunking** protects default 32 KB SignalR hubs automatically (override via optional `maximumReceiveChunkSize`), and `CropperComponent.DisposeAsync()` safely handles `JSDisconnectedException` / `TaskCanceledException`. |
+| **Blazor Server SignalR & Teardown** | Manual chunk sizing & unguarded `DisposeAsync` | **Auto 30 KB Base64 Smart Chunking** (`22,848 B` raw/chunk + 256 B envelope reserve) protects default 32 KB SignalR hubs automatically (override via optional `maximumReceiveChunkSize`; on `.NET 6` keep `<= 42 * 1024` due to `RemoteJSRuntime`'s 32 KB `byte[]` cap; `.NET 7+` scales with `HubOptions.MaximumReceiveMessageSize`). Stream 100 MB+ payloads with flat RAM via `ImageReceiver.CopyToAsync(Stream)` / `GetImageStreamAsync()`. `CropperComponent.DisposeAsync()` safely handles `JSDisconnectedException` / `TaskCanceledException`. |
 | **ViewMode (`viewMode` 0–3)** | Built-in `Options.ViewMode` | Removed in Cropper.js v2 — enforce boundaries via native `<cropper-image>` (`MinFit`, `MaxFit`, `MinInset`, `MaxInset`, `transform` event) and `<cropper-selection>` (`change` event, `MinInset`, `MaxInset`). |
 | **Live Previews** | CSS `.preview` selector + `Options.Preview` | Use `<CropperViewer>` bound via `CropperState` (active or indexed selections, zero snapshot polling). |
 | **Options Architecture** | Single flat option bag | Element-specific typed option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`, `GridElementOptions`, `CrosshairElementOptions`) and declarative Razor element components (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, etc.). |
@@ -142,7 +142,7 @@ See the live interactive switcher in `/examples/viewmodes` and on the `/demo` St
 | :--- | :--- | :--- |
 | `getCroppedCanvas()` / `toDataURL()` | `selection.$toCanvas(options)` (async `Promise`) | **`GetCroppedCanvasDataInBackgroundAsync`** (`ImageReceiver`) or **`GetCroppedCanvasInBackgroundAsync`** (`CroppedCanvasReceiver`) |
 | `move(x, y)` / `moveTo(x, y)` | `image.$move(x, y)` / `image.$moveTo(x, y)` | `Move(x, y)` / `MoveTo(x, y)` |
-| `rotate(deg)` / `rotateTo(deg)` | `image.$rotate(deg)` / `image.$setTransform(...)` | `Rotate(deg)` / `RotateTo(deg)` |
+| `rotate(deg)` / `rotateTo(deg)` | `image.$rotate(deg)` / `image.$setTransform(...)` | `Rotate(deg)` (`CropperComponent`) / `ICropperJsInterop.RotateToAsync(id, deg)` |
 | `scale(x, y)` / `zoom(ratio)` | `image.$scale(x, y)` / `image.$zoom(ratio)` | `Scale(x, y)` / `Zoom(ratio)` / `ZoomTo(ratio, px, py)` |
 | `setDragMode(mode)` | `<cropper-handle>.action` | `SetDragMode(DragMode)` |
 | `setAspectRatio(ratio)` | `<cropper-selection>.aspectRatio` | `SetAspectRatio(decimal)` |
@@ -150,18 +150,25 @@ See the live interactive switcher in `/examples/viewmodes` and on the `/demo` St
 | `replace(url, hasSameSize)` / `GetImageUsingStreamingAsync` | `image.$image.src = url` + `URL.createObjectURL` | **`ReplaceAsync(url)`** / **`ReplaceFromInputElementInBackgroundAsync`** (zero-copy) / **`ReplaceInBackgroundAsync`** (`ImageReceiver`) — unused `hasSameSize` parameter removed |
 | `noConflict()` / `setDefaults(options)` | *(Removed in Cropper.js v2)* | **Removed** — pass shared `Options` instances or defaults via DI/component parameters |
 
-### Simple Image Bytes Export (`ImageReceiver`)
+### Simple Image Bytes Export (`ImageReceiver` & Zero-LOH `CopyToAsync`)
 
 ```csharp
 ImageReceiver imageReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
     options,
     type: "image/png",
     number: 1f,
-    maximumReceiveChunkSize: 65536);
+    maximumReceiveChunkSize: null); // Auto 30 KB Base64 smart chunking (22,848 B raw/chunk) on Blazor Server
 
+// Small/medium payloads:
 using MemoryStream stream = await imageReceiver.GetImageChunkStreamAsync();
 string dataUrl = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
+
+// Large / 100 MB+ payloads (zero LOH buffering — flat O(chunk) memory):
+await using FileStream fileStream = File.Create(outputPath);
+long totalBytes = await imageReceiver.CopyToAsync(fileStream);
 ```
+
+> **Blazor Server `.NET 6` vs `.NET 7+` scaling:** Default automatic 30 KB smart chunking (`22,848 B` raw/chunk) works out of the box across `.NET 6`–`.NET 11`. When raising `HubOptions.MaximumReceiveMessageSize` (e.g., `2 MB` or `4 MB`), `.NET 7+` scales smoothly with larger `maximumReceiveChunkSize` values (`512 * 1024` → `393,024 B`, `2 * 1024 * 1024` → `1,572,672 B`). On `.NET 6`, ASP.NET Core's `RemoteJSRuntime.ReceiveByteArray` enforces a hardcoded `32,768 B` incoming `byte[]` ceiling, so keep `maximumReceiveChunkSize <= 42 * 1024` (`32,064 B`).
 
 ### Advanced Canvas Post-Processing (`CroppedCanvasReceiver` + `GetCanvasDataInBackgroundAsync`)
 

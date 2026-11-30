@@ -3,8 +3,6 @@
   "reporters": ["consoleFull"],
   "ignore": [
     "**/src/Cropper.Blazor/Client/**",
-    "**/src/Cropper.Blazor/Client.V1/**",
-    "**/src/Cropper.Blazor/Client.V2/**",
     "**/src/Cropper.Blazor/.vs/**",
     "**/.idea/**",
     "**/src/Cropper.Blazor/Cropper.Blazor.Tests/**",

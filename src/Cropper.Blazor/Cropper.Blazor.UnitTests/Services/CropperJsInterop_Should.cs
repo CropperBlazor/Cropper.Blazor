@@ -428,7 +428,7 @@ namespace Cropper.Blazor.UnitTests.Services
             string expectedCroppedCanvasURL = _faker.Random.Word();
             string type = _faker.Random.Word();
             float number = _faker.Random.Float();
-            int? maximumReceiveChunkSize = _faker.Random.Int(0, 100);
+            int? maximumReceiveChunkSize = _faker.Random.Int(1, 100);
             GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>();
             DotNetObjectReference<ImageReceiver> refToImageReceiver = new Faker<DotNetObjectReference<ImageReceiver>>()
                 .CustomInstantiator(f => DotNetObjectReference.Create(new Faker<ImageReceiver>().Generate()));

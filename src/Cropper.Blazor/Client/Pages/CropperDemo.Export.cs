@@ -191,11 +191,6 @@ namespace Cropper.Blazor.Client.Pages
                 });
         }
 
-        public void GetCroppedCanvasDataByPolygonFilter(GetCroppedCanvasOptions getCroppedCanvasOptions)
-        {
-            GetCroppedCanvasDataByPolygonFilterInBackground(getCroppedCanvasOptions);
-        }
-
         private void ProcessAndOpenCroppedCanvasDialog(
             ImageReceiver imageReceiver,
             string imageMimeType,
@@ -222,7 +217,7 @@ namespace Cropper.Blazor.Client.Pages
                     string elapsedPart = stopwatch is not null ? $" · {stopwatch.ElapsedMilliseconds} ms" : string.Empty;
                     LastExportStatus = $"{sourceLabel} · {shortFormat} · {croppedCanvasData.Length / 1024.0:0.0} KB{elapsedPart}";
 
-                    OpenCroppedCanvasDialog(croppedCanvasDataURL);
+                    OpenCroppedCanvasDialog(croppedCanvasDataURL, imageMimeType);
                 }
                 catch (ImageProcessingException ex)
                 {
@@ -264,7 +259,7 @@ namespace Cropper.Blazor.Client.Pages
                     string elapsedPart = stopwatch is not null ? $" · {stopwatch.ElapsedMilliseconds} ms" : string.Empty;
                     LastExportStatus = $"{sourceLabel} · {shortFormat} · zero-copy blob{elapsedPart}";
 
-                    OpenCroppedCanvasDialog(croppedObjectUrl);
+                    OpenCroppedCanvasDialog(croppedObjectUrl, imageMimeType);
                 }
                 catch (ImageProcessingException ex)
                 {
@@ -291,51 +286,82 @@ namespace Cropper.Blazor.Client.Pages
             IsExportingInBackground = true;
             StateHasChanged();
 
-            if (CropperFace == CropperFace.Default)
+            try
             {
-                string mimeType = GetTransparentCroppedImageMimeType();
-                ImageReceiver imageReceiver = await CropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync(
-                    getCroppedCanvasOptions,
-                    mimeType);
+                if (CropperFace == CropperFace.Default)
+                {
+                    string mimeType = GetTransparentCroppedImageMimeType();
+                    ImageReceiver imageReceiver = await CropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync(
+                        getCroppedCanvasOptions,
+                        mimeType);
 
-                ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, mimeType);
+                    ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, mimeType);
+                }
+                else if (CropperFace == CropperFace.Circle)
+                {
+                    await CropperComponent.GetCroppedCanvasInBackgroundAsync(
+                        getCroppedCanvasOptions,
+                        async (croppedCanvas, ct) =>
+                        {
+                            ImageReceiver imageReceiver = new();
+                            DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
+
+                            try
+                            {
+                                await JSRuntime!.InvokeVoidAsync(
+                                    "window.getEllipseImageObjectUrlInBackground",
+                                    croppedCanvas!.JSRuntimeObjectRef,
+                                    receiverRef);
+
+                                ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, "image/png", croppedCanvas, receiverRef: receiverRef);
+                            }
+                            catch (Exception ex)
+                            {
+                                receiverRef.Dispose();
+                                croppedCanvas?.Dispose();
+                                IsExportingInBackground = false;
+                                Snackbar.Add($"Background image export failed: {ex.Message}", Severity.Error);
+                                await InvokeAsync(StateHasChanged);
+                            }
+                        });
+                }
+                else
+                {
+                    IEnumerable<int> croppedPathToCanvasCropper = GetCroppedPathToCanvasCropper();
+
+                    await CropperComponent.GetCroppedCanvasInBackgroundAsync(
+                        getCroppedCanvasOptions,
+                        async (croppedCanvas, ct) =>
+                        {
+                            ImageReceiver imageReceiver = new();
+                            DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
+
+                            try
+                            {
+                                await JSRuntime!.InvokeVoidAsync(
+                                    "window.getPolygonImageObjectUrlInBackground",
+                                    croppedCanvas!.JSRuntimeObjectRef,
+                                    croppedPathToCanvasCropper,
+                                    receiverRef);
+
+                                ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, "image/png", croppedCanvas, receiverRef: receiverRef);
+                            }
+                            catch (Exception ex)
+                            {
+                                receiverRef.Dispose();
+                                croppedCanvas?.Dispose();
+                                IsExportingInBackground = false;
+                                Snackbar.Add($"Background image export failed: {ex.Message}", Severity.Error);
+                                await InvokeAsync(StateHasChanged);
+                            }
+                        });
+                }
             }
-            else if (CropperFace == CropperFace.Circle)
+            catch (Exception ex)
             {
-                await CropperComponent.GetCroppedCanvasInBackgroundAsync(
-                    getCroppedCanvasOptions,
-                    async (croppedCanvas, ct) =>
-                    {
-                        ImageReceiver imageReceiver = new();
-                        DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
-
-                        await JSRuntime!.InvokeVoidAsync(
-                            "window.getEllipseImageObjectUrlInBackground",
-                            croppedCanvas!.JSRuntimeObjectRef,
-                            receiverRef);
-
-                        ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, "image/png", croppedCanvas, receiverRef: receiverRef);
-                    });
-            }
-            else
-            {
-                IEnumerable<int> croppedPathToCanvasCropper = GetCroppedPathToCanvasCropper();
-
-                await CropperComponent.GetCroppedCanvasInBackgroundAsync(
-                    getCroppedCanvasOptions,
-                    async (croppedCanvas, ct) =>
-                    {
-                        ImageReceiver imageReceiver = new();
-                        DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
-
-                        await JSRuntime!.InvokeVoidAsync(
-                            "window.getPolygonImageObjectUrlInBackground",
-                            croppedCanvas!.JSRuntimeObjectRef,
-                            croppedPathToCanvasCropper,
-                            receiverRef);
-
-                        ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, "image/png", croppedCanvas, receiverRef: receiverRef);
-                    });
+                IsExportingInBackground = false;
+                Snackbar.Add($"Background image export failed: {ex.Message}", Severity.Error);
+                StateHasChanged();
             }
         }
 
@@ -493,16 +519,6 @@ namespace Cropper.Blazor.Client.Pages
                 _ => throw new InvalidOperationException()
             };
 
-        private void GetCroppedCanvasDataByPolygonFilter()
-        {
-            GetCroppedCanvasDataByPolygonFilter(new GetCroppedCanvasOptions
-            {
-                MaxHeight = 4096,
-                MaxWidth = 4096,
-                ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
-            });
-        }
-
         private void GetCroppedCanvasDataByPolygonFilterInBackground()
         {
             GetCroppedCanvasDataByPolygonFilterInBackground(new GetCroppedCanvasOptions
@@ -513,11 +529,20 @@ namespace Cropper.Blazor.Client.Pages
             });
         }
 
-        private void OpenCroppedCanvasDialog(string croppedCanvasDataURL)
+        private static string GetFileExtensionForMimeType(string imageMimeType) =>
+            imageMimeType.ToLowerInvariant() switch
+            {
+                "image/jpeg" or "image/jpg" => "jpg",
+                "image/webp" => "webp",
+                _ => "png"
+            };
+
+        private void OpenCroppedCanvasDialog(string croppedCanvasDataURL, string imageMimeType = "image/png")
         {
             DialogParameters parameters = new()
             {
-                { "Src", croppedCanvasDataURL }
+                { "Src", croppedCanvasDataURL },
+                { "FileExtension", GetFileExtensionForMimeType(imageMimeType) }
             };
 
             DialogOptions options = new()

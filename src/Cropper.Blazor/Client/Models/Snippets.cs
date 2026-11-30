@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 
 namespace Cropper.Blazor.Client.Models
 {
@@ -26,8 +26,9 @@ namespace Cropper.Blazor.Client.Models
             builder.Services.AddCropper();
             ";
 
-        public const string InstallServicesOverrideGlobal = @"
+        public const string InstallServicesOverrideInternal = @"
             using Cropper.Blazor.Extensions;
+            using Cropper.Blazor.ModuleOptions;
 
             builder.Services.AddCropper(new CropperJsInteropOptions()
             {
@@ -35,8 +36,9 @@ namespace Cropper.Blazor.Client.Models
             });
             ";
 
-        public const string InstallServicesOverrideInternal = @"
+        public const string InstallServicesOverrideGlobal = @"
             using Cropper.Blazor.Extensions;
+            using Cropper.Blazor.ModuleOptions;
 
             builder.Services.AddCropper(new CropperJsInteropOptions()
             {
@@ -45,8 +47,20 @@ namespace Cropper.Blazor.Client.Models
             });
             ";
 
+        public const string InstallServicesForBlazorServerManual = @"
+            using Cropper.Blazor.Extensions;
+
+            builder.Services.AddServerSideBlazor()
+                .AddHubOptions(options =>
+                {
+                    options.MaximumReceiveMessageSize = 32 * 1024 * 100;
+                });
+
+            app.MapBlazorHub();
+            ";
+
         public const string MinMaxZoomRatio_Script = @"
-            await JSRuntime.InvokeVoidAsync(""cropper.setZoomLimits"", cropperComponentId, minZoomRatio, maxZoomRatio);
+            await JSRuntime.InvokeVoidAsync(""cropper.setZoomLimits"", cropperComponent.CropperComponentId, minZoomRatio, maxZoomRatio);
             ";
     }
 }

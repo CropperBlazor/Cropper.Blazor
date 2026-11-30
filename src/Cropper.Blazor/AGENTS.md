@@ -40,13 +40,17 @@ Before concluding any development task, you **MUST** update docs when adding/cha
 **Do NOT run** E2E tests (`Cropper.Blazor.IntegrationTests`), SuperLinter (`Cropper.Blazor.SuperLinter`), or Codecov (`Cropper.Blazor.Codecov`) during the default verification step unless explicitly requested.
 
 1. **Documentation & Migration Guide**: After adding new functionality or changing public APIs, update relevant docs (`docs/`, `Client` examples) and the v1-to-v2 migration guide (`docs/migration-v1-to-v2.md` and `Client/Pages/Migration/MigrationGuidePage.razor`).
-2. **TypeScript ESLint**: `npm.cmd run lint` in `Cropper.Blazor/` (0 errors, 0 warnings).
-3. **Webpack Bundle & `.d.ts` Build**: `npm.cmd run build:debug` in `Cropper.Blazor/`.
-4. **Vitest Coverage Suite**: `npm.cmd run coverage` in `Cropper.Blazor/` (100% passing).
-5. **Vitest Unit Tests**: `npm.cmd test` in `Cropper.Blazor/` (executes `Cropper.Blazor.Tests`, 100% passing).
-6. **C# Unit Tests (unit tests only)**: `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (100% passing across all TFMs).
-7. **Client & Docs Build**: `dotnet build Client/Cropper.Blazor.Client.csproj` (verifies `CompileDocs`, `WebCompiler`, and Blazor compilation).
-8. **Clean Before Push**: Run `.specify/scripts/powershell/clean-generated.ps1` before committing/pushing so auto-generated files are never committed.
+2. **Mandatory Local ESLint First (Fail-Fast)**: Always run `npm.cmd run lint` in `Cropper.Blazor/` locally immediately after any TypeScript edit (0 errors, 0 warnings) before running slower test suites or pushing.
+3. **Parallelize Independent Work & Fail Fast**:
+   - Parallelize independent read-only research, file edits, and non-conflicting checks (for example, TypeScript `npm.cmd run lint` + `npx.cmd tsc --noEmit` + Vitest coverage/unit tests alongside non-colliding .NET tasks, or delegating broad audits to subagents while builds/tests run).
+   - Avoid running two `dotnet build`/`dotnet test` commands concurrently against projects that compile the same shared `Cropper.Blazor.csproj` `obj/` output; run `Cropper.Blazor.UnitTests` and `Client` sequentially or with `--no-dependencies` after a shared build.
+   - When running long suites (Selenium E2E shards in `Cropper.Blazor.IntegrationTests` or Docker SuperLinter classes in `Cropper.Blazor.SuperLinter`), run independent shards/classes in parallel with **fail-fast** (`fail-fast: true` in CI matrices; cancel remaining long runs locally as soon as an earlier shard fails) rather than waiting for all slow suites to finish.
+4. **Webpack Bundle & `.d.ts` Build**: `npm.cmd run build:debug` in `Cropper.Blazor/`.
+5. **Vitest Coverage Suite**: `npm.cmd run coverage` in `Cropper.Blazor/` (100% passing).
+6. **Vitest Unit Tests**: `npm.cmd test` in `Cropper.Blazor/` (executes `Cropper.Blazor.Tests`, 100% passing).
+7. **C# Unit Tests (unit tests only)**: `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (100% passing across all TFMs `net6.0`–`net11.0`).
+8. **Client & Docs Build**: `dotnet build Client/Cropper.Blazor.Client.csproj` (verifies `CompileDocs`, `WebCompiler`, and Blazor compilation).
+9. **Clean Before Push**: Run `.specify/scripts/powershell/clean-generated.ps1` before committing/pushing so auto-generated files are never committed.
 
 You can run steps 2–7 via `.specify/scripts/powershell/verify-feature.ps1`. Never mark a task complete while any required test, lint check, or build fails.
 

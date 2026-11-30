@@ -17,25 +17,28 @@
             })" />
 
 <DocsPage>
-    <DocsPageHeader Title="Replace image" SubTitle="Replace the image's src and rebuild the cropper." />
+    <DocsPageHeader Title="Replace image" SubTitle="Replace the image's src in place on the active Cropper.js v2 instance." />
     <DocsPageContent>
 
         <DocsPageSection>
             <SectionHeader Title="Simple Usage">
                 <Description>
                     With the <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method
-                    you can replace the image's src in the active Cropper.js v2 instance.
+                    you can replace the image's src in place on the active Cropper.js v2 <CodeInline>&lt;cropper-image&gt;</CodeInline> element without rebuilding the cropper.
                     <br><br>
-                    <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method accepts the following arguments:
+                    <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> accepts the following arguments:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline>url (required)</CodeInline> - used to set a new URL;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
                         </MudListItem>
                     </MudList>
                     <br>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        Unlike Cropper.js v1, v2 no longer uses a <CodeInline>hasSameSize</CodeInline> / <CodeInline>onlyColorChanged</CodeInline> flag: <CodeInline>ReplaceAsync</CodeInline> always updates <CodeInline>image.src</CodeInline> in place while keeping the active selection. Call <CodeInline>CropperComponent.Reset()</CodeInline> afterward if you want to reset the transform and selection for a differently sized image.
+                    </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         For local <CodeInline>&lt;InputFile&gt;</CodeInline> selections, prefer zero-copy
                         <CodeInline>ReplaceFromInputElementInBackgroundAsync(inputElement)</CodeInline>,
@@ -50,10 +53,8 @@
             <SectionContent @ref="ActiveReplaceActive" ChildContent="ReplaceActiveRenderFragment" Codes="@(
                         new CodeFile[]
                         {
-                            new CodeFile("Replace with the same size", typeof(BasicReplaceImageWithSameSizeExample)),
-                            new CodeFile("Replace with the new size", typeof(BasicReplaceImageWithNewSizeExample)),
-                            new CodeFile("Replace with the same size from file", typeof(BasicInputReplaceImageWithSameSizeExample)),
-                            new CodeFile("Replace with the new size from file", typeof(BasicInputReplaceImageWithNewSizeExample))
+                            new CodeFile("Replace by URL", typeof(BasicReplaceImageExample)),
+                            new CodeFile("Replace from file", typeof(BasicInputReplaceImageExample))
                         })" />
         </DocsPageSection>
 

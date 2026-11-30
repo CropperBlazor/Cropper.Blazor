@@ -13,7 +13,10 @@
     Get cropped image
 </div>
 
-<img class="cropped-img-container" data-testid="advanced-crop-img" src="@croppedCanvasDataURL" />
+@if (!string.IsNullOrEmpty(croppedCanvasDataURL))
+{
+    <img class="cropped-img-container" data-testid="advanced-crop-img" src="@croppedCanvasDataURL" alt="Cropped image" />
+}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -50,7 +53,7 @@
 
 @code {
     private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
+    private string? croppedCanvasDataURL;
 
     public async Task GetCroppedCanvasAsync()
     {
@@ -86,7 +89,7 @@
                 }
                 finally
                 {
-                    croppedCanvas.Dispose();
+                    await croppedCanvas.DisposeAsync();
                 }
             });
     }

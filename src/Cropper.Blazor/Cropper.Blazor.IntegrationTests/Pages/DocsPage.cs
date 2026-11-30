@@ -154,5 +154,23 @@ internal sealed class DocsPage : BasePageObject
             "const img = document.querySelector('cropper-image');" +
             "return img?.getAttribute('src') ?? img?.src ?? '';") ?? string.Empty;
     }
+
+    public void WaitForActiveCropperImageSrcContains(string expectedFragment)
+    {
+        Fixture.Wait.Until(_ => GetActiveCropperImageSrc().Contains(expectedFragment, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void SetNumericFieldByTestId(string testId, string value)
+    {
+        IWebElement container = Fixture.WaitForElement(By.CssSelector($"[data-testid='{testId}']"));
+        IWebElement input = string.Equals(container.TagName, "input", StringComparison.OrdinalIgnoreCase)
+            ? container
+            : container.FindElement(By.CssSelector("input"));
+        ScrollIntoView(input);
+        input.Click();
+        input.SendKeys(Keys.Control + "a");
+        input.SendKeys(value);
+        input.SendKeys(Keys.Tab);
+    }
 }
 

@@ -12,12 +12,13 @@
 ## Development Practices & Mandatory Verification Steps
 - **Documentation & Migration Guide**: Whenever adding new functionality or modifying public APIs, update project documentation (`docs/`, Client examples) and the v1-to-v2 migration guide (`docs/migration-v1-to-v2.md` and `Client/Pages/Migration/MigrationGuidePage.razor`).
 - **Mandatory verification gate before completion** (100% pass required; run via `.specify/scripts/powershell/verify-feature.ps1` or individually; see `.agents/skills/cropper-blazor-verification/SKILL.md`). **Do NOT run** E2E (`Cropper.Blazor.IntegrationTests`), SuperLinter (`Cropper.Blazor.SuperLinter`), or Codecov (`Cropper.Blazor.Codecov`) tests in this default step unless explicitly requested:
-  1. TypeScript ESLint (`npm.cmd run lint` in `Cropper.Blazor/`) — 0 errors, 0 warnings.
-  2. Webpack bundle & declaration generation (`npm.cmd run build:debug` in `Cropper.Blazor/`).
-  3. Vitest coverage tests (`npm.cmd run coverage` in `Cropper.Blazor/`) — 100% passing.
-  4. Vitest unit tests (`npm.cmd test` in `Cropper.Blazor/` / `Cropper.Blazor.Tests`) — 100% passing.
-  5. C# unit tests (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`) — 100% passing across all TFMs.
-  6. Client Blazor WebAssembly & Docs build (`dotnet build Client/Cropper.Blazor.Client.csproj`).
+  1. **Mandatory Local ESLint First (Fail-Fast)**: Run `npm.cmd run lint` in `Cropper.Blazor/` immediately after any TypeScript edit — 0 errors, 0 warnings.
+  2. **Parallelize Independent Checks & Fail Fast**: Run independent fast checks in parallel (e.g., ESLint + `tsc --noEmit` + Vitest coverage/unit tests alongside non-colliding .NET checks, and delegate independent research in parallel while builds/tests run). Avoid concurrent `dotnet build`/`dotnet test` runs writing to the same `Cropper.Blazor/obj/` directory. When running optional long suites (Selenium E2E shards or Docker SuperLinter classes), parallelize shards/classes with fail-fast so failures abort remaining slow runs immediately.
+  3. Webpack bundle & declaration generation (`npm.cmd run build:debug` in `Cropper.Blazor/`).
+  4. Vitest coverage tests (`npm.cmd run coverage` in `Cropper.Blazor/`) — 100% Stmts/Branch/Funcs/Lines across all runtime TS files.
+  5. Vitest unit tests (`npm.cmd test` in `Cropper.Blazor/` / `Cropper.Blazor.Tests`) — 100% passing.
+  6. C# unit tests (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`) — 100% passing across all TFMs (`net6.0`–`net11.0`).
+  7. Client Blazor WebAssembly & Docs build (`dotnet build Client/Cropper.Blazor.Client.csproj`).
 - **Clean Before Push**: Run `.specify/scripts/powershell/clean-generated.ps1` before staging/pushing commits so auto-generated build, docs, webcompiler, and coverage files are never committed.
 - Use the configured GitHub MCP server (`.agents/mcp_config.json` / `.vscode/mcp.json`) when pushing branches and creating Pull Requests.
 - Use conventional Arrange-Act-Assert naming/structure patterns for tests where applicable.

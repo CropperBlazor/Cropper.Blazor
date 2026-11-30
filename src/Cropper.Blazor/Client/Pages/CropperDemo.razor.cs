@@ -55,8 +55,8 @@ namespace Cropper.Blazor.Client.Pages
         private decimal MoveHandleThemeAlpha { get; set; } = 0.35m;
         private string ResizeHandleThemeColor { get; set; } = "#3399ff";
         private decimal ResizeHandleThemeAlpha { get; set; } = 0.5m;
-        private decimal? ScaleXValue;
-        private decimal? ScaleYValue;
+        private decimal? ScaleXValue = 1m;
+        private decimal? ScaleYValue = 1m;
         private int AdvancedFigureLineWidth { get; set; } = 4;
         private string AdvancedFigureColor { get; set; } = "#3399ff";
         private string AdvancedFigureBackgroundColor { get; set; } = "#3399ff";

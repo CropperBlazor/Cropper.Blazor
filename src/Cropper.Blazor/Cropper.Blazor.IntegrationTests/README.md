@@ -14,7 +14,7 @@ Use this when you want to see the browser while the tests run:
 
 ```powershell
 $env:CROPPER_BLAZOR_TEST_HEADED = "true"
-dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj --filter FullyQualifiedName~V2Demo_LoadsCropperElements
+dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj --filter FullyQualifiedName~Demo_LoadsCropperElementsAndLivePreviews
 ```
 
 ## Pause on failure
@@ -24,7 +24,7 @@ This keeps Chrome open after a failure so the page can be inspected manually. Pr
 ```powershell
 $env:CROPPER_BLAZOR_TEST_HEADED = "true"
 $env:CROPPER_BLAZOR_TEST_PAUSE_ON_FAILURE = "true"
-dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj --filter FullyQualifiedName~V2Demo_LoadsCropperElements
+dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj --filter FullyQualifiedName~Demo_LoadsCropperElementsAndLivePreviews
 ```
 
 ## Test an already running app

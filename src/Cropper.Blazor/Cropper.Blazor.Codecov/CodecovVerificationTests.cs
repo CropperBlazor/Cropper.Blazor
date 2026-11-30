@@ -19,10 +19,13 @@ public sealed class CodecovVerificationTests
 
     private static readonly string[] TypeScriptUnitCoverageRequiredFiles =
     [
+        "Cropper/cropperBackgroundExports.ts",
         "Cropper/cropperCanvasInteropCommands.ts",
         "Cropper/cropperDataInteropCommands.ts",
+        "Cropper/cropperEventHelpers.ts",
         "Cropper/cropperImageInteropCommands.ts",
         "Cropper/cropperSelectionInteropCommands.ts",
+        "Cropper/cropperTemplateBuilder.ts",
         "Cropper/cropperViewerInteropCommands.ts",
         "Cropper/helpers/blob-helper.ts",
         "Cropper/helpers/cropper-url-image-helper.ts",

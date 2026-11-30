@@ -182,7 +182,7 @@
 
                             <DocsPageSection>
                                 <SectionHeader Title="Add script reference">
-                                    <Description>In the same file but located in the end of it add the Cropper.Blazor js file, it should be in the same location as the default blazor script.</Description>
+                                    <Description>In your host HTML file (<CodeInline>wwwroot/index.html</CodeInline>, <CodeInline>Pages/_Host.cshtml</CodeInline>, or <CodeInline>Components/App.razor</CodeInline>), add the Cropper.Blazor script reference right alongside the default Blazor script.</Description>
                                 </SectionHeader>
                                 <SectionContent Code="typeof(InstallScriptManual)" />
                             </DocsPageSection>
@@ -192,8 +192,8 @@
                                     <Description>
                                         Add the following in <CodeInline>Program.cs</CodeInline>
                                         <br><br>
-                                        You can change the path to the <CodeInline>cropperJSInterop.min.js</CodeInline> module if for some reason
-                                        it is located outside the server root folder using the examples below to override the internal or full global <CodeInline>cropperJSInterop.min.js</CodeInline> module path.
+                                        You can change the path to the <CodeInline>cropperJsInterop.min.js</CodeInline> module if for some reason
+                                        it is located outside the server root folder using the examples below to override the internal or full global <CodeInline>cropperJsInterop.min.js</CodeInline> module path.
                                         Actions are usually required when an application is deployed to an <CodeInline Class="docs-code-tertiary">IIS Web Server</CodeInline>.
                                     </Description>
                                 </SectionHeader>
@@ -218,7 +218,7 @@
                                         <DocsPageSection>
                                             <SectionHeader Title="Resolve MAUI project dependency conflicts">
                                                 <Description>
-                                                    Run following command and rebuilt the project. If that doesn't help, try the step below about override package versions.
+                                                    Run the following command and rebuild the project. If that doesn't help, try the step below to override package versions.
                                                 </Description>
                                             </SectionHeader>
                                             <SectionContent Code="typeof(DotnetWorkloadUpdateCommandExample)"></SectionContent>
@@ -237,7 +237,7 @@
 
                                         <DocsPageSection>
                                             <SectionHeader Title="Add Components">
-                                                <Description>Add the following components to your <CodeInline>MainLayout.razor</CodeInline></Description>
+                                                <Description>Add <CodeInline>&lt;CropperComponent&gt;</CodeInline> to any Razor page or component:</Description>
                                             </SectionHeader>
                                             <SectionContent Code="typeof(InstallationManualComponentsExample)">
                                                 <div class="img-container">

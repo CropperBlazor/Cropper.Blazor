@@ -36,8 +36,13 @@
         get => _cropBoxWidth;
         set
         {
+            if (value <= 0)
+            {
+                return;
+            }
+
             _cropBoxWidth = value;
-            cropperComponent!.SetAspectRatio(value / _cropBoxHeight);
+            cropperComponent?.SetAspectRatio(value / _cropBoxHeight);
             StateHasChanged();
         }
     }
@@ -47,8 +52,13 @@
         get => _cropBoxHeight;
         set
         {
+            if (value <= 0)
+            {
+                return;
+            }
+
             _cropBoxHeight = value;
-            cropperComponent!.SetAspectRatio(_cropBoxWidth / value);
+            cropperComponent?.SetAspectRatio(_cropBoxWidth / value);
             StateHasChanged();
         }
     }

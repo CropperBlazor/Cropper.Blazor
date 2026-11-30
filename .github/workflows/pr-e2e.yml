@@ -1,0 +1,99 @@
+---
+name: PR Optional - Selenium E2E Tests
+
+concurrency:
+  group: pr-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches-ignore:
+      - master
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  e2e-tests:
+    permissions:
+      contents: read
+    name: Selenium E2E (${{ matrix.suite }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor != 'dependabot[bot]' &&
+      (contains(github.event.pull_request.body, '- [x] Run Selenium E2E tests') ||
+      contains(github.event.pull_request.body, '- [X] Run Selenium E2E tests')))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        suite:
+          - DocsPageTests
+          - CropperDemoTests
+          - BlazorServerSmartChunkingTests
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11, 10, 9, 8, 7, 6
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            6.0.x
+            7.0.x
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj', 'examples/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Install WASM tools Workloads
+        run: dotnet workload install wasm-tools --ignore-failed-sources
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Restore dotnet tool
+        run: dotnet tool restore
+        working-directory: src/Cropper.Blazor/Client
+
+      - name: Build Cropper.Blazor npm assets
+        run: |
+          npm ci
+          npm run build:debug
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Run Selenium E2E shard (${{ matrix.suite }})
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --filter "FullyQualifiedName~${{ matrix.suite }}"
+          --blame-hang-timeout 5m
+          --verbosity normal
+          --logger "console;verbosity=detailed"
+
+      - name: Upload Selenium failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-e2e-diagnostics-${{ matrix.suite }}
+          path: src/Cropper.Blazor/TestResults/Selenium
+          if-no-files-found: ignore

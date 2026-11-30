@@ -7,7 +7,7 @@ concurrency:
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
     branches-ignore:
       - master
     paths-ignore:
@@ -36,8 +36,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
       - name: Install npm dependencies
-        run: npm install
+        run: npm ci
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Run ESLint
@@ -46,9 +54,7 @@ jobs:
 
   code-linting:
     permissions:
-      # To write linting fixes
-      contents: write
-      # To write Super-linter status checks
+      contents: read
       statuses: write
     name: Code linting
     if: ${{ github.actor != 'dependabot[bot]' }}
@@ -57,125 +63,61 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
-          # super-linter needs the full git history to get the
-          # list of files that changed across commits
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup .NET 11
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 11.0.x
-
-      - name: Pull Super-Linter Docker image
-        run: docker pull ghcr.io/super-linter/super-linter:v9.0.0
-
-      - name: Run Super-Linter project tests
+      - name: Lint code base
+        uses: super-linter/super-linter@v9.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >
-          dotnet test src/Cropper.Blazor/Cropper.Blazor.SuperLinter/Cropper.Blazor.SuperLinter.csproj
-          --configuration Release
-          --verbosity normal
-          --logger "console;verbosity=detailed"
+          DEFAULT_BRANCH: ${{ github.base_ref || 'dev' }}
+          OUTPUT_DETAILS: detailed
+          LOG_LEVEL: WARN
+          VALIDATE_ALL_CODEBASE: true
+          VALIDATE_GITLEAKS: true
+          VALIDATE_GITHUB_ACTIONS: true
+          VALIDATE_GITHUB_ACTIONS_ZIZMOR: true
+          VALIDATE_CSHARP: true
+          VALIDATE_DOTNET_SLN_FORMAT_WHITESPACE: true
+          VALIDATE_EDITORCONFIG: true
+          VALIDATE_HTML: true
+          VALIDATE_CSS: true
+          VALIDATE_GIT_MERGE_CONFLICT_MARKERS: true
+          VALIDATE_JSCPD: true
+          VALIDATE_JAVASCRIPT_ES: true
+          VALIDATE_JSON: true
+          VALIDATE_YAML: true
+          VALIDATE_PRE_COMMIT: true
+          FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|examples/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
+          LINTER_RULES_PATH: .github/linters
+          JSCPD_CONFIG_FILE: .jscpd.json
+          HTML_FILE_NAME: .htmlhintrc
+          CSS_FILE_NAME: .stylelintrc.json
+          GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE: .zizmor.yaml
+          YAML_CONFIG_FILE: .yaml-lint.yml
 
-      # Legacy direct Super-Linter GitHub Action approach (kept commented for reference):
-      # - name: Super-Linter
-      #   uses: super-linter/super-linter@v9.0.0
-      #   env:
-      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      #     OUTPUT_FOLDER: Reports
-      #     OUTPUT_DETAILS: detailed
-      #     LOG_LEVEL: WARN
-      #     VALIDATE_ALL_CODEBASE: true
-      #     VALIDATE_YAML: false
-      #     VALIDATE_MARKDOWN: false
-      #     VALIDATE_JAVASCRIPT_PRETTIER: false
-      #     VALIDATE_BIOME_FORMAT: false
-      #     VALIDATE_BIOME_LINT: false
-      #     VALIDATE_DOTNET_SLN_FORMAT_STYLE: false
-      #     VALIDATE_DOTNET_SLN_FORMAT_ANALYZERS: false
-      #     VALIDATE_NATURAL_LANGUAGE: false
-      #     VALIDATE_CSS_PRETTIER: false
-      #     VALIDATE_HTML_PRETTIER: false
-      #     VALIDATE_MARKDOWN_PRETTIER: false
-      #     VALIDATE_YAML_PRETTIER: false
-      #     VALIDATE_JSON_PRETTIER: false
-      #     VALIDATE_TYPESCRIPT_PRETTIER: false
-      #     VALIDATE_TYPESCRIPT_ES: false
-      #     FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|examples/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
-      #     FILTER_REGEX_INCLUDE: "/github/workspace/src/Cropper.Blazor/.*|/github/workspace/.github/.*"
-      #     JSCPD_CONFIG_FILE: ".jscpd.json"
-      #     HTML_FILE_NAME: ".htmlhintrc"
-      #     CSS_FILE_NAME: ".stylelintrc.json"
-      #     GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE: ".zizmor.yaml"
-      #     YAML_CONFIG_FILE: ".yaml-lint.yml"
-
-  demo-projects-build:
+  code-linting-checkov:
     permissions:
       contents: read
-    name: Build Demo Projects
-    if: >-
-      github.actor != 'dependabot[bot]' &&
-      (contains(github.event.pull_request.body, '- [x] Build example projects') ||
-      contains(github.event.pull_request.body, '- [X] Build example projects'))
-    needs: code-quality-check
-    uses: ./.github/workflows/build-demo-projects-template.yml
-
-  e2e-tests:
-    permissions:
-      contents: read
-    name: Selenium E2E Tests
-    if: >-
-      github.actor != 'dependabot[bot]' &&
-      (contains(github.event.pull_request.body, '- [x] Run Selenium E2E tests') ||
-      contains(github.event.pull_request.body, '- [X] Run Selenium E2E tests'))
+      statuses: write
+    name: Security linting (Checkov)
+    if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
-    needs: code-quality-check
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup .NET 11, 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            6.0.x
-            7.0.x
-            8.0.x
-            9.0.x
-            10.0.x
-            11.0.x
-
-      - name: Install WASM tools Workloads
-        run: dotnet workload install wasm-tools --ignore-failed-sources
-
-      - name: Restore dependencies
-        run: dotnet restore
-        working-directory: src/Cropper.Blazor
-
-      - name: Restore dotnet tool
-        run: dotnet tool restore
-        working-directory: src/Cropper.Blazor/Client
-
-      - name: Build Cropper.Blazor npm assets
-        run: |
-          npm install
-          npm run build:debug
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
-
-      - name: Run Selenium E2E tests
-        run: >
-          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
-          --verbosity normal
-          --logger "console;verbosity=detailed"
-
-      - name: Upload Selenium failure diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: selenium-e2e-diagnostics
-          path: src/Cropper.Blazor/TestResults/Selenium
-          if-no-files-found: ignore
+      - name: Security lint (Checkov)
+        uses: super-linter/super-linter@v9.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.base_ref || 'dev' }}
+          OUTPUT_DETAILS: detailed
+          LOG_LEVEL: WARN
+          VALIDATE_ALL_CODEBASE: true
+          VALIDATE_CHECKOV: true
+          FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|TestResults/|Reports/|examples/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
+          LINTER_RULES_PATH: .github/linters

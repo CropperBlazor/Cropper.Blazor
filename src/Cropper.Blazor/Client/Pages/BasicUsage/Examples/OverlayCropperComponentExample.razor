@@ -3,7 +3,6 @@
 <div class="wrapper">
     <CropperComponent Class="big-img"
                       Src="images/budir-church-bu-akirkja-iceland.jpg"
-                      @ref="cropperComponent"
                       Options="new Options()" />
 
     <div class="overlay-container">
@@ -41,7 +40,6 @@
     .overlay-container .overlay-component {
         height: 100%;
         width: 100%;
-        display: inline-block;
         background-color: #007bff;
         color: #fff;
         border: none;
@@ -54,7 +52,3 @@
         cursor: pointer;
     }
 </style>
-
-@code {
-    private CropperComponent? cropperComponent = null!;
-}

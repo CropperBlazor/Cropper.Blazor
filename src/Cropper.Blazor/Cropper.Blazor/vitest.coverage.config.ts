@@ -18,10 +18,13 @@ export default defineConfig({
       reporter: ["text", "html", "cobertura", "json"],
       all: true,
       include: [
+        "Cropper/cropperBackgroundExports.ts",
         "Cropper/cropperCanvasInteropCommands.ts",
         "Cropper/cropperDataInteropCommands.ts",
+        "Cropper/cropperEventHelpers.ts",
         "Cropper/cropperImageInteropCommands.ts",
         "Cropper/cropperSelectionInteropCommands.ts",
+        "Cropper/cropperTemplateBuilder.ts",
         "Cropper/cropperViewerInteropCommands.ts",
         "Cropper/helpers/cropper-url-image-helper.ts",
         "Cropper/helpers/blob-helper.ts",

@@ -36,8 +36,6 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private CropperComponent? cropperComponent = null!;
         private InputFile? inputFile;
         private Options options = null!;
-        private decimal? scaleX;
-        private decimal? scaleY;
 
         private string Src = "https://fengyuanchen.github.io/cropperjs/images/picture.jpg";
         private string LastCroppedPreviewSrc = string.Empty;
@@ -63,6 +61,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             new Dictionary<string, object>()
             {
                 { "loading", "lazy" },
+                { "crossorigin", "anonymous" },
                 { "test-Attribute", "123-test" }
             };
 
@@ -128,42 +127,62 @@ namespace Cropper.Blazor.Demo.Shared.Components
             MaxHeight = 4096
         };
 
+        private async Task SafeConsoleLogAsync(string message)
+        {
+            if (JSRuntime is null)
+            {
+                return;
+            }
+
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("console.log", message);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+        }
+
         public void OnCropEvent(JSEventData<CropEvent> cropEvent)
         {
-            scaleX = cropEvent.Detail?.ScaleX;
-            scaleY = cropEvent.Detail?.ScaleY;
         }
 
-        public async void OnCropEndEvent(JSEventData<CropEndEvent> cropEndEvent)
+        public void OnCropEndEvent(JSEventData<CropEndEvent> cropEndEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"CropEndEvent, {cropEndEvent.Detail?.ActionEvent}");
+            _ = SafeConsoleLogAsync($"CropEndEvent, {cropEndEvent.Detail?.ActionEvent}");
         }
 
-        public async void OnCropStartEvent(JSEventData<CropStartEvent> cropStartEvent)
+        public void OnCropStartEvent(JSEventData<CropStartEvent> cropStartEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"CropStartEvent, {cropStartEvent.Detail?.ActionEvent}");
+            _ = SafeConsoleLogAsync($"CropStartEvent, {cropStartEvent.Detail?.ActionEvent}");
         }
 
-        public async void OnZoomEvent(JSEventData<ZoomEvent> zoomEvent)
+        public void OnZoomEvent(JSEventData<ZoomEvent> zoomEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"ZoomEvent, OldRatio: {zoomEvent.Detail?.OldRatio}, Ratio: {zoomEvent.Detail?.Ratio}");
+            _ = SafeConsoleLogAsync($"ZoomEvent, OldRatio: {zoomEvent.Detail?.OldRatio}, Ratio: {zoomEvent.Detail?.Ratio}");
         }
 
-        public async void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveEvent)
+        public void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"CropMoveEvent, {cropMoveEvent.Detail?.ActionEvent}");
+            _ = SafeConsoleLogAsync($"CropMoveEvent, {cropMoveEvent.Detail?.ActionEvent}");
         }
 
-        public async void OnCropReadyEvent(JSEventData<CropReadyEvent> cropReadyEvent)
+        public void OnCropReadyEvent(JSEventData<CropReadyEvent> cropReadyEvent)
         {
-            IsCropperReady = true;
-            await InvokeAsync(StateHasChanged);
-            await JSRuntime!.InvokeVoidAsync("console.log", "Cropper Is Ready");
+            _ = InvokeAsync(async () =>
+            {
+                IsCropperReady = true;
+                StateHasChanged();
+                await SafeConsoleLogAsync("Cropper Is Ready");
+            });
         }
 
-        public async void OnLoadImageEvent()
+        public void OnLoadImageEvent()
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", "Image Is loaded");
+            _ = SafeConsoleLogAsync("Image Is loaded");
         }
 
         public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
@@ -221,7 +240,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
 #if NET8_0_OR_GREATER
                     BackdropClick = true
 #else
-                    DisableBackdropClick = true
+                    DisableBackdropClick = false
 #endif
                 };
                 await DialogService.ShowAsync<CroppedCanvasDialog>("CroppedCanvasDialog", parameters, dialogOptions);
@@ -474,13 +493,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
         public async ValueTask DisposeAsync()
         {
-            cropperComponent?.Destroy();
             await UrlImageInterop.RevokeObjectUrlAsync(Src);
             await UrlImageInterop.RevokeObjectUrlAsync(LastCroppedPreviewSrc);
-            if (cropperComponent != null)
-            {
-                await cropperComponent.DisposeAsync();
-            }
         }
 
         private sealed class IncrementalHashSinkStream : Stream

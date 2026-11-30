@@ -1,6 +1,6 @@
 {
   "name": "cropper.blazor.tests",
-  "version": "1.5.1",
+  "version": "2.0.0",
   "private": true,
   "_visualStudioTestExplorerNote": "Do NOT upgrade vitest (5.x), @vitest/*, jsdom (28+), or typescript (7.x) without verifying Visual Studio Test Explorer (Microsoft.VisualStudio.JavaScript.Sdk Vitest adapter), otherwise Cropper.Blazor.Tests tests can disappear from VS Test Explorer.",
   "scripts": {

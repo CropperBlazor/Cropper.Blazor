@@ -5,16 +5,17 @@
     "removeComments": true,
     "sourceMap": true,
     "target": "es2020",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "baseUrl": ".",
-    "types": [ "node" ],
+    "types": [ "node", "vitest/globals" ],
     "lib": [ "es2020", "dom" ],
     "preserveConstEnums": true,
     "allowJs": false,
-    "declaration": false
+    "declaration": false,
+    "skipLibCheck": true
   },
-  "exclude": [ "./node_modules", "./**/*.test.ts", "./**/*.coverage.test.ts", "./**/*.spec.ts" ],
+  "exclude": [ "./node_modules", "./coverage", "./wwwroot" ],
   "include": [
     "./Cropper/types/global/*.d.ts",
     "./node_modules/cropperjs/dist/cropper.d.ts",

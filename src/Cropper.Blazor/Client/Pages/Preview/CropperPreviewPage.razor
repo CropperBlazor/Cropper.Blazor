@@ -42,6 +42,9 @@
                             If the preview does not display correctly, set the <CodeInline>overflow: hidden</CodeInline> style to the preview container.
                         </MudListItem>
                     </MudList>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        For new Cropper.Blazor v2 components, you can also bind a declarative <CodeInline>&lt;CropperViewer CropperState="cropperState" /&gt;</CodeInline> element directly to <CodeInline>&lt;CropperComponent CropperState="cropperState" /&gt;</CodeInline> for zero-configuration Shadow DOM live previews. See the <MudLink Href="migration">v1-to-v2 Migration Guide</MudLink> or <MudLink Href="demo">Interactive Demo</MudLink>.
+                    </MudAlert>
                 </Description>
             </SectionHeader>
             <SectionContent @ref="ActivePreviewActive" ChildContent="PreviewActiveRenderFragment" Codes="@(

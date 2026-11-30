@@ -176,6 +176,38 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             string advancedSrc = _page.ClickTestIdAndWaitForImageSrc("advanced-crop-btn", "advanced-crop-img", "data:image/png;base64,");
             Assert.True(advancedSrc.Length > 64);
 
+            // act & assert: Round & Polygon background crops + CopyToAsync streaming export
+            string roundSrc = _page.ClickTestIdAndWaitForImageSrc("round-crop-btn", "round-crop-img", "data:image/png;base64,");
+            Assert.True(roundSrc.Length > 64);
+
+            string polygonSrc = _page.ClickTestIdAndWaitForImageSrc("polygon-crop-btn", "polygon-crop-img", "data:image/png;base64,");
+            Assert.True(polygonSrc.Length > 64);
+
+            string streamingSrc = _page.ClickTestIdAndWaitForImageSrc("streaming-crop-btn", "streaming-crop-img", "data:image/png;base64,");
+            Assert.True(streamingSrc.Length > 64);
+
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void ReplacingExample_UrlReplaceSwitchesImageWithoutReverting()
+    {
+        _page.RunWithDiagnostics(nameof(ReplacingExample_UrlReplaceSwitchesImageWithoutReverting), () =>
+        {
+            // arrange
+            _page.Open("/examples/replacing");
+            _page.WaitForInitializedCropper();
+            Assert.Contains("Landscape-Color.jpg", _page.GetActiveCropperImageSrc(), StringComparison.OrdinalIgnoreCase);
+
+            // act & assert
+            _page.ClickByTestId("replace-url-button");
+            _page.WaitForActiveCropperImageSrcContains("raspberry.jpg");
+            _page.AssertNoBlazorError();
+
+            // Verify second click restores original image cleanly
+            _page.ClickByTestId("replace-url-button");
+            _page.WaitForActiveCropperImageSrcContains("Landscape-Color.jpg");
             _page.AssertNoBlazorError();
         });
     }
@@ -194,7 +226,7 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
                 // arrange
                 _page.Open("/examples/replacing");
                 _page.WaitForInitializedCropper();
-                _page.ClickButtonByText("Replace with the new size from file");
+                _page.ClickButtonByText("Replace from file");
                 _page.WaitForInitializedCropper();
 
                 // act & assert
@@ -209,6 +241,39 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
                     File.Delete(tempPngPath);
                 }
             }
+        });
+    }
+
+    [Fact]
+    public void ZoomingExample_MinMaxZoomLimitsApplyWithoutJsErrors()
+    {
+        _page.RunWithDiagnostics(nameof(ZoomingExample_MinMaxZoomLimitsApplyWithoutJsErrors), () =>
+        {
+            // arrange
+            _page.Open("/examples/zooming");
+            _page.WaitForInitializedCropper();
+
+            // act
+            _page.SetNumericFieldByTestId("min-zoom-ratio-input", "0.2");
+            _page.SetNumericFieldByTestId("max-zoom-ratio-input", "2.0");
+
+            // assert
+            _page.AssertNoBlazorError();
+            _page.AssertNoConsoleErrorContaining("overrideOnZoomCropperEvent");
+        });
+    }
+
+    [Fact]
+    public void HomePage_LoadsInstallationAndCodeBlocksWithoutErrors()
+    {
+        _page.RunWithDiagnostics(nameof(HomePage_LoadsInstallationAndCodeBlocksWithoutErrors), () =>
+        {
+            // act
+            _page.Open("/");
+
+            // assert
+            Assert.True(_page.HasCodeBlocks());
+            _page.AssertNoBlazorError();
         });
     }
 

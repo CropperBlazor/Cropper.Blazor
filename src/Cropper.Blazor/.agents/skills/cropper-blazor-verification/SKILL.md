@@ -20,7 +20,16 @@ When adding new functionality or changing public APIs:
 
 ---
 
-## 2. Automated Verification Gate (Steps 1–6)
+## 2. Parallel & Fail-Fast Execution Rules
+
+- **Mandatory Local ESLint First**: Run `npm.cmd run lint` in `Cropper.Blazor/` immediately after any `.ts` edit (0 errors, 0 warnings) before running slower suites or pushing.
+- **Parallelize Independent Work**: Run independent fast checks in parallel (for example, `npm.cmd run lint` + `npx.cmd tsc --noEmit`, or `npm.cmd run coverage` + `npm.cmd test` alongside non-conflicting tasks) and stop immediately when a fast gate fails.
+- **Avoid MSBuild `obj/` Collisions**: Do not run two `dotnet build`/`dotnet test` commands concurrently that both compile `Cropper.Blazor.csproj` into the same `obj/` directory.
+- **Fail Fast on Long Suites**: When explicitly running long suites (`Cropper.Blazor.IntegrationTests` Selenium E2E shards or `Cropper.Blazor.SuperLinter` Docker classes), execute independent shards/classes in parallel with fail-fast so a failure aborts remaining slow suites immediately.
+
+---
+
+## 3. Automated Verification Gate (Steps 1–6)
 
 Run the unified verification script from `src/Cropper.Blazor/`:
 
@@ -28,9 +37,9 @@ Run the unified verification script from `src/Cropper.Blazor/`:
 .\.specify\scripts\powershell\verify-feature.ps1
 ```
 
-Or run each required step individually:
+Or run each required step individually (parallelizing independent fast checks):
 
-1. **TypeScript ESLint (0 errors, 0 warnings)**:
+1. **TypeScript ESLint (0 errors, 0 warnings — run locally right after TS edits)**:
    ```powershell
    Push-Location Cropper.Blazor; npm.cmd run lint; Pop-Location
    ```
@@ -38,7 +47,7 @@ Or run each required step individually:
    ```powershell
    Push-Location Cropper.Blazor; npm.cmd run build:debug; Pop-Location
    ```
-3. **Vitest Coverage Tests (100% passing)**:
+3. **Vitest Coverage Tests (100% Stmts/Branch/Funcs/Lines across all runtime TS files)**:
    ```powershell
    Push-Location Cropper.Blazor; npm.cmd run coverage; Pop-Location
    ```
@@ -46,7 +55,7 @@ Or run each required step individually:
    ```powershell
    Push-Location Cropper.Blazor; npm.cmd test; Pop-Location
    ```
-5. **C# Unit Tests (100% passing across `net6.0`–`net10.0`, excluding E2E/SuperLinter/Codecov)**:
+5. **C# Unit Tests (100% passing across `net6.0`–`net11.0`, excluding E2E/SuperLinter/Codecov)**:
    ```powershell
    dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj
    ```
@@ -57,7 +66,7 @@ Or run each required step individually:
 
 ---
 
-## 3. Architectural Safety Audits
+## 4. Architectural Safety Audits
 
 Confirm zero regressions:
 - **Zero `canvas.toDataURL(`** in `Cropper.Blazor/Cropper/**/*.ts`.
@@ -68,7 +77,7 @@ Confirm zero regressions:
 
 ---
 
-## 4. Clean Auto-Generated Artifacts Before Push
+## 5. Clean Auto-Generated Artifacts Before Push
 
 After all verification gates pass 100%, clean auto-generated artifacts before staging or pushing commits:
 

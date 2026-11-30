@@ -1,8 +1,12 @@
 {
   "extends": "../Cropper.Blazor/tsconfig.json",
   "compilerOptions": {
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "cropperjs": [ "../Cropper.Blazor/node_modules/cropperjs/dist/cropper.d.ts" ]
+    },
     "lib": [ "es2020", "dom", "esnext.disposable" ],
     "types": [ "vitest/globals" ],
     "skipLibCheck": true,
