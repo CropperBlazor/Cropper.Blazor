@@ -64,7 +64,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package-lock.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package-lock.json') }}
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-
 
