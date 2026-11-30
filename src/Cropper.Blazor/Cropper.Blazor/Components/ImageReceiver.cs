@@ -155,6 +155,43 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
+        /// Asynchronously streams all received image chunks directly into <paramref name="destination"/>
+        /// without buffering the entire payload in an intermediate <see cref="MemoryStream"/>.
+        /// Ideal for large (multi-megabyte or 100 MB+) images written to disk, network streams, or incremental hashers.
+        /// </summary>
+        /// <param name="destination">The writable stream that receives the image bytes incrementally.</param>
+        /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+        /// <exception cref="ArgumentNullException">
+        /// Thrown when <paramref name="destination"/> is <see langword="null"/>.
+        /// </exception>
+        /// <exception cref="ImageProcessingException">
+        /// Thrown if an error occurs during image processing.
+        /// </exception>
+        /// <returns>A <see cref="Task{Int64}"/> representing the total number of bytes written to <paramref name="destination"/>.</returns>
+        public async Task<long> CopyToAsync(Stream destination, CancellationToken cancellationToken = default)
+        {
+            if (destination is null)
+            {
+                throw new ArgumentNullException(nameof(destination));
+            }
+
+            long totalBytesWritten = 0;
+
+            await foreach (byte[] chunk in GetImageStreamAsync(cancellationToken))
+            {
+                await destination.WriteAsync(chunk, 0, chunk.Length, cancellationToken);
+                totalBytesWritten += chunk.Length;
+            }
+
+            if (ImageProcessingException != null)
+            {
+                throw ImageProcessingException;
+            }
+
+            return totalBytesWritten;
+        }
+
+        /// <summary>
         /// Asynchronously reads the image chunks into a memory stream.
         /// </summary>
         /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
@@ -168,16 +205,7 @@ namespace Cropper.Blazor.Components
 
             try
             {
-                await foreach (var chunk in GetImageStreamAsync(cancellationToken))
-                {
-                    await memoryStream.WriteAsync(chunk, 0, chunk.Length, cancellationToken);
-                }
-
-                if (ImageProcessingException != null)
-                {
-                    throw ImageProcessingException;
-                }
-
+                await CopyToAsync(memoryStream, cancellationToken);
                 memoryStream.Position = 0;
 
                 return memoryStream;

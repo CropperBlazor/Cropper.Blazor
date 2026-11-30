@@ -20,8 +20,6 @@ try {
         'Client\wwwroot\Cropper.Blazor.Client.css',
         'Client\wwwroot\Cropper.Blazor.Client.min.css',
         'Client\wwwroot\helper.min.js',
-        'Client\wwwroot\jsObjectModule.min.js',
-        'Client\wwwroot\resizeWindowEventListener.min.js',
         'Client\wwwroot\service-worker.min.js',
         'Client\wwwroot\service-worker.published.min.js',
         'Client\wwwroot\sw-registrator.min.js',

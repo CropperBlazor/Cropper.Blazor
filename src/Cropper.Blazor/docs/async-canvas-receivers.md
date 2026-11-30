@@ -64,17 +64,24 @@ Blazor Server enforces a default SignalR incoming message limit of **32 KB** (`H
 - **For local file uploads/replacements**: Use `GetImageFromInputElementInBackgroundAsync` or `ReplaceFromInputElementInBackgroundAsync` with `InputFile.Element` — **0 file bytes** ever cross SignalR or the WASM heap!
 - **For cropped previews & browser downloads**: Use `GetCroppedCanvasObjectUrlInBackgroundAsync` / `GetCanvasObjectUrlInBackgroundAsync` — only the ~70-byte `blob:` URL crosses interop instead of megabytes of Base64 strings.
 - **For `.NET Stream` / `IBrowserFile` uploads**: `DotNetStreamReference` streams ~32 KB chunks natively into JS `imageStream.stream()` (`ReadableStream`) without contiguous `ArrayBuffer` memory spikes.
-- **Automatic Blazor Server chunking**: When running on Blazor Server (`BaseJsInterop.IsBlazorServer == true`) and `maximumReceiveChunkSize` is not specified, Cropper.Blazor automatically applies a **30 KB (`30720` bytes)** SignalR budget and uses `calculateSmartChunkSize` + zero-copy `Uint8Array.subarray()` slicing across both `readBlobInChunks` and `sendTextToImageReceiver` so no JS→.NET message exceeds the default 32 KB hub limit. You can still override `maximumReceiveChunkSize` explicitly when your hub allows larger frames:
+- **Automatic Blazor Server Base64 smart chunking**: When running on Blazor Server (`BaseJsInterop.IsBlazorServer == true`) and `maximumReceiveChunkSize` is not specified, Cropper.Blazor automatically applies a **30 KB (`30720` bytes)** SignalR budget and uses Base64-aware `calculateSmartChunkSize` (`22,848` raw bytes per chunk + 256 B SignalR envelope reserve, zero-copy `Uint8Array.subarray()` slicing) across both `readBlobInChunks` and `sendTextToImageReceiver` so no JS→.NET message exceeds the default 32 KB hub limit.
+- **Scaling with increased SignalR limits (`.NET 7+` vs `.NET 6`)**: Raise `HubOptions.MaximumReceiveMessageSize` (e.g. `2 MB` or `4 MB`) and pass a matching `maximumReceiveChunkSize` (e.g. `512 * 1024` → `393,024` B/chunk or `2 * 1024 * 1024` → `1,572,672` B/chunk) for higher multi-megabyte throughput. Note that ASP.NET Core `.NET 6` enforces a hardcoded 32,768-byte incoming `byte[]` cap in `RemoteJSRuntime.ReceiveByteArray` (lifted in `.NET 7+`), so on `.NET 6` keep `maximumReceiveChunkSize <= 42 * 1024` (`32,064` B/chunk).
+
+### Zero-LOH Incremental Streaming for Large / 100 MB+ Payloads (`CopyToAsync` & `GetImageStreamAsync`)
+
+For small-to-medium images, `GetImageChunkStreamAsync()` returns a positioned `MemoryStream`. For very large (multi-megabyte or 100 MB+) payloads, prefer **`CopyToAsync(Stream)`** or **`GetImageStreamAsync()`** to avoid intermediate `MemoryStream` Large Object Heap (LOH) resizing:
 
 ```csharp
 ImageReceiver receiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
     new GetCroppedCanvasOptions { MaxWidth = 4096, MaxHeight = 4096 },
     type: "image/jpeg",
     number: 0.92f,
-    maximumReceiveChunkSize: 32768,
+    maximumReceiveChunkSize: null, // Auto 30 KB Base64 smart chunking on Blazor Server
     cancellationToken: cancellationToken);
 
-using MemoryStream imageStream = await receiver.GetImageChunkStreamAsync(cancellationToken);
+// Zero-LOH streaming directly to a FileStream, HTTP stream, or IncrementalHash:
+await using FileStream outputFile = File.Create(targetPath);
+long totalBytes = await receiver.CopyToAsync(outputFile, cancellationToken);
 ```
 
 > **Tip**: For JPEG exports (`image/jpeg`), set `FillColor = "#ffffff"` in `GetCroppedCanvasOptions` so transparent areas do not render black.

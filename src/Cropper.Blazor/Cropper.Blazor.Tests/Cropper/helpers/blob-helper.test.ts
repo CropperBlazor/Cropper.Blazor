@@ -142,7 +142,8 @@ describe("readBlobInChunks", () => {
     await CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any, limitBytes);
     const elapsedMs = performance.now() - startTime;
 
-    const maxSafeBytes = Math.max(Math.floor((limitBytes - 1) / 4), 1);
+    const envelopeReserve = Math.min(256, Math.floor(limitBytes / 8));
+    const maxSafeBytes = Math.max(Math.floor((limitBytes - envelopeReserve) / 4) * 3, 1);
     const expectedChunks = Math.ceil(sizeBytes / maxSafeBytes);
 
     expect(receivedChunks.length).toBeGreaterThanOrEqual(expectedChunks);
@@ -152,8 +153,9 @@ describe("readBlobInChunks", () => {
     for (const chunk of receivedChunks) {
       expect(chunk.byteLength).toBeGreaterThan(0);
       expect(chunk.byteLength).toBeLessThanOrEqual(maxSafeBytes);
-      // Verify worst-case JSON array serialization (4 * n + 1) never exceeds SignalR limit
-      expect(chunk.byteLength * 4 + 1).toBeLessThanOrEqual(limitBytes);
+      // Verify Base64-encoded SignalR message (4 * ceil(n / 3) + envelope) never exceeds SignalR limit
+      const base64Size = Math.ceil(chunk.byteLength / 3) * 4;
+      expect(base64Size + envelopeReserve).toBeLessThanOrEqual(limitBytes);
       // Zero-copy subarray shares source ArrayBuffer
       expect(chunk.buffer).toBe(source.buffer);
       totalBytes += chunk.byteLength;

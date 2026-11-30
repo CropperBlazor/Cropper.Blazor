@@ -31,12 +31,12 @@ jobs:
     needs: [code-quality-check, demo-projects-build]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup .NET 11
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             11.0.x
@@ -120,7 +120,7 @@ jobs:
         run: touch release/wwwroot/.nojekyll
 
       - name: Uploading files to gh-pages branch
-        uses: JamesIves/github-pages-deploy-action@v4.4.0
+        uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           token: ${{ secrets.DEPLOY_KEY }}
           branch: gh-pages

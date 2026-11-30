@@ -13,6 +13,7 @@
     "**/src/Cropper.Blazor/Cropper.Blazor.SuperLinter/**",
     "**/*.coverage.test.ts",
     "**/examples/**",
+    "**/.github/**",
     "**/src/Cropper.Blazor/**/coverage/**",
     "**/src/Cropper.Blazor/cropperjs/**",
     "**/wwwroot/**",

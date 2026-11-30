@@ -1,6 +1,6 @@
 # Cropper.Blazor System Architecture
 
-This document describes the layered architecture of `Cropper.Blazor` (wrapping Cropper.js v2.1.1) across TypeScript interop, C# Blazor components/services, and the documentation/demo client.
+This document describes the layered architecture of `Cropper.Blazor` (wrapping Cropper.js v2.3.1) across TypeScript interop, C# Blazor components/services, and the documentation/demo client.
 
 ---
 
@@ -51,12 +51,16 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
 - **`cropperJsInterop.ts` (`CropperDecorator`)**:
   - Manages active cropper instances in a map keyed by `CropperId` (`Guid` string).
   - Initializes Cropper.js v2 custom elements (`cropper-canvas`, `cropper-image`, `cropper-shade`, `cropper-handle`, `cropper-selection`, `cropper-grid`, `cropper-crosshair`) from `Options` and wires DOM events back to `DotNetObjectReference<ICropperComponentBase>` with `correlationId`.
-  - Exposes non-blocking background canvas & chunk-streaming methods:
+  - Exposes non-blocking background canvas, zero-copy Object URL, replacement, and smart-chunk-streaming methods:
     - `getCroppedCanvasInBackground(id, options, receiver)`
     - `getSelectionCanvasInBackground(id, options, receiver)`
     - `getSelectionCanvasByIndexInBackground(id, index, options, receiver)`
+    - `sendCroppedCanvasObjectUrlInBackground(id, options, imageReceiver, type, quality, maxChunkSize)`
+    - `sendCanvasObjectUrlInBackground(canvas, imageReceiver, type, quality, maxChunkSize)`
     - `sendImageInChunks(id, options, imageReceiver, type, quality, maxChunkSize)`
     - `sendCanvasInChunks(canvas, imageReceiver, type, quality, maxChunkSize)`
+    - `replaceImageFromInputElementInBackground(id, inputElement, imageReceiver, fileIndex, maxChunkSize)`
+    - `replaceImageInBackground(id, imageStream, imageReceiver, maxChunkSize)`
     - `readBlobInChunks(blob, imageReceiver, maxChunkSize)`
 - **Command Classes**:
   - `cropperCanvasInteropCommands.ts`: canvas action/drag mode, disable/enable, move handle behavior (default `select`, allowing selection count of zero).
@@ -65,8 +69,8 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
   - `cropperDataInteropCommands.ts`: `getData`, `setData`, `getContainerData`, `getImageData`, `getCanvasData`, `setCanvasData`, `getCropBoxData`, `setCropBoxData`, `getCroppedCanvas` (internal helper consumed by async receivers).
   - `cropperViewerInteropCommands.ts`: binds/updates/detaches `<cropper-viewer>` elements against active or indexed selections.
 - **Helpers**:
-  - `helpers/blob-helper.ts`: converts `HTMLCanvasElement` via `canvas.toBlob` and streams `Blob` chunks over JS interop to `ImageReceiver`.
-  - `helpers/cropper-url-image-helper.ts`: non-blocking chunked `ReadableStream` (`getImageUsingStreaming` / `getImageUsingStreamingInBackground`), zero-copy HTML input Object URL (`getObjectUrlFromInputElement` / `getImageFromInputElementInBackground`), unified `ImageReceiver` delivery (`sendTextToImageReceiver`), and `revokeObjectUrl`.
+  - `helpers/blob-helper.ts`: `calculateSmartChunkSize` (Base64-aware SignalR sizing with 256 B envelope reserve), `sendUint8ArrayChunks` (zero-copy `Uint8Array.subarray()` slicing), and `readBlobInChunks` (direct single-reader `blob.stream()` chunking to `ImageReceiver`).
+  - `helpers/cropper-url-image-helper.ts`: non-blocking chunked `ReadableStream` (`getImageUsingStreaming` / `getImageUsingStreamingInBackground`), zero-copy HTML input Object URL (`getObjectUrlFromInputElement` / `getImageFromInputElementInBackground`), unified `ImageReceiver` delivery (`sendTextToImageReceiver`), and `revokeObjectUrl` / `revokeObjectUrlFromElement`.
 - **Bundling (`webpack.config.js`)**:
   - Bundles `cropperJsInterop.ts` into `wwwroot/cropperJsInterop.min.js` + `.d.ts` declarations and `cropperjs` into `wwwroot/cropper.min.js`. No `cropper.min.css` is needed in v2 because Cropper.js v2 uses Shadow DOM.
 
@@ -83,10 +87,11 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
   - `CropperState`: shared state bridge connecting `CropperComponent` to one or more `CropperViewer` instances.
   - `CropperViewer`: renders `<cropper-viewer>` synced to active or indexed selection without taking snapshot data URLs.
 - **Async Background Receivers**:
-  - `CroppedCanvasReceiver`: `[JSInvokable] ReceiveCanvasReference(IJSObjectReference)` wraps canvas in `CroppedCanvas` and invokes async user callback without blocking the browser UI thread.
-  - `ImageReceiver`: receives `byte[]` chunks asynchronously via `ReceiveImageChunkAsync`, signals completion (`CompleteImageTransfer`) or errors (`ReceiveImageError` -> `ImageProcessingException`), and exposes `GetImageChunkStreamAsync`.
+  - `CroppedCanvasReceiver`: `[JSInvokable] ReceiveCanvasReference(IJSObjectReference)` wraps canvas in `CroppedCanvas` and delivers it via callback or pull-based `GetCroppedCanvasAsync()` without blocking the browser UI thread.
+  - `ImageReceiver`: receives `byte[]` chunks asynchronously via `ReceiveImageChunkAsync` into a `SingleReader` `Channel<byte[]>`, signals completion (`CompleteImageTransfer`) or errors (`HandleImageProcessingError` -> `ImageProcessingException`), and exposes `GetImageStreamAsync()` (incremental async enumerable), `CopyToAsync(Stream)` (zero-LOH streaming directly to disk/network/hasher), and `GetImageChunkStreamAsync()`.
 - **Services & DI (`ServiceCollectionExtensions.AddCropper`)**:
-  - Registers `ICropperJsInterop` (`CropperJsInterop`), `IUrlImageInterop` (`UrlImageInterop`), and `ICropperJsInteropOptions` (`CropperJsInteropOptions` for custom/IIS module path overrides).
+  - Registers `ICropperJsInterop` (modular partials: `CropperJsInterop.cs`, `CropperJsInterop.Commands.cs`, `CropperJsInterop.ImageCommands.cs`, `CropperJsInterop.SelectionCommands.cs`, `CropperJsInterop.ViewerCommands.cs`), `IUrlImageInterop` (`UrlImageInterop`), and `ICropperJsInteropOptions` (`CropperJsInteropOptions` for custom/IIS module path overrides).
+  - `BaseJsInterop.IsBlazorServer` detects Blazor Server circuits and automatically applies a 30 KB (`30720` B) smart-chunking budget when `maximumReceiveChunkSize` is omitted.
 
 ---
 

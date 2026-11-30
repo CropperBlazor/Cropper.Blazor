@@ -37,12 +37,12 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup .NET 11, 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             6.0.x
@@ -105,7 +105,7 @@ jobs:
 
       - name: Upload DotNet coverage to Codecov
         if: ${{ inputs.publish-coverage == true }}
-        uses: codecov/codecov-action@v5.5.2
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net6.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net7.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net11.0.cobertura.xml
@@ -116,7 +116,7 @@ jobs:
 
       - name: Upload TypeScript coverage to Codecov
         if: ${{ inputs.publish-coverage == true && inputs.run-js-tests == true }}
-        uses: codecov/codecov-action@v5.5.2
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: src/Cropper.Blazor/Cropper.Blazor/coverage/cobertura-coverage.xml

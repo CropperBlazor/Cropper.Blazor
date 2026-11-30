@@ -106,7 +106,7 @@ Add the script tag to `wwwroot/index.html` (Blazor WebAssembly / MAUI) or `Pages
 Cropper.Blazor v2 works out of the box with Blazor Server's default **32 KB** `MaximumReceiveMessageSize`:
 - Use zero-copy Object URLs (`GetImageFromInputElementInBackgroundAsync`, `ReplaceFromInputElementInBackgroundAsync`, `GetCroppedCanvasObjectUrlInBackgroundAsync`) when you only need to display or pass the image in the browser.
 - Use `GetCroppedCanvasDataInBackgroundAsync` when your server needs the raw cropped image bytes — smart chunking automatically splits chunks safely within the 32 KB limit.
-- To increase binary streaming throughput for multi-megabyte uploads/exports, optionally raise `MaximumReceiveMessageSize` and pass `maximumReceiveChunkSize` (on `.NET 6` Blazor Server, ASP.NET Core 6 caps incoming `byte[]` interop calls at 32 KB so keep `maximumReceiveChunkSize <= 128 * 1024`; `.NET 7+` honors larger `HubOptions.MaximumReceiveMessageSize` limits):
+- To increase binary streaming throughput for multi-megabyte uploads/exports, optionally raise `MaximumReceiveMessageSize` (e.g., 2 MB or 4 MB) and pass `maximumReceiveChunkSize` (on `.NET 6` Blazor Server, ASP.NET Core 6 caps incoming `byte[]` interop calls at 32 KB so keep `maximumReceiveChunkSize <= 42 * 1024`; `.NET 7+` honors larger `HubOptions.MaximumReceiveMessageSize` limits). For 100 MB+ payloads, stream incrementally via `ImageReceiver.CopyToAsync(Stream)` or `GetImageStreamAsync()` to avoid intermediate `MemoryStream` LOH growth:
 
 ```csharp
 builder.Services.AddServerSideBlazor()

@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           # super-linter needs the full git history to get the
           # list of files that changed across commits
@@ -63,12 +63,12 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET 11
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
 
       - name: Pull Super-Linter Docker image
-        run: docker pull ghcr.io/super-linter/super-linter:v8.2.1
+        run: docker pull ghcr.io/super-linter/super-linter:v9.0.0
 
       - name: Run Super-Linter project tests
         env:
@@ -81,7 +81,7 @@ jobs:
 
       # Legacy direct Super-Linter GitHub Action approach (kept commented for reference):
       # - name: Super-Linter
-      #   uses: super-linter/super-linter@v8.2.1
+      #   uses: super-linter/super-linter@v9.0.0
       #   env:
       #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       #     OUTPUT_FOLDER: Reports
@@ -134,12 +134,12 @@ jobs:
     needs: code-quality-check
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup .NET 11, 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             6.0.x

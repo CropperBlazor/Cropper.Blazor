@@ -185,14 +185,15 @@ const done = arguments[arguments.length - 1];
     const blob = new Blob([sourceBytes], { type: 'application/octet-stream' });
 
     const serverBudget = 30720;
+    const envelopeReserve = Math.min(256, Math.floor(serverBudget / 8));
     const receivedChunks = [];
     let completed = false;
     const mockReceiver = {
       invokeMethodAsync: async (method, payload) => {
         if (method === 'ReceiveImageChunk') {
-          const worstCaseJson = payload.length * 4 + 1;
-          if (worstCaseJson > serverBudget) {
-            throw new Error(`Chunk exceeded SignalR budget: ${worstCaseJson} > ${serverBudget}`);
+          const base64Frame = Math.ceil(payload.length / 3) * 4 + envelopeReserve;
+          if (base64Frame > serverBudget) {
+            throw new Error(`Chunk exceeded SignalR budget: ${base64Frame} > ${serverBudget}`);
           }
           receivedChunks.push(new Uint8Array(payload));
         } else if (method === 'CompleteImageTransfer') {
@@ -205,7 +206,7 @@ const done = arguments[arguments.length - 1];
 
     await window.cropper.readBlobInChunks(blob, mockReceiver, serverBudget);
     if (!completed) throw new Error('Blob transfer did not complete.');
-    if (receivedChunks.length < 10) throw new Error(`Expected multiple SignalR-safe chunks, got ${receivedChunks.length}`);
+    if (receivedChunks.length < 5) throw new Error(`Expected multiple SignalR-safe chunks, got ${receivedChunks.length}`);
     const totalReceived = receivedChunks.reduce((acc, c) => acc + c.length, 0);
     if (totalReceived !== totalBytes) throw new Error(`Byte count mismatch: ${totalReceived} !== ${totalBytes}`);
 
@@ -227,9 +228,9 @@ const done = arguments[arguments.length - 1];
     const textReceiver = {
       invokeMethodAsync: async (method, payload) => {
         if (method === 'ReceiveImageChunk') {
-          const worstCaseJson = payload.length * 4 + 1;
-          if (worstCaseJson > serverBudget) {
-            throw new Error(`Text chunk exceeded SignalR budget: ${worstCaseJson} > ${serverBudget}`);
+          const base64Frame = Math.ceil(payload.length / 3) * 4 + envelopeReserve;
+          if (base64Frame > serverBudget) {
+            throw new Error(`Text chunk exceeded SignalR budget: ${base64Frame} > ${serverBudget}`);
           }
           textChunks.push(new Uint8Array(payload));
         } else if (method === 'CompleteImageTransfer') {
@@ -242,7 +243,7 @@ const done = arguments[arguments.length - 1];
 
     await window.cropperUrlImageHelper.sendTextToImageReceiver(bigText, textReceiver, serverBudget);
     if (!textCompleted) throw new Error('Large pasted text transfer did not complete.');
-    if (textChunks.length < 10) throw new Error(`Expected chunked text transfer, got ${textChunks.length}`);
+    if (textChunks.length < 4) throw new Error(`Expected chunked text transfer, got ${textChunks.length}`);
     const mergedTextBytes = new Uint8Array(textChunks.reduce((a, c) => a + c.length, 0));
     let tOffset = 0;
     for (const c of textChunks) { mergedTextBytes.set(c, tOffset); tOffset += c.length; }
@@ -299,8 +300,12 @@ const done = arguments[arguments.length - 1];
       const receiver = {
         invokeMethodAsync: async (method, payload) => {
           if (method === 'ReceiveImageChunk') {
-            if (chunkBudget !== undefined && payload.length * 4 + 1 > chunkBudget) {
-              throw new Error(`Chunk exceeded budget ${chunkBudget}: ${payload.length * 4 + 1}`);
+            if (chunkBudget !== undefined) {
+              const reserve = Math.min(256, Math.floor(chunkBudget / 8));
+              const base64Frame = Math.ceil(payload.length / 3) * 4 + reserve;
+              if (base64Frame > chunkBudget) {
+                throw new Error(`Chunk exceeded budget ${chunkBudget}: ${base64Frame}`);
+              }
             }
             chunkCount++;
             totalBytes += payload.length;
@@ -332,11 +337,11 @@ const done = arguments[arguments.length - 1];
     // 2. Strict Blazor Server 30 KB smart-chunking mode over the exact same ~100 MiB file
     const serverBudget = 30720;
     const smartResult = await streamAndVerify(serverBudget);
-    if (smartResult.chunkCount < 13000) {
-      throw new Error(`Expected >= 13,000 chunks under 30 KB limit, got ${smartResult.chunkCount}`);
+    if (smartResult.chunkCount < 4500) {
+      throw new Error(`Expected >= 4,500 chunks under 30 KB Base64 limit, got ${smartResult.chunkCount}`);
     }
-    if (smartResult.maxChunkBytes > 7679) {
-      throw new Error(`Max smart chunk exceeded 7,679 B: ${smartResult.maxChunkBytes}`);
+    if (smartResult.maxChunkBytes > 22848) {
+      throw new Error(`Max smart chunk exceeded 22,848 B: ${smartResult.maxChunkBytes}`);
     }
 
     done(`OK|native:${nativeResult.chunkCount}chunks/${nativeResult.elapsedMs}ms|smart30KB:${smartResult.chunkCount}chunks/max${smartResult.maxChunkBytes}B/${smartResult.elapsedMs}ms`);

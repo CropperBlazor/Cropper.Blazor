@@ -13,9 +13,18 @@ public sealed class BlazorServerSmartChunkingTests
 {
     private const int DefaultSignalRLimitBytes = 32 * 1024;
     private const int IncreasedSignalRLimitBytes = 2 * 1024 * 1024;
+    private const int LargeSignalRLimitBytes = 4 * 1024 * 1024;
     private const int CustomIncreasedChunkSizeBytes = 512 * 1024;
-    private const int MaxSmartBytesFor30KbLimit = (30 * 1024 - 1) / 4; // 7679 bytes
-    private const int MaxSmartBytesFor512KbLimit = (CustomIncreasedChunkSizeBytes - 1) / 4; // 131071 bytes
+    private const int LargeCustomChunkSizeBytes = 2 * 1024 * 1024;
+    private static readonly int MaxSmartBytesFor30KbLimit = CalculateBase64MaxSafeBytes(30 * 1024);            // 22,848 bytes
+    private static readonly int MaxSmartBytesFor512KbLimit = CalculateBase64MaxSafeBytes(CustomIncreasedChunkSizeBytes); // 393,024 bytes
+    private static readonly int MaxSmartBytesFor2MbLimit = CalculateBase64MaxSafeBytes(LargeCustomChunkSizeBytes);       // 1,572,672 bytes
+
+    private static int CalculateBase64MaxSafeBytes(int limitBytes)
+    {
+        int envelopeReserve = Math.Min(256, limitBytes / 8);
+        return Math.Max(((limitBytes - envelopeReserve) / 4) * 3, 1);
+    }
 
     private readonly ITestOutputHelper _output;
 
@@ -204,7 +213,7 @@ public sealed class BlazorServerSmartChunkingTests
             AssertSuccessfulBinaryExport(driver, smartCropExport, MaxSmartBytesFor30KbLimit, minChunks: 2, maxElapsedMs: 45_000);
             _output.WriteLine($"[{targetVersion}][32KB][100MiB BMP] smart-chunks crop: {smartCropExport}");
 
-            // Full ~100 MiB lossless binary streaming via readBlobInChunks under strict 32 KB SignalR limit (auto 30 KB chunks)
+            // Full ~100 MiB lossless binary streaming via readBlobInChunks under strict 32 KB SignalR limit (auto 30 KB Base64 smart chunks)
             phaseAFileStream = TriggerAndWaitOperation(driver, "btn-file-smart-chunks", "file-smart-chunks", timeoutSeconds: 180);
             Assert.True(
                 string.Equals(phaseAFileStream.Status, "success", StringComparison.Ordinal),
@@ -213,7 +222,7 @@ public sealed class BlazorServerSmartChunkingTests
             Assert.Equal(large100Mb.Sha256Hex, phaseAFileStream.Sha256);
             Assert.True(phaseAFileStream.ValidHeader, "Streamed 100 MiB BMP did not preserve BM header.");
             Assert.InRange(phaseAFileStream.MaxChunkBytes, 1, MaxSmartBytesFor30KbLimit);
-            Assert.True(phaseAFileStream.Chunks >= 13_000, $"Expected >= 13,000 chunks for 100 MiB at 30 KB limit, got {phaseAFileStream.Chunks}.");
+            Assert.True(phaseAFileStream.Chunks >= 4_500, $"Expected >= 4,500 chunks for 100 MiB at 30 KB Base64 limit, got {phaseAFileStream.Chunks}.");
             double throughputA = phaseAFileStream.ElapsedMs > 0
                 ? (phaseAFileStream.TotalBytes / (1024.0 * 1024.0)) / (phaseAFileStream.ElapsedMs / 1000.0)
                 : 0;
@@ -224,12 +233,11 @@ public sealed class BlazorServerSmartChunkingTests
 
         // Phase B: Increased 2 MB SignalR limit + custom chunk size (full 100 MiB lossless SHA-256 stream).
         // Note: ASP.NET Core .NET 6 RemoteJSRuntime.ReceiveByteArray enforces a hardcoded 32,768 B incoming byte[] ceiling
-        // (lifted in .NET 7+ to honor HubOptions.MaximumReceiveMessageSize), so .NET 6 scales up to 128 KB (maxSafeBytes = 32,767 B),
-        // while .NET 7-.NET 11 scale up to 512 KB (maxSafeBytes = 131,071 B).
+        // (lifted in .NET 7+ to honor HubOptions.MaximumReceiveMessageSize), so .NET 6 scales up to 42 KB (maxSafeBytes = 32,064 B),
+        // while .NET 7-.NET 11 scale up to 512 KB (maxSafeBytes = 393,024 B).
         bool isNet6 = string.Equals(targetVersion, "Net6", StringComparison.OrdinalIgnoreCase);
-        int phaseBChunkSize = isNet6 ? 128 * 1024 : CustomIncreasedChunkSizeBytes;
-        int phaseBMaxAllowedChunkBytes = (phaseBChunkSize - 1) / 4;
-        int minChunkReductionFactor = isNet6 ? 3 : 10;
+        int phaseBChunkSize = isNet6 ? 42 * 1024 : CustomIncreasedChunkSizeBytes;
+        int phaseBMaxAllowedChunkBytes = CalculateBase64MaxSafeBytes(phaseBChunkSize);
 
         using (BlazorServerTestHost increasedHost = BlazorServerTestHost.Start(targetVersion, IncreasedSignalRLimitBytes))
         using (ChromeDriver driver = CreateDriver())
@@ -247,9 +255,19 @@ public sealed class BlazorServerSmartChunkingTests
             Assert.Equal(large100Mb.Sha256Hex, phaseBFileStream.Sha256);
             Assert.True(phaseBFileStream.ValidHeader, "Streamed 100 MiB BMP (custom chunk size) did not preserve BM header.");
             Assert.InRange(phaseBFileStream.MaxChunkBytes, 1, phaseBMaxAllowedChunkBytes);
-            Assert.True(
-                phaseBFileStream.Chunks < phaseAFileStream.Chunks / minChunkReductionFactor,
-                $"Expected >{minChunkReductionFactor}x fewer chunks at {phaseBChunkSize / 1024} KB limit ({phaseBFileStream.Chunks}) vs 30 KB limit ({phaseAFileStream.Chunks}).");
+            if (isNet6)
+            {
+                Assert.True(
+                    phaseBFileStream.Chunks < phaseAFileStream.Chunks,
+                    $"Expected fewer chunks on Net6 at 42 KB limit ({phaseBFileStream.Chunks}) vs 30 KB limit ({phaseAFileStream.Chunks}).");
+            }
+            else
+            {
+                Assert.True(
+                    phaseBFileStream.Chunks < phaseAFileStream.Chunks / 10,
+                    $"Expected >10x fewer chunks at {phaseBChunkSize / 1024} KB limit ({phaseBFileStream.Chunks}) vs 30 KB limit ({phaseAFileStream.Chunks}).");
+            }
+
             double throughputB = phaseBFileStream.ElapsedMs > 0
                 ? (phaseBFileStream.TotalBytes / (1024.0 * 1024.0)) / (phaseBFileStream.ElapsedMs / 1000.0)
                 : 0;
@@ -257,6 +275,37 @@ public sealed class BlazorServerSmartChunkingTests
 
             AssertCircuitHealthyAndNoSevereConsoleErrors(driver);
         }
+    }
+
+    [Fact]
+    public void BlazorServer_100MbImage_Scales_Up_To_4Mb_SignalR_Limit_With_2Mb_ChunkBudget()
+    {
+        using TempLargeBmpImage large100Mb = TempLargeBmpImage.Create();
+
+        using BlazorServerTestHost host4Mb = BlazorServerTestHost.Start("Net11", LargeSignalRLimitBytes);
+        using ChromeDriver driver = CreateDriver();
+
+        driver.Navigate().GoToUrl($"{host4Mb.BaseUrl}/?chunkSize={LargeCustomChunkSizeBytes}");
+        WaitForBlazorServerCircuitReady(driver);
+
+        UploadImageAndWaitReady(driver, "server-file-input", large100Mb.FilePath, timeoutSeconds: 90);
+
+        OperationMetrics metrics = TriggerAndWaitOperation(driver, "btn-file-custom-chunks", "file-custom-chunks", timeoutSeconds: 120);
+        Assert.True(
+            string.Equals(metrics.Status, "success", StringComparison.Ordinal),
+            $"[Net11][4MB] 100 MiB custom-2MB stream failed: {metrics.Error}");
+        Assert.Equal(large100Mb.ByteLength, metrics.TotalBytes);
+        Assert.Equal(large100Mb.Sha256Hex, metrics.Sha256);
+        Assert.True(metrics.ValidHeader, "Streamed 100 MiB BMP (4 MB SignalR) did not preserve BM header.");
+        Assert.InRange(metrics.MaxChunkBytes, 1, MaxSmartBytesFor2MbLimit);
+        Assert.True(metrics.Chunks <= 1700, $"Expected dramatic frame reduction with 2 MB chunk budget on 4 MB SignalR, got {metrics.Chunks}.");
+
+        double throughput = metrics.ElapsedMs > 0
+            ? (metrics.TotalBytes / (1024.0 * 1024.0)) / (metrics.ElapsedMs / 1000.0)
+            : 0;
+        _output.WriteLine($"[Net11][4MB][100MiB BMP] full-file custom-2048KB: {metrics} ({throughput:F2} MiB/s)");
+
+        AssertCircuitHealthyAndNoSevereConsoleErrors(driver);
     }
 
     private static void ConfigureExport(ChromeDriver driver, int? width, int? height, string mimeType)

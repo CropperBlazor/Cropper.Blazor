@@ -10,6 +10,7 @@ import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global
 export namespace CropperBlazor.Helpers {
   const INVALID_CHUNK_SIZE_MESSAGE =
     "maximumReceiveChunkSize must be greater than 0 bytes when specified.";
+  const SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES = 256;
 
   function assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize: number): void {
     if (!Number.isFinite(maximumReceiveChunkSize) || maximumReceiveChunkSize <= 0) {
@@ -18,10 +19,10 @@ export namespace CropperBlazor.Helpers {
   }
 
   /**
-   * Calculates the maximum safe byte chunk length whose worst-case serialized JSON array
-   * representation (up to 3 digits per byte + commas + brackets = 4 * n + 1) fits within
-   * `maximumReceiveChunkSize`. Useful for Blazor Server SignalR message limits and any
-   * chunked JS -> .NET transfer via ImageReceiver.
+   * Calculates the maximum safe raw byte chunk length whose Base64-encoded SignalR message
+   * (`4 * ceil(n / 3)` plus SignalR JSON envelope overhead) fits within `maximumReceiveChunkSize`.
+   * On Blazor Server (.NET 6+), `Uint8Array` -> `byte[]` interop transfers via Base64; rounding
+   * down to 3-byte boundaries avoids padding waste and maximizes throughput within hub limits.
    */
   export function calculateSmartChunkSize(
     remainingLength: number,
@@ -33,7 +34,12 @@ export namespace CropperBlazor.Helpers {
       return 0;
     }
 
-    const maxSafeBytes: number = Math.max(Math.floor((maximumReceiveChunkSize - 1) / 4), 1);
+    const envelopeReserve: number = Math.min(
+      SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
+      Math.floor(maximumReceiveChunkSize / 8),
+    );
+    const base64Budget: number = maximumReceiveChunkSize - envelopeReserve;
+    const maxSafeBytes: number = Math.max(Math.floor(base64Budget / 4) * 3, 1);
 
     return Math.min(remainingLength, maxSafeBytes);
   }

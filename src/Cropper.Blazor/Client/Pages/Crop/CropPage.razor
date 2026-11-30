@@ -165,10 +165,9 @@
                             Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality. The default value is 1 with maximum image quality.
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            <CodeInline>maximumReceiveChunkSize (not required)</CodeInline> - the maximum size of each image chunk to receive, in bytes.
-                            For example, 65536 equals 64 KB. If specified, incoming image data will be split into chunks of this size during transmission.
-                            If null, the chunk size will be handled automatically based on the stream's native chunking behavior.
-                            This helps control memory usage and ensures compatibility with interop limits.
+                            <CodeInline>maximumReceiveChunkSize (not required)</CodeInline> - optional SignalR/interop message budget in bytes (Base64-aware smart chunking with a 256 B envelope reserve).
+                            When <CodeInline>null</CodeInline>, Blazor WebAssembly uses native stream chunks and Blazor Server automatically applies a safe 30 KB (<CodeInline>30720</CodeInline> B → <CodeInline>22848</CodeInline> B raw) budget to protect the default 32 KB SignalR limit.
+                            Pass a larger value (e.g., <CodeInline>524288</CodeInline> or <CodeInline>2097152</CodeInline>) when your SignalR hub allows larger frames.
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
                             <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
@@ -179,9 +178,9 @@
                     </MudAlert>
                     <br>
                     This <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> method returns <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/ImageReceiver">ImageReceiver</MudLink></CodeInline>.
-                    Use <CodeInline Class="docs-code-warning">GetImageChunkStreamAsync</CodeInline> method in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/ImageReceiver">ImageReceiver</MudLink></CodeInline> for reads the image chunks into a memory stream
-                    or to throw an <CodeInline Class="docs-code-warning">ImageProcessingException</CodeInline> when error occurs during image processin.
+                    Use <CodeInline Class="docs-code-warning">GetImageChunkStreamAsync</CodeInline> to assemble chunks into a <CodeInline>MemoryStream</CodeInline>,
+                    or use <CodeInline Class="docs-code-warning">CopyToAsync(Stream)</CodeInline> / <CodeInline Class="docs-code-warning">GetImageStreamAsync()</CodeInline> to stream large (multi-MB / 100 MB+) payloads incrementally with flat memory usage and zero LOH buffering.
+                    Any browser error is surfaced as an <CodeInline Class="docs-code-warning">ImageProcessingException</CodeInline>.
                     <br>
                     <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Info">
                         <b>Note:</b>

@@ -1078,11 +1078,7 @@ describe("cropperJsInterop coverage", () => {
     const file = new File(["img"], "test.png", { type: "image/png" });
     const inputEl = { files: [file] } as unknown as HTMLInputElement;
     const receiverInputSuccess = { invokeMethodAsync: vi.fn(async () => undefined) };
-    cropper.replaceImageFromInputElementInBackground(
-      "v231",
-      inputEl,
-      receiverInputSuccess as any,
-    );
+    cropper.replaceImageFromInputElementInBackground("v231", inputEl, receiverInputSuccess as any);
     await new Promise((resolve) => setTimeout(resolve, 25));
     expect(receiverInputSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
       1,
@@ -1111,11 +1107,7 @@ describe("cropperJsInterop coverage", () => {
     );
 
     const receiverInputError = { invokeMethodAsync: vi.fn(async () => undefined) };
-    cropper.replaceImageFromInputElementInBackground(
-      "v231",
-      null,
-      receiverInputError as any,
-    );
+    cropper.replaceImageFromInputElementInBackground("v231", null, receiverInputError as any);
     await new Promise((resolve) => setTimeout(resolve, 25));
     expect(receiverInputError.invokeMethodAsync).toHaveBeenCalledWith(
       "HandleImageProcessingError",

@@ -16,12 +16,12 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Setup .NET 11, 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             6.0.x
@@ -33,7 +33,7 @@ jobs:
 
       - name: Cache JDK
         id: cache-jdk
-        uses: actions/cache@v4.3.0
+        uses: actions/cache@v5
         with:
           path: ${{ env.JAVA_HOME }}
           key: ${{ runner.os }}-jdk-17
@@ -42,7 +42,7 @@ jobs:
 
       - name: Setup Java JDK
         if: steps.cache-jdk.outputs.cache-hit != 'true'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: "microsoft"
           java-version: 17

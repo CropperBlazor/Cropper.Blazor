@@ -179,5 +179,117 @@ namespace Cropper.Blazor.UnitTests.Components
             stream.ToArray().AsSpan().SequenceEqual(expected).Should().BeTrue();
             stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
         }
+
+        [Fact]
+        public async Task CopyToAsync_Should_Throw_ArgumentNullException_When_Destination_Is_Null()
+        {
+            // arrange
+            var receiver = new ImageReceiver();
+
+            // act & assert
+            await Assert.ThrowsAsync<ArgumentNullException>(() => receiver.CopyToAsync(null!));
+        }
+
+        [Fact]
+        public async Task CopyToAsync_Should_Throw_ImageProcessingException_When_Js_Reports_Error()
+        {
+            // arrange
+            var receiver = new ImageReceiver();
+            using MemoryStream destination = new();
+            receiver.HandleImageProcessingError("Stream failed");
+
+            // act & assert
+            var ex = await Assert.ThrowsAsync<ImageProcessingException>(() => receiver.CopyToAsync(destination));
+            ex.Message.Should().Be("Stream failed");
+        }
+
+        [Fact]
+        public async Task CopyToAsync_Should_Stream_Large_Payload_Incrementally_Without_Intermediate_MemoryStream()
+        {
+            // arrange - stream 10 MB in 22,848-byte Base64-safe chunks into a non-buffering hash sink
+            const int totalSize = 10 * 1024 * 1024;
+            const int chunkSize = 22848;
+            var receiver = new ImageReceiver();
+            using var expectedHash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            using var sink = new HashingSinkStream();
+
+            byte[] chunkTemplate = new byte[chunkSize];
+            for (int i = 0; i < chunkSize; i++)
+            {
+                chunkTemplate[i] = (byte)((i * 17 + 3) & 0xFF);
+            }
+
+            // act
+            int remaining = totalSize;
+            while (remaining > 0)
+            {
+                int current = Math.Min(chunkSize, remaining);
+                byte[] chunk = current == chunkSize ? chunkTemplate : chunkTemplate.AsSpan(0, current).ToArray();
+                expectedHash.AppendData(chunk);
+                await receiver.ReceiveImageChunkAsync(chunk);
+                remaining -= current;
+            }
+            receiver.CompleteImageTransfer();
+
+            long totalWritten = await receiver.CopyToAsync(sink);
+
+            // assert
+            totalWritten.Should().Be(totalSize);
+            sink.BytesWritten.Should().Be(totalSize);
+            sink.GetHashHex().Should().Be(Convert.ToHexString(expectedHash.GetHashAndReset()));
+        }
+
+        private sealed class HashingSinkStream : Stream
+        {
+            private readonly System.Security.Cryptography.IncrementalHash _hash =
+                System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+
+            public long BytesWritten { get; private set; }
+
+            public string GetHashHex() => Convert.ToHexString(_hash.GetHashAndReset());
+
+            public override bool CanRead => false;
+            public override bool CanSeek => false;
+            public override bool CanWrite => true;
+            public override long Length => BytesWritten;
+            public override long Position { get => BytesWritten; set => throw new NotSupportedException(); }
+
+            public override void Flush() { }
+            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                _hash.AppendData(buffer, offset, count);
+                BytesWritten += count;
+            }
+
+            public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _hash.AppendData(buffer.Span);
+                BytesWritten += buffer.Length;
+                return ValueTask.CompletedTask;
+            }
+
+            public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _hash.AppendData(buffer, offset, count);
+                BytesWritten += count;
+                return Task.CompletedTask;
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    _hash.Dispose();
+                }
+
+                base.Dispose(disposing);
+            }
+        }
     }
 }

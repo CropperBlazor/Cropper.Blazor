@@ -365,48 +365,22 @@ namespace Cropper.Blazor.Demo.Shared.Components
                     receiverRef,
                     effectiveChunkLimit);
 
-                using IncrementalHash sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                long totalBytes = 0;
-                int chunkCount = 0;
-                int maxChunkBytes = 0;
-                byte[] header = new byte[4];
-                int headerFilled = 0;
-
-                await foreach (byte[] chunk in receiver.GetImageStreamAsync())
-                {
-                    chunkCount++;
-                    totalBytes += chunk.Length;
-                    if (chunk.Length > maxChunkBytes)
-                    {
-                        maxChunkBytes = chunk.Length;
-                    }
-
-                    if (headerFilled < header.Length)
-                    {
-                        int toCopy = Math.Min(header.Length - headerFilled, chunk.Length);
-                        Buffer.BlockCopy(chunk, 0, header, headerFilled, toCopy);
-                        headerFilled += toCopy;
-                    }
-
-                    sha256.AppendData(chunk);
-                }
-
-                if (receiver.ImageProcessingException is not null)
-                {
-                    throw receiver.ImageProcessingException;
-                }
+                using IncrementalHashSinkStream sink = new();
+                long totalBytes = await receiver.CopyToAsync(sink);
 
                 stopwatch.Stop();
 
+                byte[] header = sink.Header;
+                int headerFilled = sink.HeaderLength;
                 bool isBmp = headerFilled >= 2 && header[0] == 0x42 && header[1] == 0x4D;
                 bool isJpeg = headerFilled >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
                 bool isPng = headerFilled >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
 
                 LastTotalBytes = totalBytes;
-                LastChunkCount = chunkCount;
-                LastMaxChunkBytes = maxChunkBytes;
+                LastChunkCount = sink.ChunkCount;
+                LastMaxChunkBytes = sink.MaxChunkBytes;
                 LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastSha256 = Convert.ToHexString(sha256.GetHashAndReset());
+                LastSha256 = sink.GetSha256Hex();
                 LastValidImageHeader = isBmp || isJpeg || isPng;
                 OperationStatus = "success";
             }
@@ -506,6 +480,92 @@ namespace Cropper.Blazor.Demo.Shared.Components
             if (cropperComponent != null)
             {
                 await cropperComponent.DisposeAsync();
+            }
+        }
+
+        private sealed class IncrementalHashSinkStream : Stream
+        {
+            private readonly IncrementalHash _sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+
+            public byte[] Header { get; } = new byte[4];
+            public int HeaderLength { get; private set; }
+            public int ChunkCount { get; private set; }
+            public int MaxChunkBytes { get; private set; }
+            public long TotalBytes { get; private set; }
+
+            public string GetSha256Hex() => Convert.ToHexString(_sha256.GetHashAndReset());
+
+            public override bool CanRead => false;
+            public override bool CanSeek => false;
+            public override bool CanWrite => true;
+            public override long Length => TotalBytes;
+            public override long Position { get => TotalBytes; set => throw new NotSupportedException(); }
+
+            public override void Flush() { }
+            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                RecordChunk(buffer, offset, count);
+            }
+
+            public override Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                RecordChunk(buffer, offset, count);
+                return Task.CompletedTask;
+            }
+
+            public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ChunkCount++;
+                TotalBytes += buffer.Length;
+                if (buffer.Length > MaxChunkBytes)
+                {
+                    MaxChunkBytes = buffer.Length;
+                }
+
+                if (HeaderLength < Header.Length)
+                {
+                    int toCopy = Math.Min(Header.Length - HeaderLength, buffer.Length);
+                    buffer.Span.Slice(0, toCopy).CopyTo(Header.AsSpan(HeaderLength));
+                    HeaderLength += toCopy;
+                }
+
+                _sha256.AppendData(buffer.Span);
+                return ValueTask.CompletedTask;
+            }
+
+            private void RecordChunk(byte[] buffer, int offset, int count)
+            {
+                ChunkCount++;
+                TotalBytes += count;
+                if (count > MaxChunkBytes)
+                {
+                    MaxChunkBytes = count;
+                }
+
+                if (HeaderLength < Header.Length)
+                {
+                    int toCopy = Math.Min(Header.Length - HeaderLength, count);
+                    Buffer.BlockCopy(buffer, offset, Header, HeaderLength, toCopy);
+                    HeaderLength += toCopy;
+                }
+
+                _sha256.AppendData(buffer, offset, count);
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    _sha256.Dispose();
+                }
+
+                base.Dispose(disposing);
             }
         }
     }

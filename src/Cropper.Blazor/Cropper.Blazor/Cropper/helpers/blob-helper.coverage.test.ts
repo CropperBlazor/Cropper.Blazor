@@ -41,9 +41,11 @@ describe("readBlobInChunks coverage", () => {
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(0, 100)).toBe(0);
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(-1, 100)).toBe(0);
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(Number.NaN, 100)).toBe(0);
-    expect(CropperBlazor.Helpers.calculateSmartChunkSize(6, 8)).toBe(1);
-    expect(CropperBlazor.Helpers.calculateSmartChunkSize(1200, 4000)).toBe(999);
-    expect(CropperBlazor.Helpers.calculateSmartChunkSize(65536, 30720)).toBe(7679);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(6, 4)).toBe(3);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(6, 3)).toBe(1);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(4000, 4000)).toBe(2808);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(65536, 30720)).toBe(22848);
+    expect(CropperBlazor.Helpers.calculateSmartChunkSize(65536, 32768)).toBe(24384);
     expect(CropperBlazor.Helpers.calculateSmartChunkSize(2, 100)).toBe(2);
   });
 
@@ -75,9 +77,9 @@ describe("readBlobInChunks coverage", () => {
     await CropperBlazor.Helpers.sendUint8ArrayChunks(
       new Uint8Array([1, 2, 3, 4, 5, 6]),
       receiver as any,
-      9,
+      8,
     );
-    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(3);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(2);
   });
 
   it("throws for invalid arguments", async () => {

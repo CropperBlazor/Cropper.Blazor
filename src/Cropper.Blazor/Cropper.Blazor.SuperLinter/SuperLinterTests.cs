@@ -151,7 +151,7 @@ public sealed class SuperLinterTests
             "-e GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE=\".zizmor.yaml\"",
             "-e YAML_CONFIG_FILE=\".yaml-lint.yml\"",
             $"-v \"{gitRepositoryRoot}:/github/workspace\"",
-            "ghcr.io/super-linter/super-linter:v8.2.1"
+            "ghcr.io/super-linter/super-linter:v9.0.0"
         ]);
 
         string dockerArguments = string.Join(' ', args);
