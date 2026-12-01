@@ -166,7 +166,7 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
         }
     };
 
-    // Zero-copy file import (0 bytes copied over SignalR or WASM interop)
+    // Zero-copy file import (0 bytes copied over SignalR or WASM interop; 1-RTT via GetObjectUrlAsync)
     private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
     {
         if (inputFile?.Element is not ElementReference inputElement)
@@ -175,49 +175,41 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
         }
 
         string previousSrc = imageSrc;
-        ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
-        using MemoryStream urlStream = await receiver.GetImageChunkStreamAsync();
-        imageSrc = Encoding.UTF8.GetString(urlStream.ToArray());
+        using ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
+        imageSrc = await receiver.GetObjectUrlAsync();
 
         cropperComponent?.Destroy();
         await UrlImageInterop.RevokeObjectUrlAsync(previousSrc);
     }
 
-    // Zero-copy cropped Object URL preview
+    // Zero-copy cropped Object URL preview (single-RTT, zero MemoryStream allocation)
     private async Task ExportZeroCopyPreviewAsync()
     {
-        ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+        using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
             new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080, FillColor = "#ffffff" },
             type: "image/jpeg");
 
-        using MemoryStream urlStream = await receiver.GetImageChunkStreamAsync();
         string? previousPreview = croppedPreviewUrl;
-        croppedPreviewUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+        croppedPreviewUrl = await receiver.GetObjectUrlAsync();
 
-        if (!string.IsNullOrEmpty(previousPreview))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(previousPreview);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(previousPreview);
     }
 
-    // Non-blocking binary streaming (auto 30 KB SignalR smart chunks on Blazor Server)
+    // Non-blocking binary streaming (bounded backpressure + auto 30 KB SignalR smart chunks on Blazor Server)
     private async Task ExportBytesAsync()
     {
-        ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+        using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
             new GetCroppedCanvasOptions { Width = 800, Height = 450 },
             type: "image/png");
 
         using MemoryStream pngBytes = await receiver.GetImageChunkStreamAsync();
-        // Save pngBytes to disk, upload to storage, or convert as needed
+        // Save pngBytes to disk, upload to storage, or stream large payloads via receiver.CopyToAsync(stream)
     }
 
     public async ValueTask DisposeAsync()
     {
         await UrlImageInterop.RevokeObjectUrlAsync(imageSrc);
-        if (!string.IsNullOrEmpty(croppedPreviewUrl))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(croppedPreviewUrl);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(croppedPreviewUrl);
     }
 }
 ```

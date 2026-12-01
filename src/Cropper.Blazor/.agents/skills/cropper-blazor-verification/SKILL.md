@@ -7,7 +7,7 @@ description: Mandatory verification runbook for Cropper.Blazor development (excl
 
 Every code, TypeScript interop, C# API, Razor/Client UI, or test change in `Cropper.Blazor` **MUST** pass 100% of the checks below before completion.
 
-> **Explicit Exclusions**: Do **NOT** run `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.SuperLinter`, or `Cropper.Blazor.Codecov` in this default verification gate unless the user explicitly asks to run them.
+> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.SuperLinter` (Docker), or `Cropper.Blazor.Codecov`. When the user confirms, run SuperLinter and E2E shards **in parallel** with **fail-fast**!
 
 ---
 
@@ -39,9 +39,10 @@ Run the unified verification script from `src/Cropper.Blazor/`:
 
 Or run each required step individually (parallelizing independent fast checks):
 
-1. **TypeScript ESLint (0 errors, 0 warnings — run locally right after TS edits)**:
+1. **TypeScript ESLint & Typecheck (0 errors, 0 warnings — run locally right after TS edits)**:
    ```powershell
-   Push-Location Cropper.Blazor; npm.cmd run lint; Pop-Location
+   Push-Location Cropper.Blazor; npm.cmd run lint; npx.cmd tsc --noEmit; Pop-Location
+   Push-Location Cropper.Blazor.Tests; npx.cmd tsc --noEmit; Pop-Location
    ```
 2. **Webpack Bundle & `.d.ts` Generation**:
    ```powershell

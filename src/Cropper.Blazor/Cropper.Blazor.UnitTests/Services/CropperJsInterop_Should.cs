@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -316,6 +316,79 @@ namespace Cropper.Blazor.UnitTests.Services
                 inputElement,
                 receiverRef,
                 fileIndex);
+        }
+
+        [Fact]
+        public async Task Verify_ReplaceImage_With_OptIn_RevokePreviousBlobUrl_True()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            using MemoryStream stream = new(new byte[] { 1, 2, 3, 4 });
+            using DotNetStreamReference streamRef = new(stream);
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(new ImageReceiver());
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, receiverRef, (int?)null, true)
+                .SetVoidResult();
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.replaceImageFromInputElementInBackground", cropperComponentId, inputElement, receiverRef, 0, (int?)null, true)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.ReplaceImageInBackgroundAsync(
+                cropperComponentId,
+                streamRef,
+                receiverRef,
+                revokePreviousBlobUrl: true);
+
+            await _cropperJsInterop.ReplaceImageFromInputElementInBackgroundAsync(
+                cropperComponentId,
+                inputElement,
+                receiverRef,
+                fileIndex: 0,
+                revokePreviousBlobUrl: true);
+        }
+
+        [Fact]
+        public async Task Verify_GetSelectionCanvasObjectUrlInBackground_And_ByIndex_Async()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            int selectionIndex = 2;
+            GetCroppedCanvasOptions options = new Faker<GetCroppedCanvasOptions>();
+            string type = "image/webp";
+            float quality = 0.8f;
+            using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(new ImageReceiver());
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.sendSelectionCanvasObjectUrlInBackground", cropperComponentId, options, refToImageReceiver, type, quality, (int?)null)
+                .SetVoidResult();
+
+            _testContext.JSInterop
+                .SetupVoid("cropper.sendSelectionCanvasObjectUrlByIndexInBackground", cropperComponentId, selectionIndex, options, refToImageReceiver, type, quality, (int?)null)
+                .SetVoidResult();
+
+            VerifyLoadCropperModule(DefaultPathToCropperModule);
+
+            // act
+            await _cropperJsInterop.GetSelectionCanvasObjectUrlInBackgroundAsync(
+                cropperComponentId,
+                options,
+                refToImageReceiver,
+                type,
+                quality);
+
+            await _cropperJsInterop.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                cropperComponentId,
+                selectionIndex,
+                options,
+                refToImageReceiver,
+                type,
+                quality);
         }
 
         [Fact]

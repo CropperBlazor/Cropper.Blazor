@@ -61,34 +61,45 @@ namespace Cropper.Blazor.MAUI.Net11.Components.Pages
             scaleY = cropEvent.Detail?.ScaleY;
         }
 
-        public async void OnCropEndEvent(JSEventData<CropEndEvent> cropEndEvent)
+        public void OnCropEndEvent(JSEventData<CropEndEvent> cropEndEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"CropEndEvent, {cropEndEvent.Detail?.ActionEvent}");
+            _ = LogEventAsync($"CropEndEvent, {cropEndEvent.Detail?.ActionEvent}");
         }
 
-        public async void OnCropStartEvent(JSEventData<CropStartEvent> cropStartEvent)
+        public void OnCropStartEvent(JSEventData<CropStartEvent> cropStartEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"CropStartEvent, {cropStartEvent.Detail?.ActionEvent}");
+            _ = LogEventAsync($"CropStartEvent, {cropStartEvent.Detail?.ActionEvent}");
         }
 
-        public async void OnZoomEvent(JSEventData<ZoomEvent> zoomEvent)
+        public void OnZoomEvent(JSEventData<ZoomEvent> zoomEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"ZoomEvent, OldRatio: {zoomEvent.Detail?.OldRatio}, Ratio: {zoomEvent.Detail?.Ratio}");
+            _ = LogEventAsync($"ZoomEvent, OldRatio: {zoomEvent.Detail?.OldRatio}, Ratio: {zoomEvent.Detail?.Ratio}");
         }
 
-        public async void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveEvent)
+        public void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", $"CropMoveEvent, {cropMoveEvent.Detail?.ActionEvent}");
+            _ = LogEventAsync($"CropMoveEvent, {cropMoveEvent.Detail?.ActionEvent}");
         }
 
-        public async void OnCropReadyEvent(JSEventData<CropReadyEvent> cropReadyEvent)
+        public void OnCropReadyEvent(JSEventData<CropReadyEvent> cropReadyEvent)
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", "Cropper Is Ready");
+            _ = LogEventAsync("Cropper Is Ready");
         }
 
-        public async void OnLoadImageEvent()
+        public void OnLoadImageEvent()
         {
-            await JSRuntime!.InvokeVoidAsync("console.log", "Image Is loaded");
+            _ = LogEventAsync("Image Is loaded");
+        }
+
+        private async Task LogEventAsync(string message)
+        {
+            try
+            {
+                await JSRuntime!.InvokeVoidAsync("console.log", message);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
         }
 
         public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
@@ -100,14 +111,13 @@ namespace Cropper.Blazor.MAUI.Net11.Components.Pages
 
         public async Task GetCroppedCanvasDataURL(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
-            // Zero-copy, non-blocking Object URL export (safe even under Blazor Server's default 32 KB SignalR limit).
-            ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+            // Zero-copy, non-blocking Object URL export (1-RTT via GetObjectUrlAsync; safe under Blazor Server's 32 KB SignalR limit).
+            using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
                 getCroppedCanvasOptions);
 
             try
             {
-                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                string croppedCanvasObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+                string croppedCanvasObjectUrl = await imageReceiver.GetObjectUrlAsync();
 
                 DialogParameters parameters = new()
                 {
@@ -136,14 +146,13 @@ namespace Cropper.Blazor.MAUI.Net11.Components.Pages
                 string oldSrc = Src;
 
                 // Zero-copy background Object URL import (falls back to chunked streaming when ElementReference is unavailable).
-                ImageReceiver imageReceiver = inputFile?.Element is ElementReference inputElement
+                using ImageReceiver imageReceiver = inputFile?.Element is ElementReference inputElement
                     ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
                     : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
 
                 try
                 {
-                    using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                    Src = Encoding.UTF8.GetString(urlStream.ToArray());
+                    Src = await imageReceiver.GetObjectUrlAsync();
                     IsErrorLoadImage = false;
                     cropperComponent?.Destroy();
                     await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);

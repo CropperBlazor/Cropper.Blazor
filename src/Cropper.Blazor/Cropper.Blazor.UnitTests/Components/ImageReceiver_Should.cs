@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -18,6 +18,7 @@ namespace Cropper.Blazor.UnitTests.Components
     {
         [Theory]
         [InlineData(nameof(ImageReceiver.CompleteImageTransfer))]
+        [InlineData(nameof(ImageReceiver.CompleteImageTransferWithChunkAsync))]
         [InlineData(nameof(ImageReceiver.HandleImageProcessingError))]
         [InlineData(nameof(ImageReceiver.ReceiveImageChunkAsync))]
         public void Verify_Method_To_Be_Invokable_From_JS<T>(string methodName)
@@ -157,20 +158,26 @@ namespace Cropper.Blazor.UnitTests.Components
                 expected[i] = (byte)(i & 0xFF);
             }
 
-            var receiver = new ImageReceiver();
+            using var receiver = new ImageReceiver();
             Stopwatch stopwatch = Stopwatch.StartNew();
 
-            // act
-            for (int offset = 0; offset < totalSize; offset += chunkSize)
+            // act - stream producer concurrently with consumer to exercise bounded channel backpressure
+            Task producerTask = Task.Run(async () =>
             {
-                int count = Math.Min(chunkSize, totalSize - offset);
-                byte[] chunk = new byte[count];
-                Buffer.BlockCopy(expected, offset, chunk, 0, count);
-                await receiver.ReceiveImageChunkAsync(chunk);
-            }
-            receiver.CompleteImageTransfer();
+                for (int offset = 0; offset < totalSize; offset += chunkSize)
+                {
+                    int count = Math.Min(chunkSize, totalSize - offset);
+                    byte[] chunk = new byte[count];
+                    Buffer.BlockCopy(expected, offset, chunk, 0, count);
+                    bool accepted = await receiver.ReceiveImageChunkAsync(chunk);
+                    accepted.Should().BeTrue();
+                }
+
+                receiver.CompleteImageTransfer();
+            });
 
             using MemoryStream stream = await receiver.GetImageChunkStreamAsync();
+            await producerTask;
             stopwatch.Stop();
 
             // assert
@@ -219,22 +226,277 @@ namespace Cropper.Blazor.UnitTests.Components
                 chunkTemplate[i] = (byte)((i * 17 + 3) & 0xFF);
             }
 
-            // act
-            int remaining = totalSize;
-            while (remaining > 0)
+            // act - run producer concurrently with consumer under bounded backpressure
+            Task producerTask = Task.Run(async () =>
             {
-                int current = Math.Min(chunkSize, remaining);
-                byte[] chunk = current == chunkSize ? chunkTemplate : chunkTemplate.AsSpan(0, current).ToArray();
-                expectedHash.AppendData(chunk);
-                await receiver.ReceiveImageChunkAsync(chunk);
-                remaining -= current;
-            }
-            receiver.CompleteImageTransfer();
+                int remaining = totalSize;
+                while (remaining > 0)
+                {
+                    int current = Math.Min(chunkSize, remaining);
+                    byte[] chunk = current == chunkSize ? chunkTemplate : chunkTemplate.AsSpan(0, current).ToArray();
+                    expectedHash.AppendData(chunk);
+                    bool accepted = await receiver.ReceiveImageChunkAsync(chunk);
+                    accepted.Should().BeTrue();
+                    remaining -= current;
+                }
+
+                receiver.CompleteImageTransfer();
+            });
 
             long totalWritten = await receiver.CopyToAsync(sink);
+            await producerTask;
+            receiver.Dispose();
 
             // assert
             totalWritten.Should().Be(totalSize);
+            sink.BytesWritten.Should().Be(totalSize);
+            sink.GetHashHex().Should().Be(Convert.ToHexString(expectedHash.GetHashAndReset()));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        [InlineData(-64)]
+        public void Constructor_Should_Throw_When_Capacity_Is_Not_Positive(int capacity)
+        {
+            // act
+            Action act = () => _ = new ImageReceiver(capacity);
+
+            // assert
+            act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("capacity");
+        }
+
+        [Fact]
+        public async Task CompleteImageTransferWithChunkAsync_And_GetObjectUrlAsync_Should_Deliver_Single_Chunk_Zero_Copy_Url()
+        {
+            // arrange
+            const string expectedUrl = "blob:https://localhost/4f2a8c2e-single-rtt";
+            byte[] encoded = System.Text.Encoding.UTF8.GetBytes(expectedUrl);
+            using var receiver = new ImageReceiver();
+
+            // act
+            bool accepted = await receiver.CompleteImageTransferWithChunkAsync(encoded);
+            string actualUrl = await receiver.GetObjectUrlAsync();
+
+            // assert
+            accepted.Should().BeTrue();
+            actualUrl.Should().Be(expectedUrl);
+        }
+
+        [Fact]
+        public async Task GetStringAsync_Should_Support_Empty_And_MultiChunk_Utf8_Payloads()
+        {
+            // arrange - empty
+            using var emptyReceiver = new ImageReceiver();
+            emptyReceiver.CompleteImageTransfer();
+
+            // act & assert - empty
+            (await emptyReceiver.GetStringAsync()).Should().BeEmpty();
+
+            // arrange - multi-chunk with multi-byte UTF-8 character split across chunks
+            const string expected = "blob:https://localhost/üñîçødé-日本語-image";
+            byte[] fullBytes = System.Text.Encoding.UTF8.GetBytes(expected);
+            int splitPoint = fullBytes.Length / 2;
+            using var multiReceiver = new ImageReceiver();
+
+            // act
+            await multiReceiver.ReceiveImageChunkAsync(fullBytes.AsSpan(0, splitPoint).ToArray());
+            await multiReceiver.CompleteImageTransferWithChunkAsync(fullBytes.AsSpan(splitPoint).ToArray());
+            string actual = await multiReceiver.GetStringAsync();
+
+            // assert
+            actual.Should().Be(expected);
+        }
+
+        [Fact]
+        public async Task GetObjectUrlAsync_Should_Allocate_Less_Than_MemoryStream_ToArray_For_Single_Chunk_Urls()
+        {
+            // arrange
+            byte[] encodedUrl = System.Text.Encoding.UTF8.GetBytes("blob:https://localhost/01234567-89ab-cdef-0123-456789abcdef");
+            const int iterations = 200;
+
+            // Warm up JIT & caches
+            using (var warmup = new ImageReceiver())
+            {
+                await warmup.CompleteImageTransferWithChunkAsync(encodedUrl);
+                _ = await warmup.GetObjectUrlAsync();
+            }
+
+            // act - measure GetObjectUrlAsync fast-path
+            long beforeFastPath = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < iterations; i++)
+            {
+                using var receiver = new ImageReceiver();
+                await receiver.CompleteImageTransferWithChunkAsync(encodedUrl);
+                string url = await receiver.GetObjectUrlAsync();
+                url.Length.Should().Be(encodedUrl.Length);
+            }
+            long fastPathBytes = GC.GetAllocatedBytesForCurrentThread() - beforeFastPath;
+
+            // act - measure legacy MemoryStream + ToArray path
+            long beforeLegacy = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < iterations; i++)
+            {
+                using var receiver = new ImageReceiver();
+                await receiver.CompleteImageTransferWithChunkAsync(encodedUrl);
+                using MemoryStream ms = await receiver.GetImageChunkStreamAsync();
+                string url = System.Text.Encoding.UTF8.GetString(ms.ToArray());
+                url.Length.Should().Be(encodedUrl.Length);
+            }
+            long legacyBytes = GC.GetAllocatedBytesForCurrentThread() - beforeLegacy;
+
+            // assert - single-chunk GetObjectUrlAsync avoids MemoryStream + buffer + ToArray allocations
+            fastPathBytes.Should().BeLessThan(legacyBytes);
+        }
+
+        [Fact]
+        public async Task Bounded_Channel_Should_Apply_Backpressure_And_Preserve_Sha256_Parity_Under_Stress()
+        {
+            // arrange
+            const int capacity = 4;
+            const int totalChunks = 256;
+            const int chunkSize = 8192;
+            using var receiver = new ImageReceiver(capacity);
+            using var expectedHash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            using var sink = new HashingSinkStream();
+            int producedCount = 0;
+            int consumedCount = 0;
+            int maxObservedInFlight = 0;
+
+            // act
+            Task producerTask = Task.Run(async () =>
+            {
+                for (int i = 0; i < totalChunks; i++)
+                {
+                    byte[] chunk = new byte[chunkSize];
+                    chunk[0] = (byte)(i & 0xFF);
+                    chunk[chunkSize - 1] = (byte)((i * 7) & 0xFF);
+                    expectedHash.AppendData(chunk);
+
+                    bool accepted = await receiver.ReceiveImageChunkAsync(chunk);
+                    accepted.Should().BeTrue();
+
+                    int currentProduced = Interlocked.Increment(ref producedCount);
+                    int inFlight = currentProduced - Volatile.Read(ref consumedCount);
+                    int prevMax;
+                    while (inFlight > (prevMax = Volatile.Read(ref maxObservedInFlight)))
+                    {
+                        Interlocked.CompareExchange(ref maxObservedInFlight, inFlight, prevMax);
+                    }
+                }
+
+                receiver.CompleteImageTransfer();
+            });
+
+            await foreach (byte[] chunk in receiver.GetImageStreamAsync())
+            {
+                await sink.WriteAsync(chunk, 0, chunk.Length);
+                Interlocked.Increment(ref consumedCount);
+                if (consumedCount % 32 == 0)
+                {
+                    await Task.Delay(1);
+                }
+            }
+
+            await producerTask;
+
+            // assert
+            sink.BytesWritten.Should().Be((long)totalChunks * chunkSize);
+            sink.GetHashHex().Should().Be(Convert.ToHexString(expectedHash.GetHashAndReset()));
+            // Bounded capacity=4 keeps in-flight chunks strictly bounded (at most capacity + 2 due to concurrent scheduling)
+            maxObservedInFlight.Should().BeLessThanOrEqualTo(capacity + 2);
+        }
+
+        [Fact]
+        public async Task Cancel_And_Dispose_Should_Abort_Blocked_Producer_And_Be_Idempotent()
+        {
+            // arrange - fill a tiny bounded channel (capacity 2) so the 3rd write blocks
+            using var receiver = new ImageReceiver(capacity: 2);
+            (await receiver.ReceiveImageChunkAsync(new byte[] { 1 })).Should().BeTrue();
+            (await receiver.ReceiveImageChunkAsync(new byte[] { 2 })).Should().BeTrue();
+
+            ValueTask<bool> blockedWrite = receiver.ReceiveImageChunkAsync(new byte[] { 3 });
+
+            // act - cancel while producer is blocked on full channel
+            receiver.Cancel();
+            bool blockedResult = await blockedWrite;
+            bool subsequentChunkResult = await receiver.ReceiveImageChunkAsync(new byte[] { 4 });
+            bool subsequentSingleRttResult = await receiver.CompleteImageTransferWithChunkAsync(new byte[] { 5 });
+
+            // idempotent cancel + dispose
+            receiver.Cancel();
+            receiver.Dispose();
+            receiver.Dispose();
+
+            // assert
+            receiver.IsCanceled.Should().BeTrue();
+            blockedResult.Should().BeFalse();
+            subsequentChunkResult.Should().BeFalse();
+            subsequentSingleRttResult.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task ReceiveImageChunkAsync_Should_Return_False_After_CompleteImageTransfer()
+        {
+            // arrange
+            using var receiver = new ImageReceiver();
+            receiver.CompleteImageTransfer();
+
+            // act
+            bool accepted = await receiver.ReceiveImageChunkAsync(new byte[] { 1, 2, 3 });
+
+            // assert
+            accepted.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task GetObjectUrlAsync_Should_Throw_OperationCanceledException_When_Canceled_Before_Read()
+        {
+            // arrange
+            using var receiver = new ImageReceiver();
+            receiver.Cancel();
+
+            // act & assert
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => receiver.GetObjectUrlAsync());
+        }
+
+        [Fact]
+        public async Task CopyToAsync_Should_Stream_20MiB_Stress_Payload_Under_Tight_Backpressure()
+        {
+            // arrange - 20 MiB streamed through a 16-slot bounded channel (max ~365 KB buffered at any instant)
+            const int totalSize = 20 * 1024 * 1024;
+            const int chunkSize = 22848;
+            using var receiver = new ImageReceiver(capacity: 16);
+            using var expectedHash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            using var sink = new HashingSinkStream();
+
+            byte[] chunkTemplate = new byte[chunkSize];
+            for (int i = 0; i < chunkSize; i++)
+            {
+                chunkTemplate[i] = (byte)((i * 29 + 11) & 0xFF);
+            }
+
+            // act
+            Task producerTask = Task.Run(async () =>
+            {
+                int remaining = totalSize;
+                while (remaining > 0)
+                {
+                    int current = Math.Min(chunkSize, remaining);
+                    byte[] chunk = current == chunkSize ? chunkTemplate : chunkTemplate.AsSpan(0, current).ToArray();
+                    expectedHash.AppendData(chunk);
+                    (await receiver.ReceiveImageChunkAsync(chunk)).Should().BeTrue();
+                    remaining -= current;
+                }
+
+                receiver.CompleteImageTransfer();
+            });
+
+            long written = await receiver.CopyToAsync(sink);
+            await producerTask;
+
+            // assert
+            written.Should().Be(totalSize);
             sink.BytesWritten.Should().Be(totalSize);
             sink.GetHashHex().Should().Be(Convert.ToHexString(expectedHash.GetHashAndReset()));
         }

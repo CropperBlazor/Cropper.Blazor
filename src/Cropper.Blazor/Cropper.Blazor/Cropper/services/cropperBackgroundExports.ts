@@ -1,15 +1,34 @@
-import type { CropperBlazor as CroppedCanvasReceiverTypes } from "./types/components/cropped-canvas-receiver.custom";
-import type { CropperBlazor as ImageReceiverTypes } from "./types/components/image-receiver.custom";
-import type { CropperBlazor as DotNetTypes } from "./types/global/dotnet-global.custom";
-import { CropperBlazor as UrlImageHelper } from "./helpers/cropper-url-image-helper";
-import type { CropperDataInteropCommands } from "./cropperDataInteropCommands";
-import type { CropperSelectionInteropCommands } from "./cropperSelectionInteropCommands";
-import type { CropperId, LegacyCroppedCanvasOptions } from "./cropperJsInterop.types";
+import type { CropperBlazor as CroppedCanvasReceiverTypes } from "../types/components/cropped-canvas-receiver.custom";
+import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
+import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
+import { CropperBlazor as UrlImageHelper } from "../helpers/cropper-url-image-helper";
+import type { CropperDataInteropCommands } from "../commands/cropperDataInteropCommands";
+import type { CropperSelectionInteropCommands } from "../commands/cropperSelectionInteropCommands";
+import type { CropperId, LegacyCroppedCanvasOptions } from "../cropperJsInterop.types";
+import {
+  BACKGROUND_TASK_DELAY_MS,
+  CANVAS_RECEIVER_METHODS,
+  DEFAULT_FILE_INDEX,
+  IMAGE_RECEIVER_METHODS,
+  INTEROP_ERROR_MESSAGES,
+} from "../constants/cropperInteropConstants";
 
 declare const DotNet: DotNetTypes.Global.DotNetNamespace;
 
 export function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+async function safeInvokeError<T, K extends keyof T & string>(
+  receiverRef: DotNetTypes.Global.DotNetObjectReference<T>,
+  methodName: K,
+  error: unknown,
+): Promise<void> {
+  try {
+    await receiverRef.invokeMethodAsync(methodName, getErrorMessage(error));
+  } catch {
+    // Receiver may already be disposed or the Blazor circuit disconnected.
+  }
 }
 
 export class CropperBackgroundExports {
@@ -19,7 +38,11 @@ export class CropperBackgroundExports {
       CropperSelectionInteropCommands,
       "selectionToCanvas" | "selectionToCanvasByIndex"
     >,
-    private readonly replaceImage: (id: CropperId, url: string) => void,
+    private readonly replaceImage: (
+      id: CropperId,
+      url: string,
+      revokePreviousBlobUrl?: boolean,
+    ) => void,
     private readonly readBlobInChunks: (
       blob: Blob | null,
       dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
@@ -39,14 +62,14 @@ export class CropperBackgroundExports {
         const canvas: HTMLCanvasElement = await this.dataCommands.getCroppedCanvas(id, options);
         const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
 
-        await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
-      } catch (error) {
         await dotNetCanvasReceiverRef.invokeMethodAsync(
-          "HandleCanvasProcessingError",
-          getErrorMessage(error),
+          CANVAS_RECEIVER_METHODS.RECEIVE_CANVAS,
+          jsRef,
         );
+      } catch (error) {
+        await safeInvokeError(dotNetCanvasReceiverRef, CANVAS_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   async getSelectionCanvasInBackground(
@@ -62,14 +85,14 @@ export class CropperBackgroundExports {
         );
         const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
 
-        await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
-      } catch (error) {
         await dotNetCanvasReceiverRef.invokeMethodAsync(
-          "HandleCanvasProcessingError",
-          getErrorMessage(error),
+          CANVAS_RECEIVER_METHODS.RECEIVE_CANVAS,
+          jsRef,
         );
+      } catch (error) {
+        await safeInvokeError(dotNetCanvasReceiverRef, CANVAS_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   async getSelectionCanvasByIndexInBackground(
@@ -83,9 +106,10 @@ export class CropperBackgroundExports {
         const canvas = await this.selectionCommands.selectionToCanvasByIndex(id, index, options);
 
         if (!canvas) {
-          await dotNetCanvasReceiverRef.invokeMethodAsync(
-            "HandleCanvasProcessingError",
-            `Selection at index ${index} was not found.`,
+          await safeInvokeError(
+            dotNetCanvasReceiverRef,
+            CANVAS_RECEIVER_METHODS.HANDLE_ERROR,
+            INTEROP_ERROR_MESSAGES.selectionNotFound(index),
           );
 
           return;
@@ -93,14 +117,14 @@ export class CropperBackgroundExports {
 
         const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
 
-        await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
-      } catch (error) {
         await dotNetCanvasReceiverRef.invokeMethodAsync(
-          "HandleCanvasProcessingError",
-          getErrorMessage(error),
+          CANVAS_RECEIVER_METHODS.RECEIVE_CANVAS,
+          jsRef,
         );
+      } catch (error) {
+        await safeInvokeError(dotNetCanvasReceiverRef, CANVAS_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   replaceImageInBackground(
@@ -108,52 +132,66 @@ export class CropperBackgroundExports {
     imageStream: DotNetTypes.Global.DotNetStreamReference,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     maximumReceiveChunkSize?: number,
+    revokePreviousBlobUrl = false,
   ) {
     setTimeout(async () => {
-      try {
-        const helper = this.getUrlImageHelper();
-        const objectUrl: string = await helper.getImageUsingStreaming(imageStream);
+      const helper = this.getUrlImageHelper();
+      let createdObjectUrl: string | null = null;
+      let boundToImage = false;
 
-        this.replaceImage(id, objectUrl);
+      try {
+        createdObjectUrl = await helper.getImageUsingStreaming(imageStream);
+
+        this.replaceImage(id, createdObjectUrl, revokePreviousBlobUrl);
+        boundToImage = true;
+
         await helper.sendTextToImageReceiver(
-          objectUrl,
+          createdObjectUrl,
           dotNetImageReceiverRef,
           maximumReceiveChunkSize,
         );
       } catch (error) {
-        await dotNetImageReceiverRef.invokeMethodAsync(
-          "HandleImageProcessingError",
-          getErrorMessage(error),
-        );
+        if (createdObjectUrl && !boundToImage) {
+          helper.revokeObjectUrl(createdObjectUrl);
+        }
+
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   replaceImageFromInputElementInBackground(
     id: CropperId,
     inputElement: HTMLInputElement | null,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
-    fileIndex = 0,
+    fileIndex = DEFAULT_FILE_INDEX,
     maximumReceiveChunkSize?: number,
+    revokePreviousBlobUrl = false,
   ) {
     setTimeout(async () => {
-      try {
-        const helper = this.getUrlImageHelper();
-        const objectUrl: string = helper.getObjectUrlFromInputElement(inputElement, fileIndex);
+      const helper = this.getUrlImageHelper();
+      let createdObjectUrl: string | null = null;
+      let boundToImage = false;
 
-        this.replaceImage(id, objectUrl);
+      try {
+        createdObjectUrl = helper.getObjectUrlFromInputElement(inputElement, fileIndex);
+
+        this.replaceImage(id, createdObjectUrl, revokePreviousBlobUrl);
+        boundToImage = true;
+
         await helper.sendTextToImageReceiver(
-          objectUrl,
+          createdObjectUrl,
           dotNetImageReceiverRef,
           maximumReceiveChunkSize,
         );
       } catch (error) {
-        await dotNetImageReceiverRef.invokeMethodAsync(
-          "HandleImageProcessingError",
-          getErrorMessage(error),
-        );
+        if (createdObjectUrl && !boundToImage) {
+          helper.revokeObjectUrl(createdObjectUrl);
+        }
+
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   sendCanvasInChunks(
@@ -171,7 +209,7 @@ export class CropperBackgroundExports {
         encoderOptions,
         maximumReceiveChunkSize,
       );
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   sendImageInChunks(
@@ -194,12 +232,9 @@ export class CropperBackgroundExports {
           maximumReceiveChunkSize,
         );
       } catch (error) {
-        await dotNetImageReceiverRef.invokeMethodAsync(
-          "HandleImageProcessingError",
-          getErrorMessage(error),
-        );
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   sendCanvasObjectUrlInBackground(
@@ -217,7 +252,7 @@ export class CropperBackgroundExports {
         encoderOptions,
         maximumReceiveChunkSize,
       );
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   sendCroppedCanvasObjectUrlInBackground(
@@ -240,12 +275,74 @@ export class CropperBackgroundExports {
           maximumReceiveChunkSize,
         );
       } catch (error) {
-        await dotNetImageReceiverRef.invokeMethodAsync(
-          "HandleImageProcessingError",
-          getErrorMessage(error),
-        );
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
-    }, 0);
+    }, BACKGROUND_TASK_DELAY_MS);
+  }
+
+  sendSelectionCanvasObjectUrlInBackground(
+    cropperComponentId: CropperId,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    setTimeout(async () => {
+      try {
+        const canvas = await this.selectionCommands.selectionToCanvas(cropperComponentId, options);
+
+        this.streamCanvasAsObjectUrl(
+          canvas,
+          dotNetImageReceiverRef,
+          type,
+          encoderOptions,
+          maximumReceiveChunkSize,
+        );
+      } catch (error) {
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
+      }
+    }, BACKGROUND_TASK_DELAY_MS);
+  }
+
+  sendSelectionCanvasObjectUrlByIndexInBackground(
+    cropperComponentId: CropperId,
+    index: number,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    setTimeout(async () => {
+      try {
+        const canvas = await this.selectionCommands.selectionToCanvasByIndex(
+          cropperComponentId,
+          index,
+          options,
+        );
+
+        if (!canvas) {
+          await safeInvokeError(
+            dotNetImageReceiverRef,
+            IMAGE_RECEIVER_METHODS.HANDLE_ERROR,
+            INTEROP_ERROR_MESSAGES.selectionNotFound(index),
+          );
+
+          return;
+        }
+
+        this.streamCanvasAsObjectUrl(
+          canvas,
+          dotNetImageReceiverRef,
+          type,
+          encoderOptions,
+          maximumReceiveChunkSize,
+        );
+      } catch (error) {
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
+      }
+    }, BACKGROUND_TASK_DELAY_MS);
   }
 
   private streamCanvasChunks(
@@ -261,9 +358,10 @@ export class CropperBackgroundExports {
           try {
             await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
           } catch (error) {
-            await dotNetImageReceiverRef.invokeMethodAsync(
-              "HandleImageProcessingError",
-              getErrorMessage(error),
+            await safeInvokeError(
+              dotNetImageReceiverRef,
+              IMAGE_RECEIVER_METHODS.HANDLE_ERROR,
+              error,
             );
           }
         },
@@ -271,10 +369,7 @@ export class CropperBackgroundExports {
         encoderOptions,
       );
     } catch (error) {
-      void dotNetImageReceiverRef.invokeMethodAsync(
-        "HandleImageProcessingError",
-        getErrorMessage(error),
-      );
+      void safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
     }
   }
 
@@ -288,23 +383,34 @@ export class CropperBackgroundExports {
     try {
       canvas.toBlob(
         async (blob: Blob | null) => {
+          const helper = this.getUrlImageHelper();
+          let createdObjectUrl: string | null = null;
+
           try {
             if (!(blob instanceof Blob)) {
-              throw new TypeError("Failed to create image Blob from canvas.");
+              throw new TypeError(INTEROP_ERROR_MESSAGES.CANVAS_BLOB_FAILED);
             }
 
-            const helper = this.getUrlImageHelper();
-            const objectUrl: string = URL.createObjectURL(blob);
+            createdObjectUrl = URL.createObjectURL(blob);
 
-            await helper.sendTextToImageReceiver(
-              objectUrl,
+            const accepted = await helper.sendTextToImageReceiver(
+              createdObjectUrl,
               dotNetImageReceiverRef,
               maximumReceiveChunkSize,
             );
+
+            if (!accepted) {
+              helper.revokeObjectUrl(createdObjectUrl);
+            }
           } catch (error) {
-            await dotNetImageReceiverRef.invokeMethodAsync(
-              "HandleImageProcessingError",
-              getErrorMessage(error),
+            if (createdObjectUrl) {
+              helper.revokeObjectUrl(createdObjectUrl);
+            }
+
+            await safeInvokeError(
+              dotNetImageReceiverRef,
+              IMAGE_RECEIVER_METHODS.HANDLE_ERROR,
+              error,
             );
           }
         },
@@ -312,10 +418,7 @@ export class CropperBackgroundExports {
         encoderOptions,
       );
     } catch (error) {
-      void dotNetImageReceiverRef.invokeMethodAsync(
-        "HandleImageProcessingError",
-        getErrorMessage(error),
-      );
+      void safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
     }
   }
 }

@@ -1,14 +1,42 @@
 ﻿import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
+import {
+  BACKGROUND_TASK_DELAY_MS,
+  CROPPER_ATTRIBUTES,
+  DEFAULT_FILE_INDEX,
+  IMAGE_RECEIVER_METHODS,
+  INTEROP_ERROR_MESSAGES,
+  isBlobUrl,
+} from "../constants/cropperInteropConstants";
 import { CropperBlazor as BlobHelper } from "./blob-helper";
 
 export namespace CropperBlazor.Helpers {
+  async function safeNotifyUrlImageError(
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    error: unknown,
+  ): Promise<void> {
+    try {
+      const message = error instanceof Error ? error.message : String(error);
+
+      await dotNetImageReceiverRef.invokeMethodAsync(IMAGE_RECEIVER_METHODS.HANDLE_ERROR, message);
+    } catch {
+      // Receiver may already be disposed or the Blazor circuit disconnected.
+    }
+  }
+
   export class CropperUrlImageHelper {
     async getImageUsingStreaming(
       imageStream: DotNetTypes.Global.DotNetStreamReference,
     ): Promise<string> {
       if (typeof imageStream.stream === "function") {
         const readableStream: ReadableStream<Uint8Array> = await imageStream.stream();
+
+        if (typeof Response === "function") {
+          const blob: Blob = await new Response(readableStream).blob();
+
+          return URL.createObjectURL(blob);
+        }
+
         const reader: ReadableStreamDefaultReader<Uint8Array> = readableStream.getReader();
         const chunks: Uint8Array<ArrayBuffer>[] = [];
 
@@ -41,21 +69,24 @@ export namespace CropperBlazor.Helpers {
       return URL.createObjectURL(blob);
     }
 
-    getObjectUrlFromInputElement(inputElement: HTMLInputElement | null, fileIndex = 0): string {
+    getObjectUrlFromInputElement(
+      inputElement: HTMLInputElement | null,
+      fileIndex = DEFAULT_FILE_INDEX,
+    ): string {
       if (!inputElement || !inputElement.files) {
-        throw new Error("A valid file input element with selected files is required.");
+        throw new Error(INTEROP_ERROR_MESSAGES.INVALID_INPUT_ELEMENT);
       }
 
       if (fileIndex < 0 || fileIndex >= inputElement.files.length) {
         throw new RangeError(
-          `File index ${fileIndex} is out of range for selected files count ${inputElement.files.length}.`,
+          INTEROP_ERROR_MESSAGES.fileIndexOutOfRange(fileIndex, inputElement.files.length),
         );
       }
 
       const file: File | null = inputElement.files[fileIndex];
 
       if (!file) {
-        throw new Error(`No file was found at index ${fileIndex}.`);
+        throw new Error(INTEROP_ERROR_MESSAGES.fileNotFoundAtIndex(fileIndex));
       }
 
       return URL.createObjectURL(file);
@@ -65,15 +96,14 @@ export namespace CropperBlazor.Helpers {
       text: string,
       dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
       maximumReceiveChunkSize?: number,
-    ): Promise<void> {
+    ): Promise<boolean> {
       const encoded: Uint8Array = new TextEncoder().encode(text);
 
-      await BlobHelper.Helpers.sendUint8ArrayChunks(
+      return await BlobHelper.Helpers.sendSingleChunkAndComplete(
         encoded,
         dotNetImageReceiverRef,
         maximumReceiveChunkSize,
       );
-      await dotNetImageReceiverRef.invokeMethodAsync("CompleteImageTransfer");
     }
 
     getImageUsingStreamingInBackground(
@@ -82,53 +112,69 @@ export namespace CropperBlazor.Helpers {
       maximumReceiveChunkSize?: number,
     ): void {
       setTimeout(async () => {
-        try {
-          const objectUrl: string = await this.getImageUsingStreaming(imageStream);
+        let createdObjectUrl: string | null = null;
 
-          await this.sendTextToImageReceiver(
-            objectUrl,
+        try {
+          createdObjectUrl = await this.getImageUsingStreaming(imageStream);
+
+          const accepted = await this.sendTextToImageReceiver(
+            createdObjectUrl,
             dotNetImageReceiverRef,
             maximumReceiveChunkSize,
           );
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
 
-          await dotNetImageReceiverRef.invokeMethodAsync("HandleImageProcessingError", message);
+          if (!accepted) {
+            this.revokeObjectUrl(createdObjectUrl);
+          }
+        } catch (error) {
+          if (createdObjectUrl) {
+            this.revokeObjectUrl(createdObjectUrl);
+          }
+
+          await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
         }
-      }, 0);
+      }, BACKGROUND_TASK_DELAY_MS);
     }
 
     getImageFromInputElementInBackground(
       inputElement: HTMLInputElement | null,
       dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
-      fileIndex = 0,
+      fileIndex = DEFAULT_FILE_INDEX,
       maximumReceiveChunkSize?: number,
     ): void {
       setTimeout(async () => {
-        try {
-          const objectUrl: string = this.getObjectUrlFromInputElement(inputElement, fileIndex);
+        let createdObjectUrl: string | null = null;
 
-          await this.sendTextToImageReceiver(
-            objectUrl,
+        try {
+          createdObjectUrl = this.getObjectUrlFromInputElement(inputElement, fileIndex);
+
+          const accepted = await this.sendTextToImageReceiver(
+            createdObjectUrl,
             dotNetImageReceiverRef,
             maximumReceiveChunkSize,
           );
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
 
-          await dotNetImageReceiverRef.invokeMethodAsync("HandleImageProcessingError", message);
+          if (!accepted) {
+            this.revokeObjectUrl(createdObjectUrl);
+          }
+        } catch (error) {
+          if (createdObjectUrl) {
+            this.revokeObjectUrl(createdObjectUrl);
+          }
+
+          await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
         }
-      }, 0);
+      }, BACKGROUND_TASK_DELAY_MS);
     }
 
     revokeObjectUrl(url: string | null | undefined): void {
-      if (!url || !url.startsWith("blob:")) {
+      if (!isBlobUrl(url)) {
         return;
       }
 
       setTimeout(() => {
         URL.revokeObjectURL(url);
-      }, 0);
+      }, BACKGROUND_TASK_DELAY_MS);
     }
 
     revokeObjectUrlFromElement(element: Element | null | undefined): void {
@@ -137,7 +183,11 @@ export namespace CropperBlazor.Helpers {
       }
 
       const src: string | null | undefined =
-        element.getAttribute?.("src") ?? (element as HTMLImageElement).src;
+        element.getAttribute?.(CROPPER_ATTRIBUTES.SRC) ?? (element as HTMLImageElement).src;
+
+      if (!isBlobUrl(src)) {
+        return;
+      }
 
       this.revokeObjectUrl(src);
     }

@@ -1,4 +1,3 @@
-@using System.Text
 @using Cropper.Blazor.Components
 @using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Extensions
@@ -90,22 +89,18 @@
 
         string? previousUrl = croppedObjectUrl;
 
-        // Zero-copy, non-blocking export: browser encodes Blob asynchronously and returns only a ~70-byte blob: URL.
-        ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+        // Zero-copy, non-blocking export: browser encodes Blob asynchronously and returns only a ~70-byte blob: URL in 1 round-trip.
+        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
             getCroppedCanvasOptions,
             "image/png",
             1);
 
         try
         {
-            using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-            croppedObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+            croppedObjectUrl = await imageReceiver.GetObjectUrlAsync();
 
-            // Non-blocking revocation of the previous blob: URL (no-op for non-blob URLs).
-            if (!string.IsNullOrEmpty(previousUrl))
-            {
-                await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
-            }
+            // Non-blocking revocation of the previous blob: URL (zero-interop no-op for null/non-blob URLs).
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
         }
         catch (ImageProcessingException)
         {
@@ -125,10 +120,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (!string.IsNullOrEmpty(croppedObjectUrl))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
     }
 }
 

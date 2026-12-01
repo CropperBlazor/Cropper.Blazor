@@ -202,29 +202,26 @@ namespace Cropper.Blazor.Demo.Shared.Components
             StateHasChanged();
 
             Stopwatch stopwatch = Stopwatch.StartNew();
-            ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+            using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
                 getCroppedCanvasOptions,
                 type: CropMimeType);
 
             try
             {
-                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                string croppedCanvasObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+                string croppedCanvasObjectUrl = await imageReceiver.GetObjectUrlAsync();
                 stopwatch.Stop();
 
+                int urlByteCount = Encoding.UTF8.GetByteCount(croppedCanvasObjectUrl);
                 string oldPreview = LastCroppedPreviewSrc;
                 LastCroppedPreviewSrc = croppedCanvasObjectUrl;
-                LastTotalBytes = urlStream.Length;
+                LastTotalBytes = urlByteCount;
                 LastChunkCount = 1;
-                LastMaxChunkBytes = (int)urlStream.Length;
+                LastMaxChunkBytes = urlByteCount;
                 LastElapsedMs = stopwatch.ElapsedMilliseconds;
                 LastValidImageHeader = croppedCanvasObjectUrl.StartsWith("blob:", StringComparison.OrdinalIgnoreCase);
                 OperationStatus = "success";
 
-                if (!string.IsNullOrEmpty(oldPreview))
-                {
-                    await UrlImageInterop.RevokeObjectUrlAsync(oldPreview);
-                }
+                await UrlImageInterop.RevokeObjectUrlAsync(oldPreview);
 
                 await InvokeAsync(StateHasChanged);
 
@@ -272,7 +269,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             StateHasChanged();
 
             Stopwatch stopwatch = Stopwatch.StartNew();
-            ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+            using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
                 getCroppedCanvasOptions,
                 type: CropMimeType,
                 number: 0.92f,
@@ -310,12 +307,11 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 bool isJpeg = header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
                 bool isPng = header.Length >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
 
-                ImageReceiver previewReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+                using ImageReceiver previewReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                     assembledStream,
                     leaveOpen: true);
 
-                using MemoryStream previewUrlStream = await previewReceiver.GetImageChunkStreamAsync();
-                string previewObjectUrl = Encoding.UTF8.GetString(previewUrlStream.ToArray());
+                string previewObjectUrl = await previewReceiver.GetObjectUrlAsync();
 
                 stopwatch.Stop();
 
@@ -372,7 +368,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 ?? (CropperJsInterop.IsBlazorServer ? 30 * 1024 : null);
 
             Stopwatch stopwatch = Stopwatch.StartNew();
-            ImageReceiver receiver = new();
+            using ImageReceiver receiver = new();
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             try
@@ -447,7 +443,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             Stopwatch stopwatch = Stopwatch.StartNew();
             string oldSrc = Src;
 
-            ImageReceiver imageReceiver = useZeroCopyInput && inputFile?.Element is ElementReference inputElement
+            using ImageReceiver imageReceiver = useZeroCopyInput && inputFile?.Element is ElementReference inputElement
                 ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
                 : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                     imageFile,
@@ -455,14 +451,13 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
             try
             {
-                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                Src = Encoding.UTF8.GetString(urlStream.ToArray());
+                Src = await imageReceiver.GetObjectUrlAsync();
                 stopwatch.Stop();
 
                 IsErrorLoadImage = false;
                 LastTotalBytes = imageFile.Size;
                 LastChunkCount = 1;
-                LastMaxChunkBytes = (int)urlStream.Length;
+                LastMaxChunkBytes = Encoding.UTF8.GetByteCount(Src);
                 LastElapsedMs = stopwatch.ElapsedMilliseconds;
                 LastValidImageHeader = Src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase);
                 OperationStatus = "success";

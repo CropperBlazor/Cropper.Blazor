@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -133,18 +134,21 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Streams a replacement <see cref="IBrowserFile"/> in the background without blocking the UI thread,
         /// replaces the cropper image in JavaScript, and delivers the created UTF-8 Object URL via <see cref="ImageReceiver"/>.
-        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
         /// </summary>
         /// <param name="imageFile">The <see cref="IBrowserFile"/> to stream and replace into the active cropper.</param>
         /// <param name="maxAllowedSize">The maximum number of bytes that can be supplied by the stream. Defaults to 500 KB.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public async ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
             IBrowserFile imageFile,
-            long maxAllowedSize = 512000L,
+            long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
             CancellationToken cancellationToken = default,
-            int? maximumReceiveChunkSize = null)
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
         {
             if (imageFile is null)
             {
@@ -157,24 +161,28 @@ namespace Cropper.Blazor.Components
                 jsImageStream,
                 leaveOpen: false,
                 cancellationToken: cancellationToken,
-                maximumReceiveChunkSize: maximumReceiveChunkSize);
+                maximumReceiveChunkSize: maximumReceiveChunkSize,
+                revokePreviousBlobUrl: revokePreviousBlobUrl);
         }
 
         /// <summary>
         /// Streams a replacement <see cref="Stream"/> in the background without blocking the UI thread,
         /// replaces the cropper image in JavaScript, and delivers the created UTF-8 Object URL via <see cref="ImageReceiver"/>.
-        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
         /// </summary>
         /// <param name="imageStream">The readable <see cref="Stream"/> containing replacement image data.</param>
         /// <param name="leaveOpen">If <c>false</c>, disposes <paramref name="imageStream"/> once JavaScript finishes reading it.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public async ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
             Stream imageStream,
             bool leaveOpen = true,
             CancellationToken cancellationToken = default,
-            int? maximumReceiveChunkSize = null)
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
         {
             if (imageStream is null)
             {
@@ -189,29 +197,34 @@ namespace Cropper.Blazor.Components
                     dotnetImageStream,
                     receiverReference,
                     cancellationToken,
-                    maximumReceiveChunkSize));
+                    maximumReceiveChunkSize,
+                    revokePreviousBlobUrl),
+                cancellationToken);
         }
 
         /// <summary>
         /// Replaces the active cropper image directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
         /// with zero byte copying across the .NET/JavaScript boundary, delivering the created UTF-8 Object URL via <see cref="ImageReceiver"/>.
         /// Works identically across Blazor WebAssembly, Blazor Server, and Blazor Hybrid.
-        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
         /// </summary>
         /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public async ValueTask<ImageReceiver> ReplaceFromInputElementInBackgroundAsync(
             ElementReference inputFileElement,
-            int fileIndex = 0,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
-            int? maximumReceiveChunkSize = null)
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
         {
             if (fileIndex < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(fileIndex), "File index must be non-negative.");
+                throw new ArgumentOutOfRangeException(nameof(fileIndex), CropperErrorMessages.InvalidFileIndex);
             }
 
             return await ImageReceiver.InvokeWithReceiverAsync(
@@ -221,7 +234,9 @@ namespace Cropper.Blazor.Components
                     receiverReference,
                     fileIndex,
                     cancellationToken,
-                    maximumReceiveChunkSize));
+                    maximumReceiveChunkSize,
+                    revokePreviousBlobUrl),
+                cancellationToken);
         }
     }
 }

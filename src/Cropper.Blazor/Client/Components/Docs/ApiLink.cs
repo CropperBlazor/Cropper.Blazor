@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Exceptions;
@@ -82,7 +82,7 @@ namespace Cropper.Blazor.Client.Components.Docs
             }
 
             Assembly assembly = typeof(CropperComponent).Assembly;
-            Type[] types = assembly.GetTypes();
+            Type[] types = assembly.GetExportedTypes();
 
             foreach (Type x in types)
             {

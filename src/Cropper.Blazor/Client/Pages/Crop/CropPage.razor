@@ -54,7 +54,7 @@
                             <CodeInline>maximumReceiveChunkSize (optional)</CodeInline> - optional SignalR/interop message budget in bytes (Base64-aware smart chunking with a 256 B envelope reserve). When <CodeInline>null</CodeInline>, Blazor WebAssembly uses native stream chunks and Blazor Server automatically applies a safe 30 KB (<CodeInline>30720</CodeInline> B) budget.
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to cancel the transfer end-to-end (aborting the browser stream reader immediately).
                         </MudListItem>
                     </MudList>
                     <br>
@@ -74,9 +74,11 @@
         <DocsPageSection>
             <SectionHeader Title="Zero-Copy Object URL Export &amp; Revocation">
                 <Description>
-                    For UI previews, use <CodeInline Class="docs-code-warning">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>
-                    to encode the canvas off the UI thread and return only a lightweight <CodeInline>blob:</CodeInline> URL via
-                    <CodeInline>ImageReceiver</CodeInline> without transferring image bytes or Base64 strings across JS interop.
+                    For UI previews, use <CodeInline Class="docs-code-warning">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>,
+                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, or
+                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>
+                    to encode the canvas off the UI thread and deliver only a lightweight <CodeInline>blob:</CodeInline> URL in a single round-trip via
+                    <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline> without transferring image bytes or Base64 strings across JS interop.
                     Release previous Object URLs cleanly with <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlAsync</CodeInline>
                     or zero-string-transfer <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlFromElementAsync</CodeInline>.
                 </Description>
@@ -114,7 +116,10 @@
                             <CodeInline>onReceive (optional)</CodeInline> - async callback receiving the <CodeInline>CroppedCanvas</CodeInline> once generated in the background (or omit and pull via <CodeInline>await receiver.GetCroppedCanvasAsync()</CodeInline>);
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline>onError (optional)</CodeInline> - async callback invoked with <CodeInline>ImageProcessingException</CodeInline> if canvas creation fails in JavaScript (ideal for resetting UI loading states in callback mode);
+                        </MudListItem>
+                        <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to cancel the transfer end-to-end (aborting the browser stream reader immediately).
                         </MudListItem>
                     </MudList>
                     <MudAlert Class="mt-3" Severity="Severity.Info">
@@ -173,7 +178,7 @@
                             Pass a larger value (e.g., <CodeInline>524288</CodeInline> or <CodeInline>2097152</CodeInline> on .NET 7+) when your SignalR hub allows larger frames.
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to cancel the transfer end-to-end (aborting the browser stream reader immediately).
                         </MudListItem>
                     </MudList>
                     <MudAlert Class="mt-3" Severity="Severity.Info">

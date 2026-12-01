@@ -1,5 +1,11 @@
 import { ACTION_SELECT, CropperSelection } from "cropperjs";
 import {
+  CROPPER_ATTRIBUTES,
+  CROPPER_DEFAULTS,
+  CROPPER_DOM_EVENTS,
+  CROPPER_SELECTORS,
+} from "../constants/cropperInteropConstants";
+import {
   CropperId,
   CropperInstanceParts,
   CropperSelectionData,
@@ -7,7 +13,7 @@ import {
   LegacyCroppedCanvasOptions,
   LegacySelectionData,
   NullableNumber,
-} from "./cropperJsInterop.types";
+} from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
 type GetLimitedSelection = (
@@ -135,7 +141,7 @@ export class CropperSelectionInteropCommands {
     selections.forEach((selection) => this.ensureVisibleSelection(selection));
 
     canvas.dispatchEvent(
-      new CustomEvent("action", {
+      new CustomEvent(CROPPER_DOM_EVENTS.ACTION, {
         bubbles: true,
         cancelable: true,
         detail: {
@@ -160,7 +166,7 @@ export class CropperSelectionInteropCommands {
     }
 
     const { canvas } = this.getParts(id);
-    const shade = canvas.querySelector("cropper-shade") as
+    const shade = canvas.querySelector(CROPPER_SELECTORS.SHADE) as
       | (Element & { $change?: (x: number, y: number, width: number, height: number) => void })
       | null;
     const wasActive = Boolean(selection.active);
@@ -169,7 +175,7 @@ export class CropperSelectionInteropCommands {
       selection.$clear();
       shade?.$change?.(0, 0, 0, 0);
       selection.dispatchEvent(
-        new CustomEvent("change", {
+        new CustomEvent(CROPPER_DOM_EVENTS.CHANGE, {
           bubbles: true,
           cancelable: true,
           detail: { x: 0, y: 0, width: 0, height: 0 },
@@ -196,7 +202,7 @@ export class CropperSelectionInteropCommands {
       });
       shade?.$change?.(nextActive.x, nextActive.y, nextActive.width, nextActive.height);
       nextActive.dispatchEvent(
-        new CustomEvent("change", {
+        new CustomEvent(CROPPER_DOM_EVENTS.CHANGE, {
           bubbles: true,
           cancelable: true,
           detail: {
@@ -236,7 +242,7 @@ export class CropperSelectionInteropCommands {
       width: selection.width,
       height: selection.height,
       aspectRatio: selection.aspectRatio,
-      shape: selection.getAttribute("data-cropper-face"),
+      shape: selection.getAttribute(CROPPER_ATTRIBUTES.DATA_CROPPER_FACE),
     }));
   }
 
@@ -279,11 +285,11 @@ export class CropperSelectionInteropCommands {
   }
 
   applySelectionShape(selection: CropperSelection, shape: CropperSelectionShape) {
-    if (!shape || shape === "default") {
-      selection.removeAttribute("data-cropper-face");
+    if (!shape || shape === CROPPER_DEFAULTS.DEFAULT_SELECTION_SHAPE) {
+      selection.removeAttribute(CROPPER_ATTRIBUTES.DATA_CROPPER_FACE);
       return;
     }
 
-    selection.setAttribute("data-cropper-face", shape);
+    selection.setAttribute(CROPPER_ATTRIBUTES.DATA_CROPPER_FACE, shape);
   }
 }

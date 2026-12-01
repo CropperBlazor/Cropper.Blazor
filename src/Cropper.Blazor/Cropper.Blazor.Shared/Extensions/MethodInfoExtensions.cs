@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using MudBlazor;
@@ -252,20 +252,13 @@ namespace Cropper.Blazor.Shared.Extensions
 
             if (isShowGenericPart)
             {
-                if (GenericArgumentFormatter is not null)
-                {
-                    stringBuilder.Append("<a target=\"_blank\"><<a/ >");
-                }
-                else
-                {
-                    stringBuilder.Append('<');
-                }
+                stringBuilder.Append(GenericArgumentFormatter is not null ? "&lt;" : "<");
 
                 foreach (var t in type.GetGenericArguments())
                 {
                     if (!first)
                     {
-                        stringBuilder.Append(',');
+                        stringBuilder.Append(", ");
                     }
 
                     string typeName = t.TypeName();
@@ -280,7 +273,7 @@ namespace Cropper.Blazor.Shared.Extensions
                     first = false;
                 }
 
-                stringBuilder.Append('>');
+                stringBuilder.Append(GenericArgumentFormatter is not null ? "&gt;" : ">");
             }
 
             // Return result
@@ -326,9 +319,33 @@ namespace Cropper.Blazor.Shared.Extensions
 
         public static string CreateLink(this string name)
         {
-            if (name == "string")
+            if (name is "string" or "bool" or "int" or "long" or "float" or "double" or "decimal" or "void" or "object" or "byte[]")
             {
-                return $"<a target=\"_blank\">{name}</a>";
+                return $"<code>{name}</code>";
+            }
+            else if (name == "CancellationToken")
+            {
+                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken\">{name}</a>";
+            }
+            else if (name == "Stream")
+            {
+                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.io.stream\">{name}</a>";
+            }
+            else if (name == "Task")
+            {
+                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task\">{name}</a>";
+            }
+            else if (name == "ValueTask")
+            {
+                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask\">{name}</a>";
+            }
+            else if (name == "Func")
+            {
+                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.func-2\">{name}</a>";
+            }
+            else if (name == "IAsyncEnumerable")
+            {
+                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.iasyncenumerable-1\">{name}</a>";
             }
             else if (name == "Action")
             {

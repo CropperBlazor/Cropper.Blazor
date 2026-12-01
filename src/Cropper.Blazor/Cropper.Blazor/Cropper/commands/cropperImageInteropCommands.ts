@@ -1,11 +1,19 @@
 import { CropperCanvas, CropperImage } from "cropperjs";
 import {
+  BACKGROUND_TASK_DELAY_MS,
+  CROPPER_ATTRIBUTES,
+  CROPPER_DOM_EVENTS,
+  DEGREES_IN_HALF_CIRCLE,
+  isBlobUrl,
+  MATRIX_2D_INDEX,
+} from "../constants/cropperInteropConstants";
+import {
   CropperId,
   CropperInstanceParts,
   LegacyCropperInstanceOptions,
   NullableNumber,
   ZoomLimits,
-} from "./cropperJsInterop.types";
+} from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
 type GetImageZoomRatio = (image: CropperImage) => number;
@@ -49,17 +57,24 @@ export class CropperImageInteropCommands {
     return image.$moveTo(x, y);
   }
 
-  replace(id: CropperId, url: string) {
+  replace(id: CropperId, url: string, revokePreviousBlobUrl = false) {
     const { image } = this.getParts(id);
+    const previousSrc = image.getAttribute?.(CROPPER_ATTRIBUTES.SRC) ?? image.src;
 
     image.src = url;
+
+    if (revokePreviousBlobUrl && isBlobUrl(previousSrc) && previousSrc !== url) {
+      setTimeout(() => {
+        URL.revokeObjectURL(previousSrc);
+      }, BACKGROUND_TASK_DELAY_MS);
+    }
   }
 
   rotate(id: CropperId, degree: number) {
     const { image, selection } = this.getParts(id);
     const result = image.$rotate(`${degree}deg`);
 
-    selection.dispatchEvent(this.getSyntheticEvent("change"));
+    selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
 
     return result;
   }
@@ -67,17 +82,19 @@ export class CropperImageInteropCommands {
   rotateTo(id: CropperId, degree: number) {
     const { image } = this.getParts(id);
     const transform = image.$getTransform();
-    const scaleX = Math.hypot(transform[0], transform[1]) || 1;
-    const scaleY = Math.hypot(transform[2], transform[3]) || 1;
-    const radians = (degree * Math.PI) / 180;
+    const scaleX =
+      Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) || 1;
+    const scaleY =
+      Math.hypot(transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]) || 1;
+    const radians = (degree * Math.PI) / DEGREES_IN_HALF_CIRCLE;
 
     return image.$setTransform(
       Math.cos(radians) * scaleX,
       Math.sin(radians) * scaleX,
       -Math.sin(radians) * scaleY,
       Math.cos(radians) * scaleY,
-      transform[4],
-      transform[5],
+      transform[MATRIX_2D_INDEX.TRANSLATE_X],
+      transform[MATRIX_2D_INDEX.TRANSLATE_Y],
     );
   }
 
@@ -90,10 +107,10 @@ export class CropperImageInteropCommands {
   scaleX(id: CropperId, x: number) {
     const { image, selection } = this.getParts(id);
     const transform = image.$getTransform();
-    const currentScaleY = transform[3] || 1;
+    const currentScaleY = transform[MATRIX_2D_INDEX.SCALE_Y] || 1;
     const result = image.$scale(x, currentScaleY);
 
-    selection.dispatchEvent(this.getSyntheticEvent("change"));
+    selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
 
     return result;
   }
@@ -101,7 +118,7 @@ export class CropperImageInteropCommands {
   scaleY(id: CropperId, y: number) {
     const { image } = this.getParts(id);
     const transform = image.$getTransform();
-    const currentScaleX = transform[0] || 1;
+    const currentScaleX = transform[MATRIX_2D_INDEX.SCALE_X] || 1;
 
     return image.$scale(currentScaleX, y);
   }

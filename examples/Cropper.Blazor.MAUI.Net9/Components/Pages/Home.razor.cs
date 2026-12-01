@@ -101,13 +101,12 @@ namespace Cropper.Blazor.MAUI.Net9.Components.Pages
         public async Task GetCroppedCanvasDataURL(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
             // Zero-copy, non-blocking Object URL export (safe even under Blazor Server's default 32 KB SignalR limit).
-            ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+            using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
                 getCroppedCanvasOptions);
 
             try
             {
-                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                string croppedCanvasObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+                string croppedCanvasObjectUrl = await imageReceiver.GetObjectUrlAsync();
 
                 DialogParameters parameters = new()
                 {
@@ -136,14 +135,13 @@ namespace Cropper.Blazor.MAUI.Net9.Components.Pages
                 string oldSrc = Src;
 
                 // Zero-copy background Object URL import (falls back to chunked streaming when ElementReference is unavailable).
-                ImageReceiver imageReceiver = inputFile?.Element is ElementReference inputElement
+                using ImageReceiver imageReceiver = inputFile?.Element is ElementReference inputElement
                     ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
                     : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
 
                 try
                 {
-                    using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                    Src = Encoding.UTF8.GetString(urlStream.ToArray());
+                    Src = await imageReceiver.GetObjectUrlAsync();
                     IsErrorLoadImage = false;
                     cropperComponent?.Destroy();
                     await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);

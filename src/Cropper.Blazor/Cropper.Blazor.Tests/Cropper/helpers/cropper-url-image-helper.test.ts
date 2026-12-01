@@ -63,12 +63,12 @@ describe("CropperUrlImageHelper", () => {
     await vi.runAllTimersAsync();
 
     expect(URL.createObjectURL).toHaveBeenCalledWith(file);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(1);
     expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(
       1,
-      "ReceiveImageChunk",
+      "CompleteImageTransferWithChunk",
       new TextEncoder().encode(mockObjectUrl),
     );
-    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(2, "CompleteImageTransfer");
   });
 
   it("should revoke blob object URL asynchronously and skip non-blob URLs", async () => {

@@ -64,7 +64,7 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
+        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
 
         try
         {

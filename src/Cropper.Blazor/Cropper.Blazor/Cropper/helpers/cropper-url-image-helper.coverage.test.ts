@@ -45,20 +45,29 @@ describe("CropperUrlImageHelper coverage", () => {
     vi.restoreAllMocks();
   });
 
-  it("creates object URL from ReadableStream chunks without arrayBuffer", async () => {
+  it("creates object URL from ReadableStream via native Response.blob() and fallback reader", async () => {
     const stream = new MockReadableStreamReference([
       new Uint8Array([1, 2]),
       new Uint8Array([]),
       new Uint8Array([3, 4]),
     ]) as any;
 
-    const result = await new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreaming(
-      stream,
-    );
-
-    expect(result).toBe(mockObjectUrl);
-    expect(URL.createObjectURL).toHaveBeenCalledOnce();
+    const nativeResult =
+      await new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreaming(stream);
+    expect(nativeResult).toBe(mockObjectUrl);
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+
+    // Cover fallback reader loop when global Response is unavailable
+    const prevResponse = globalThis.Response;
+    (globalThis as unknown as Record<string, unknown>).Response = undefined;
+    try {
+      const fallbackResult =
+        await new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreaming(stream);
+      expect(fallbackResult).toBe(mockObjectUrl);
+      expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+    } finally {
+      (globalThis as unknown as Record<string, unknown>).Response = prevResponse;
+    }
   });
 
   it("falls back to arrayBuffer when DotNetStreamReference lacks stream()", async () => {
@@ -99,10 +108,10 @@ describe("CropperUrlImageHelper coverage", () => {
     ).toThrow("No file was found at index 0.");
   });
 
-  it("streams UTF-8 object URL in background to ImageReceiver", async () => {
+  it("streams UTF-8 object URL in background in 1 RTT and revokes orphaned blob on cancel or send error", async () => {
     vi.useFakeTimers();
     const stream = new MockReadableStreamReference([new Uint8Array([4, 5, 6])]) as any;
-    const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const receiver = { invokeMethodAsync: vi.fn(async () => true) };
 
     new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreamingInBackground(
       stream,
@@ -111,12 +120,34 @@ describe("CropperUrlImageHelper coverage", () => {
 
     await vi.runAllTimersAsync();
 
-    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(
-      1,
-      "ReceiveImageChunk",
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(1);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "CompleteImageTransferWithChunk",
       new TextEncoder().encode(mockObjectUrl),
     );
-    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(2, "CompleteImageTransfer");
+
+    // Canceled receiver triggers immediate revocation of created blob URL
+    const canceledReceiver = { invokeMethodAsync: vi.fn(async () => false) };
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreamingInBackground(
+      stream,
+      canceledReceiver as any,
+    );
+    await vi.runAllTimersAsync();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);
+
+    // Throwing send revokes created blob URL and swallows disposed error callback failures
+    (URL.revokeObjectURL as ReturnType<typeof vi.fn>).mockClear();
+    const throwingReceiver = {
+      invokeMethodAsync: vi.fn(async () => {
+        throw new Error("disconnected");
+      }),
+    };
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageUsingStreamingInBackground(
+      stream,
+      throwingReceiver as any,
+    );
+    await vi.runAllTimersAsync();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);
   });
 
   it("reports streaming errors in background to ImageReceiver", async () => {
@@ -163,11 +194,11 @@ describe("CropperUrlImageHelper coverage", () => {
     );
   });
 
-  it("creates zero-copy object URL from input element in background via ImageReceiver", async () => {
+  it("creates zero-copy object URL from input element in 1 RTT and revokes orphan on cancel or failure", async () => {
     vi.useFakeTimers();
     const file = new File(["zero-copy"], "photo.webp", { type: "image/webp" });
     const input = { files: [file] } as unknown as HTMLInputElement;
-    const receiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    const receiver = { invokeMethodAsync: vi.fn(async () => true) };
 
     new CropperBlazor.Helpers.CropperUrlImageHelper().getImageFromInputElementInBackground(
       input,
@@ -177,12 +208,39 @@ describe("CropperUrlImageHelper coverage", () => {
     await vi.runAllTimersAsync();
 
     expect(URL.createObjectURL).toHaveBeenCalledWith(file);
-    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(
-      1,
-      "ReceiveImageChunk",
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledTimes(1);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "CompleteImageTransferWithChunk",
       new TextEncoder().encode(mockObjectUrl),
     );
-    expect(receiver.invokeMethodAsync).toHaveBeenNthCalledWith(2, "CompleteImageTransfer");
+
+    // Canceled receiver revokes orphaned blob URL
+    const canceledReceiver = { invokeMethodAsync: vi.fn(async () => false) };
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageFromInputElementInBackground(
+      input,
+      canceledReceiver as any,
+    );
+    await vi.runAllTimersAsync();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);
+
+    // Send failure after URL creation revokes orphaned blob URL
+    (URL.revokeObjectURL as ReturnType<typeof vi.fn>).mockClear();
+    const throwingReceiver = {
+      invokeMethodAsync: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("send fail"))
+        .mockResolvedValueOnce(undefined),
+    };
+    new CropperBlazor.Helpers.CropperUrlImageHelper().getImageFromInputElementInBackground(
+      input,
+      throwingReceiver as any,
+    );
+    await vi.runAllTimersAsync();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);
+    expect(throwingReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      "send fail",
+    );
   });
 
   it("reports input element errors in background via ImageReceiver", async () => {
@@ -220,10 +278,10 @@ describe("CropperUrlImageHelper coverage", () => {
     );
   });
 
-  it("chunks text sent to ImageReceiver when maximumReceiveChunkSize is specified", async () => {
+  it("chunks text sent to ImageReceiver when maximumReceiveChunkSize is smaller than text", async () => {
     const receiver = {
-      invokeMethodAsync: vi.fn<(method: string, ...args: unknown[]) => Promise<void>>(
-        async () => undefined,
+      invokeMethodAsync: vi.fn<(method: string, ...args: unknown[]) => Promise<boolean | void>>(
+        async () => true,
       ),
     };
 
@@ -240,7 +298,7 @@ describe("CropperUrlImageHelper coverage", () => {
     expect(receiver.invokeMethodAsync).toHaveBeenLastCalledWith("CompleteImageTransfer");
   });
 
-  it("revokes only blob object URLs asynchronously and ignores non-blob URLs", async () => {
+  it("revokes only blob object URLs case-insensitively and ignores non-blob URLs", async () => {
     vi.useFakeTimers();
     const helper = new CropperBlazor.Helpers.CropperUrlImageHelper();
 
@@ -251,19 +309,24 @@ describe("CropperUrlImageHelper coverage", () => {
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
 
     helper.revokeObjectUrl(mockObjectUrl);
+    helper.revokeObjectUrl("BLOB:http://localhost/upper");
     await vi.runAllTimersAsync();
 
-    expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(mockObjectUrl);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("BLOB:http://localhost/upper");
   });
 
-  it("revokes object URL directly from DOM element without transferring URL string", async () => {
+  it("revokes only blob object URLs directly from DOM element without transferring URL string", async () => {
     vi.useFakeTimers();
     const helper = new CropperBlazor.Helpers.CropperUrlImageHelper();
 
     helper.revokeObjectUrlFromElement(null);
     helper.revokeObjectUrlFromElement({
       getAttribute: () => "images/static.png",
+    } as unknown as Element);
+    helper.revokeObjectUrlFromElement({
+      getAttribute: () => "https://example.com/photo.jpg",
     } as unknown as Element);
     await vi.runAllTimersAsync();
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
@@ -275,7 +338,7 @@ describe("CropperUrlImageHelper coverage", () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
 
     helper.revokeObjectUrlFromElement({
-      src: mockObjectUrl,
+      src: "BLOB:http://localhost/from-prop",
     } as unknown as Element);
     await vi.runAllTimersAsync();
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);

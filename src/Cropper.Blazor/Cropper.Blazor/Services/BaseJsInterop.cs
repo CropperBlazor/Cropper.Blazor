@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.ModuleOptions;
 using Microsoft.AspNetCore.Components;
@@ -72,14 +73,14 @@ namespace Cropper.Blazor.Services
             string globalPathToCropperModule = GetGlobalPathToCropperModule();
 
             Module = await _jsRuntime.InvokeAsync<IJSObjectReference>(
-                "import", cancellationToken, globalPathToCropperModule);
+                CropperJsInteropMethods.ImportModule, cancellationToken, globalPathToCropperModule);
         }
 
         /// <summary>
         /// Default maximum receive chunk size (30 KB) automatically applied on Blazor Server
         /// so JS-to-.NET chunked frames remain safely below SignalR's default 32 KB message limit.
         /// </summary>
-        protected const int DefaultBlazorServerMaximumReceiveChunkSize = 30720;
+        protected const int DefaultBlazorServerMaximumReceiveChunkSize = CropperInteropDefaults.DefaultBlazorServerMaximumReceiveChunkSize;
 
         /// <summary>
         /// Determines whether the application is running in a Blazor Server environment
@@ -89,7 +90,7 @@ namespace Cropper.Blazor.Services
         /// True if running on Blazor Server; otherwise, false.
         /// </returns>
         public bool IsBlazorServer =>
-            string.Equals(_jsRuntime.GetType().Name, "RemoteJSRuntime", StringComparison.OrdinalIgnoreCase);
+            string.Equals(_jsRuntime.GetType().Name, CropperInteropDefaults.RemoteJsRuntimeTypeName, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// Resolves the effective maximum receive chunk size, applying <see cref="DefaultBlazorServerMaximumReceiveChunkSize"/>
@@ -104,7 +105,7 @@ namespace Cropper.Blazor.Services
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(maximumReceiveChunkSize),
-                    "Chunk size must be greater than 0 bytes when specified.");
+                    CropperErrorMessages.InvalidMaximumReceiveChunkSize);
             }
 
             return maximumReceiveChunkSize ?? (IsBlazorServer ? DefaultBlazorServerMaximumReceiveChunkSize : null);

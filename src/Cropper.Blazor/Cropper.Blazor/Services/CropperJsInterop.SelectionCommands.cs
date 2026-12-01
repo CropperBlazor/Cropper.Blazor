@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Microsoft.JSInterop;
 
@@ -23,7 +24,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             return await _jsRuntime!.InvokeAsync<IReadOnlyList<CropperSelectionData>>(
-                "cropper.getSelectionsData",
+                CropperJsInteropMethods.GetSelectionsData,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -41,7 +42,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.resetSelection",
+                CropperJsInteropMethods.ResetSelection,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -59,7 +60,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.centerSelection",
+                CropperJsInteropMethods.CenterSelection,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -77,7 +78,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.clearSelection",
+                CropperJsInteropMethods.ClearSelection,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -99,7 +100,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.moveSelectionTo",
+                CropperJsInteropMethods.MoveSelectionTo,
                 cancellationToken,
                 cropperComponentId,
                 x,
@@ -129,7 +130,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.changeSelection",
+                CropperJsInteropMethods.ChangeSelection,
                 cancellationToken,
                 cropperComponentId,
                 x,
@@ -160,7 +161,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.createSelection",
+                CropperJsInteropMethods.CreateSelection,
                 cancellationToken,
                 cropperComponentId,
                 x,
@@ -184,7 +185,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.removeSelectionByIndex",
+                CropperJsInteropMethods.RemoveSelectionByIndex,
                 cancellationToken,
                 cropperComponentId,
                 selectionIndex);
@@ -215,7 +216,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.changeSelectionByIndex",
+                CropperJsInteropMethods.ChangeSelectionByIndex,
                 cancellationToken,
                 cropperComponentId,
                 selectionIndex,
@@ -243,7 +244,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setSelectionShapeByIndex",
+                CropperJsInteropMethods.SetSelectionShapeByIndex,
                 cancellationToken,
                 cropperComponentId,
                 selectionIndex,
@@ -263,7 +264,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             return await _jsRuntime!.InvokeAsync<int>(
-                "cropper.getSelectionCount",
+                CropperJsInteropMethods.GetSelectionCount,
                 cancellationToken,
                 cropperComponentId);
         }

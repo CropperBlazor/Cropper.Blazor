@@ -3,8 +3,8 @@ import {
   clamp,
   getCropperSelectionCanvasOptions,
   roundNumericProperties,
-} from "./cropperEventHelpers";
-import { buildCropperTemplate } from "./cropperTemplateBuilder";
+} from "./helpers/cropperEventHelpers";
+import { buildCropperTemplate } from "./helpers/cropperTemplateBuilder";
 
 type MockCropperPart = HTMLElement & Record<string, any>;
 
@@ -585,9 +585,13 @@ describe("cropperJsInterop coverage", () => {
     vi.useRealTimers();
     createObjectUrlSpy.mockRestore();
 
-    expect(objectUrlReceiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
+    expect(objectUrlReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "CompleteImageTransferWithChunk",
+      new TextEncoder().encode("blob:http://localhost/cropped"),
+    );
     expect(croppedObjectUrlReceiver.invokeMethodAsync).toHaveBeenCalledWith(
-      "CompleteImageTransfer",
+      "CompleteImageTransferWithChunk",
+      new TextEncoder().encode("blob:http://localhost/cropped"),
     );
     expect(nullBlobReceiver.invokeMethodAsync).toHaveBeenCalledWith(
       "HandleImageProcessingError",
@@ -919,10 +923,10 @@ describe("cropperJsInterop coverage", () => {
       "Cropper instance 'missing' was not found.",
     );
 
-    const consoleLog = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     cropper.initCropper("bad", {} as any, {} as any);
-    expect(consoleLog).toHaveBeenCalled();
-    consoleLog.mockRestore();
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
 
     idInstance.getCropperSelection = () => null;
     expect(() => cropper.getCanvasData("id")).toThrow("Cropper instance 'id' was not found.");
@@ -1074,27 +1078,52 @@ describe("cropperJsInterop coverage", () => {
       receiverSuccess as any,
     );
     await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(receiverSuccess.invokeMethodAsync).toHaveBeenCalledTimes(1);
     expect(receiverSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
       1,
-      "ReceiveImageChunk",
+      "CompleteImageTransferWithChunk",
       new TextEncoder().encode("blob:replaced-1"),
     );
-    expect(receiverSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(2, "CompleteImageTransfer");
 
     const file = new File(["img"], "test.png", { type: "image/png" });
     const inputEl = { files: [file] } as unknown as HTMLInputElement;
-    const receiverInputSuccess = { invokeMethodAsync: vi.fn(async () => undefined) };
-    cropper.replaceImageFromInputElementInBackground("v231", inputEl, receiverInputSuccess as any);
+    const receiverInputSuccess = { invokeMethodAsync: vi.fn(async () => true) };
+    cropper.replaceImageFromInputElementInBackground(
+      "v231",
+      inputEl,
+      receiverInputSuccess as any,
+      0,
+      undefined,
+      true,
+    );
     await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(receiverInputSuccess.invokeMethodAsync).toHaveBeenCalledTimes(1);
     expect(receiverInputSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
       1,
-      "ReceiveImageChunk",
+      "CompleteImageTransferWithChunk",
       new TextEncoder().encode("blob:replaced-2"),
     );
-    expect(receiverInputSuccess.invokeMethodAsync).toHaveBeenNthCalledWith(
-      2,
-      "CompleteImageTransfer",
+
+    const selectionObjectUrlReceiver = { invokeMethodAsync: vi.fn(async () => true) };
+    const selectionByIndexObjectUrlReceiver = { invokeMethodAsync: vi.fn(async () => true) };
+    cropper.sendSelectionCanvasObjectUrlInBackground(
+      "v231",
+      {},
+      selectionObjectUrlReceiver as any,
+      "image/png",
+      1,
     );
+    cropper.sendSelectionCanvasObjectUrlByIndexInBackground(
+      "v231",
+      0,
+      {},
+      selectionByIndexObjectUrlReceiver as any,
+      "image/png",
+      1,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(selectionObjectUrlReceiver.invokeMethodAsync).toHaveBeenCalled();
+    expect(selectionByIndexObjectUrlReceiver.invokeMethodAsync).toHaveBeenCalled();
 
     const receiverError = { invokeMethodAsync: vi.fn(async () => undefined) };
     cropper.replaceImageInBackground(

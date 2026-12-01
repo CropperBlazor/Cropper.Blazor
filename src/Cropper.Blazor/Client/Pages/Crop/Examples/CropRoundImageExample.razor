@@ -74,7 +74,7 @@
             getCroppedCanvasOptions,
             async (croppedCanvas, ct) =>
             {
-                ImageReceiver imageReceiver = new ImageReceiver();
+                using ImageReceiver imageReceiver = new ImageReceiver();
                 using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
 
                 try

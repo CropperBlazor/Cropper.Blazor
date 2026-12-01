@@ -28,9 +28,17 @@ module.exports = defineConfig([
                 'error',
                 { argsIgnorePattern: '^_' },
             ],
+            '@typescript-eslint/no-explicit-any': 'error',
 
             // Prettier integration
             'prettier/prettier': 'error',
+        },
+    },
+
+    {
+        files: ['Cropper/**/*.test.ts', 'Cropper/**/*.spec.ts'],
+        rules: {
+            '@typescript-eslint/no-explicit-any': 'off',
         },
     },
 ]);

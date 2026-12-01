@@ -19,6 +19,19 @@
     <DocsPageContent>
 
         <DocsPageSection>
+            <SectionHeader Title="Live Preview with CropperViewer (Recommended in v2)">
+                <Description>
+                    In Cropper.Blazor v2, bind a declarative <CodeInline>&lt;CropperViewer CropperState="cropperState" /&gt;</CodeInline>
+                    directly to <CodeInline>&lt;CropperComponent CropperState="cropperState" /&gt;</CodeInline> for live Shadow DOM previews
+                    with zero CSS selector wiring and zero snapshot polling.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(UsesCropperViewerPreviewExample)">
+                <UsesCropperViewerPreviewExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
             <SectionHeader Title="Add Preview Option">
                 <Description>
                     With the <CodeInline>Preview</CodeInline> in <CodeInline><MudLink Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> prop

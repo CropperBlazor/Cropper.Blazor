@@ -1,10 +1,16 @@
 import { ACTION_NONE, ACTION_SCALE } from "cropperjs";
-import type { CropperBlazor as DataEventTypes } from "./types/data/cropper-event-data";
+import {
+  CROPPER_DOM_EVENTS,
+  CROPPER_LEGACY_EVENTS,
+  DEGREES_IN_HALF_CIRCLE,
+  MATRIX_2D_INDEX,
+} from "../constants/cropperInteropConstants";
+import type { CropperBlazor as DataEventTypes } from "../types/data/cropper-event-data";
 import type {
   LegacyCroppedCanvasOptions,
   NullableNumber,
   SanitizedOriginalEvent,
-} from "./cropperJsInterop.types";
+} from "../cropperJsInterop.types";
 
 export function clamp(
   value: number | undefined,
@@ -35,7 +41,10 @@ export function getNumericStyleValue(value: string): number {
 }
 
 export function getRotationInDegrees(transform: number[]): number {
-  return Math.atan2(transform[1], transform[0]) * (180 / Math.PI);
+  return (
+    Math.atan2(transform[MATRIX_2D_INDEX.SKEW_Y], transform[MATRIX_2D_INDEX.SCALE_X]) *
+    (DEGREES_IN_HALF_CIRCLE / Math.PI)
+  );
 }
 
 export function roundNumericProperties<T extends Record<string, unknown>>(data: T): T {
@@ -84,16 +93,18 @@ export function getSyntheticEvent(type: string): Event {
 
 export function getLegacyEventName(instance: Event | CustomEvent): string {
   switch (instance.type) {
-    case "actionstart":
-      return "cropstart";
-    case "actionmove":
-      return "cropmove";
-    case "actionend":
-      return "cropend";
-    case "action":
-      return (instance as CustomEvent).detail?.action === "scale" ? "zoom" : "crop";
-    case "change":
-      return "crop";
+    case CROPPER_DOM_EVENTS.ACTION_START:
+      return CROPPER_LEGACY_EVENTS.CROP_START;
+    case CROPPER_DOM_EVENTS.ACTION_MOVE:
+      return CROPPER_LEGACY_EVENTS.CROP_MOVE;
+    case CROPPER_DOM_EVENTS.ACTION_END:
+      return CROPPER_LEGACY_EVENTS.CROP_END;
+    case CROPPER_DOM_EVENTS.ACTION:
+      return (instance as CustomEvent).detail?.action === ACTION_SCALE
+        ? CROPPER_LEGACY_EVENTS.ZOOM
+        : CROPPER_LEGACY_EVENTS.CROP;
+    case CROPPER_DOM_EVENTS.CHANGE:
+      return CROPPER_LEGACY_EVENTS.CROP;
     default:
       return instance.type;
   }

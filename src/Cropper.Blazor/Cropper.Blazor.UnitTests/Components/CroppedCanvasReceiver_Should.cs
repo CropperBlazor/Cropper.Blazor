@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -121,13 +121,74 @@ namespace Cropper.Blazor.UnitTests.Components
             CroppedCanvasReceiver receiver = new();
 
             // act
-            receiver.HandleCanvasProcessingError("Canvas creation failed");
+            await receiver.HandleCanvasProcessingError("Canvas creation failed");
             Func<Task> act = async () => await receiver.GetCroppedCanvasAsync();
 
             // assert
             receiver.ImageProcessingException.Should().NotBeNull();
             receiver.ImageProcessingException!.Message.Should().Be("Canvas creation failed");
             await act.Should().ThrowAsync<ImageProcessingException>().WithMessage("Canvas creation failed");
+        }
+
+        [Fact]
+        public async Task ReceiveCanvasReference_Should_Immediately_Dispose_Late_Arriving_JsRef_After_Cancel_Or_Dispose()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockJsRef = new();
+            mockJsRef.Setup(r => r.DisposeAsync()).Returns(ValueTask.CompletedTask);
+            CroppedCanvasReceiver receiver = new();
+
+            // act
+            receiver.Cancel();
+            receiver.Dispose();
+            receiver.Dispose(); // idempotent
+            await receiver.ReceiveCanvasReference(mockJsRef.Object);
+
+            // assert
+            receiver.IsCanceled.Should().BeTrue();
+            receiver.CroppedCanvas.Should().BeNull();
+            mockJsRef.Verify(r => r.DisposeAsync(), Times.Once);
+        }
+
+        [Theory]
+        [InlineData(typeof(JSDisconnectedException))]
+        [InlineData(typeof(ObjectDisposedException))]
+        public async Task ReceiveCanvasReference_Should_Swallow_Disposal_Errors_For_Late_Arriving_JsRef(Type exceptionType)
+        {
+            // arrange
+            Mock<IJSObjectReference> mockJsRef = new();
+            Exception ex = exceptionType == typeof(JSDisconnectedException)
+                ? new JSDisconnectedException("disconnected")
+                : new ObjectDisposedException("jsRef");
+            mockJsRef.Setup(r => r.DisposeAsync()).Returns(ValueTask.FromException(ex));
+
+            using CroppedCanvasReceiver receiver = new();
+            receiver.Cancel();
+
+            // act
+            Func<Task> act = async () => await receiver.ReceiveCanvasReference(mockJsRef.Object);
+
+            // assert
+            await act.Should().NotThrowAsync();
+            mockJsRef.Verify(r => r.DisposeAsync(), Times.Once);
+        }
+
+        [Fact]
+        public async Task GetCroppedCanvasAsync_Should_Cancel_Receiver_And_Dispose_Late_JsRef_When_Token_Canceled()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockJsRef = new();
+            mockJsRef.Setup(r => r.DisposeAsync()).Returns(ValueTask.CompletedTask);
+            using CroppedCanvasReceiver receiver = new();
+            using CancellationTokenSource cts = new();
+            cts.Cancel();
+
+            // act & assert
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => receiver.GetCroppedCanvasAsync(cts.Token));
+            receiver.IsCanceled.Should().BeTrue();
+
+            await receiver.ReceiveCanvasReference(mockJsRef.Object);
+            mockJsRef.Verify(r => r.DisposeAsync(), Times.Once);
         }
     }
 }

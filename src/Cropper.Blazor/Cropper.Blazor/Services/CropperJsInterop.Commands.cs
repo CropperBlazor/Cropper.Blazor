@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
@@ -31,7 +32,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.initCropper",
+                CropperJsInteropMethods.InitCropper,
                 cancellationToken,
                 cropperComponentId,
                 image,
@@ -52,7 +53,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.clear",
+                CropperJsInteropMethods.Clear,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -70,7 +71,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.crop",
+                CropperJsInteropMethods.Crop,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -88,7 +89,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.destroy",
+                CropperJsInteropMethods.Destroy,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -106,7 +107,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.disable",
+                CropperJsInteropMethods.Disable,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -124,7 +125,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.enable",
+                CropperJsInteropMethods.Enable,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -142,7 +143,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.reset",
+                CropperJsInteropMethods.Reset,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -162,7 +163,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setAspectRatio",
+                CropperJsInteropMethods.SetAspectRatio,
                 cancellationToken,
                 cropperComponentId,
                 aspectRatio);
@@ -183,7 +184,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setCanvasData",
+                CropperJsInteropMethods.SetCanvasData,
                 cancellationToken,
                 cropperComponentId,
                 setCanvasDataOptions);
@@ -204,7 +205,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setCropBoxData",
+                CropperJsInteropMethods.SetCropBoxData,
                 cancellationToken,
                 cropperComponentId,
                 cropBoxDataOptions);
@@ -225,7 +226,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setData",
+                CropperJsInteropMethods.SetData,
                 cancellationToken,
                 cropperComponentId,
                 setDataOptions);
@@ -246,7 +247,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setDragMode",
+                CropperJsInteropMethods.SetDragMode,
                 cancellationToken,
                 cropperComponentId,
                 dragMode.ToEnumString());

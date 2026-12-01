@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Cropper.Blazor.Client.Models;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Events;
@@ -52,11 +52,11 @@ namespace Cropper.Blazor.Client.Components.Docs
             }
             else if (Type == typeof(CroppedCanvasReceiver))
             {
-                return ("examples/cropping#crop-a-polygon-image-in-background", "See 'Crop in Background' example.");
+                return ("examples/cropping#pull-based-croppedcanvasreceiver", "See 'Pull-Based CroppedCanvasReceiver' and 'Crop a polygon image' examples.");
             }
             else if (Type == typeof(ImageReceiver))
             {
-                return ("examples/cropping#crop-a-round-image-in-background", "See 'Crop in Background', 'Replace image', or 'Rebuild cropper' non-blocking ImageReceiver examples.");
+                return ("examples/cropping#zero-copy-object-url-export-revocation", "See 'Zero-Copy Object URL Export', 'Replace image', or 'Rebuild cropper' non-blocking ImageReceiver examples.");
             }
             else if (Type is not null && Type.IsAssignableTo(typeof(IComponent)))
             {
@@ -141,7 +141,7 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 foreach (var info in Type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy | BindingFlags.Static).OrderBy(x => x.Name))
                 {
-                    if (!_hiddenMethods.Any(x => x.Contains(info.Name)) && !info.Name.StartsWith("get_") && !info.Name.StartsWith("set_"))
+                    if (!_hiddenMethods.Contains(info.Name) && !info.Name.StartsWith("get_") && !info.Name.StartsWith("set_"))
                     {
                         bool hasNoJsInvokableAttribute = info.GetCustomAttributes(typeof(JSInvokableAttribute), true).Length == 0;
 
@@ -317,9 +317,9 @@ namespace Cropper.Blazor.Client.Components.Docs
                     return info.GetValue(Activator.CreateInstance(Type), null);
                 }
 
-                ParameterInfo[] parameters = constructors.First().GetParameters();
+                ConstructorInfo? parameterlessCtor = constructors.FirstOrDefault(c => c.GetParameters().Length == 0);
 
-                if (!parameters.Any())
+                if (parameterlessCtor is not null)
                 {
                     if (Type == typeof(JSEventData<>))
                     {

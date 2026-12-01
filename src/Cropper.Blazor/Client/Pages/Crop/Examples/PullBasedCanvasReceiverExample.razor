@@ -1,4 +1,3 @@
-@using System.Text
 @using Cropper.Blazor.Components
 @using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Extensions
@@ -72,23 +71,19 @@
         string? previousUrl = croppedObjectUrl;
 
         // Pull-based CroppedCanvasReceiver: await the cropped canvas directly without a callback.
-        CroppedCanvasReceiver canvasReceiver = await cropperComponent!.GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions);
+        using CroppedCanvasReceiver canvasReceiver = await cropperComponent!.GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions);
 
         try
         {
             using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
-            ImageReceiver urlReceiver = await cropperComponent!.GetCanvasObjectUrlInBackgroundAsync(
+            using ImageReceiver urlReceiver = await cropperComponent!.GetCanvasObjectUrlInBackgroundAsync(
                 croppedCanvas,
                 "image/png",
                 1);
 
-            using MemoryStream urlStream = await urlReceiver.GetImageChunkStreamAsync();
-            croppedObjectUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+            croppedObjectUrl = await urlReceiver.GetObjectUrlAsync();
 
-            if (!string.IsNullOrEmpty(previousUrl))
-            {
-                await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
-            }
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
         }
         catch (ImageProcessingException)
         {
@@ -98,10 +93,7 @@
 
     public async ValueTask DisposeAsync()
     {
-        if (!string.IsNullOrEmpty(croppedObjectUrl))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
     }
 }
 

@@ -71,7 +71,7 @@
         };
 
         // Pass an explicit SignalR/interop chunk budget when desired (or omit to auto-fit 30 KB on Blazor Server).
-        ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
             getCroppedCanvasOptions,
             type: "image/png",
             number: 1,

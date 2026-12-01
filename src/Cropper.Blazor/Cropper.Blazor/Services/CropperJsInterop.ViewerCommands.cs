@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Constants;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -26,7 +27,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.initializeViewer",
+                CropperJsInteropMethods.InitializeViewer,
                 cancellationToken,
                 cropperComponentId,
                 viewerElement,

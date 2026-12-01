@@ -1,7 +1,17 @@
 import { CropperSelection, CropperViewer } from "cropperjs";
-import { CropperId, CropperInstanceParts, CropperWithSelections } from "./cropperJsInterop.types";
+import {
+  CROPPER_ATTRIBUTES,
+  CROPPER_DEFAULTS,
+  INTEROP_ERROR_MESSAGES,
+} from "../constants/cropperInteropConstants";
+import { CropperId, CropperInstanceParts, CropperWithSelections } from "../cropperJsInterop.types";
 
 type TryGetParts = (id: CropperId) => CropperInstanceParts | undefined;
+
+interface CropperViewerInternal {
+  $selection?: CropperSelection;
+  $render: (selection: CropperSelection) => void;
+}
 
 export class CropperViewerInteropCommands {
   constructor(
@@ -28,7 +38,7 @@ export class CropperViewerInteropCommands {
       (resolvedViewerElementId ? document.getElementById(resolvedViewerElementId) : null);
 
     if (!element) {
-      throw new Error("Viewer element was not found.");
+      throw new Error(INTEROP_ERROR_MESSAGES.VIEWER_ELEMENT_NOT_FOUND);
     }
 
     const parts = this.tryGetParts(id);
@@ -46,7 +56,7 @@ export class CropperViewerInteropCommands {
     }
 
     const selectionId = this.getSelectionId(id, selection, selectionIndex, selections.length);
-    selection.setAttribute("id", selectionId);
+    selection.setAttribute(CROPPER_ATTRIBUTES.ID, selectionId);
     const selectionSelector = `#${selectionId}`;
 
     let viewer = this.viewers.get(element);
@@ -54,22 +64,22 @@ export class CropperViewerInteropCommands {
     if (
       !viewer ||
       viewer.parentElement !== element ||
-      viewer.getAttribute("selection") !== selectionSelector
+      viewer.getAttribute(CROPPER_ATTRIBUTES.SELECTION) !== selectionSelector
     ) {
       viewer = new CropperViewer();
-      viewer.setAttribute("selection", selectionSelector);
+      viewer.setAttribute(CROPPER_ATTRIBUTES.SELECTION, selectionSelector);
       element.replaceChildren(viewer);
 
       this.viewers.set(element, viewer);
     } else {
-      viewer.setAttribute("selection", selectionSelector);
-      const viewerAny = viewer as any;
+      viewer.setAttribute(CROPPER_ATTRIBUTES.SELECTION, selectionSelector);
+      const viewerInternal = viewer as unknown as CropperViewerInternal;
 
-      if (viewerAny.$selection !== selection) {
-        viewerAny.$selection = selection;
+      if (viewerInternal.$selection !== selection) {
+        viewerInternal.$selection = selection;
       }
 
-      viewerAny.$render(selection);
+      viewerInternal.$render(selection);
     }
   }
 
@@ -84,15 +94,15 @@ export class CropperViewerInteropCommands {
     selectionCount?: number,
   ): string {
     if (selectionIndex === undefined) {
-      return selection.id || `cropper-selection-${id}`;
+      return selection.id || `${CROPPER_DEFAULTS.SELECTION_ID_PREFIX}${id}`;
     }
 
     if (selectionIndex === 0 && selectionCount === 1) {
-      return `cropper-selection-${id}`;
+      return `${CROPPER_DEFAULTS.SELECTION_ID_PREFIX}${id}`;
     }
 
     return selection.active && selection.id
       ? selection.id
-      : `cropper-selection-${id}-${selectionIndex}`;
+      : `${CROPPER_DEFAULTS.SELECTION_ID_PREFIX}${id}-${selectionIndex}`;
   }
 }

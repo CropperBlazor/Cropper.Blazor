@@ -161,9 +161,8 @@ builder.Services.AddServerSideBlazor()
         }
 
         string previousSrc = imageSrc;
-        ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
-        using MemoryStream urlStream = await receiver.GetImageChunkStreamAsync();
-        imageSrc = Encoding.UTF8.GetString(urlStream.ToArray());
+        using ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
+        imageSrc = await receiver.GetObjectUrlAsync();
 
         cropperComponent?.Destroy();
         await UrlImageInterop.RevokeObjectUrlAsync(previousSrc);
@@ -171,37 +170,30 @@ builder.Services.AddServerSideBlazor()
 
     private async Task ExportZeroCopyPreviewAsync()
     {
-        ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+        using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
             new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080, FillColor = "#ffffff" },
             type: "image/jpeg");
 
-        using MemoryStream urlStream = await receiver.GetImageChunkStreamAsync();
         string? previousPreview = croppedPreviewUrl;
-        croppedPreviewUrl = Encoding.UTF8.GetString(urlStream.ToArray());
+        croppedPreviewUrl = await receiver.GetObjectUrlAsync();
 
-        if (!string.IsNullOrEmpty(previousPreview))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(previousPreview);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(previousPreview);
     }
 
     private async Task ExportBytesAsync()
     {
-        ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+        using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
             new GetCroppedCanvasOptions { Width = 800, Height = 450 },
             type: "image/png");
 
         using MemoryStream pngBytes = await receiver.GetImageChunkStreamAsync();
-        // Process pngBytes
+        // Process pngBytes or stream large payloads via receiver.CopyToAsync(stream)
     }
 
     public async ValueTask DisposeAsync()
     {
         await UrlImageInterop.RevokeObjectUrlAsync(imageSrc);
-        if (!string.IsNullOrEmpty(croppedPreviewUrl))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(croppedPreviewUrl);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(croppedPreviewUrl);
     }
 }
 ```

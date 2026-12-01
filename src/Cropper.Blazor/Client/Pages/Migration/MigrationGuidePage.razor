@@ -81,17 +81,17 @@
                     <tr>
                         <td><b>Blocking Exports</b></td>
                         <td><CodeInline Class="docs-code-error">GetCroppedCanvasDataURLAsync</CodeInline> / <CodeInline Class="docs-code-error">toDataURL</CodeInline></td>
-                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline> (zero-copy <CodeInline>blob:</CodeInline>) &amp; <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> (<CodeInline>ImageReceiver</CodeInline>)</td>
+                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline> (1-RTT zero-copy <CodeInline>blob:</CodeInline> via <CodeInline>GetObjectUrlAsync()</CodeInline>) &amp; <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> (bounded-backpressure <CodeInline>ImageReceiver</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>Canvas References</b></td>
                         <td><CodeInline Class="docs-code-error">GetCroppedCanvasAsync</CodeInline>, <CodeInline Class="docs-code-error">GetSelectionCanvasReferenceByIndexAsync</CodeInline></td>
-                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (callback or pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
+                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (callback with optional <CodeInline>onError</CodeInline>, or cancelable pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>URL / File Streaming &amp; Replace</b></td>
                         <td>Blocking <CodeInline Class="docs-code-error">GetImageUsingStreamingAsync</CodeInline>, forwarding shims, &amp; unused <CodeInline Class="docs-code-error">hasSameSize</CodeInline> parameter</td>
-                        <td>Inject <CodeInline Class="docs-code-primary">IUrlImageInterop</CodeInline> (<CodeInline>GetImageFromInputElementInBackgroundAsync</CodeInline> / <CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline> / <CodeInline>RevokeObjectUrlAsync</CodeInline> / <CodeInline>RevokeObjectUrlFromElementAsync</CodeInline>) &amp; <CodeInline Class="docs-code-primary">ReplaceAsync(url)</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceFromInputElementInBackgroundAsync</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceInBackgroundAsync</CodeInline></td>
+                        <td>Inject <CodeInline Class="docs-code-primary">IUrlImageInterop</CodeInline> (<CodeInline>GetImageFromInputElementInBackgroundAsync</CodeInline> / <CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline> / <CodeInline>RevokeObjectUrlAsync</CodeInline> / <CodeInline>RevokeObjectUrlFromElementAsync</CodeInline>) &amp; <CodeInline Class="docs-code-primary">ReplaceAsync(url)</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceFromInputElementInBackgroundAsync</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceInBackgroundAsync</CodeInline> (opt-in <CodeInline>revokePreviousBlobUrl</CodeInline>, default <CodeInline>false</CodeInline>)</td>
                     </tr>
                     <tr>
                         <td><b>Removed Dead v1 Options &amp; Globals</b></td>
@@ -198,9 +198,9 @@
                 </Description>
             </SectionHeader>
             <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="my-3">
-                Prefer <CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline> / <CodeInline Class="docs-code-primary">GetCanvasObjectUrlInBackgroundAsync</CodeInline> for zero-copy <CodeInline>blob:</CodeInline> previews,
-                <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> for chunked binary bytes (with automatic 30 KB Blazor Server SignalR chunking),
-                or <CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline> (callback or pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>) for custom canvas post-processing.
+                Prefer <CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>, or <CodeInline Class="docs-code-primary">GetCanvasObjectUrlInBackgroundAsync</CodeInline> with <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline> for 1-RTT zero-copy <CodeInline>blob:</CodeInline> previews;
+                <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> for bounded-backpressure chunked binary bytes (with automatic 30 KB Blazor Server SignalR chunking and end-to-end cancellation);
+                or <CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline> (callback with optional <CodeInline>onError</CodeInline>, or pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>) for custom canvas post-processing.
             </MudAlert>
             <SectionContent Code="typeof(MigrationAsyncCanvasReceiversExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
         </DocsPageSection>

@@ -31,9 +31,9 @@ Cropper.js v2 is rebuilt on Web Components (Custom Elements) with Shadow DOM enc
 | :--- | :--- | :--- |
 | **CSS Stylesheet** | Required `<link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" />` | **Removed** — Cropper.js v2 encapsulates core styles inside Shadow DOM. Remove the `cropper.min.css` link. |
 | **Custom Shape CSS & Border Radius** | `.cropper-crop-box .cropper-face { border-radius: 50%; }` | Use `SelectionBorderRadius` / `ShadeBorderRadius` or target `<cropper-selection>` directly (`clip-path`, `border-radius`). |
-| **Blocking `toDataURL` Exports** | `GetCroppedCanvasDataURLAsync(...)` / `canvas.toDataURL(...)` | **Removed** — Use zero-copy `GetCroppedCanvasObjectUrlInBackgroundAsync(...)`, non-blocking `GetCroppedCanvasDataInBackgroundAsync(...)` (`ImageReceiver`, with automatic 30 KB Blazor Server smart chunking), or `GetCroppedCanvasInBackgroundAsync(...)` (`CroppedCanvasReceiver`). |
-| **Synchronous Canvas References** | `GetCroppedCanvasAsync(...)` & `GetSelectionCanvasReferenceByIndexAsync(...)` | **Removed** — Use `GetCroppedCanvasInBackgroundAsync`, `GetSelectionCanvasInBackgroundAsync`, and `GetSelectionCanvasByIndexInBackgroundAsync`. |
-| **URL / File Import & Replace** | Blocking `GetImageUsingStreamingAsync(...)`, forwarding shims, & unused `hasSameSize` parameter on `Replace*` | **Removed** — Inject `IUrlImageInterop` (`GetImageFromInputElementInBackgroundAsync` for zero-copy `<InputFile>`, `GetImageUsingStreamingInBackgroundAsync` for `IBrowserFile`/`Stream`, `RevokeObjectUrlAsync`) and use `CropperComponent.ReplaceAsync(url)`, `ReplaceFromInputElementInBackgroundAsync(element)`, or `ReplaceInBackgroundAsync(stream)` — all unified on **`ImageReceiver`**. |
+| **Blocking `toDataURL` Exports** | `GetCroppedCanvasDataURLAsync(...)` / `canvas.toDataURL(...)` | **Removed** — Use 1-RTT zero-copy `GetCroppedCanvasObjectUrlInBackgroundAsync(...)`, `GetSelectionCanvasObjectUrlInBackgroundAsync(...)`, `GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(...)` (`await receiver.GetObjectUrlAsync()`), bounded-backpressure `GetCroppedCanvasDataInBackgroundAsync(...)` (`ImageReceiver`), or `GetCroppedCanvasInBackgroundAsync(...)` (`CroppedCanvasReceiver`, with optional `onError`). |
+| **Synchronous Canvas References** | `GetCroppedCanvasAsync(...)` & `GetSelectionCanvasReferenceByIndexAsync(...)` | **Removed** — Use `GetCroppedCanvasInBackgroundAsync`, `GetSelectionCanvasInBackgroundAsync`, and `GetSelectionCanvasByIndexInBackgroundAsync` (`IDisposable`, cancelable, optional `onError`). |
+| **URL / File Import & Replace** | Blocking `GetImageUsingStreamingAsync(...)`, forwarding shims, & unused `hasSameSize` parameter on `Replace*` | **Removed** — Inject `IUrlImageInterop` (`GetImageFromInputElementInBackgroundAsync` for zero-copy `<InputFile>`, `GetImageUsingStreamingInBackgroundAsync` for `IBrowserFile`/`Stream`, `RevokeObjectUrlAsync`, `RevokeObjectUrlFromElementAsync`) and use `CropperComponent.ReplaceAsync(url)`, `ReplaceFromInputElementInBackgroundAsync(element, revokePreviousBlobUrl: ...)`, or `ReplaceInBackgroundAsync(stream, revokePreviousBlobUrl: ...)` (`revokePreviousBlobUrl` defaults to `false` for v1 consistency) — all unified on **`ImageReceiver`**. |
 | **Removed Dead v1 Options & Global Helpers** | `Responsive`, `Restore`, `CheckCrossOrigin`, `CheckOrientation`, `ToggleDragModeOnDblclick`, `MinContainerWidth`, `MinContainerHeight`, `NoConflictAsync()`, `SetDefaultsAsync(...)` | **Removed** — Cropper.js v2 custom elements handle layout responsiveness natively via CSS/Shadow DOM, modern browsers handle EXIF orientation natively, and global static defaults/noConflict no longer exist in v2. |
 | **Blazor Server SignalR & Teardown** | Manual chunk sizing & unguarded `DisposeAsync` | **Auto 30 KB Base64 Smart Chunking** (`22,848 B` raw/chunk + 256 B envelope reserve) protects default 32 KB SignalR hubs automatically (override via optional `maximumReceiveChunkSize`; on `.NET 6` keep `<= 42 * 1024` due to `RemoteJSRuntime`'s 32 KB `byte[]` cap; `.NET 7+` scales with `HubOptions.MaximumReceiveMessageSize`). Stream 100 MB+ payloads with flat RAM via `ImageReceiver.CopyToAsync(Stream)` / `GetImageStreamAsync()`. `CropperComponent.DisposeAsync()` safely handles `JSDisconnectedException` / `TaskCanceledException`. |
 | **ViewMode (`viewMode` 0–3)** | Built-in `Options.ViewMode` | Removed in Cropper.js v2 — enforce boundaries via native `<cropper-image>` (`MinFit`, `MaxFit`, `MinInset`, `MaxInset`, `transform` event) and `<cropper-selection>` (`change` event, `MinInset`, `MaxInset`). |
@@ -153,7 +153,7 @@ See the live interactive switcher in `/examples/viewmodes` and on the `/demo` St
 ### Simple Image Bytes Export (`ImageReceiver` & Zero-LOH `CopyToAsync`)
 
 ```csharp
-ImageReceiver imageReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
+using ImageReceiver imageReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
     options,
     type: "image/png",
     number: 1f,
@@ -163,7 +163,7 @@ ImageReceiver imageReceiver = await cropperComponent.GetCroppedCanvasDataInBackg
 using MemoryStream stream = await imageReceiver.GetImageChunkStreamAsync();
 string dataUrl = "data:image/png;base64," + Convert.ToBase64String(stream.ToArray());
 
-// Large / 100 MB+ payloads (zero LOH buffering — flat O(chunk) memory):
+// Large / 100 MB+ payloads (bounded backpressure + zero LOH buffering — flat O(chunk) memory):
 await using FileStream fileStream = File.Create(outputPath);
 long totalBytes = await imageReceiver.CopyToAsync(fileStream);
 ```
@@ -179,7 +179,7 @@ await cropperComponent.GetCroppedCanvasInBackgroundAsync(
     {
         try
         {
-            ImageReceiver receiver = await cropperComponent.GetCanvasDataInBackgroundAsync(
+            using ImageReceiver receiver = await cropperComponent.GetCanvasDataInBackgroundAsync(
                 croppedCanvas,
                 type: "image/png",
                 number: 1f,
@@ -193,6 +193,11 @@ await cropperComponent.GetCroppedCanvasInBackgroundAsync(
         {
             await croppedCanvas.DisposeAsync();
         }
+    },
+    onError: async ex =>
+    {
+        // Reset loading indicator or show toast on JS canvas error
+        await InvokeAsync(StateHasChanged);
     });
 ```
 
@@ -206,42 +211,30 @@ Blocking `GetImageUsingStreamingAsync` and obsolete forwarding helpers on `Cropp
 - **Chunked `IBrowserFile` / `Stream`** (`GetImageUsingStreamingInBackgroundAsync` / `ReplaceInBackgroundAsync`): streams via `DotNetStreamReference` + JS `ReadableStream` (`imageStream.stream()`) without buffering a contiguous `ArrayBuffer`.
 
 ```csharp
-@using System.Text
 @inject IUrlImageInterop UrlImageInterop
 
-// 1. Zero-copy background file import (0 bytes copied on WASM & Blazor Server)
-ImageReceiver importReceiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(
+// 1. Zero-copy background file import (0 bytes copied on WASM & Blazor Server; 1-RTT via GetObjectUrlAsync)
+using ImageReceiver importReceiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(
     inputFile.Element!.Value);
 
-using MemoryStream importUrlStream = await importReceiver.GetImageChunkStreamAsync();
-string newUrl = Encoding.UTF8.GetString(importUrlStream.ToArray());
 string previousUrl = src;
-src = newUrl;
+src = await importReceiver.GetObjectUrlAsync();
+await UrlImageInterop.RevokeObjectUrlAsync(previousUrl); // Zero-interop no-op for non-blob URLs
 
-if (previousUrl.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-{
-    await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
-}
+// 2. Zero-copy background in-place image replacement (opt-in revokePreviousBlobUrl: true; defaults to false)
+using ImageReceiver replaceReceiver = await cropperComponent.ReplaceFromInputElementInBackgroundAsync(
+    inputFile.Element!.Value,
+    revokePreviousBlobUrl: true);
 
-// 2. Zero-copy background in-place image replacement
-ImageReceiver replaceReceiver = await cropperComponent.ReplaceFromInputElementInBackgroundAsync(
-    inputFile.Element!.Value);
-
-using MemoryStream replaceUrlStream = await replaceReceiver.GetImageChunkStreamAsync();
-string replacedUrl = Encoding.UTF8.GetString(replaceUrlStream.ToArray());
-if (src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-{
-    await UrlImageInterop.RevokeObjectUrlAsync(src);
-}
-src = replacedUrl;
+src = await replaceReceiver.GetObjectUrlAsync();
 
 // 3. Chunked background replacement from any .NET Stream or IBrowserFile
-ImageReceiver streamReceiver = await cropperComponent.ReplaceInBackgroundAsync(
+using ImageReceiver streamReceiver = await cropperComponent.ReplaceInBackgroundAsync(
     browserFile,
-    maxAllowedSize: browserFile.Size);
+    maxAllowedSize: browserFile.Size,
+    revokePreviousBlobUrl: true);
 
-using MemoryStream streamUrl = await streamReceiver.GetImageChunkStreamAsync();
-src = Encoding.UTF8.GetString(streamUrl.ToArray());
+src = await streamReceiver.GetObjectUrlAsync();
 ```
 
 ---

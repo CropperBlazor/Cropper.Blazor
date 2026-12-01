@@ -1,20 +1,39 @@
 ﻿import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
+import {
+  BASE64_GROUP_BYTES,
+  BASE64_GROUP_CHARS,
+  IMAGE_RECEIVER_METHODS,
+  INTEROP_ERROR_MESSAGES,
+  MIN_SMART_CHUNK_BYTES,
+  SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
+  SIGNALR_ENVELOPE_DIVISOR,
+} from "../constants/cropperInteropConstants";
 
 // --------------------------
 // Chunked Blob Streaming
 // Provides a utility to read a Blob in chunks and stream it to a .NET receiver
-// via JS interop. Supports optional maximum chunk size to respect message limits.
-// Useful for Blazor interop, SignalR, or other large file transfers.
+// via JS interop. Supports optional maximum chunk size to respect message limits,
+// end-to-end cancellation, and single-RTT delivery for small payloads.
 // --------------------------
 export namespace CropperBlazor.Helpers {
-  const INVALID_CHUNK_SIZE_MESSAGE =
-    "maximumReceiveChunkSize must be greater than 0 bytes when specified.";
-  const SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES = 256;
-
   function assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize: number): void {
     if (!Number.isFinite(maximumReceiveChunkSize) || maximumReceiveChunkSize <= 0) {
-      throw new RangeError(INVALID_CHUNK_SIZE_MESSAGE);
+      throw new RangeError(INTEROP_ERROR_MESSAGES.INVALID_CHUNK_SIZE);
+    }
+  }
+
+  async function safeNotifyImageError(
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    error: unknown,
+  ): Promise<void> {
+    try {
+      await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.HANDLE_ERROR,
+        error instanceof Error ? error.message : String(error),
+      );
+    } catch {
+      // Receiver may already be disposed or the Blazor circuit disconnected.
     }
   }
 
@@ -36,10 +55,13 @@ export namespace CropperBlazor.Helpers {
 
     const envelopeReserve: number = Math.min(
       SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
-      Math.floor(maximumReceiveChunkSize / 8),
+      Math.floor(maximumReceiveChunkSize / SIGNALR_ENVELOPE_DIVISOR),
     );
     const base64Budget: number = maximumReceiveChunkSize - envelopeReserve;
-    const maxSafeBytes: number = Math.max(Math.floor(base64Budget / 4) * 3, 1);
+    const maxSafeBytes: number = Math.max(
+      Math.floor(base64Budget / BASE64_GROUP_CHARS) * BASE64_GROUP_BYTES,
+      MIN_SMART_CHUNK_BYTES,
+    );
 
     return Math.min(remainingLength, maxSafeBytes);
   }
@@ -47,24 +69,31 @@ export namespace CropperBlazor.Helpers {
   /**
    * Sends a Uint8Array payload to an ImageReceiver using zero-copy subarray() slices
    * sized with `calculateSmartChunkSize` when `maximumReceiveChunkSize` is specified.
+   * Returns `false` if the receiver signals cancellation or disposal.
    */
   export async function sendUint8ArrayChunks(
     bytes: Uint8Array,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     maximumReceiveChunkSize?: number,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (maximumReceiveChunkSize == null) {
-      await dotNetImageReceiverRef.invokeMethodAsync("ReceiveImageChunk", bytes);
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.RECEIVE_CHUNK,
+        bytes,
+      );
 
-      return;
+      return accepted !== false;
     }
 
     assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
     if (bytes.byteLength === 0) {
-      await dotNetImageReceiverRef.invokeMethodAsync("ReceiveImageChunk", bytes);
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.RECEIVE_CHUNK,
+        bytes,
+      );
 
-      return;
+      return accepted !== false;
     }
 
     let offset = 0;
@@ -75,12 +104,62 @@ export namespace CropperBlazor.Helpers {
         maximumReceiveChunkSize,
       );
 
-      await dotNetImageReceiverRef.invokeMethodAsync(
-        "ReceiveImageChunk",
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.RECEIVE_CHUNK,
         bytes.subarray(offset, offset + chunkSize),
       );
+
+      if (accepted === false) {
+        return false;
+      }
+
       offset += chunkSize;
     }
+
+    return true;
+  }
+
+  /**
+   * Delivers a complete Uint8Array payload to an ImageReceiver and completes the transfer.
+   * Uses a single JS-to-.NET round-trip (`CompleteImageTransferWithChunk`) when the payload fits
+   * within one chunk, falling back to chunked streaming + `CompleteImageTransfer` otherwise.
+   * Returns `false` if the receiver was canceled or disposed before completion.
+   */
+  export async function sendSingleChunkAndComplete(
+    bytes: Uint8Array,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    maximumReceiveChunkSize?: number,
+  ): Promise<boolean> {
+    if (maximumReceiveChunkSize != null) {
+      assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
+    }
+
+    const fitsInSingleChunk: boolean =
+      maximumReceiveChunkSize == null ||
+      bytes.byteLength <= calculateSmartChunkSize(bytes.byteLength, maximumReceiveChunkSize);
+
+    if (fitsInSingleChunk) {
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.COMPLETE_TRANSFER_WITH_CHUNK,
+        bytes,
+      );
+
+      return accepted !== false;
+    }
+
+    const shouldContinue = await sendUint8ArrayChunks(
+      bytes,
+      dotNetImageReceiverRef,
+      maximumReceiveChunkSize,
+    );
+
+    if (!shouldContinue) {
+      return false;
+    }
+
+    await dotNetImageReceiverRef.invokeMethodAsync(IMAGE_RECEIVER_METHODS.COMPLETE_TRANSFER);
+
+    return true;
   }
 
   export async function readBlobInChunks(
@@ -90,14 +169,12 @@ export namespace CropperBlazor.Helpers {
   ) {
     // Validate blob
     if (!(blob instanceof Blob)) {
-      throw new TypeError("blob must be a valid Blob object.");
+      throw new TypeError(INTEROP_ERROR_MESSAGES.INVALID_BLOB);
     }
 
     // Validate dotNetImageReceiverRef
     if (!dotNetImageReceiverRef || typeof dotNetImageReceiverRef.invokeMethodAsync !== "function") {
-      throw new TypeError(
-        "dotNetImageReceiverRef must be a valid .NET object reference with an invokeMethodAsync function.",
-      );
+      throw new TypeError(INTEROP_ERROR_MESSAGES.INVALID_RECEIVER);
     }
 
     // Validate maximumReceiveChunkSize
@@ -114,12 +191,22 @@ export namespace CropperBlazor.Helpers {
         const { done, value } = await reader.read();
         if (done) break;
 
-        await sendUint8ArrayChunks(value, dotNetImageReceiverRef, maximumReceiveChunkSize);
+        const shouldContinue = await sendUint8ArrayChunks(
+          value,
+          dotNetImageReceiverRef,
+          maximumReceiveChunkSize,
+        );
+
+        if (!shouldContinue) {
+          await reader.cancel();
+
+          return;
+        }
       }
 
-      await dotNetImageReceiverRef.invokeMethodAsync("CompleteImageTransfer");
+      await dotNetImageReceiverRef.invokeMethodAsync(IMAGE_RECEIVER_METHODS.COMPLETE_TRANSFER);
     } catch (error) {
-      await dotNetImageReceiverRef.invokeMethodAsync("HandleImageProcessingError", String(error));
+      await safeNotifyImageError(dotNetImageReceiverRef, error);
     } finally {
       reader.releaseLock();
     }

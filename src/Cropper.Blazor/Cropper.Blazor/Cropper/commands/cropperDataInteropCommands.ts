@@ -1,3 +1,4 @@
+import { DEGREES_IN_HALF_CIRCLE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
 import {
   CropperId,
   CropperInstanceParts,
@@ -6,7 +7,7 @@ import {
   LegacyCroppedCanvasOptions,
   LegacyCropperData,
   LegacySelectionData,
-} from "./cropperJsInterop.types";
+} from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
 type GetLimitedSelection = (
@@ -84,8 +85,8 @@ export class CropperDataInteropCommands {
       width: selection.width,
       height: selection.height,
       rotate: this.getRotationInDegrees(transform),
-      scaleX: transform[0],
-      scaleY: transform[3],
+      scaleX: transform[MATRIX_2D_INDEX.SCALE_X],
+      scaleY: transform[MATRIX_2D_INDEX.SCALE_Y],
     };
 
     return rounded ? this.roundNumericProperties(data) : data;
@@ -104,8 +105,8 @@ export class CropperDataInteropCommands {
       width: bounds.width,
       height: bounds.height,
       rotate: this.getRotationInDegrees(transform),
-      scaleX: transform[0],
-      scaleY: transform[3],
+      scaleX: transform[MATRIX_2D_INDEX.SCALE_X],
+      scaleY: transform[MATRIX_2D_INDEX.SCALE_Y],
       naturalWidth,
       naturalHeight,
       aspectRatio: naturalHeight ? naturalWidth / naturalHeight : 0,
@@ -123,21 +124,21 @@ export class CropperDataInteropCommands {
     const { image } = this.getParts(id);
     const transform = image.$getTransform();
 
-    transform[4] = data.left ?? transform[4];
-    transform[5] = data.top ?? transform[5];
+    transform[MATRIX_2D_INDEX.TRANSLATE_X] = data.left ?? transform[MATRIX_2D_INDEX.TRANSLATE_X];
+    transform[MATRIX_2D_INDEX.TRANSLATE_Y] = data.top ?? transform[MATRIX_2D_INDEX.TRANSLATE_Y];
 
     if (data.width) {
       const bounds = image.getBoundingClientRect();
       const scaleRatio = bounds.width ? data.width / bounds.width : 1;
-      transform[0] *= scaleRatio;
-      transform[1] *= scaleRatio;
+      transform[MATRIX_2D_INDEX.SCALE_X] *= scaleRatio;
+      transform[MATRIX_2D_INDEX.SKEW_Y] *= scaleRatio;
     }
 
     if (data.height) {
       const bounds = image.getBoundingClientRect();
       const scaleRatio = bounds.height ? data.height / bounds.height : 1;
-      transform[2] *= scaleRatio;
-      transform[3] *= scaleRatio;
+      transform[MATRIX_2D_INDEX.SKEW_X] *= scaleRatio;
+      transform[MATRIX_2D_INDEX.SCALE_Y] *= scaleRatio;
     }
 
     return image.$setTransform(transform);
@@ -192,17 +193,22 @@ export class CropperDataInteropCommands {
 
     if (data.rotate !== undefined || data.scaleX !== undefined || data.scaleY !== undefined) {
       const transform = image.$getTransform();
-      const radians = ((data.rotate ?? this.getRotationInDegrees(transform)) * Math.PI) / 180;
-      const scaleX = data.scaleX ?? (Math.hypot(transform[0], transform[1]) || 1);
-      const scaleY = data.scaleY ?? (Math.hypot(transform[2], transform[3]) || 1);
+      const radians =
+        ((data.rotate ?? this.getRotationInDegrees(transform)) * Math.PI) / DEGREES_IN_HALF_CIRCLE;
+      const scaleX =
+        data.scaleX ??
+        (Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) || 1);
+      const scaleY =
+        data.scaleY ??
+        (Math.hypot(transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]) || 1);
 
       image.$setTransform(
         Math.cos(radians) * scaleX,
         Math.sin(radians) * scaleX,
         -Math.sin(radians) * scaleY,
         Math.cos(radians) * scaleY,
-        transform[4],
-        transform[5],
+        transform[MATRIX_2D_INDEX.TRANSLATE_X],
+        transform[MATRIX_2D_INDEX.TRANSLATE_Y],
       );
     }
   }

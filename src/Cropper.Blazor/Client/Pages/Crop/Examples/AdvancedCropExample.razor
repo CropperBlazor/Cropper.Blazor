@@ -71,7 +71,7 @@
             {
                 try
                 {
-                    ImageReceiver imageReceiver = await cropperComponent!.GetCanvasDataInBackgroundAsync(
+                    using ImageReceiver imageReceiver = await cropperComponent!.GetCanvasDataInBackgroundAsync(
                         croppedCanvas,
                         "image/png",
                         1,

@@ -89,14 +89,18 @@ describe("readBlobInChunks", () => {
     );
   });
 
-  it("bubbles error when error reporting fails", async () => {
+  it("swallows receiver error reporting failures to avoid unhandled rejections on disposed circuits", async () => {
     const blob = new Blob([new Uint8Array([1, 2, 3])]);
     const receiver = new MockDotNetImageReceiver();
     receiver.invokeMethodAsync.mockImplementation(async () => {
       throw new Error("receiver failed");
     });
 
-    await expect(CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any)).rejects.toThrow(
+    await expect(
+      CropperBlazor.Helpers.readBlobInChunks(blob, receiver as any),
+    ).resolves.toBeUndefined();
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
       "receiver failed",
     );
   });

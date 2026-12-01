@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_MOVE, ACTION_NONE, ACTION_SCALE, ACTION_SELECT } from "cropperjs";
-import { CropperBackgroundExports, getErrorMessage } from "./cropperBackgroundExports";
+import { CropperBackgroundExports, getErrorMessage } from "./services/cropperBackgroundExports";
+import { CropperEventDispatcher } from "./services/cropperEventDispatcher";
+import { CropperImageInteropCommands } from "./commands/cropperImageInteropCommands";
+import { BLOB_URL_PREFIX, isBlobUrl } from "./constants/cropperInteropConstants";
 import {
   clamp,
   getCropperSelectionCanvasOptions,
@@ -13,7 +16,7 @@ import {
   getSyntheticEvent,
   getSyntheticJSEventData,
   roundNumericProperties,
-} from "./cropperEventHelpers";
+} from "./helpers/cropperEventHelpers";
 import {
   booleanAttribute,
   buildCropperTemplate,
@@ -25,7 +28,7 @@ import {
   numberAttribute,
   resizeHandleAttributes,
   stringAttribute,
-} from "./cropperTemplateBuilder";
+} from "./helpers/cropperTemplateBuilder";
 
 describe("Extracted Cropper TypeScript modules coverage", () => {
   afterEach(() => {
@@ -314,8 +317,16 @@ describe("Extracted Cropper TypeScript modules coverage", () => {
       const urlHelper = {
         getImageUsingStreaming: vi.fn(async () => "blob:streamed"),
         getObjectUrlFromInputElement: vi.fn(() => "blob:input"),
-        sendTextToImageReceiver: vi.fn(async () => undefined),
+        sendTextToImageReceiver: vi.fn(async () => true),
+        revokeObjectUrl: vi.fn(),
       };
+
+      expect(BLOB_URL_PREFIX).toBe("blob:");
+      expect(isBlobUrl("blob:abc")).toBe(true);
+      expect(isBlobUrl("BLOB:abc")).toBe(true);
+      expect(isBlobUrl("https://example.com")).toBe(false);
+      expect(isBlobUrl(null)).toBe(false);
+      expect(isBlobUrl(undefined)).toBe(false);
 
       const prevCreateObjUrl = URL.createObjectURL;
       URL.createObjectURL = vi.fn(() => "blob:canvas");
@@ -361,25 +372,72 @@ describe("Extracted Cropper TypeScript modules coverage", () => {
         "Selection at index 5 was not found.",
       );
 
-      // Error branches on canvas receivers
+      // Error branches on canvas receivers (including disposed receiver throwing in error callback)
       dataCommands.getCroppedCanvas.mockRejectedValueOnce(new Error("crop fail"));
       selectionCommands.selectionToCanvas.mockRejectedValueOnce(new Error("sel fail"));
       selectionCommands.selectionToCanvasByIndex.mockRejectedValueOnce(new Error("idx fail"));
-      await exportsHelper.getCroppedCanvasInBackground("id", {}, canvasReceiver as any);
+      const disposedCanvasReceiver = {
+        invokeMethodAsync: vi.fn(async () => {
+          throw new Error("disposed");
+        }),
+      };
+      await exportsHelper.getCroppedCanvasInBackground("id", {}, disposedCanvasReceiver as any);
       await exportsHelper.getSelectionCanvasInBackground("id", {}, canvasReceiver as any);
       await exportsHelper.getSelectionCanvasByIndexInBackground("id", 0, {}, canvasReceiver as any);
       await vi.runAllTimersAsync();
 
-      const imgReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
-      exportsHelper.replaceImageInBackground("id", {} as any, imgReceiver as any);
-      exportsHelper.replaceImageFromInputElementInBackground("id", {} as any, imgReceiver as any);
+      const imgReceiver = { invokeMethodAsync: vi.fn(async () => true) };
+      exportsHelper.replaceImageInBackground("id", {} as any, imgReceiver as any, undefined, true);
+      exportsHelper.replaceImageFromInputElementInBackground(
+        "id",
+        {} as any,
+        imgReceiver as any,
+        0,
+        undefined,
+        true,
+      );
       exportsHelper.sendCanvasInChunks(mockCanvas, imgReceiver as any);
       exportsHelper.sendImageInChunks("id", {}, imgReceiver as any);
       exportsHelper.sendCanvasObjectUrlInBackground(mockCanvas, imgReceiver as any);
       exportsHelper.sendCroppedCanvasObjectUrlInBackground("id", {}, imgReceiver as any);
+      exportsHelper.sendSelectionCanvasObjectUrlInBackground("id", {}, imgReceiver as any);
+      exportsHelper.sendSelectionCanvasObjectUrlByIndexInBackground(
+        "id",
+        0,
+        {},
+        imgReceiver as any,
+      );
+      exportsHelper.sendSelectionCanvasObjectUrlByIndexInBackground(
+        "id",
+        9,
+        {},
+        imgReceiver as any,
+      );
       await vi.runAllTimersAsync();
-      expect(replaceFn).toHaveBeenCalledWith("id", "blob:streamed");
-      expect(replaceFn).toHaveBeenCalledWith("id", "blob:input");
+      expect(replaceFn).toHaveBeenCalledWith("id", "blob:streamed", true);
+      expect(replaceFn).toHaveBeenCalledWith("id", "blob:input", true);
+      expect(imgReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+        "HandleImageProcessingError",
+        "Selection at index 9 was not found.",
+      );
+
+      // Orphan blob revocation on replaceImage failure before binding, cancel, and send error
+      replaceFn.mockImplementationOnce(() => {
+        throw new Error("replace stream failed");
+      });
+      exportsHelper.replaceImageInBackground("id", {} as any, imgReceiver as any);
+      replaceFn.mockImplementationOnce(() => {
+        throw new Error("replace input failed");
+      });
+      exportsHelper.replaceImageFromInputElementInBackground("id", {} as any, imgReceiver as any);
+      urlHelper.sendTextToImageReceiver.mockResolvedValueOnce(false);
+      exportsHelper.sendCanvasObjectUrlInBackground(mockCanvas, imgReceiver as any);
+      urlHelper.sendTextToImageReceiver.mockRejectedValueOnce(new Error("url send failed"));
+      exportsHelper.sendCanvasObjectUrlInBackground(mockCanvas, imgReceiver as any);
+      await vi.runAllTimersAsync();
+      expect(urlHelper.revokeObjectUrl).toHaveBeenCalledWith("blob:streamed");
+      expect(urlHelper.revokeObjectUrl).toHaveBeenCalledWith("blob:input");
+      expect(urlHelper.revokeObjectUrl).toHaveBeenCalledWith("blob:canvas");
 
       // Error branches on image receivers
       urlHelper.getImageUsingStreaming.mockRejectedValueOnce(new Error("stream err"));
@@ -393,6 +451,15 @@ describe("Extracted Cropper TypeScript modules coverage", () => {
       exportsHelper.sendCanvasObjectUrlInBackground(throwingCanvas, imgReceiver as any);
       dataCommands.getCroppedCanvas.mockRejectedValueOnce(new Error("sendUrl err"));
       exportsHelper.sendCroppedCanvasObjectUrlInBackground("id", {}, imgReceiver as any);
+      selectionCommands.selectionToCanvas.mockRejectedValueOnce(new Error("selUrl err"));
+      exportsHelper.sendSelectionCanvasObjectUrlInBackground("id", {}, imgReceiver as any);
+      selectionCommands.selectionToCanvasByIndex.mockRejectedValueOnce(new Error("selIdxUrl err"));
+      exportsHelper.sendSelectionCanvasObjectUrlByIndexInBackground(
+        "id",
+        0,
+        {},
+        imgReceiver as any,
+      );
       await vi.runAllTimersAsync();
       expect(imgReceiver.invokeMethodAsync).toHaveBeenCalledWith(
         "HandleImageProcessingError",
@@ -406,6 +473,156 @@ describe("Extracted Cropper TypeScript modules coverage", () => {
       URL.createObjectURL = prevCreateObjUrl;
     } finally {
       (globalThis as unknown as Record<string, unknown>).DotNet = prevDotNet;
+    }
+  });
+
+  it("covers CropperImageInteropCommands.replace revokePreviousBlobUrl branches", async () => {
+    vi.useFakeTimers();
+    const revokeSpy = vi.fn();
+    const prevRevoke = URL.revokeObjectURL;
+    URL.revokeObjectURL = revokeSpy;
+
+    try {
+      const imageWithAttr: Record<string, unknown> = {
+        src: "blob:http://localhost/old-1",
+        getAttribute: () => "blob:http://localhost/old-1",
+      };
+      const imageWithoutAttr: Record<string, unknown> = {
+        src: "BLOB:http://localhost/old-2",
+      };
+
+      let currentImage = imageWithAttr;
+      const commands = new CropperImageInteropCommands(
+        () => ({ image: currentImage }) as any,
+        () => undefined,
+        vi.fn(),
+        () => 1,
+        (_id, r) => r,
+        vi.fn(),
+        () => new Event("change"),
+      );
+
+      // Default revokePreviousBlobUrl = false preserves previous blob URL
+      commands.replace("id", "blob:http://localhost/new-1");
+      await vi.runAllTimersAsync();
+      expect(revokeSpy).not.toHaveBeenCalled();
+
+      // Explicit revokePreviousBlobUrl = true with different blob URL revokes old URL
+      commands.replace("id", "blob:http://localhost/new-2", true);
+      await vi.runAllTimersAsync();
+      expect(revokeSpy).toHaveBeenCalledWith("blob:http://localhost/old-1");
+
+      // Explicit revokePreviousBlobUrl = true with fallback image.src (no getAttribute)
+      currentImage = imageWithoutAttr;
+      commands.replace("id", "https://example.com/static.jpg", true);
+      await vi.runAllTimersAsync();
+      expect(revokeSpy).toHaveBeenCalledWith("BLOB:http://localhost/old-2");
+    } finally {
+      URL.revokeObjectURL = prevRevoke;
+    }
+  });
+
+  it("covers CropperEventDispatcher coalescing, deduplication, zoom clamping, and fallback branches", () => {
+    const zoomMock = vi.fn();
+    let activeInstance = true;
+    let currentImageRatio = 1;
+    let clampedRatio: number | null = null;
+    let cachedZoom: { oldRatio: number; ratio: number } | undefined = undefined;
+    const data = { x: 1, y: 2, width: 3, height: 4, rotate: 0, scaleX: 1, scaleY: 1 };
+
+    const dispatcher = new CropperEventDispatcher({
+      hasInstance: () => activeInstance,
+      getCropperParts: () => ({ image: { $zoom: zoomMock } }) as any,
+      getData: () => ({ ...data }),
+      getZoomEventRatios: () => cachedZoom,
+      getImageZoomRatio: () => currentImageRatio,
+      clampZoomRatio: (_id, ratio) => clampedRatio ?? ratio,
+    });
+
+    const dotNet = {
+      invokeMethodAsync: vi.fn(async (_method: string, ..._args: unknown[]) => undefined),
+    };
+
+    // Immediate fallback when id is undefined
+    dispatcher.onCropMove(dotNet as any, new Event("actionmove"), undefined);
+    dispatcher.onCrop(dotNet as any, new Event("change"), undefined);
+    expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsMoved", expect.any(Object));
+    expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsCroped", expect.any(Object));
+
+    // Coalescing & deduplication with requestAnimationFrame
+    const queued: FrameRequestCallback[] = [];
+    const prevRaf = globalThis.requestAnimationFrame;
+    const prevCancelRaf = globalThis.cancelAnimationFrame;
+    const cancelSpy = vi.fn();
+    globalThis.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
+      queued.push(cb);
+      return queued.length;
+    });
+    globalThis.cancelAnimationFrame = cancelSpy;
+
+    try {
+      dotNet.invokeMethodAsync.mockClear();
+      dispatcher.onCropMove(dotNet as any, new Event("actionmove"), "c1");
+      dispatcher.onCropMove(dotNet as any, new Event("actionmove"), "c1");
+      dispatcher.onCrop(dotNet as any, new Event("change"), "c1");
+      dispatcher.onCrop(dotNet as any, new Event("change"), "c1");
+
+      // Execute queued rAF callbacks while instance is active (crop deduplicates identical signature)
+      while (queued.length > 0) {
+        queued.shift()!(0);
+      }
+      expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsMoved", expect.any(Object));
+      expect(
+        dotNet.invokeMethodAsync.mock.calls.filter(([m]) => m === "CropperIsCroped").length,
+      ).toBe(1);
+
+      // Pending callback skipped when instance is already destroyed
+      activeInstance = false;
+      dispatcher.onCropMove(dotNet as any, new Event("actionmove"), "c1");
+      dispatcher.onCropMove(dotNet as any, new Event("actionmove"), "c1");
+      dispatcher.onCrop(dotNet as any, new Event("change"), "c1");
+      dispatcher.onCrop(dotNet as any, new Event("change"), "c1");
+      while (queued.length > 0) {
+        queued.shift()!(0);
+      }
+
+      // Cancel active rAF dispatches cleanly
+      activeInstance = true;
+      dispatcher.onCropMove(dotNet as any, new Event("actionmove"), "c1");
+      dispatcher.onCrop(dotNet as any, new Event("change"), "c1");
+      dispatcher.cancelPendingDispatches("c1");
+      expect(cancelSpy).toHaveBeenCalled();
+
+      // onZoom branches: no id (zero fallbacks), cached ratios, scale clamping (preventDefault), imageRatio drift
+      dispatcher.onZoom(dotNet as any, new CustomEvent("action", { detail: {} }), undefined);
+      cachedZoom = { oldRatio: 1, ratio: 1.5 };
+      currentImageRatio = 1;
+      clampedRatio = 1.2;
+      const clampedEvent = new CustomEvent("action", {
+        cancelable: true,
+        detail: { ratio: 2.0, originalEvent: new Event("wheel") },
+      });
+      const stopSpy = vi.spyOn(clampedEvent, "stopImmediatePropagation");
+      dispatcher.onZoom(dotNet as any, clampedEvent, "c1");
+      expect(clampedEvent.defaultPrevented).toBe(true);
+      expect(stopSpy).toHaveBeenCalled();
+      expect(zoomMock).toHaveBeenCalled();
+
+      // imageRatio drift without clamping
+      zoomMock.mockClear();
+      clampedRatio = null;
+      currentImageRatio = 1;
+      dispatcher.onZoom(dotNet as any, new CustomEvent("action", { detail: { ratio: 1.5 } }), "c1");
+      expect(zoomMock).toHaveBeenCalled();
+
+      // Scale calculation fallback & 0 fallback when no cached ratios
+      dispatcher.onZoom(dotNet as any, new CustomEvent("action", { detail: { scale: 0.5 } }), "c1");
+      cachedZoom = undefined;
+      currentImageRatio = 0;
+      dispatcher.onZoom(dotNet as any, new CustomEvent("action", { detail: {} }), "c1");
+    } finally {
+      globalThis.requestAnimationFrame = prevRaf;
+      globalThis.cancelAnimationFrame = prevCancelRaf;
     }
   });
 });

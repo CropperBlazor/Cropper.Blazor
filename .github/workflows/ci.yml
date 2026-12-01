@@ -52,9 +52,17 @@ jobs:
         run: npm run lint
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
-      - name: TypeScript type check
+      - name: TypeScript type check (library)
         run: npx tsc --noEmit
         working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Install TypeScript test dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
+
+      - name: TypeScript type check (tests)
+        run: npx tsc --noEmit
+        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
 
   code-linting:
     permissions:
@@ -75,6 +83,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BRANCH: ${{ github.base_ref || 'dev' }}
+          ENABLE_GITHUB_PULL_REQUEST_SUMMARY_COMMENT: false
           OUTPUT_DETAILS: detailed
           LOG_LEVEL: WARN
           VALIDATE_ALL_CODEBASE: true
@@ -119,6 +128,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BRANCH: ${{ github.base_ref || 'dev' }}
+          ENABLE_GITHUB_PULL_REQUEST_SUMMARY_COMMENT: false
           OUTPUT_DETAILS: detailed
           LOG_LEVEL: WARN
           VALIDATE_ALL_CODEBASE: true

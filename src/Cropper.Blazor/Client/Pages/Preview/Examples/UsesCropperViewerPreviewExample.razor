@@ -1,0 +1,63 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="preview-example-grid">
+    <div class="preview-example-cropper-container">
+        <CropperComponent Class="cropper-example"
+                          Src="cropperblazor.png"
+                          CropperState="cropperState"
+                          Options="options" />
+    </div>
+    <div class="preview-viewer-column">
+        <CropperViewer CropperState="cropperState"
+                       Class="cropper-viewer-box"
+                       data-testid="preview-example-viewer" />
+    </div>
+</div>
+
+<style>
+    .preview-example-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .preview-example-cropper-container {
+        height: 300px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .preview-example-cropper-container cropper-canvas {
+        height: 300px;
+        width: 100%;
+    }
+
+    .cropper-example {
+        max-height: 300px;
+        width: 100%;
+    }
+
+    .cropper-viewer-box {
+        display: block;
+        width: 100%;
+        height: 180px;
+        overflow: hidden;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+</style>
+
+@code {
+    private readonly CropperState cropperState = new();
+    private readonly Options options = new()
+    {
+        SelectionOptions = new SelectionElementOptions
+        {
+            AspectRatio = 16m / 9m,
+            InitialCoverage = 0.7m
+        }
+    };
+}
+

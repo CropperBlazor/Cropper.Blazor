@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -27,7 +28,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.move",
+                CropperJsInteropMethods.Move,
                 cancellationToken,
                 cropperComponentId,
                 offsetX,
@@ -51,7 +52,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.moveTo",
+                CropperJsInteropMethods.MoveTo,
                 cancellationToken,
                 cropperComponentId,
                 x,
@@ -73,7 +74,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.center",
+                CropperJsInteropMethods.Center,
                 cancellationToken,
                 cropperComponentId,
                 size);
@@ -94,7 +95,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.replace",
+                CropperJsInteropMethods.Replace,
                 cancellationToken,
                 cropperComponentId,
                 url);
@@ -109,25 +110,41 @@ namespace Cropper.Blazor.Services
         /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         public async ValueTask ReplaceImageInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             [NotNull] DotNetStreamReference imageStream,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             CancellationToken cancellationToken = default,
-            int? maximumReceiveChunkSize = null)
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
         {
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
             await TryLoadModuleAsync(cancellationToken);
 
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.replaceImageInBackground",
-                cancellationToken,
-                cropperComponentId,
-                imageStream,
-                imageReceiverReference,
-                effectiveMaximumReceiveChunkSize);
+            if (revokePreviousBlobUrl)
+            {
+                await _jsRuntime!.InvokeVoidAsync(
+                    CropperJsInteropMethods.ReplaceImageInBackground,
+                    cancellationToken,
+                    cropperComponentId,
+                    imageStream,
+                    imageReceiverReference,
+                    effectiveMaximumReceiveChunkSize,
+                    revokePreviousBlobUrl);
+            }
+            else
+            {
+                await _jsRuntime!.InvokeVoidAsync(
+                    CropperJsInteropMethods.ReplaceImageInBackground,
+                    cancellationToken,
+                    cropperComponentId,
+                    imageStream,
+                    imageReceiverReference,
+                    effectiveMaximumReceiveChunkSize);
+            }
         }
 
         /// <summary>
@@ -140,27 +157,44 @@ namespace Cropper.Blazor.Services
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
         public async ValueTask ReplaceImageFromInputElementInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             ElementReference inputFileElement,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
-            int fileIndex = 0,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
-            int? maximumReceiveChunkSize = null)
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
         {
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
             await TryLoadModuleAsync(cancellationToken);
 
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.replaceImageFromInputElementInBackground",
-                cancellationToken,
-                cropperComponentId,
-                inputFileElement,
-                imageReceiverReference,
-                fileIndex,
-                effectiveMaximumReceiveChunkSize);
+            if (revokePreviousBlobUrl)
+            {
+                await _jsRuntime!.InvokeVoidAsync(
+                    CropperJsInteropMethods.ReplaceImageFromInputElementInBackground,
+                    cancellationToken,
+                    cropperComponentId,
+                    inputFileElement,
+                    imageReceiverReference,
+                    fileIndex,
+                    effectiveMaximumReceiveChunkSize,
+                    revokePreviousBlobUrl);
+            }
+            else
+            {
+                await _jsRuntime!.InvokeVoidAsync(
+                    CropperJsInteropMethods.ReplaceImageFromInputElementInBackground,
+                    cancellationToken,
+                    cropperComponentId,
+                    inputFileElement,
+                    imageReceiverReference,
+                    fileIndex,
+                    effectiveMaximumReceiveChunkSize);
+            }
         }
 
         /// <summary>
@@ -178,7 +212,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.rotate",
+                CropperJsInteropMethods.Rotate,
                 cancellationToken,
                 cropperComponentId,
                 degree);
@@ -199,7 +233,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.rotateTo",
+                CropperJsInteropMethods.RotateTo,
                 cancellationToken,
                 cropperComponentId,
                 degree);
@@ -222,7 +256,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.scale",
+                CropperJsInteropMethods.Scale,
                 cancellationToken,
                 cropperComponentId,
                 scaleX,
@@ -244,7 +278,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.scaleX",
+                CropperJsInteropMethods.ScaleX,
                 cancellationToken,
                 cropperComponentId,
                 scaleX);
@@ -265,7 +299,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.scaleY",
+                CropperJsInteropMethods.ScaleY,
                 cancellationToken,
                 cropperComponentId,
                 scaleY);
@@ -286,7 +320,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.zoom",
+                CropperJsInteropMethods.Zoom,
                 cancellationToken,
                 cropperComponentId,
                 ratio);
@@ -311,7 +345,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.zoomTo",
+                CropperJsInteropMethods.ZoomTo,
                 cancellationToken,
                 cropperComponentId,
                 ratio,

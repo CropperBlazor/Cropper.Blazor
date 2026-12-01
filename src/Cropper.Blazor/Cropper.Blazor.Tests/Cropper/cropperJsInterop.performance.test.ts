@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/cropperSelectionInteropCommands";
+import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperSelectionInteropCommands";
 
 describe("cropper selection performance behavior", () => {
   function createCommands(selection: any) {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/cropperSelectionInteropCommands";
-import { CropperDataInteropCommands } from "../../Cropper.Blazor/Cropper/cropperDataInteropCommands";
+import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperSelectionInteropCommands";
+import { CropperDataInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperDataInteropCommands";
 
 describe("async CroppedCanvasReceiver interop commands", () => {
   it("generates selection canvas without calling synchronous toDataURL", async () => {

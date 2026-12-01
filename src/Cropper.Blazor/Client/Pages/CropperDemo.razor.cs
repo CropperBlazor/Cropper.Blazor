@@ -23,7 +23,7 @@ using ErrorEventArgs = Microsoft.AspNetCore.Components.Web.ErrorEventArgs;
 
 namespace Cropper.Blazor.Client.Pages
 {
-    public partial class CropperDemo : IDisposable, IAsyncDisposable
+    public partial class CropperDemo : IAsyncDisposable
     {
         private static readonly PropertyInfo[] BooleanOptionProperties =
             typeof(Options).GetProperties().Where(p => p.PropertyType == typeof(bool?)).ToArray();
@@ -193,12 +193,6 @@ namespace Cropper.Blazor.Client.Pages
             return Task.CompletedTask;
         }
 
-        public void Dispose()
-        {
-            Dispose(true);
-            GC.SuppressFinalize(this);
-        }
-
         public async ValueTask<CanvasData> GetCanvasDataAsync()
         {
             return await CropperComponent!.GetCanvasDataAsync();
@@ -243,10 +237,7 @@ namespace Cropper.Blazor.Client.Pages
             Src = src;
             IsErrorLoadImage = false;
 
-            if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-            {
-                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
-            }
+            await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
         }
 
         public async ValueTask<CropperData> GetDataAsync(bool rounded)
@@ -267,24 +258,20 @@ namespace Cropper.Blazor.Client.Pages
             {
                 string oldSrc = Src;
 
-                ImageReceiver imageReceiver = _importInputFile?.Element is ElementReference inputElement
+                using ImageReceiver imageReceiver = _importInputFile?.Element is ElementReference inputElement
                     ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
                     : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, imageFile.Size);
 
                 try
                 {
-                    using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                    string newSrc = Encoding.UTF8.GetString(urlStream.ToArray());
+                    string newSrc = await imageReceiver.GetObjectUrlAsync();
 
                     Src = newSrc;
                     IsAvailableInitCropper = true;
                     IsErrorLoadImage = false;
 
                     CropperComponent?.Destroy();
-                    if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
-                    }
+                    await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
                 }
                 catch (ImageProcessingException ex)
                 {
@@ -442,19 +429,13 @@ namespace Cropper.Blazor.Client.Pages
                     IsAvailableInitCropper = false;
                 }
 
-                ImageReceiver imageReceiver = _replaceInputFile?.Element is ElementReference inputElement
-                    ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement)
-                    : await CropperComponent.ReplaceInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
+                using ImageReceiver imageReceiver = _replaceInputFile?.Element is ElementReference inputElement
+                    ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement, revokePreviousBlobUrl: true)
+                    : await CropperComponent.ReplaceInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size, revokePreviousBlobUrl: true);
 
                 try
                 {
-                    using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                    Src = Encoding.UTF8.GetString(urlStream.ToArray());
-
-                    if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
-                    }
+                    Src = await imageReceiver.GetObjectUrlAsync();
                 }
                 catch (ImageProcessingException ex)
                 {
@@ -525,18 +506,6 @@ namespace Cropper.Blazor.Client.Pages
             CropperComponent?.ZoomTo(ratio, pivotX, pivotY);
         }
 
-        protected virtual void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                _reinitializeDebounceCts?.Cancel();
-                _reinitializeDebounceCts?.Dispose();
-                _reinitializeDebounceCts = null;
-                Destroy();
-                CropperComponent?.DisposeAsync();
-            }
-        }
-
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender)
@@ -564,10 +533,7 @@ namespace Cropper.Blazor.Client.Pages
                     await JSRuntime.InvokeVoidAsync("window.cropperViewMode.detach", CropperContainer);
                 }
 
-                if (Src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-                {
-                    await UrlImageInterop.RevokeObjectUrlAsync(Src);
-                }
+                await UrlImageInterop.RevokeObjectUrlAsync(Src);
             }
             catch (JSDisconnectedException)
             {

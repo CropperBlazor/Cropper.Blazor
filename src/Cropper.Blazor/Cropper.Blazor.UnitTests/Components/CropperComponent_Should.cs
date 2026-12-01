@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -1513,12 +1513,12 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<DotNetStreamReference>(),
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     It.IsAny<CancellationToken>(),
-                    It.IsAny<int?>()))
-                .Callback<Guid, DotNetStreamReference, DotNetObjectReference<ImageReceiver>, CancellationToken, int?>(
-                    async (_, _, receiverRef, _, _) =>
+                    It.IsAny<int?>(),
+                    It.IsAny<bool>()))
+                .Callback<Guid, DotNetStreamReference, DotNetObjectReference<ImageReceiver>, CancellationToken, int?, bool>(
+                    async (_, _, receiverRef, _, _, _) =>
                     {
-                        await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
-                        receiverRef.Value.CompleteImageTransfer();
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(encodedUrl);
                     });
 
             _mockCropperJsInterop
@@ -1528,12 +1528,12 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     0,
                     It.IsAny<CancellationToken>(),
-                    It.IsAny<int?>()))
-                .Callback<Guid, ElementReference, DotNetObjectReference<ImageReceiver>, int, CancellationToken, int?>(
-                    async (_, _, receiverRef, _, _, _) =>
+                    It.IsAny<int?>(),
+                    It.IsAny<bool>()))
+                .Callback<Guid, ElementReference, DotNetObjectReference<ImageReceiver>, int, CancellationToken, int?, bool>(
+                    async (_, _, receiverRef, _, _, _, _) =>
                     {
-                        await receiverRef.Value.ReceiveImageChunkAsync(encodedUrl);
-                        receiverRef.Value.CompleteImageTransfer();
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(encodedUrl);
                     });
 
             IRenderedComponent<CropperComponent> cropperComponent = _testContext
@@ -1541,28 +1541,50 @@ namespace Cropper.Blazor.UnitTests.Components
 
             await cropperComponent.InvokeAsync(async () =>
             {
-                // act & assert: IBrowserFile
-                ImageReceiver fileReceiver = await cropperComponent.Instance.ReplaceInBackgroundAsync(
+                // act & assert: IBrowserFile (default revokePreviousBlobUrl = false)
+                using ImageReceiver fileReceiver = await cropperComponent.Instance.ReplaceInBackgroundAsync(
                     mockImageFile.Object,
                     maxAllowedSize: 1024L);
-                using MemoryStream fileUrlStream = await fileReceiver.GetImageChunkStreamAsync();
-                Encoding.UTF8.GetString(fileUrlStream.ToArray()).Should().Be(expectedBlobUrl);
+                (await fileReceiver.GetObjectUrlAsync()).Should().Be(expectedBlobUrl);
 
-                // act & assert: Stream
+                // act & assert: Stream (opt-in revokePreviousBlobUrl = true)
                 using MemoryStream rawStream = new(new byte[] { 5, 6, 7 });
-                ImageReceiver streamReceiver = await cropperComponent.Instance.ReplaceInBackgroundAsync(
+                using ImageReceiver streamReceiver = await cropperComponent.Instance.ReplaceInBackgroundAsync(
                     rawStream,
-                    leaveOpen: true);
-                using MemoryStream streamUrlStream = await streamReceiver.GetImageChunkStreamAsync();
-                Encoding.UTF8.GetString(streamUrlStream.ToArray()).Should().Be(expectedBlobUrl);
+                    leaveOpen: true,
+                    revokePreviousBlobUrl: true);
+                (await streamReceiver.GetObjectUrlAsync()).Should().Be(expectedBlobUrl);
 
-                // act & assert: Zero-copy ElementReference
+                // act & assert: Zero-copy ElementReference (opt-in revokePreviousBlobUrl = true)
                 ElementReference inputElement = new(Guid.NewGuid().ToString());
-                ImageReceiver inputReceiver = await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(
+                using ImageReceiver inputReceiver = await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(
                     inputElement,
-                    fileIndex: 0);
-                using MemoryStream inputUrlStream = await inputReceiver.GetImageChunkStreamAsync();
-                Encoding.UTF8.GetString(inputUrlStream.ToArray()).Should().Be(expectedBlobUrl);
+                    fileIndex: 0,
+                    revokePreviousBlobUrl: true);
+                (await inputReceiver.GetObjectUrlAsync()).Should().Be(expectedBlobUrl);
+
+                _mockCropperJsInterop.Verify(c => c.ReplaceImageInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<DotNetStreamReference>(),
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>(),
+                    false), Times.Once());
+                _mockCropperJsInterop.Verify(c => c.ReplaceImageInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<DotNetStreamReference>(),
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>(),
+                    true), Times.Once());
+                _mockCropperJsInterop.Verify(c => c.ReplaceImageFromInputElementInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    inputElement,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    0,
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>(),
+                    true), Times.Once());
 
                 // act & assert: Argument validation
                 Func<Task> nullFileAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync((IBrowserFile)null!);
@@ -1656,6 +1678,92 @@ namespace Cropper.Blazor.UnitTests.Components
                 await nullCanvasAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("croppedCanvas");
                 await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
                 await invalidCanvasQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
+            });
+        }
+
+        [Fact]
+        public async Task Should_GetSelectionCanvasObjectUrlInBackgroundAsync_And_Invoke_OnError_Callback()
+        {
+            // arrange
+            string expectedBlobUrl = "blob:https://localhost/selection-direct-url";
+            byte[] encodedUrl = Encoding.UTF8.GetBytes(expectedBlobUrl);
+            GetCroppedCanvasOptions options = new();
+            string? capturedErrorMessage = null;
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionCanvasObjectUrlInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    "image/png",
+                    1f,
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
+                    {
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(encodedUrl);
+                    });
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    1,
+                    options,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    "image/webp",
+                    0.9f,
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .Callback<Guid, int, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, _, receiverRef, _, _, _, _) =>
+                    {
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(encodedUrl);
+                    });
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionCanvasInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    It.IsAny<CancellationToken>()))
+                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (_, _, receiverRef, _) =>
+                    {
+                        await receiverRef.Value.HandleCanvasProcessingError("Selection failed");
+                    });
+
+            IRenderedComponent<CropperComponent> cropperComponent = _testContext
+                .GetIRenderedComponent<CropperComponent>();
+
+            await cropperComponent.InvokeAsync(async () =>
+            {
+                // act & assert: single-hop selection Object URL
+                using ImageReceiver activeReceiver = await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options);
+                (await activeReceiver.GetObjectUrlAsync()).Should().Be(expectedBlobUrl);
+
+                using ImageReceiver indexedReceiver = await cropperComponent.Instance.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(1, options, "image/webp", 0.9f);
+                (await indexedReceiver.GetObjectUrlAsync()).Should().Be(expectedBlobUrl);
+
+                // act & assert: onError callback receives JS error cleanly
+                using CroppedCanvasReceiver errorReceiver = await cropperComponent.Instance.GetSelectionCanvasInBackgroundAsync(
+                    options,
+                    onReceive: (_, _) => Task.CompletedTask,
+                    onError: ex =>
+                    {
+                        capturedErrorMessage = ex.Message;
+                        return Task.CompletedTask;
+                    });
+                capturedErrorMessage.Should().Be("Selection failed");
+
+                // act & assert: validation
+                Func<Task> negativeIndexAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(-1, options);
+                Func<Task> invalidQualityAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, number: 2f);
+                Func<Task> invalidChunkAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, maximumReceiveChunkSize: 0);
+
+                await negativeIndexAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
+                await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
             });
         }
 

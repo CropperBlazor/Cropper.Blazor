@@ -1,5 +1,4 @@
-﻿@using System.Text
-@using Cropper.Blazor.Components
+﻿@using Cropper.Blazor.Components
 @using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
@@ -76,22 +75,18 @@
             string oldSrc = src;
 
             // Zero-copy background Object URL creation via ImageReceiver (falls back to chunked streaming when ElementReference is unavailable)
-            ImageReceiver imageReceiver = RebuildInputFile?.Element is ElementReference inputElement
+            using ImageReceiver imageReceiver = RebuildInputFile?.Element is ElementReference inputElement
                 ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
                 : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
 
             try
             {
-                using MemoryStream urlStream = await imageReceiver.GetImageChunkStreamAsync();
-                src = Encoding.UTF8.GetString(urlStream.ToArray());
+                src = await imageReceiver.GetObjectUrlAsync();
                 IsAvailableInitCropper = true;
                 IsErrorLoadImage = false;
 
                 cropperComponent?.Destroy();
-                if (oldSrc.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-                {
-                    await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
-                }
+                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
             }
             catch (ImageProcessingException)
             {
@@ -110,17 +105,11 @@
     private void Destroy()
     {
         cropperComponent?.Destroy();
-        if (src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-        {
-            _ = UrlImageInterop.RevokeObjectUrlAsync(src);
-        }
+        _ = UrlImageInterop.RevokeObjectUrlAsync(src);
     }
 
     public async ValueTask DisposeAsync()
     {
-        if (src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-        {
-            await UrlImageInterop.RevokeObjectUrlAsync(src);
-        }
+        await UrlImageInterop.RevokeObjectUrlAsync(src);
     }
 }

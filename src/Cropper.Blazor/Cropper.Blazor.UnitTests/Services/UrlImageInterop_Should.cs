@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -197,12 +197,12 @@ namespace Cropper.Blazor.UnitTests.Services
             receiver.CompleteImageTransfer();
         }
 
-        [Fact]
-        public async Task Verify_RevokeObjectUrlAsync_For_Blob_Url()
+        [Theory]
+        [InlineData("blob:https://localhost/lower")]
+        [InlineData("BLOB:https://localhost/upper")]
+        public async Task Verify_RevokeObjectUrlAsync_For_Blob_Url(string url)
         {
             // arrange
-            string url = $"blob:https://localhost/{_faker.Random.Guid()}";
-
             _testContext.JSInterop
                 .SetupVoid("cropperUrlImageHelper.revokeObjectUrl", url)
                 .SetVoidResult();
@@ -246,13 +246,32 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
-        public async Task Verify_Revoke_Methods_Ignore_JSDisconnectedException()
+        public async Task Verify_RevokeObjectUrlFromElementAsync_Skips_Interop_For_Default_ElementReference()
+        {
+            // act
+            await _urlImageInterop.RevokeObjectUrlFromElementAsync(default);
+
+            // assert: zero JS interop calls made
+            _testContext.JSInterop.Invocations.Should().BeEmpty();
+        }
+
+        [Theory]
+        [InlineData(typeof(JSDisconnectedException))]
+        [InlineData(typeof(TaskCanceledException))]
+        [InlineData(typeof(ObjectDisposedException))]
+        public async Task Verify_Revoke_Methods_Ignore_Teardown_Exceptions(Type exceptionType)
         {
             // arrange
+            Exception teardownException = exceptionType == typeof(JSDisconnectedException)
+                ? new JSDisconnectedException("Circuit disconnected")
+                : exceptionType == typeof(TaskCanceledException)
+                    ? new TaskCanceledException("Circuit canceled")
+                    : new ObjectDisposedException("Circuit disposed");
+
             Mock<IJSRuntime> disconnectedJsRuntime = new();
             disconnectedJsRuntime
                 .Setup(js => js.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]>()))
-                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"));
+                .ThrowsAsync(teardownException);
 
             FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
             UrlImageInterop urlImageInterop = new(disconnectedJsRuntime.Object, fakeNavigationManager, new CropperJsInteropOptions());

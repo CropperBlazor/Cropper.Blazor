@@ -6,11 +6,18 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 ## 1. C# / .NET Standards (`Cropper.Blazor`, `Cropper.Blazor.UnitTests`, `Client`)
 
-- **Target Frameworks**: `Cropper.Blazor` multi-targets `net10.0;net9.0;net8.0;net7.0;net6.0` with `<Nullable>enable</Nullable>` and `<ImplicitUsings>disable</ImplicitUsings>`. Keep library code compatible with all 5 TFMs (avoid C# syntax/APIs unavailable on `net6.0` without `#if` guards).
+- **Target Frameworks**: `Cropper.Blazor` multi-targets `net11.0;net10.0;net9.0;net8.0;net7.0;net6.0` with `<Nullable>enable</Nullable>` and `<ImplicitUsings>disable</ImplicitUsings>`. Keep library code compatible with all 6 TFMs (avoid C# syntax/APIs unavailable on `net6.0` without `#if` guards).
 - **Mandatory XML Documentation**: `CS1591`, `CS1572`, and `CS1573` are errors on `Cropper.Blazor`. Every `public` and `protected` type, method, property, enum member, and parameter must have valid XML `<summary>`, `<param>`, and `<returns>` documentation.
+- **Centralized Constants (Zero Magic Strings/Numbers)**:
+  - Keep all C# JS interop identifiers, `[JSInvokable]` method names, default numeric budgets/capacities, and error messages centralized in `Cropper.Blazor/Constants/` (`CropperInteropDefaults`, `CropperJsInteropMethods`, `CropperReceiverInvokableMethods`, `CropperErrorMessages`). Never scatter raw JS method literals or magic numbers across services or components.
+- **Non-Blocking Receiver Lifecycle, Backpressure & Cancellation**:
+  - `ImageReceiver` uses a bounded `Channel<byte[]>` (default capacity `32`) and implements `IDisposable` + `Cancel()`. Always dispose receivers (`using ImageReceiver receiver = ...` / `using CroppedCanvasReceiver receiver = ...`) and prefer `await receiver.GetObjectUrlAsync(ct)` / `GetStringAsync(ct)` over `GetImageChunkStreamAsync() + ToArray()` for Object URLs.
+  - Always check `isBlobUrl` / `StartsWith("blob:", StringComparison.OrdinalIgnoreCase)` and guard `default(ElementReference)` before invoking JS revocation; safely swallow `JSDisconnectedException`, `TaskCanceledException`, and `ObjectDisposedException` during teardown.
+  - Keep opt-in breaking-change-free defaults such as `bool revokePreviousBlobUrl = false` on background replacement APIs for v1 behavioral consistency.
+  - Pass `onError` callbacks when using callback-driven `GetCroppedCanvasInBackgroundAsync` / `GetSelectionCanvas*InBackgroundAsync` so UI loading indicators never hang on JS errors.
 - **Partial Class Organization**:
   - Split `CropperComponent` by responsibility: `.razor.cs` (lifecycle & parameters), `.razor.Commands.cs`, `.razor.CanvasCommands.cs`, `.razor.ImageCommands.cs`, `.razor.SelectionCommands.cs`, `.razor.DataCommands.cs`, `.razor.Queries.cs`, `.razor.Events.cs`.
-  - Split `CropperJsInterop` by responsibility: `.cs` (module loading & disposal), `.Commands.cs`, `.Queries.cs`, `.ViewerCommands.cs`.
+  - Split `CropperJsInterop` by responsibility: `.cs` (module loading & disposal), `.Commands.cs`, `.ImageCommands.cs`, `.SelectionCommands.cs`, `.Queries.cs`, `.ViewerCommands.cs`.
 - **Typed Options & Enums**:
   - Avoid god-object configuration classes; use element-specific option classes in `Models/CropperElementOptions.cs`.
   - Prefer enums annotated with `[EnumMember(Value = "...")]` + `EnumMemberJsonConverter<T>` over raw string parameters.
@@ -28,15 +35,25 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 ## 2. TypeScript Standards (`Cropper.Blazor/Cropper/`, `Cropper.Blazor.Tests/`)
 
-- **ESLint & Prettier Enforcement**:
+- **ESLint, Prettier & Type Safety Enforcement**:
   - Config: `Cropper.Blazor/eslint.config.cjs` + `Cropper.Blazor/.prettierrc`.
-  - `npm.cmd run lint` MUST pass with **0 errors and 0 warnings**.
+  - `npm.cmd run lint` MUST pass with **0 errors and 0 warnings**, including `@typescript-eslint/no-explicit-any: "error"` across all runtime files and type declarations (relaxed only in `*.test.ts`).
+  - `npx.cmd tsc --noEmit` MUST pass with **0 errors** in both `Cropper.Blazor/` and `Cropper.Blazor.Tests/`.
   - `globalIgnores` excludes `**/coverage/**` and `**/wwwroot/**`.
-- **Modular Command Architecture**:
-  - `CropperDecorator` (`cropperJsInterop.ts`) delegates element operations to focused command classes (`CropperCanvasInteropCommands`, `CropperImageInteropCommands`, `CropperSelectionInteropCommands`, `CropperDataInteropCommands`, `CropperViewerInteropCommands`).
-- **Non-Blocking Canvas & Blob Rules**:
+- **Mandatory TypeScript Folder Structure (`Cropper.Blazor/Cropper/`)**:
+  - `Cropper/cropperJsInterop.ts` — thin `CropperDecorator` facade and `window` globals.
+  - `Cropper/cropperJsInterop.types.ts` — shared internal TypeScript interfaces.
+  - `Cropper/constants/` — centralized constants (`cropperInteropConstants.ts`) for all DOM tags, selectors, attributes, event names, `[JSInvokable]` method names, matrix indices, default numeric values, and error formatters (**no magic strings or numbers**).
+  - `Cropper/commands/` — focused element command classes (`cropperCanvasInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperViewerInteropCommands.ts`).
+  - `Cropper/services/` — stateful/async runtime services (`cropperBackgroundExports.ts`, `cropperEventDispatcher.ts`, `cropperOptionsApplier.ts`).
+  - `Cropper/helpers/` — pure helpers & entry-point helpers (`blob-helper.ts`, `cropper-url-image-helper.ts`, `cropperEventHelpers.ts`, `cropperTemplateBuilder.ts`).
+  - `Cropper/types/` — public & interop `.d.ts` type declarations.
+  - Every new runtime `.ts` file MUST be registered in `Cropper.Blazor/vitest.coverage.config.ts` and `Cropper.Blazor.Codecov/CodecovVerificationTests.cs` at 100% coverage.
+  - Prefer `console.error` over `console.log` when logging unexpected runtime errors.
+- **Non-Blocking Canvas, Zero-Copy & Cancellation Rules**:
   - **Forbidden**: `canvas.toDataURL(...)` anywhere in `Cropper.Blazor/Cropper/**/*.ts`.
-  - **Required**: Schedule canvas generation asynchronously with `setTimeout(async () => { ... }, 0)`, deliver `HTMLCanvasElement` references via `DotNet.createJSObjectReference(canvas)` to `CroppedCanvasReceiver.ReceiveCanvasReference`, and encode/stream bytes via `canvas.toBlob(...)` + `readBlobInChunks(...)` to `ImageReceiver`.
+  - **Required**: Schedule canvas generation asynchronously with `setTimeout(async () => { ... }, BACKGROUND_TASK_DELAY_MS)`, deliver `HTMLCanvasElement` references via `DotNet.createJSObjectReference(canvas)` to `CroppedCanvasReceiver`, encode/stream bytes via `canvas.toBlob(...)` + `readBlobInChunks(...)` (checking receiver `false` return to call `reader.cancel()`), deliver single-chunk Object URLs in 1 RTT via `CompleteImageTransferWithChunk`, auto-revoke orphaned `blob:` URLs on cancel/error, and wrap all JS→.NET error notifications in safe `try/catch` helpers (`safeInvokeError` / `safeNotifyImageError`).
+  - **Revocation Parity**: Both `revokeObjectUrl` and `revokeObjectUrlFromElement` MUST validate `isBlobUrl(...)` (case-insensitive) before calling `URL.revokeObjectURL`.
 - **Event Isolation**:
   - Always include and forward `correlationId` in custom element event serialization so multiple croppers on the same page remain isolated.
 - **Vitest Testing**:
@@ -52,6 +69,11 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Cropper.js v2 custom elements render core styles in Shadow DOM; do not reference `cropper.min.css`.
   - Target `cropper-selection` (and `data-cropper-face` attributes or `::part(...)`) for custom selection shapes — never Cropper.js v1 `.cropper-crop-box .cropper-face` selectors.
 - **Live Previews**: Use `<CropperViewer>` bound to `CropperState` / selection indexes instead of polling canvas snapshots.
+- **Demo & Example Receiver Hygiene**:
+  - Always use `using ImageReceiver receiver = ...` and `await receiver.GetObjectUrlAsync()` for zero-copy Object URL imports/exports/replacements (never `GetImageChunkStreamAsync() + Encoding.UTF8.GetString(stream.ToArray())`).
+  - Prefer single-hop `GetSelectionCanvasObjectUrlInBackgroundAsync` / `GetSelectionCanvasObjectUrlByIndexInBackgroundAsync` over 2-hop `GetSelectionCanvas*` → `GetCanvasObjectUrl*` when no custom JS canvas post-processing is needed.
+  - Never use `async void` methods in Blazor demo code-behinds; use `async Task` and pass `onError` callbacks when invoking callback-based `CroppedCanvasReceiver` APIs.
+  - Do not add redundant `url.StartsWith("blob:")` checks around `IUrlImageInterop.RevokeObjectUrlAsync(url)` — it already performs a zero-interop fast-path check.
 - **Test Hooks**: Preserve all existing `data-testid` attributes on demo and example controls.
 - **MudBlazor Responsive Layouts**: Organize complex demo pages into clear visual sections (toolbar, interactive canvas, inspector/live preview sidebar, collapsible configuration/preset panels) with consistent spacing and dark/light theme compatibility.
 

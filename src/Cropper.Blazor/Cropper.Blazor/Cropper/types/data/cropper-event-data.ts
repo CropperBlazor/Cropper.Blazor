@@ -15,7 +15,7 @@ export namespace CropperBlazor.Data {
     defaultPrevented: boolean;
     composed: boolean;
     timeStamp: number;
-    returnValue: any;
+    returnValue: boolean;
     cancelBubble: boolean;
     correlationId?: string;
   };
