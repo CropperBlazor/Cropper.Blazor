@@ -53,9 +53,9 @@
     }
 
     .docs-section-content {
-        border-radius: 8px;
+        border-radius: 10px;
         background-color: var(--mud-palette-surface);
-        transition: border-radius 250ms cubic-bezier(0.4, 0, 0.2, 1);
+        transition: border-radius 250ms cubic-bezier(0.4, 0, 0.2, 1), border-color 180ms ease;
         display: flex;
         flex-direction: column;
         position: relative;
@@ -217,3 +217,14 @@
     flex-direction: row;
     white-space: pre;
 }
+
+/* Ensure Cropper.js v2 <cropper-canvas> custom elements in docs examples never collapse
+   to their 100px Shadow DOM min-height across mobile, tablet, laptop, and desktop viewports,
+   while keeping zero specificity so example-specific <style> overrides always win. */
+:where(.docs-section-content-inner) cropper-canvas {
+    display: block;
+    height: clamp(260px, 44vh, 420px);
+    max-height: inherit;
+    width: 100%;
+}
+

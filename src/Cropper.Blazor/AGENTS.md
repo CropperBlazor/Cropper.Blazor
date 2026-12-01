@@ -38,6 +38,11 @@ Always read `.specify/memory/constitution.md`, `.specify/memory/code-style.md`, 
    - Style custom shapes with Cropper.js v2 `cropper-selection` / Shadow DOM (never legacy v1 `.cropper-crop-box .cropper-face` selectors or `cropper.min.css`).
    - Implement ViewMode / boundary-limiting behaviors in client-side examples using native Cropper.js custom element events.
    - Preserve `data-testid` attributes on demo controls.
+   - **No AI / Vibecode Design Smells & Strict MudBlazor Theme Hygiene**:
+     - Never add sparkle/announcement pill balloons (`AutoAwesome`, multi-line `border-radius: 999px` badges), radial-gradient hero blob cards, pastel tinted icon square wrappers, gratuitous card hover-jump (`translateY`) animations, or generic marketing buzzword banners. Use clean flat MudBlazor surfaces (`MudPaper Outlined="true"`, `MudCard Outlined="true"`).
+     - **Never use `Color="Color.Secondary"` on body `<MudText>`** (in `Theme.cs`, `PaletteDark.Secondary` is `#38beff` neon cyan and `PaletteLight.Secondary` is `#E73C7E` pink). Always use `Class="mud-text-secondary"` (`var(--mud-palette-text-secondary)`) for muted body copy and captions.
+     - **Responsive Across Mobile, Tablet, Laptop & PC**: Ensure zero horizontal overflow and readable typography across Mobile (`360–430px`), Tablet (`768px`), Laptop (`1280px`), and Desktop/4K (`1920px+`) using responsive `clamp(...)` headings, `overflow-wrap: break-word`, non-sticky mobile headers (`<= 960px`), and `overflow-x: auto` on code/install bars.
+     - **Visual & Design MCP Verification**: Use the configured `figma`, `chrome-devtools`, and `playwright` MCP servers (`.agents/mcp_config.json` / `.vscode/mcp.json`) to verify layouts across Mobile (`375×812`), Tablet (`768×1024`), Laptop (`1280×800`), and Desktop (`1920×1080`) in both Light and Dark modes after UI changes.
 4. **TypeScript Tests**:
    - Place unit/stress tests in `Cropper.Blazor.Tests` and 100% coverage suites in `Cropper.Blazor/Cropper/**/*.coverage.test.ts` (keep `isolate: true` in `vitest.coverage.config.ts` so `customElements` registrations never leak across suites).
    - Default canvas/move handle behavior should preserve selection flexibility (allowing selection count of zero).
@@ -46,14 +51,22 @@ Always read `.specify/memory/constitution.md`, `.specify/memory/code-style.md`, 
 
 Before concluding any development task, you **MUST** update docs when adding/changing functionality and pass 100% of core verification checks.
 
-**Always inquire/ask the user before running** E2E tests (`Cropper.Blazor.IntegrationTests`), SuperLinter (`Cropper.Blazor.SuperLinter`), or Codecov (`Cropper.Blazor.Codecov`). Do NOT run them during the default verification step without explicit user confirmation; once confirmed, execute SuperLinter and E2E shards in parallel with **fail-fast**.
+**Always inquire/ask the user before running** E2E tests (`Cropper.Blazor.IntegrationTests`), SuperLinter (`Cropper.Blazor.SuperLinter`), Codecov (`Cropper.Blazor.Codecov`), or SonarLint/SonarQube analysis. Do NOT run them during the default verification step without explicit user confirmation; once confirmed, execute them via the **2-phase parallel fail-fast pipeline** (`.specify/scripts/powershell/verify-parallel-all.ps1`).
 
 1. **Documentation & Migration Guide**: After adding new functionality or changing public APIs, update relevant docs (`docs/`, `Client` examples) and the v1-to-v2 migration guide (`docs/migration-v1-to-v2.md` and `Client/Pages/Migration/MigrationGuidePage.razor`).
 2. **Mandatory Local ESLint & Typecheck First (Fail-Fast)**: Always run `npm.cmd run lint` and `npx.cmd tsc --noEmit` in `Cropper.Blazor/` (plus `npx.cmd tsc --noEmit` in `Cropper.Blazor.Tests/`) locally immediately after any TypeScript edit (0 errors, 0 warnings) before running slower test suites or pushing.
-3. **Parallelize Independent Work & Fail Fast**:
-   - Parallelize independent read-only research, file edits, and non-conflicting checks (for example, TypeScript `npm.cmd run lint` + `npx.cmd tsc --noEmit` + Vitest coverage/unit tests alongside non-colliding .NET tasks, or delegating broad audits to subagents while builds/tests run).
-   - Avoid running two `dotnet build`/`dotnet test` commands concurrently against projects that compile the same shared `Cropper.Blazor.csproj` `obj/` output; run `Cropper.Blazor.UnitTests` and `Client` sequentially or with `--no-dependencies` after a shared build.
-   - When running long suites (Selenium E2E shards in `Cropper.Blazor.IntegrationTests` or Docker SuperLinter classes in `Cropper.Blazor.SuperLinter`), run independent shards/classes in parallel with **fail-fast** (`fail-fast: true` in CI matrices; cancel remaining long runs locally as soon as an earlier shard fails) rather than waiting for all slow suites to finish.
+3. **2-Phase Parallel Test Execution & Fail-Fast Rules (Codecov + E2E + SuperLinter + SonarLint)**:
+   - **Phase 1 — Build & Coverage Artifact Producers (Parallel across JS/TS & .NET)**:
+     - Run TypeScript gates (`npm.cmd run lint` -> `tsc --noEmit` on lib & tests -> `npm.cmd run build:debug` -> `npm.cmd run coverage` -> `npm.cmd test`) **in parallel** with the single shared .NET solution build + unit coverage collection (`dotnet build Cropper.Blazor.sln` -> `dotnet test Cropper.Blazor.UnitTests --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura ...`).
+     - **Coverage Prerequisite for Codecov**: Never start `Cropper.Blazor.Codecov` in parallel with `Cropper.Blazor.UnitTests` or `npm.cmd run coverage` — `CodecovVerificationTests` requires all 6 `Cropper.Blazor.UnitTests/coverage.net{6..11}.0.cobertura.xml` files plus `Cropper.Blazor/coverage/cobertura-coverage.xml` (when `CODECOV_RUN_JS_TESTS=true`) to exist on disk first.
+     - **Avoid MSBuild `obj/` Collisions**: Build `Cropper.Blazor.sln` once in Phase 1 so every Phase 2 `dotnet test` job passes `--no-build`.
+   - **Phase 2 — Downstream Parallel Fan-Out with Fail-Fast (After User Confirmation & Phase 1)**:
+     - Once Phase 1 succeeds and coverage files exist, fan out **all** confirmed downstream suites **in parallel with fail-fast** (cancelling remaining jobs immediately on the first failure):
+       - `Cropper.Blazor.Codecov` (`CODECOV_RUN_JS_TESTS=true`, `--no-build`)
+       - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `--no-build`)
+       - `Cropper.Blazor.SuperLinter` Docker classes (`SuperLinterSecurityTests`, `SuperLinterDotNetTests`, `SuperLinterWebAndConfigTests`, `SuperLinterPreCommitTests`, `--no-build`)
+       - SonarLint / SonarQube analysis (via `dotnet-sonarscanner` / `sonarqube` MCP server)
+   - Use `.specify/scripts/powershell/verify-parallel-all.ps1` (supports `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`, `-IncludeSonarLint`, or `-All`) to execute this DAG automatically.
 4. **Webpack Bundle & `.d.ts` Build**: `npm.cmd run build:debug` in `Cropper.Blazor/`.
 5. **Vitest Coverage Suite**: `npm.cmd run coverage` in `Cropper.Blazor/` (100% passing).
 6. **Vitest Unit Tests**: `npm.cmd test` in `Cropper.Blazor/` (executes `Cropper.Blazor.Tests`, 100% passing).

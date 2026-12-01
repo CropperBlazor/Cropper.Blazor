@@ -13,10 +13,11 @@ public sealed class SeleniumTestFixture : IDisposable
     private const int DefaultServerStartupTimeoutSeconds = 90;
     private const int DefaultUiWaitTimeoutSeconds = 5;
     private const int DefaultUiStartupWaitTimeoutSeconds = 30;
-    private const int DefaultUiWaitPollingMilliseconds = 250;
+    private const int DefaultUiWaitPollingMilliseconds = 50;
     private const int DefaultFailureInspectionSeconds = 15;
     private readonly Process? _serverProcess;
     private readonly string? _serverOutputDirectory;
+    private bool _browserStateCleared;
 
     public SeleniumTestFixture()
     {
@@ -267,8 +268,12 @@ public sealed class SeleniumTestFixture : IDisposable
     public void NavigateTo(string relativePath)
     {
         Driver.Navigate().GoToUrl(GetUri(relativePath));
-        ClearBrowserState();
-        Driver.Navigate().Refresh();
+
+        if (!_browserStateCleared)
+        {
+            ClearBrowserState();
+            _browserStateCleared = true;
+        }
     }
 
     public void ClearBrowserState()

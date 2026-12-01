@@ -56,11 +56,14 @@ try {
         }
     foreach ($f in $cropperGenerated) { $targets.Add($f.FullName) }
 
-    # Coverage folder
+    # Coverage folder and Cobertura XML outputs
     $coverageDir = Join-Path $repoRoot 'Cropper.Blazor\coverage'
     if (Test-Path -LiteralPath $coverageDir) {
         $targets.Add($coverageDir)
     }
+
+    $coberturaFiles = Get-ChildItem -Path (Join-Path $repoRoot 'Cropper.Blazor.UnitTests') -File -Filter 'coverage.*.cobertura.xml' -ErrorAction SilentlyContinue
+    foreach ($f in $coberturaFiles) { $targets.Add($f.FullName) }
 
     # Optional bin/obj cleanup
     if ($IncludeBuildOutputs) {

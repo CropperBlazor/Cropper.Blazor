@@ -116,9 +116,9 @@
             {
                 <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.CheckCircle" data-testid="last-export-status">@LastExportStatus</MudChip>
             }
-            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.TouchApp">@ViewMode</MudChip>
-            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Category">@CropperFace</MudChip>
-            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.SelectAll">@SelectionItems.Count sel</MudChip>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.TouchApp" Class="studio-status-chip">@ViewMode</MudChip>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.Category" Class="studio-status-chip">@CropperFace</MudChip>
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@Icons.Material.Filled.SelectAll" Class="studio-status-chip">@SelectionItems.Count sel</MudChip>
 
             <MudButton Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Download"
                        Disabled="@IsExportingInBackground" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync" data-testid="hero-export-active-selection">

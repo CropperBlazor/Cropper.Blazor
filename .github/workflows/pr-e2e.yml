@@ -28,17 +28,34 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        suite:
-          - DocsPageTests
-          - CropperDemoTests
-          - BlazorServerSmartChunkingTests
+        include:
+          - suite: DocsPageTests-Examples
+            filter: "FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_"
+            multi_tfm: false
+          - suite: DocsPageTests-Api
+            filter: "FullyQualifiedName~DocsPageTests.ApiPage_"
+            multi_tfm: false
+          - suite: CropperDemoTests
+            filter: "FullyQualifiedName~CropperDemoTests"
+            multi_tfm: false
+          - suite: BlazorServerSmartChunkingTests
+            filter: "FullyQualifiedName~BlazorServerSmartChunkingTests"
+            multi_tfm: true
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
+      - name: Setup .NET 11
+        if: ${{ !matrix.multi_tfm }}
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
       - name: Setup .NET 11, 10, 9, 8, 7, 6
+        if: ${{ matrix.multi_tfm }}
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
@@ -66,13 +83,16 @@ jobs:
             ${{ runner.os }}-npm-
 
       - name: Install WASM tools Workloads
-        run: dotnet workload install wasm-tools --ignore-failed-sources
+        if: ${{ !matrix.multi_tfm }}
+        run: |
+          dotnet workload install wasm-tools --ignore-failed-sources
 
       - name: Restore dependencies
         run: dotnet restore
         working-directory: src/Cropper.Blazor
 
       - name: Restore dotnet tool
+        if: ${{ !matrix.multi_tfm }}
         run: dotnet tool restore
         working-directory: src/Cropper.Blazor/Client
 
@@ -82,10 +102,25 @@ jobs:
           npm run build:debug
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
+      - name: Build Server & IntegrationTests once
+        if: ${{ !matrix.multi_tfm }}
+        run: |
+          dotnet build Server/Cropper.Blazor.Server.csproj -c Debug -f net11.0 --no-restore
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Build IntegrationTests (multi-TFM Blazor Server)
+        if: ${{ matrix.multi_tfm }}
+        run: dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+        working-directory: src/Cropper.Blazor
+
       - name: Run Selenium E2E shard (${{ matrix.suite }})
+        env:
+          CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
         run: >
           dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
-          --filter "FullyQualifiedName~${{ matrix.suite }}"
+          --no-build
+          --filter "${{ matrix.filter }}"
           --blame-hang-timeout 5m
           --verbosity normal
           --logger "console;verbosity=detailed"

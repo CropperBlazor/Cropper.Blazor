@@ -75,7 +75,14 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Never use `async void` methods in Blazor demo code-behinds; use `async Task` and pass `onError` callbacks when invoking callback-based `CroppedCanvasReceiver` APIs.
   - Do not add redundant `url.StartsWith("blob:")` checks around `IUrlImageInterop.RevokeObjectUrlAsync(url)` — it already performs a zero-interop fast-path check.
 - **Test Hooks**: Preserve all existing `data-testid` attributes on demo and example controls.
-- **MudBlazor Responsive Layouts**: Organize complex demo pages into clear visual sections (toolbar, interactive canvas, inspector/live preview sidebar, collapsible configuration/preset panels) with consistent spacing and dark/light theme compatibility.
+- **Anti-Vibecode Design & MudBlazor Token Discipline**:
+  - Avoid AI-generated visual clichés: no sparkle pill balloons (`AutoAwesome`, multi-line `border-radius: 999px` badges), no pink/purple radial-gradient blob hero containers, no pastel icon square wrappers, and no gratuitous `transform: translateY(...)` card jump animations. Stick to crisp, authentic MudBlazor surfaces (`MudPaper Outlined="true"`, `MudCard Outlined="true"`).
+  - **Text Colors (Light & Dark Mode)**: Never apply `Color="Color.Secondary"` to body `<MudText>` elements — `PaletteDark.Secondary` is bright cyan (`#38beff`) and `PaletteLight.Secondary` is pink (`#E73C7E`). Always use `Class="mud-text-secondary"` for muted body text and captions.
+- **Responsive Layouts (Mobile / Tablet / Laptop / PC)**:
+  - Every page (`Index`, `Demo`, `About`, `Releases`, `Examples`, `API`, `Migration`, `Footer`) MUST render cleanly with zero horizontal overflow across Mobile (`360–430px`), Tablet (`768px`), Laptop (`1280px`), and Desktop/4K (`1920px+`).
+  - Use responsive `clamp(...)` typography with `overflow-wrap: break-word` on large page headings (`.responsive-page-title`, `.responsive-section-title`, `.mud-typography-h3/h4/h5` on `<= 600px`), disable sticky columns (`.docs-sticky-info`) below `960px`, and keep code/command strips constrained with `max-width: 100%; overflow-x: auto`.
+  - Organize complex demo pages into clear visual sections (toolbar, interactive canvas, inspector/live preview sidebar, collapsible configuration/preset panels) with consistent spacing and dark/light theme compatibility.
+  - Visually verify UI changes with the configured `figma`, `chrome-devtools`, and `playwright` MCP tools across Mobile (`375×812`), Tablet (`768×1024`), Laptop (`1280×800`), and Desktop (`1920×1080`) in Light and Dark modes.
 
 ---
 

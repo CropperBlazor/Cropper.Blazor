@@ -7,7 +7,7 @@ description: Mandatory verification runbook for Cropper.Blazor development (excl
 
 Every code, TypeScript interop, C# API, Razor/Client UI, or test change in `Cropper.Blazor` **MUST** pass 100% of the checks below before completion.
 
-> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.SuperLinter` (Docker), or `Cropper.Blazor.Codecov`. When the user confirms, run SuperLinter and E2E shards **in parallel** with **fail-fast**!
+> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.SuperLinter` (Docker), `Cropper.Blazor.Codecov`, or SonarLint/SonarQube analysis. When the user confirms, run them via the **2-phase parallel fail-fast pipeline** (`.\.specify\scripts\powershell\verify-parallel-all.ps1 -All`)!
 
 ---
 
@@ -20,12 +20,20 @@ When adding new functionality or changing public APIs:
 
 ---
 
-## 2. Parallel & Fail-Fast Execution Rules
+## 2. 2-Phase Parallel & Fail-Fast Execution Rules
 
-- **Mandatory Local ESLint First**: Run `npm.cmd run lint` in `Cropper.Blazor/` immediately after any `.ts` edit (0 errors, 0 warnings) before running slower suites or pushing.
-- **Parallelize Independent Work**: Run independent fast checks in parallel (for example, `npm.cmd run lint` + `npx.cmd tsc --noEmit`, or `npm.cmd run coverage` + `npm.cmd test` alongside non-conflicting tasks) and stop immediately when a fast gate fails.
-- **Avoid MSBuild `obj/` Collisions**: Do not run two `dotnet build`/`dotnet test` commands concurrently that both compile `Cropper.Blazor.csproj` into the same `obj/` directory.
-- **Fail Fast on Long Suites**: When explicitly running long suites (`Cropper.Blazor.IntegrationTests` Selenium E2E shards or `Cropper.Blazor.SuperLinter` Docker classes), execute independent shards/classes in parallel with fail-fast so a failure aborts remaining slow suites immediately.
+- **Mandatory Local ESLint First**: Run `npm.cmd run lint` and `npx.cmd tsc --noEmit` in `Cropper.Blazor/` (and `Cropper.Blazor.Tests/`) immediately after any `.ts` edit (0 errors, 0 warnings) before running slower suites or pushing.
+- **Phase 1 — Parallel Producers (TS + .NET Build & Coverage)**:
+  - Run the TypeScript lane (`lint` -> `tsc` -> `build:debug` -> `coverage` -> `test`) **in parallel** with the .NET lane (`dotnet build Cropper.Blazor.sln` -> `dotnet test Cropper.Blazor.UnitTests --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura ...`).
+  - **Codecov Coverage Prerequisite**: `Cropper.Blazor.Codecov` MUST wait for Phase 1 to finish because `CodecovVerificationTests` verifies all 6 `Cropper.Blazor.UnitTests/coverage.net{6..11}.0.cobertura.xml` files plus `Cropper.Blazor/coverage/cobertura-coverage.xml` (`CODECOV_RUN_JS_TESTS=true`).
+  - **Avoid MSBuild `obj/` Collisions**: Build `Cropper.Blazor.sln` once in Phase 1 so every Phase 2 `dotnet test` shard passes `--no-build`.
+- **Phase 2 — Parallel Fail-Fast Fan-Out (After User Confirmation)**:
+  - Once Phase 1 succeeds, run all confirmed suites **in parallel with fail-fast** (aborting remaining slow suites immediately when any job fails):
+    - `Cropper.Blazor.Codecov` (`CODECOV_RUN_JS_TESTS=true`, `--no-build`)
+    - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `--no-build`)
+    - `Cropper.Blazor.SuperLinter` Docker classes (`SuperLinterSecurityTests`, `SuperLinterDotNetTests`, `SuperLinterWebAndConfigTests`, `SuperLinterPreCommitTests`, `--no-build`)
+    - SonarLint / SonarQube analysis (via `dotnet-sonarscanner` or `sonarqube` MCP server)
+  - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`, `-IncludeSonarLint`).
 
 ---
 

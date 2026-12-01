@@ -5,7 +5,7 @@
             <MudText Typo="Typo.subtitle1">Live selection</MudText>
             <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Live viewer</MudChip>
         </div>
-        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2 d-block">
+        <MudText Typo="Typo.caption" Class="mud-text-secondary mb-2 d-block">
             Synchronized <code class="live-selection-tag">&lt;CropperViewer&gt;</code> previews and real-time crop telemetry.
         </MudText>
 
@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        <MudText Typo="Typo.overline" Color="Color.Secondary" Class="mb-1 d-block">Selection coordinates</MudText>
+        <MudText Typo="Typo.overline" Class="mud-text-secondary mb-1 d-block">Selection coordinates</MudText>
         <div class="docs-data" data-testid="live-selection-data">
             <CropperDataPreview @ref="CropperDataPreview"></CropperDataPreview>
         </div>
@@ -30,7 +30,7 @@
 
     <div>
         <MudDivider Class="my-2" />
-        <MudText Typo="Typo.overline" Color="Color.Secondary" Class="mb-2 d-block">Related images</MudText>
+        <MudText Typo="Typo.overline" Class="mud-text-secondary mb-2 d-block">Related images</MudText>
         <div class="d-flex flex-row flex-wrap gap-2" data-testid="related-images-section">
             @foreach (string relatedImageSource in RelatedImageSources)
             {

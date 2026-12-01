@@ -17,6 +17,18 @@
       "id": "figma_token",
       "description": "Optional Figma Personal Access Token for design token inspection",
       "password": true
+    },
+    {
+      "type": "promptString",
+      "id": "sonarqube_token",
+      "description": "Optional SonarQube Cloud / Server token for SonarLint & quality gate MCP inspection",
+      "password": true
+    },
+    {
+      "type": "promptString",
+      "id": "sonarqube_org",
+      "description": "Optional SonarQube Cloud organization key",
+      "password": false
     }
   ],
   "servers": {
@@ -90,6 +102,52 @@
       "url": "https://mcp.figma.com/mcp",
       "headers": {
         "Authorization": "Bearer ${input:figma_token}"
+      }
+    },
+    "mobbin": {
+      "type": "http",
+      "url": "https://api.mobbin.com/mcp"
+    },
+    "microsoft-learn": {
+      "type": "http",
+      "url": "https://learn.microsoft.com/api/mcp"
+    },
+    "nuget": {
+      "type": "stdio",
+      "command": "dnx",
+      "args": [
+        "NuGet.Mcp.Server",
+        "--source",
+        "https://api.nuget.org/v3/index.json",
+        "--yes"
+      ]
+    },
+    "eslint": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@eslint/mcp@latest"
+      ]
+    },
+    "sonarqube": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "--init",
+        "--pull=always",
+        "-i",
+        "--rm",
+        "-e",
+        "SONARQUBE_TOKEN",
+        "-e",
+        "SONARQUBE_ORG",
+        "sonarsource/sonarqube-mcp"
+      ],
+      "env": {
+        "SONARQUBE_TOKEN": "${input:sonarqube_token}",
+        "SONARQUBE_ORG": "${input:sonarqube_org}"
       }
     }
   }

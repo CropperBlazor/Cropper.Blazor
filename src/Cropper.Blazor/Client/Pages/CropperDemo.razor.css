@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
     Photoshop-Style Single-Screen Studio Layout for Cropper.Blazor Demo
     Responsive across 270px (mini mobile) to 4000px (4K/ultrawide displays)
     ========================================================================== */
@@ -22,16 +22,11 @@
 .studio-menubar {
     align-items: center;
     background-color: var(--mud-palette-surface);
-    background-image: linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--mud-palette-primary), transparent 93%),
-        transparent 45%
-    );
     border-bottom: 1px solid var(--mud-palette-lines-default);
     display: flex;
     flex-shrink: 0;
     flex-wrap: wrap;
-    gap: 0.5rem 0.75rem;
+    gap: 0.4rem 0.75rem;
     justify-content: space-between;
     min-height: 44px;
     min-width: 0;
@@ -54,6 +49,8 @@
 
 .studio-brand {
     border-right: 1px solid var(--mud-palette-lines-default);
+    flex-shrink: 0;
+    flex-wrap: nowrap;
     margin-right: 0.2rem;
     padding-right: 0.65rem;
 }
@@ -263,6 +260,11 @@
     color: var(--mud-palette-text-primary);
 }
 
+.studio-tab-btn:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: -2px;
+}
+
 .studio-tab-btn.active {
     background-color: var(--mud-palette-surface);
     border-bottom-color: var(--mud-palette-primary);
@@ -296,8 +298,14 @@
 
 .studio-subcard {
     background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 30%);
+    border-radius: 10px;
     min-width: 0;
     overflow: hidden;
+    transition: border-color 160ms ease;
+}
+
+.studio-subcard:hover {
+    border-color: color-mix(in srgb, var(--mud-palette-primary), var(--mud-palette-lines-default) 55%);
 }
 
 .studio-export-grid {
@@ -373,7 +381,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .studio-tab-btn {
+    .studio-tab-btn,
+    .studio-subcard {
         transition: none;
     }
 
@@ -417,6 +426,15 @@
 }
 
 /* ==========================================================================
+    LAPTOP (1025px - 1440px)
+    ========================================================================== */
+@media (max-width: 1440px) {
+    .studio-workspace {
+        grid-template-columns: 48px minmax(0, 1fr) clamp(300px, 26vw, 390px);
+    }
+}
+
+/* ==========================================================================
     TABLET & SMALL LAPTOP (601px - 1024px)
     ========================================================================== */
 @media (max-width: 1024px) {
@@ -426,18 +444,36 @@
         overflow: visible;
     }
 
+    .studio-menubar-left,
+    .studio-menus {
+        flex-wrap: nowrap;
+        overflow: auto hidden;
+        scrollbar-width: none;
+    }
+
+    .studio-options-bar {
+        flex-wrap: nowrap;
+        overflow: auto hidden;
+        scrollbar-width: thin;
+    }
+
+    .studio-options-group {
+        flex-shrink: 0;
+        flex-wrap: nowrap;
+    }
+
     .studio-workspace {
         grid-template-columns: 48px minmax(0, 1fr);
         overflow: visible;
     }
 
     .studio-stage {
-        min-height: 440px;
+        min-height: 420px;
     }
 
     .img-container,
     .img-container > ::deep cropper-canvas {
-        height: clamp(320px, 54vh, 520px);
+        height: clamp(320px, 52vh, 500px);
     }
 
     .studio-inspector {
@@ -454,32 +490,64 @@
     }
 }
 
+@media (max-width: 768px) {
+    .studio-menubar-right ::deep .studio-status-chip {
+        display: none;
+    }
+}
+
 /* ==========================================================================
-    MOBILE (361px - 600px)
+    MOBILE (361px - 600px) — Canvas-first layout with compact horizontal rails
     ========================================================================== */
 @media (max-width: 600px) {
     .studio-page-root {
         overflow-x: hidden;
     }
 
-    .studio-menubar,
-    .studio-options-bar,
+    .studio-menubar {
+        gap: 0.25rem 0.5rem;
+        padding: 0.35rem 0.5rem;
+    }
+
+    .studio-menubar-left {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.5rem;
+        overflow: visible;
+    }
+
+    .studio-menus {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        overflow: auto hidden;
+        scrollbar-width: none;
+    }
+
+    .studio-menubar-right {
+        flex: 1 1 100%;
+        justify-content: flex-end;
+    }
+
+    .studio-options-bar {
+        padding: 0.25rem 0.5rem;
+    }
+
     .studio-stage-footer {
-        padding: 0.3rem 0.45rem;
+        flex-wrap: nowrap;
+        overflow: auto hidden;
+        padding: 0.3rem 0.5rem;
+        scrollbar-width: thin;
+    }
+
+    .studio-footer-presets,
+    .studio-footer-dialogs {
+        flex-shrink: 0;
+        flex-wrap: nowrap;
     }
 
     .studio-brand {
         border-right: none;
         padding-right: 0.25rem;
-    }
-
-    .studio-options-divider {
-        display: none;
-    }
-
-    .studio-options-group ::deep .mud-button-group-root {
-        flex-wrap: wrap;
-        max-width: 100%;
     }
 
     .studio-options-group ::deep .mud-button-root {
@@ -491,14 +559,23 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Put the interactive cropper canvas FIRST on mobile, with tools directly below */
+    .studio-stage {
+        min-height: 0;
+        order: 1;
+    }
+
     .studio-tool-rail {
         border-bottom: 1px solid var(--mud-palette-lines-default);
         border-right: none;
-        flex-flow: row wrap;
+        border-top: 1px solid var(--mud-palette-lines-default);
+        flex-flow: row nowrap;
         gap: 0.15rem;
         justify-content: flex-start;
-        overflow: visible;
-        padding: 0.3rem 0.4rem;
+        order: 2;
+        overflow: auto hidden;
+        padding: 0.3rem 0.45rem;
+        scrollbar-width: thin;
     }
 
     .studio-tool-rail > * {
@@ -509,14 +586,18 @@
         display: none;
     }
 
+    .studio-inspector {
+        order: 3;
+    }
+
     .studio-canvas-viewport {
         padding: 0.4rem;
     }
 
     .img-container,
     .img-container > ::deep cropper-canvas {
-        height: clamp(240px, 46vh, 380px);
-        min-height: 220px;
+        height: clamp(260px, 48vh, 400px);
+        min-height: 240px;
     }
 
     .studio-inspector-scroll {

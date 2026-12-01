@@ -67,9 +67,9 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
             // arrange
             _page.Open();
 
-            // act & assert: active selection via CroppedCanvasReceiver + ImageReceiver
+            // act & assert: active selection via single-hop GetSelectionCanvasObjectUrlInBackgroundAsync (zero-copy blob URL)
             _page.ClickTestIdAndWaitForExportDialog("export-selection-canvas");
-            Assert.StartsWith("data:image/", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.Ordinal);
+            Assert.StartsWith("blob:", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.OrdinalIgnoreCase);
             _page.Dialog.Close();
 
             // act & assert: shape-aware active selection export (zero-copy blob URL)

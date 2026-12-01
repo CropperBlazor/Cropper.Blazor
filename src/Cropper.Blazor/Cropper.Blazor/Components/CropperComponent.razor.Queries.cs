@@ -430,7 +430,7 @@ namespace Cropper.Blazor.Components
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative or <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public ValueTask<ImageReceiver> GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
             int selectionIndex,
@@ -440,6 +440,14 @@ namespace Cropper.Blazor.Components
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
+            if (selectionIndex < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(selectionIndex),
+                    selectionIndex,
+                    CropperErrorMessages.InvalidSelectionIndex);
+            }
+
             ValidateImageExportParameters(number, maximumReceiveChunkSize);
 
             return InvokeImageReceiverAsync(
