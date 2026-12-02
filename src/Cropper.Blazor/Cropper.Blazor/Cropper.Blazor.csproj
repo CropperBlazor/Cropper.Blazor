@@ -148,7 +148,7 @@
 	-->
 	<Target Name="EnsureNpmRestored" BeforeTargets="DispatchToInnerBuilds" Condition="( !Exists('$(ProjectDir)node_modules') OR !Exists('$(ProjectDir)package-lock.json') )">
 		<Message Importance="high" Text="Restoring dependencies using 'npm'. This may take several minutes..." />
-		<Exec Command="npm install" WorkingDirectory="$(ProjectDir)" />
+		<Exec Command="npm install --no-audit --no-fund" WorkingDirectory="$(ProjectDir)" />
 		<Message Importance="high" Text="EnsureNpmRestored ran with build phase: IsCrossTargetingBuild=$(IsCrossTargetingBuild), TargetFramework=$(TargetFramework)" />
 	</Target>
 

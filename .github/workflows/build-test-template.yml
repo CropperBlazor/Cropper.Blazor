@@ -80,6 +80,15 @@ jobs:
         run: dotnet tool restore
         working-directory: src/Cropper.Blazor/Client
 
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Install TypeScript test dependencies
+        if: ${{ inputs.run-js-tests == true }}
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
+
       - name: DotNet Build
         run: dotnet build -c "$CONFIGURATION" --no-restore
         working-directory: src/Cropper.Blazor

@@ -68,6 +68,10 @@ jobs:
         run: dotnet tool restore
         working-directory: src/Cropper.Blazor/Client
 
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
       - name: Wait for Exit Code 0 for Cropper.Blazor.Sitemap.Generator project
         run: |
           dotnet run -c Release
