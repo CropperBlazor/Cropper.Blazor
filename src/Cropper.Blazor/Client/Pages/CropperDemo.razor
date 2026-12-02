@@ -28,7 +28,7 @@
         <div class="studio-menubar-left">
             <div class="studio-brand">
                 <MudIcon Icon="@Icons.Material.Filled.Crop" Color="Color.Primary" Size="Size.Small" />
-                <span class="studio-brand-title">Cropper Studio</span>
+                <h1 class="studio-brand-title" style="margin: 0;">Cropper Studio</h1>
                 <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="studio-version-chip">v2</MudChip>
             </div>
 
@@ -165,27 +165,32 @@
                 <MudTooltip Text="Default (Rectangle)">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.CropFree" Color="Color.Success"
                                    Variant="@(CropperFace == CropperFace.Default ? Variant.Filled : Variant.Outlined)"
-                                   OnClick="@(() => SetCropperFace(CropperFace.Default))" data-testid="cropper-face-default" />
+                                   OnClick="@(() => SetCropperFace(CropperFace.Default))" data-testid="cropper-face-default"
+                                   aria-label="Rectangle selection shape" />
                 </MudTooltip>
                 <MudTooltip Text="Close">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Close" Color="Color.Success"
                                    Variant="@(CropperFace == CropperFace.Close ? Variant.Filled : Variant.Outlined)"
-                                   OnClick="@(() => SetCropperFace(CropperFace.Close))" data-testid="cropper-face-close" />
+                                   OnClick="@(() => SetCropperFace(CropperFace.Close))" data-testid="cropper-face-close"
+                                   aria-label="Close selection shape" />
                 </MudTooltip>
                 <MudTooltip Text="Pentagon">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Pentagon" Color="Color.Success"
                                    Variant="@(CropperFace == CropperFace.Pentagon ? Variant.Filled : Variant.Outlined)"
-                                   OnClick="@(() => SetCropperFace(CropperFace.Pentagon))" data-testid="cropper-face-pentagon" />
+                                   OnClick="@(() => SetCropperFace(CropperFace.Pentagon))" data-testid="cropper-face-pentagon"
+                                   aria-label="Pentagon selection shape" />
                 </MudTooltip>
                 <MudTooltip Text="Circle">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Circle" Color="Color.Success"
                                    Variant="@(CropperFace == CropperFace.Circle ? Variant.Filled : Variant.Outlined)"
-                                   OnClick="@(() => SetCropperFace(CropperFace.Circle))" data-testid="cropper-face-circle" />
+                                   OnClick="@(() => SetCropperFace(CropperFace.Circle))" data-testid="cropper-face-circle"
+                                   aria-label="Circle selection shape" />
                 </MudTooltip>
                 <MudTooltip Text="Arrow">
                     <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.ArrowBack" Color="Color.Success"
                                    Variant="@(CropperFace == CropperFace.Arrow ? Variant.Filled : Variant.Outlined)"
-                                   OnClick="@(() => SetCropperFace(CropperFace.Arrow))" data-testid="cropper-face-arrow" />
+                                   OnClick="@(() => SetCropperFace(CropperFace.Arrow))" data-testid="cropper-face-arrow"
+                                   aria-label="Arrow selection shape" />
                 </MudTooltip>
             </MudButtonGroup>
         </div>
@@ -278,7 +283,7 @@
         </aside>
 
         @* --- CENTER DOMINANT CANVAS STAGE --- *@
-        <main class="studio-stage">
+        <section class="studio-stage" aria-label="Cropper Canvas Stage">
             <div class="studio-canvas-viewport">
                 <div class="@GetClassNameCropper()" style="@GetAdvancedFigureStyle()" @ref="CropperContainer">
                     <CropperComponent Class="cropper-container"
@@ -320,7 +325,7 @@
                     <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.DataObject" OnClick="@(() => OpenStudioDialog(StudioDialogKind.LimitsAndData))" data-testid="footer-dialog-data">Data</MudButton>
                 </div>
             </div>
-        </main>
+        </section>
 
         @* --- RIGHT DOCKED STUDIO INSPECTOR (4 Clean Focused Tabs) --- *@
         <aside class="studio-inspector" aria-label="Studio Inspector">

@@ -108,12 +108,18 @@ function pickValue<T>(
 function buildCanvasAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.canvasOptions ?? {};
   return joinAttributes([
-    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, pickValue(opts.hidden, options.canvasHidden, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.HIDDEN,
+      pickValue(opts.hidden, options.canvasHidden, false),
+    ),
     booleanAttribute(
       CROPPER_ATTRIBUTES.BACKGROUND,
       pickValue(opts.background, options.background, true),
     ),
-    booleanAttribute(CROPPER_ATTRIBUTES.DISABLED, pickValue(opts.disabled, options.disabled, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.DISABLED,
+      pickValue(opts.disabled, options.disabled, false),
+    ),
     `${CROPPER_ATTRIBUTES.SCALE_STEP}="${pickValue(opts.scaleStep, options.wheelZoomRatio, DEFAULT_SCALE_STEP)}"`,
     stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.canvasThemeColor),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
@@ -242,7 +248,10 @@ function buildSelectionInteractionAttributes(
       CROPPER_ATTRIBUTES.RESIZE_AROUND_CENTER,
       pickValue(opts.resizeAroundCenter, options.selectionResizeAroundCenter, false),
     ),
-    booleanAttribute(CROPPER_ATTRIBUTES.ZOOMABLE, pickValue(opts.zoomable, options.zoomable, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.ZOOMABLE,
+      pickValue(opts.zoomable, options.zoomable, false),
+    ),
     booleanAttribute(
       CROPPER_ATTRIBUTES.ZOOM_AROUND_CENTER,
       pickValue(opts.zoomAroundCenter, options.selectionZoomAroundCenter, false),
@@ -267,8 +276,14 @@ function buildSelectionFlagAttributes(
       CROPPER_ATTRIBUTES.MULTIPLE,
       pickValue(opts.multiple, options.selectionMultiple, false),
     ),
-    booleanAttribute(CROPPER_ATTRIBUTES.KEYBOARD, pickValue(opts.keyboard, options.keyboard, false)),
-    booleanAttribute(CROPPER_ATTRIBUTES.OUTLINED, pickValue(opts.outlined, options.outlined, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.KEYBOARD,
+      pickValue(opts.keyboard, options.keyboard, false),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.OUTLINED,
+      pickValue(opts.outlined, options.outlined, false),
+    ),
     booleanAttribute(
       CROPPER_ATTRIBUTES.PRECISE,
       pickValue(opts.precise, options.selectionPrecise, false),

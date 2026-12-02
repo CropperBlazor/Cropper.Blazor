@@ -104,7 +104,10 @@ export function applyCropperOptions(
   }
 }
 
-function pickOption<T>(primary: T | null | undefined, secondary: T | null | undefined): T | null | undefined {
+function pickOption<T>(
+  primary: T | null | undefined,
+  secondary: T | null | undefined,
+): T | null | undefined {
   return primary ?? secondary;
 }
 
@@ -129,7 +132,11 @@ function applyCanvasOptions(
     CROPPER_DEFAULTS.CANVAS_THEME_COLOR,
   );
   applyOptionalElementOptions(canvas, { slottable: opts.slottable });
-  canvas.scaleStep = pickOptionOrDefault(opts.scaleStep, options.wheelZoomRatio, DEFAULT_SCALE_STEP);
+  canvas.scaleStep = pickOptionOrDefault(
+    opts.scaleStep,
+    options.wheelZoomRatio,
+    DEFAULT_SCALE_STEP,
+  );
   canvas.disabled = pickOptionOrDefault(opts.disabled, options.disabled, false);
 }
 
@@ -227,7 +234,11 @@ function applySelectionDisplayOptions(
 ): void {
   const opts = options.selectionOptions ?? {};
   selection.outlined = pickOptionOrDefault(opts.outlined, options.outlined, false);
-  selection.hidden = pickOptionOrDefault(opts.hidden, options.selectionHidden, options.autoCrop === false);
+  selection.hidden = pickOptionOrDefault(
+    opts.hidden,
+    options.selectionHidden,
+    options.autoCrop === false,
+  );
   selection.dynamic = pickOptionOrDefault(opts.dynamic, options.selectionDynamic, false);
   selection.linked = pickOptionOrDefault(opts.linked, options.selectionLinked, false);
   selection.multiple = pickOptionOrDefault(opts.multiple, options.selectionMultiple, false);
@@ -262,7 +273,9 @@ function applyShadeAndPlainHandleOptions(
   const handleOpts = options.handleOptions ?? {};
   applyOptionalElementOptions(canvas.querySelector(CROPPER_SELECTORS.PLAIN_HANDLE), {
     hidden: pickOption(handleOpts.hidden, options.handleHidden),
-    action: getCanvasAction(pickOption(handleOpts.action, options.handleAction) ?? options.dragMode),
+    action: getCanvasAction(
+      pickOption(handleOpts.action, options.handleAction) ?? options.dragMode,
+    ),
     plain: pickOption(handleOpts.plain, options.handlePlain),
     themeColor: pickOption(handleOpts.themeColor, options.handleThemeColor),
     slottable: handleOpts.slottable,
