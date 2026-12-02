@@ -46,7 +46,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 - **ESLint, Prettier & Type Safety Enforcement**:
   - Config: `Cropper.Blazor/eslint.config.cjs` + `Cropper.Blazor/.prettierrc`.
-  - `npm.cmd run lint` MUST pass with **0 errors and 0 warnings**, enforcing `@typescript-eslint/no-explicit-any: "error"`, `complexity: ["error", 15]`, `max-depth: ["error", 4]`, `eqeqeq: ["error", "smart"]`, `no-var: "error"`, `prefer-const: "error"`, and `no-console: ["error", { allow: ["error", "warn"] }]` across all runtime files and type declarations (relaxed only in `*.test.ts` / `*.spec.ts`, and `no-console` relaxed in `webpack.config.js`).
+  - `npm.cmd run lint` MUST pass with **0 errors and 0 warnings** **after the very last TypeScript edit** (never rely on a prior lint run after editing any `.ts` file; run `npx.cmd eslint --fix` if Prettier formatting drifts), enforcing `@typescript-eslint/no-explicit-any: "error"`, `complexity: ["error", 15]`, `max-depth: ["error", 4]`, `eqeqeq: ["error", "smart"]`, `no-var: "error"`, `prefer-const: "error"`, and `no-console: ["error", { allow: ["error", "warn"] }]` across all runtime files and type declarations (relaxed only in `*.test.ts` / `*.spec.ts`, and `no-console` relaxed in `webpack.config.js`).
   - `npx.cmd tsc --noEmit` MUST pass with **0 errors** in both `Cropper.Blazor/` and `Cropper.Blazor.Tests/`.
   - `globalIgnores` excludes `**/coverage/**` and `**/wwwroot/**`.
 - **Mandatory TypeScript Folder Structure (`Cropper.Blazor/Cropper/`)**:
@@ -104,7 +104,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 ## 4. Clean-Before-Push Policy (Auto-Generated Files)
 
-Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts. Before staging or pushing changes, run:
+Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts (they are listed in `.gitignore` and will fail SuperLinter `CSS` and `EDITORCONFIG` if left on disk or tracked in git). Before running `Cropper.Blazor.SuperLinter` and before staging/pushing changes, always run:
 
 ```powershell
 .\.specify\scripts\powershell\clean-generated.ps1
