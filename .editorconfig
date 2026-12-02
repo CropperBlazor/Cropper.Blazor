@@ -92,3 +92,9 @@ indent_style = space
 indent_size = 4
 insert_final_newline = true
 quote_type = double
+
+# Low-level JS interop service wrappers intentionally propagate JSException / JSDisconnectedException
+# to callers across .NET 6-11 (teardown paths handle disconnection explicitly in DisposeAsync).
+[src/Cropper.Blazor/Cropper.Blazor/Services/*Interop*.cs]
+dotnet_diagnostic.BL0016.severity = none
+

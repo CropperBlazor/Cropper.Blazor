@@ -14,7 +14,7 @@ public interface IUserPreferencesService
     /// Loads UserPreferences in local storage
     /// </summary>
     /// <returns>UserPreferences object. Null when no settings were found.</returns>
-    public Task<UserPreferences> LoadUserPreferences();
+    public Task<UserPreferences?> LoadUserPreferences();
 }
 
 public class UserPreferencesService : IUserPreferencesService
@@ -32,7 +32,7 @@ public class UserPreferencesService : IUserPreferencesService
         await _localStorage.SetItemAsync(Key, userPreferences);
     }
 
-    public async Task<UserPreferences> LoadUserPreferences()
+    public async Task<UserPreferences?> LoadUserPreferences()
     {
         return await _localStorage.GetItemAsync<UserPreferences>(Key);
     }

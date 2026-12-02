@@ -16,7 +16,7 @@ namespace Cropper.Blazor.UnitTests.Models
         {
             // arrange
             CroppedCanvas croppedCanvas = new Faker<CroppedCanvas>()
-                .CustomInstantiator(f => new CroppedCanvas(jSObjectReference));
+                .CustomInstantiator(f => new CroppedCanvas(jSObjectReference!));
 
             // act
             croppedCanvas.Dispose();
@@ -25,17 +25,17 @@ namespace Cropper.Blazor.UnitTests.Models
             _mockIJSObjectReference.Verify(c => c.DisposeAsync(), times);
         }
 
-        public static IEnumerable<object[]> TestData_Verify_Dispose()
+        public static IEnumerable<object?[]> TestData_Verify_Dispose()
         {
             yield return WrapArgs(null, Times.Never());
 
             _mockIJSObjectReference = new Mock<IJSObjectReference>();
             yield return WrapArgs(_mockIJSObjectReference.Object, Times.Once());
 
-            static object[] WrapArgs(
+            static object?[] WrapArgs(
                 IJSObjectReference? jSObjectReference,
                 Times times)
-                => new object[]
+                => new object?[]
                 {
                     jSObjectReference,
                     times

@@ -12,11 +12,11 @@
             <MudToolBar Class="docs-gray-bg">
                 @if (_topMenuOpen == false)
                 {
-                    <MudIconButton Icon="@Icons.Material.Rounded.ArrowBack" Color="Color.Inherit" OnClick="@((e) => OpenTopMenu())" />
+                    <MudIconButton Icon="@Icons.Material.Rounded.ArrowBack" Color="Color.Inherit" OnClick="@((e) => OpenTopMenu())" aria-label="Open main navigation menu" />
                 }
                 else
                 {
-                    <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" />
+                    <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" aria-label="Close navigation menu" />
                 }
                 <MudSpacer />
                 <AppbarButtons />
@@ -45,8 +45,10 @@
             }
         </MudNavMenu>
     </MudDrawer>
-    @Body
+    <main>
+        @Body
+    </main>
     <MudScrollToTop TopOffset="400" Style="z-index:2000;">
-        <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" />
+        <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" aria-label="Scroll to top" />
     </MudScrollToTop>
 </MudLayout>

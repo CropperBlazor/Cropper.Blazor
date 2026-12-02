@@ -63,7 +63,7 @@ else
 
 @code {
     private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
+    private string croppedCanvasDataURL = string.Empty;
     private (string base64ImageData, string mediaType) decodedImageData;
 
     public async Task GetDecodedImageDataAsync()

@@ -60,23 +60,27 @@
     -webkit-font-smoothing: subpixel-antialiased;
 
     &.docs-code-primary {
-        color: var(--mud-palette-primary);
+        color: var(--mud-palette-text-primary);
         background-color: var(--mud-palette-primary-hover);
+        border: 1px solid var(--mud-palette-primary);
     }
 
     &.docs-code-secondary {
-        color: var(--mud-palette-secondary);
+        color: var(--mud-palette-text-primary);
         background-color: var(--mud-palette-secondary-hover);
+        border: 1px solid var(--mud-palette-secondary);
     }
 
     &.docs-code-tertiary {
-        color: var(--mud-palette-tertiary);
+        color: var(--mud-palette-text-primary);
         background-color: var(--mud-palette-tertiary-hover);
+        border: 1px solid var(--mud-palette-tertiary);
     }
 
     &.docs-code-warning {
-        color: var(--mud-palette-warning);
+        color: var(--mud-palette-text-primary);
         background-color: var(--mud-palette-warning-hover);
+        border: 1px solid var(--mud-palette-warning);
     }
 }
 

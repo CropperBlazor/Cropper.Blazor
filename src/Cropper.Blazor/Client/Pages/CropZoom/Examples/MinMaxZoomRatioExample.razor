@@ -72,9 +72,9 @@
 
     private decimal? CurrentRatio { get; set; }
 
-    public async void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
+    public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
     {
-        await InvokeAsync(() =>
+        _ = InvokeAsync(() =>
         {
             if (zoomJSEvent.Detail is not null)
             {
@@ -85,9 +85,9 @@
         });
     }
 
-    public async void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
+    public void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
     {
-        await InvokeAsync(async () =>
+        _ = InvokeAsync(async () =>
         {
             ImageData imageData = await cropperComponent!.GetImageDataAsync();
 
@@ -124,7 +124,19 @@
             }
         }
 
-        await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", cropperComponent.CropperComponentId, MinZoomRatio, MaxZoomRatio);
+        try
+        {
+            await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", cropperComponent.CropperComponentId, MinZoomRatio, MaxZoomRatio);
+        }
+        catch (JSException)
+        {
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
     }
 }
 

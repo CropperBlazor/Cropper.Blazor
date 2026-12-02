@@ -22,12 +22,12 @@ else
 
 @code {
 
-    [Parameter] public string Title { get; set; }
-    [Parameter] public string SubTitle { get; set; }
-    [Parameter] public RenderFragment Description { get; set; }
-    [Parameter] public RenderFragment SpecialHeaderContent { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? SubTitle { get; set; }
+    [Parameter] public RenderFragment? Description { get; set; }
+    [Parameter] public RenderFragment? SpecialHeaderContent { get; set; }
     [Parameter] public Typo TitleTypo { get; set; } = Typo.h3;
-    [Parameter] public string DocsPageHeaderClass { get; set; }
+    [Parameter] public string? DocsPageHeaderClass { get; set; }
 
     protected string DocsPageHeaderClassName =>
         new CssBuilder("docs-page-header")

@@ -130,7 +130,7 @@ namespace Cropper.Blazor.Shared.Extensions
             };
         }
 
-        public static string PresentDefaultValue(this object value, PropertyInfo? propertyInfo = null)
+        public static string PresentDefaultValue(this object? value, PropertyInfo? propertyInfo = null)
         {
             if (value is null)
             {
@@ -193,7 +193,7 @@ namespace Cropper.Blazor.Shared.Extensions
             return "";
         }
 
-        public static string GetAliases(string value, Type type = null)
+        public static string GetAliases(string value, Type? type = null)
         {
             switch (value.ToUpperInvariant())
             {

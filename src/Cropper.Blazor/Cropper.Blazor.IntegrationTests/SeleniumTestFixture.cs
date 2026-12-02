@@ -267,7 +267,23 @@ public sealed class SeleniumTestFixture : IDisposable
 
     public void NavigateTo(string relativePath)
     {
-        Driver.Navigate().GoToUrl(GetUri(relativePath));
+        Uri targetUri = GetUri(relativePath);
+        bool isSameDocument = Uri.TryCreate(Driver.Url, UriKind.Absolute, out Uri? currentUri)
+            && string.Equals(
+                currentUri.GetLeftPart(UriPartial.Query),
+                targetUri.GetLeftPart(UriPartial.Query),
+                StringComparison.OrdinalIgnoreCase);
+
+        if (isSameDocument)
+        {
+            // Force a clean reload when re-opening the same route (e.g., consecutive CropperDemoTests on /demo)
+            // so previous test state (ViewMode, limits, dialogs, selections) never leaks across tests.
+            Driver.Navigate().Refresh();
+        }
+        else
+        {
+            Driver.Navigate().GoToUrl(targetUri);
+        }
 
         if (!_browserStateCleared)
         {

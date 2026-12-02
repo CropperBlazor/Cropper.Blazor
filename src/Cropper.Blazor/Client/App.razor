@@ -1,13 +1,63 @@
 ﻿<Router AppAssembly="@typeof(App).Assembly">
+    <Navigating>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
+                <MudStack Spacing="4">
+                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="40%" Height="44px" />
+                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="70%" Height="24px" />
+                    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="100%" Height="260px" />
+                </MudStack>
+            </MudContainer>
+        </LayoutView>
+    </Navigating>
+
     <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector=".button-gradient" />
+        <ErrorBoundary @ref="_errorBoundary">
+            <ChildContent>
+                <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+                <FocusOnNavigate RouteData="@routeData" Selector=".button-gradient" />
+            </ChildContent>
+            <ErrorContent>
+                <LayoutView Layout="@typeof(MainLayout)">
+                    <MudContainer MaxWidth="MaxWidth.Small" Class="py-10">
+                        <MudPaper Outlined="true" Class="pa-6">
+                            <MudText Typo="Typo.h5" Class="mb-2">Something went wrong</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">
+                                An unexpected error occurred while rendering this page.
+                            </MudText>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Recover">
+                                Reload View
+                            </MudButton>
+                        </MudPaper>
+                    </MudContainer>
+                </LayoutView>
+            </ErrorContent>
+        </ErrorBoundary>
     </Found>
 
     <NotFound>
         <PageTitle>Not found</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Sorry, there's nothing at this address.</p>
+            <MudContainer MaxWidth="MaxWidth.Small" Class="py-10">
+                <MudPaper Outlined="true" Class="pa-6">
+                    <MudText Typo="Typo.h5" Class="mb-2">Page not found</MudText>
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4" role="alert">
+                        Sorry, there's nothing at this address.
+                    </MudText>
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Href="">
+                        Go Home
+                    </MudButton>
+                </MudPaper>
+            </MudContainer>
         </LayoutView>
     </NotFound>
 </Router>
+
+@code {
+    private ErrorBoundary? _errorBoundary;
+
+    private void Recover()
+    {
+        _errorBoundary?.Recover();
+    }
+}

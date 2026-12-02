@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Events.ZoomEvent;
 using Cropper.Blazor.Models;
@@ -75,7 +76,7 @@ namespace Cropper.Blazor.Client.Components
 
             if (CropperComponent is not null)
             {
-                await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, null, null);
+                await SafeSetZoomLimitsAsync(null, null);
             }
 
             StateHasChanged();
@@ -88,7 +89,7 @@ namespace Cropper.Blazor.Client.Components
                 return;
             }
 
-            await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, MinZoomRatio, MaxZoomRatio);
+            await SafeSetZoomLimitsAsync(MinZoomRatio, MaxZoomRatio);
 
             ImageData currentImageData = await CropperComponent.GetImageDataAsync();
             if (currentImageData.NaturalWidth <= 0)
@@ -108,6 +109,11 @@ namespace Cropper.Blazor.Client.Components
                 ContainerData containerData = await CropperComponent.GetContainerDataAsync();
                 CropperComponent.ZoomTo((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
             }
+        }
+
+        private Task SafeSetZoomLimitsAsync(decimal? min, decimal? max)
+        {
+            return JSRuntime.TryInvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, min, max).AsTask();
         }
     }
 }

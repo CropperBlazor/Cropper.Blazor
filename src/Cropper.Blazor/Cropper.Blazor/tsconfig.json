@@ -17,6 +17,7 @@
   },
   "exclude": [ "./node_modules", "./coverage", "./wwwroot" ],
   "include": [
+    "./vitest.coverage.config.ts",
     "./Cropper/types/global/*.d.ts",
     "./node_modules/cropperjs/dist/cropper.d.ts",
     "./Cropper/**/*.ts",

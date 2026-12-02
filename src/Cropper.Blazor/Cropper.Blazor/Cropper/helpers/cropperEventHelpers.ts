@@ -110,6 +110,18 @@ export function getLegacyEventName(instance: Event | CustomEvent): string {
   }
 }
 
+function getMouseEventFields(mouseEvent: MouseEvent | null) {
+  return {
+    button: mouseEvent?.button,
+    buttons: mouseEvent?.buttons,
+    clientX: mouseEvent?.clientX,
+    clientY: mouseEvent?.clientY,
+    pageX: mouseEvent?.pageX,
+    pageY: mouseEvent?.pageY,
+    shiftKey: mouseEvent?.shiftKey,
+  };
+}
+
 export function getSanitizedOriginalEvent(
   originalEvent: Event | null | undefined,
 ): SanitizedOriginalEvent | null {
@@ -123,16 +135,10 @@ export function getSanitizedOriginalEvent(
   const wheelEvent = originalEvent instanceof WheelEvent ? originalEvent : null;
 
   return {
-    button: mouseEvent?.button,
-    buttons: mouseEvent?.buttons,
-    clientX: mouseEvent?.clientX,
-    clientY: mouseEvent?.clientY,
+    ...getMouseEventFields(mouseEvent),
     deltaX: wheelEvent?.deltaX,
     deltaY: wheelEvent?.deltaY,
-    pageX: mouseEvent?.pageX,
-    pageY: mouseEvent?.pageY,
     pointerType: pointerEvent?.pointerType,
-    shiftKey: mouseEvent?.shiftKey,
     type: originalEvent.type,
   };
 }
@@ -140,21 +146,26 @@ export function getSanitizedOriginalEvent(
 export function getJSEventDataDetail(
   instance: Event | CustomEvent,
 ): DataEventTypes.Data.CropperEventDataJS {
-  const customEvent = instance as CustomEvent;
-  const originalEvent = customEvent.detail?.relatedEvent ?? customEvent.detail?.originalEvent;
+  const detail = (instance as CustomEvent).detail;
+  const originalEvent = detail?.relatedEvent ?? detail?.originalEvent;
 
-  if (customEvent.detail?.action === ACTION_SCALE) {
+  if (detail?.action === ACTION_SCALE) {
     return {
-      oldRatio: customEvent.detail?.oldRatio ?? customEvent.detail?.ratio ?? 0,
-      ratio: customEvent.detail?.ratio ?? customEvent.detail?.scale ?? 0,
+      oldRatio: detail.oldRatio ?? detail.ratio ?? 0,
+      ratio: detail.ratio ?? detail.scale ?? 0,
       originalEvent: getSanitizedOriginalEvent(originalEvent),
     };
   }
 
   return {
-    action: customEvent.detail?.action ?? ACTION_NONE,
+    action: detail?.action ?? ACTION_NONE,
     originalEvent: getSanitizedOriginalEvent(originalEvent),
   };
+}
+
+interface LegacyEventProperties {
+  readonly returnValue: boolean;
+  readonly cancelBubble: boolean;
 }
 
 export function getJSEventData(
@@ -162,6 +173,8 @@ export function getJSEventData(
   correlationId: string | undefined,
   detail?: DataEventTypes.Data.CropperEventDataJS,
 ): DataEventTypes.Data.CropperJSEventData {
+  const legacyEvent = instance as unknown as LegacyEventProperties;
+
   return {
     isTrusted: instance.isTrusted,
     detail: detail ?? getJSEventDataDetail(instance),
@@ -172,8 +185,8 @@ export function getJSEventData(
     defaultPrevented: instance.defaultPrevented,
     composed: instance.composed,
     timeStamp: instance.timeStamp,
-    returnValue: instance.returnValue,
-    cancelBubble: instance.cancelBubble,
+    returnValue: legacyEvent.returnValue,
+    cancelBubble: legacyEvent.cancelBubble,
     correlationId,
   };
 }

@@ -16,7 +16,7 @@ namespace Cropper.Blazor.Client.Extensions
                 .Split("/", StringSplitOptions.RemoveEmptyEntries)
                 .FirstOrDefault();
 
-            return firstElement;
+            return firstElement ?? string.Empty;
         }
 
         /// <summary>
@@ -30,7 +30,7 @@ namespace Cropper.Blazor.Client.Extensions
             string? secondElement = currentUri
                 .Split("/", StringSplitOptions.RemoveEmptyEntries)
                 .ElementAtOrDefault(1);
-            return secondElement;
+            return secondElement ?? string.Empty;
         }
 
         /// <summary>

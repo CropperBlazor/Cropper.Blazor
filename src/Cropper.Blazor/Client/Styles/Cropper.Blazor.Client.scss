@@ -160,6 +160,13 @@
     }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .text-gradient,
+    .divider {
+        animation: none;
+    }
+}
+
 .divider {
     animation-duration: 10s;
     animation-delay: 1s;

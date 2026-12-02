@@ -218,9 +218,7 @@
     white-space: pre;
 }
 
-/* Ensure Cropper.js v2 <cropper-canvas> custom elements in docs examples never collapse
-   to their 100px Shadow DOM min-height across mobile, tablet, laptop, and desktop viewports,
-   while keeping zero specificity so example-specific <style> overrides always win. */
+/* Ensure Cropper.js v2 <cropper-canvas> elements never collapse to 100px min-height. */
 :where(.docs-section-content-inner) cropper-canvas {
     display: block;
     height: clamp(260px, 44vh, 420px);

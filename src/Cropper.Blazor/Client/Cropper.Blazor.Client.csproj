@@ -8,11 +8,13 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
+		<InvariantGlobalization>true</InvariantGlobalization>
 		<BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
 		<BlazorWebAssemblyPreserveCollationData>false</BlazorWebAssemblyPreserveCollationData>
 		<PublishTrimmed>true</PublishTrimmed>
 		<RunAOTCompilation>false</RunAOTCompilation>
 		<BlazorWasmPrerenderingMode>Static</BlazorWasmPrerenderingMode>
+		<BlazorWasmPrerenderingDeleteLoadingContents>true</BlazorWasmPrerenderingDeleteLoadingContents>
 		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
 	</PropertyGroup>
 
@@ -157,6 +159,8 @@
 	<ItemGroup>
 		<Content Remove="compilerconfig.json" />
 		<Content Remove="excubowebcompiler.json" />
+		<Content Remove="Pages\Home\Installation\Examples\VersionOverridePackageReferenceCommandExample.razor" />
+		<None Include="Pages\Home\Installation\Examples\VersionOverridePackageReferenceCommandExample.razor" />
 	</ItemGroup>
 	<ItemGroup>
 		<Folder Include="Pages\ViewModes\Code\" />

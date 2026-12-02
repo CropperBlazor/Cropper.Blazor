@@ -17,7 +17,7 @@ namespace Cropper.Blazor.Client.Pages
         ];
 
         [Parameter]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         public Type? ComponentType { get; set; }
 

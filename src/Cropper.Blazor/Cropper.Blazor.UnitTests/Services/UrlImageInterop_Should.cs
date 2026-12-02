@@ -269,9 +269,11 @@ namespace Cropper.Blazor.UnitTests.Services
                     : new ObjectDisposedException("Circuit disposed");
 
             Mock<IJSRuntime> disconnectedJsRuntime = new();
+#pragma warning disable BL0016 // Moq expression tree setup, not a runtime JS interop invocation
             disconnectedJsRuntime
                 .Setup(js => js.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]>()))
                 .ThrowsAsync(teardownException);
+#pragma warning restore BL0016
 
             FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
             UrlImageInterop urlImageInterop = new(disconnectedJsRuntime.Object, fakeNavigationManager, new CropperJsInteropOptions());

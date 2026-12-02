@@ -6,7 +6,7 @@ using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Cropper.Blazor.Models
+namespace Cropper.Blazor.Converters
 {
     internal sealed class EnumMemberJsonConverter<TEnum> : JsonConverter<TEnum>
         where TEnum : struct, Enum

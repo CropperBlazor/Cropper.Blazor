@@ -174,6 +174,9 @@ if ($IncludeSuperLinter) {
             param([string]$ClassName)
             $ErrorActionPreference = 'Stop'
             $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+            if (-not $env:SUPER_LINTER_VALIDATE_ALL_CODEBASE) {
+                $env:SUPER_LINTER_VALIDATE_ALL_CODEBASE = 'true'
+            }
             Set-Location $using:WorkspaceRoot
 
             dotnet test Cropper.Blazor.SuperLinter/Cropper.Blazor.SuperLinter.csproj --no-build --filter "FullyQualifiedName~$ClassName" --verbosity minimal

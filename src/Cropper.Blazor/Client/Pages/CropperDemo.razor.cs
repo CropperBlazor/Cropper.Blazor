@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using Cropper.Blazor.Client.Components;
 using Cropper.Blazor.Client.Enums;
+using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Events.CropEndEvent;
@@ -150,7 +151,6 @@ namespace Cropper.Blazor.Client.Pages
         private void CloseStudioDialog()
         {
             ActiveStudioDialog = StudioDialogKind.None;
-            StateHasChanged();
         }
 
         private string GetStudioDialogTitle() => ActiveStudioDialog switch
@@ -189,7 +189,7 @@ namespace Cropper.Blazor.Client.Pages
 
         private Task CenterFitAsync(CropperImageFit fit)
         {
-            CropperComponent?.Center(fit.ToEnumString());
+            CropperComponent?.Center(fit.ToEnumString()!);
             return Task.CompletedTask;
         }
 
@@ -473,7 +473,7 @@ namespace Cropper.Blazor.Client.Pages
         public void SetCropperFace(CropperFace cropperFace)
         {
             CropperFace = cropperFace;
-            JSRuntime!.InvokeVoidAsync("cropper.setSelectionShape", CropperComponent!.CropperComponentId, GetCropperFaceValue(cropperFace));
+            _ = JSRuntime.TryInvokeVoidAsync("cropper.setSelectionShape", CropperComponent!.CropperComponentId, GetCropperFaceValue(cropperFace));
         }
 
         private static string GetCropperFaceValue(CropperFace cropperFace) => cropperFace switch
@@ -496,9 +496,9 @@ namespace Cropper.Blazor.Client.Pages
             await ApplyViewModeAsync();
         }
 
-        private async Task ApplyViewModeAsync()
+        private Task ApplyViewModeAsync()
         {
-            await JSRuntime!.InvokeVoidAsync("window.cropperViewMode.attach", CropperContainer, (int)ViewMode);
+            return JSRuntime.TryInvokeVoidAsync("window.cropperViewMode.attach", CropperContainer, (int)ViewMode).AsTask();
         }
 
         public void ZoomTo(decimal ratio, decimal pivotX, decimal pivotY)

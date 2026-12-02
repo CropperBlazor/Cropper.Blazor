@@ -162,43 +162,89 @@ export class CropperEventDispatcher {
   }
 
   onZoom(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
-    const customEvent = e as CustomEvent;
+    const detail = (e as CustomEvent).detail;
     const image = id ? this.deps.getCropperParts(id).image : undefined;
     const cachedRatios = id ? this.deps.getZoomEventRatios(id) : undefined;
     const imageRatio = image ? this.deps.getImageZoomRatio(image) : undefined;
-    const scale = customEvent.detail?.scale;
-    const oldRatio =
-      customEvent.detail?.oldRatio ??
-      (scale !== undefined && imageRatio !== undefined ? imageRatio / (1 + scale) : undefined) ??
-      customEvent.detail?.ratio ??
-      cachedRatios?.oldRatio ??
-      imageRatio ??
-      0;
-    const requestedRatio =
-      customEvent.detail?.ratio ??
-      (scale !== undefined ? oldRatio * (1 + scale) : undefined) ??
-      cachedRatios?.ratio ??
-      imageRatio ??
-      0;
+    const { oldRatio, requestedRatio } = this.resolveZoomRatios(detail, imageRatio, cachedRatios);
     const ratio = id ? this.deps.clampZoomRatio(id, requestedRatio) : requestedRatio;
 
-    if (id && image && imageRatio && Math.abs(requestedRatio - ratio) > ZOOM_RATIO_EPSILON) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      image.$zoom(ratio / imageRatio - 1);
-    } else if (image && imageRatio && Math.abs(imageRatio - ratio) > ZOOM_RATIO_EPSILON) {
-      image.$zoom(ratio / imageRatio - 1);
-    }
+    this.applyZoomRatioAdjustment(e, id, image, imageRatio, requestedRatio, ratio);
 
     imageObject.invokeMethodAsync(
       CROPPER_EVENT_METHODS.ZOOM,
       getJSEventData(e, id, {
         oldRatio,
         ratio,
-        originalEvent:
-          customEvent.detail?.relatedEvent ?? customEvent.detail?.originalEvent ?? null,
+        originalEvent: detail?.relatedEvent ?? detail?.originalEvent ?? null,
       }),
     );
+  }
+
+  private resolveOldZoomRatio(
+    detail: { oldRatio?: number; ratio?: number; scale?: number } | null | undefined,
+    imageRatio: number | undefined,
+    cachedRatios: { oldRatio: number; ratio: number } | undefined,
+  ): number {
+    const scale = detail?.scale;
+    const derivedOldRatio =
+      scale !== undefined && imageRatio !== undefined ? imageRatio / (1 + scale) : undefined;
+    return (
+      detail?.oldRatio ??
+      derivedOldRatio ??
+      detail?.ratio ??
+      cachedRatios?.oldRatio ??
+      imageRatio ??
+      0
+    );
+  }
+
+  private resolveRequestedZoomRatio(
+    detail: { ratio?: number; scale?: number } | null | undefined,
+    oldRatio: number,
+    imageRatio: number | undefined,
+    cachedRatios: { oldRatio: number; ratio: number } | undefined,
+  ): number {
+    const scale = detail?.scale;
+    const scaledRatio = scale !== undefined ? oldRatio * (1 + scale) : undefined;
+    return detail?.ratio ?? scaledRatio ?? cachedRatios?.ratio ?? imageRatio ?? 0;
+  }
+
+  private resolveZoomRatios(
+    detail: { oldRatio?: number; ratio?: number; scale?: number } | null | undefined,
+    imageRatio: number | undefined,
+    cachedRatios: { oldRatio: number; ratio: number } | undefined,
+  ): { oldRatio: number; requestedRatio: number } {
+    const oldRatio = this.resolveOldZoomRatio(detail, imageRatio, cachedRatios);
+    const requestedRatio = this.resolveRequestedZoomRatio(
+      detail,
+      oldRatio,
+      imageRatio,
+      cachedRatios,
+    );
+
+    return { oldRatio, requestedRatio };
+  }
+
+  private applyZoomRatioAdjustment(
+    e: Event,
+    id: string | undefined,
+    image: CropperImage | null | undefined,
+    imageRatio: number | undefined,
+    requestedRatio: number,
+    ratio: number,
+  ): void {
+    if (!image || !imageRatio) {
+      return;
+    }
+
+    if (id && Math.abs(requestedRatio - ratio) > ZOOM_RATIO_EPSILON) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      image.$zoom(ratio / imageRatio - 1);
+    } else if (Math.abs(imageRatio - ratio) > ZOOM_RATIO_EPSILON) {
+      image.$zoom(ratio / imageRatio - 1);
+    }
   }
 
   cancelPendingDispatches(id: CropperId): void {

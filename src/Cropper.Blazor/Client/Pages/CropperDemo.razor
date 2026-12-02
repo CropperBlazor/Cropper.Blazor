@@ -35,8 +35,8 @@
             <nav class="studio-menus" aria-label="Studio Menus">
                 @* FILE MENU *@
                 <MudMenu Label="File" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-file">
-                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoCamera" HtmlTag="label" for="imageInput">Import Image (Background)...</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.FindReplace" HtmlTag="label" for="imageReplaceInput">Replace Image (Background)...</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoCamera"><label for="imageInput" style="cursor: pointer; width: 100%; display: block;">Import Image (Background)...</label></MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.FindReplace"><label for="imageReplaceInput" style="cursor: pointer; width: 100%; display: block;">Replace Image (Background)...</label></MudMenuItem>
                     <MudDivider />
                     <MudMenuItem Icon="@Icons.Material.Filled.AutoAwesome" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync">Export Active Selection (BG)</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.Crop" OnClick="GetSelectionCanvasDataUrlAsync">Export Selection Canvas (BG)</MudMenuItem>
@@ -611,10 +611,10 @@
                         </MudAlert>
                         <div class="d-flex flex-wrap gap-2">
                             <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@(() => { ActiveInspectorTab = 2; CloseStudioDialog(); })">Focus Limits &amp; Data Tab</MudButton>
-                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetDataAsync(false))">Refresh Cropper Data</MudButton>
-                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetImageDataAsync())">Refresh Image Data</MudButton>
-                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetCanvasDataAsync())">Refresh Canvas Data</MudButton>
-                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(() => GetCropBoxDataAsync())">Refresh CropBox Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await GetDataAsync(false))">Refresh Cropper Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await GetImageDataAsync())">Refresh Image Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await GetCanvasDataAsync())">Refresh Canvas Data</MudButton>
+                            <MudButton Color="Color.Secondary" Variant="Variant.Outlined" OnClick="@(async () => await GetCropBoxDataAsync())">Refresh CropBox Data</MudButton>
                         </div>
                     </MudStack>
                     break;

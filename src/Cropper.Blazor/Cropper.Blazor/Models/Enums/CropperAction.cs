@@ -1,5 +1,6 @@
 using System.Runtime.Serialization;
 using System.Text.Json.Serialization;
+using Cropper.Blazor.Converters;
 
 namespace Cropper.Blazor.Models
 {

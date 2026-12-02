@@ -13,6 +13,7 @@
     "noEmit": true
   },
   "include": [
+    "./vitest.config.ts",
     "./Cropper/**/*.test.ts",
     "./Cropper/**/*.spec.ts",
     "../Cropper.Blazor/Cropper/**/*.ts",

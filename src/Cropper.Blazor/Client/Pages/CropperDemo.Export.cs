@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Cropper.Blazor.Client.Enums;
+using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Extensions;
@@ -24,7 +25,6 @@ namespace Cropper.Blazor.Client.Pages
             float quality = GetCroppedImageQuality();
             Stopwatch stopwatch = Stopwatch.StartNew();
             IsExportingInBackground = true;
-            StateHasChanged();
 
             try
             {
@@ -60,7 +60,6 @@ namespace Cropper.Blazor.Client.Pages
             CropperFace targetFace = ParseCropperFace(activeShape, CropperFace);
             Stopwatch stopwatch = Stopwatch.StartNew();
             IsExportingInBackground = true;
-            StateHasChanged();
 
             try
             {
@@ -110,7 +109,6 @@ namespace Cropper.Blazor.Client.Pages
             string label = $"Selection #{request.SelectionIndex + 1}";
             Stopwatch stopwatch = Stopwatch.StartNew();
             IsExportingInBackground = true;
-            StateHasChanged();
 
             try
             {
@@ -277,7 +275,7 @@ namespace Cropper.Blazor.Client.Pages
                 catch (ImageProcessingException ex)
                 {
                     Snackbar.Add($"Background image export failed: {ex.Message}", Severity.Error);
-                    await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
+                    await SafeLogErrorAsync(ex);
                 }
                 catch (OperationCanceledException)
                 {
@@ -330,7 +328,7 @@ namespace Cropper.Blazor.Client.Pages
                 catch (ImageProcessingException ex)
                 {
                     Snackbar.Add($"Background image export failed: {ex.Message}", Severity.Error);
-                    await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
+                    await SafeLogErrorAsync(ex);
                 }
                 catch (OperationCanceledException)
                 {
@@ -550,6 +548,11 @@ namespace Cropper.Blazor.Client.Pages
             };
 
             _dialogService.ShowAsync<Shared.CroppedCanvasDialog>("CroppedCanvasDialog", parameters, options);
+        }
+
+        private Task SafeLogErrorAsync(Exception ex)
+        {
+            return JSRuntime.TryInvokeVoidAsync("console.error", ex.ToString()).AsTask();
         }
     }
 }

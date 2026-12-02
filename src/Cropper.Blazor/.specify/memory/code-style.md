@@ -18,8 +18,17 @@ This document defines mandatory code style, naming, formatting, documentation, a
 - **Partial Class Organization**:
   - Split `CropperComponent` by responsibility: `.razor.cs` (lifecycle & parameters), `.razor.Commands.cs`, `.razor.CanvasCommands.cs`, `.razor.ImageCommands.cs`, `.razor.SelectionCommands.cs`, `.razor.DataCommands.cs`, `.razor.Queries.cs`, `.razor.Events.cs`.
   - Split `CropperJsInterop` by responsibility: `.cs` (module loading & disposal), `.Commands.cs`, `.ImageCommands.cs`, `.SelectionCommands.cs`, `.Queries.cs`, `.ViewerCommands.cs`.
+- **Library Folder Organization (`Cropper.Blazor/`)**:
+  - `Converters/` — internal JSON converters (`ActionEventJsonConverter`, `EnumMemberJsonConverter<TEnum>`).
+  - `Models/Enums/`, `Models/Data/`, `Models/Options/` — organized by concern on disk while retaining `namespace Cropper.Blazor.Models;` (zero breaking changes).
+  - `Components/Receivers/` — async receivers (`ImageReceiver`, `CroppedCanvasReceiver`) retaining `namespace Cropper.Blazor.Components;`.
+- **Complexity, Security & Reliability Discipline**:
+  - Keep methods focused (target cognitive complexity <= 15); split `.razor.cs` files exceeding ~300 lines by concern; centralize safe JS interop calls in `Client/Extensions/SafeJsRuntimeExtensions.cs` (`TryInvokeVoidAsync`) instead of duplicating `try/catch` blocks.
+  - Prefer `[GeneratedRegex]` over ad-hoc `Regex.Replace`; dispose `CancellationTokenSource`, `DotNetObjectReference<T>`, and receivers promptly; wrap top-level routes in `<ErrorBoundary>`.
+  - Always `WebUtility.HtmlEncode` external/untrusted text before `MarkupString`, validate `https?://` schemes on links, enforce `rel="noopener noreferrer"` on external `target="_blank"` anchors, and keep `<NuGetAudit>true</NuGetAudit>` in `Directory.Build.props`.
+  - Pre-flight rule: when scope, breaking public APIs, UX trade-offs, or optional CI/MCP runs are ambiguous, ask concise pre-flight questions before editing.
 - **Typed Options & Enums**:
-  - Avoid god-object configuration classes; use element-specific option classes in `Models/CropperElementOptions.cs`.
+  - Avoid god-object configuration classes; use element-specific option classes in `Models/Options/CropperElementOptions.cs`.
   - Prefer enums annotated with `[EnumMember(Value = "...")]` + `EnumMemberJsonConverter<T>` over raw string parameters.
 - **Async Suffix & CancellationToken**:
   - Async JS interop methods end with `Async` and accept `CancellationToken cancellationToken = default` as the final parameter.
@@ -37,7 +46,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 - **ESLint, Prettier & Type Safety Enforcement**:
   - Config: `Cropper.Blazor/eslint.config.cjs` + `Cropper.Blazor/.prettierrc`.
-  - `npm.cmd run lint` MUST pass with **0 errors and 0 warnings**, including `@typescript-eslint/no-explicit-any: "error"` across all runtime files and type declarations (relaxed only in `*.test.ts`).
+  - `npm.cmd run lint` MUST pass with **0 errors and 0 warnings**, enforcing `@typescript-eslint/no-explicit-any: "error"`, `complexity: ["error", 15]`, `max-depth: ["error", 4]`, `eqeqeq: ["error", "smart"]`, `no-var: "error"`, `prefer-const: "error"`, and `no-console: ["error", { allow: ["error", "warn"] }]` across all runtime files and type declarations (relaxed only in `*.test.ts` / `*.spec.ts`, and `no-console` relaxed in `webpack.config.js`).
   - `npx.cmd tsc --noEmit` MUST pass with **0 errors** in both `Cropper.Blazor/` and `Cropper.Blazor.Tests/`.
   - `globalIgnores` excludes `**/coverage/**` and `**/wwwroot/**`.
 - **Mandatory TypeScript Folder Structure (`Cropper.Blazor/Cropper/`)**:
@@ -56,9 +65,10 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - **Revocation Parity**: Both `revokeObjectUrl` and `revokeObjectUrlFromElement` MUST validate `isBlobUrl(...)` (case-insensitive) before calling `URL.revokeObjectURL`.
 - **Event Isolation**:
   - Always include and forward `correlationId` in custom element event serialization so multiple croppers on the same page remain isolated.
-- **Vitest Testing**:
+- **Vitest Testing & Visual Studio Test Explorer Visibility**:
   - Place unit tests in `Cropper.Blazor.Tests/**/*.test.ts` and high-coverage unit tests in `Cropper.Blazor/Cropper/**/*.coverage.test.ts`.
   - Never add Jest or Karma configs; Vitest is the single TypeScript test runner.
+  - All C# and TypeScript tests MUST remain visible and runnable in Visual Studio Test Explorer when `Cropper.Blazor.sln` is opened (`Cropper.Blazor.Tests.esproj` via `Microsoft.VisualStudio.JavaScript.Sdk` + `<JavaScriptTestFramework>Vitest</JavaScriptTestFramework>`). Do not upgrade `vitest`, `@vitest/*`, `jsdom`, `typescript`, or `dts-bundle-generator` major versions without verifying VS Test Explorer discovery, and keep `vitest.coverage.config.ts` / `vitest.config.ts` included in `tsconfig.json` so VS resolves `vitest/config` without `TS2792`.
 
 ---
 
@@ -74,6 +84,12 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Prefer single-hop `GetSelectionCanvasObjectUrlInBackgroundAsync` / `GetSelectionCanvasObjectUrlByIndexInBackgroundAsync` over 2-hop `GetSelectionCanvas*` → `GetCanvasObjectUrl*` when no custom JS canvas post-processing is needed.
   - Never use `async void` methods in Blazor demo code-behinds; use `async Task` and pass `onError` callbacks when invoking callback-based `CroppedCanvasReceiver` APIs.
   - Do not add redundant `url.StartsWith("blob:")` checks around `IUrlImageInterop.RevokeObjectUrlAsync(url)` — it already performs a zero-interop fast-path check.
+- **GitHub Pages Download Performance, Skeletons, SEO & AI Discovery**:
+  - Keep `<InvariantGlobalization>true</InvariantGlobalization>` and `<BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>` in `Client/Cropper.Blazor.Client.csproj` (avoid `<InvariantTimezone>` / `<WasmEnableSIMD>` which force `wasm-tools` workload on local builds, and avoid removed `<BlazorCacheBootResources>` in .NET 11).
+  - Never use `cache: 'no-cache'` in `Client/wwwroot/index.html` `loadBootResource`; `defer` non-critical scripts; precache only core shell/runtime assets in `service-worker.published.js` and cache demo media at runtime (`cache-first`).
+  - Use `MudSkeleton` loading states for `<Router><Navigating>`, `QueuedContent.razor`, and async data pages (`Releases.razor`).
+  - Every routable `@page` in `Client/Pages` MUST declare `<SeoHeader>` (dynamic canonical + `og:url`, `twitter:card="summary_large_image"`) and `@attribute [SitemapUrl(...)]`; maintain `robots.txt`, `llms.txt`, and JSON-LD in `index.html`.
+  - Verify with `.specify/scripts/powershell/verify-seo-and-quality.ps1` and `chrome-devtools` MCP `lighthouse_audit` (Performance, LCP, Accessibility, Best Practices, SEO).
 - **Test Hooks**: Preserve all existing `data-testid` attributes on demo and example controls.
 - **Anti-Vibecode Design & MudBlazor Token Discipline**:
   - Avoid AI-generated visual clichés: no sparkle pill balloons (`AutoAwesome`, multi-line `border-radius: 999px` badges), no pink/purple radial-gradient blob hero containers, no pastel icon square wrappers, and no gratuitous `transform: translateY(...)` card jump animations. Stick to crisp, authentic MudBlazor surfaces (`MudPaper Outlined="true"`, `MudCard Outlined="true"`).
@@ -82,7 +98,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Every page (`Index`, `Demo`, `About`, `Releases`, `Examples`, `API`, `Migration`, `Footer`) MUST render cleanly with zero horizontal overflow across Mobile (`360–430px`), Tablet (`768px`), Laptop (`1280px`), and Desktop/4K (`1920px+`).
   - Use responsive `clamp(...)` typography with `overflow-wrap: break-word` on large page headings (`.responsive-page-title`, `.responsive-section-title`, `.mud-typography-h3/h4/h5` on `<= 600px`), disable sticky columns (`.docs-sticky-info`) below `960px`, and keep code/command strips constrained with `max-width: 100%; overflow-x: auto`.
   - Organize complex demo pages into clear visual sections (toolbar, interactive canvas, inspector/live preview sidebar, collapsible configuration/preset panels) with consistent spacing and dark/light theme compatibility.
-  - Visually verify UI changes with the configured `figma`, `chrome-devtools`, and `playwright` MCP tools across Mobile (`375×812`), Tablet (`768×1024`), Laptop (`1280×800`), and Desktop (`1920×1080`) in Light and Dark modes.
+  - **Design & Visual Verification Gate (SEO / Accessibility / UI Changes)**: Whenever modifying SEO markup, accessibility landmarks/contrast, performance loading/skeletons, or UI layouts across `Client` app pages, visually verify the live app using the local browser connectors (`chrome-devtools` MCP, `playwright` MCP, or the `browser` subagent) across Mobile (`375×812`), Tablet (`768×1024`), Laptop (`1280×800`), and Desktop (`1920×1080`) in both Light and Dark modes (zero horizontal overflow, no Light/Dark startup blink, readable contrast, intact visual hierarchy). Use `figma_figma` MCP for Figma design-to-code/token verification and `mobbin_mobbin` MCP (reading the Mobbin `best-practices` skill first and targeting one specific screen/section/flow at a time) for real-app UI pattern benchmarking or targeted redesigns.
 
 ---
 

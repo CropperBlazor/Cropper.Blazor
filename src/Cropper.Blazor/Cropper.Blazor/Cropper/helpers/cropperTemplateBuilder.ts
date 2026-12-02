@@ -93,6 +93,248 @@ export function getResizeHandles(options: DataOptionsTypes.Data.CropperExtendedO
   ).join("");
 }
 
+function joinAttributes(attributes: string[]): string {
+  return attributes.filter(Boolean).join(" ");
+}
+
+function pickValue<T>(
+  primary: T | null | undefined,
+  secondary: T | null | undefined,
+  fallback: T,
+): T {
+  return primary ?? secondary ?? fallback;
+}
+
+function buildCanvasAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.canvasOptions ?? {};
+  return joinAttributes([
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, pickValue(opts.hidden, options.canvasHidden, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.BACKGROUND,
+      pickValue(opts.background, options.background, true),
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.DISABLED, pickValue(opts.disabled, options.disabled, false)),
+    `${CROPPER_ATTRIBUTES.SCALE_STEP}="${pickValue(opts.scaleStep, options.wheelZoomRatio, DEFAULT_SCALE_STEP)}"`,
+    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.canvasThemeColor),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
+  ]);
+}
+
+function buildImageTransformAttributes(
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): string[] {
+  const opts = options.imageOptions ?? {};
+  return [
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, pickValue(opts.hidden, options.imageHidden, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.ROTATABLE,
+      pickValue(opts.rotatable, options.rotatable, true),
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.SCALABLE, pickValue(opts.scalable, options.scalable, true)),
+    booleanAttribute(CROPPER_ATTRIBUTES.SKEWABLE, pickValue(opts.skewable, options.skewable, true)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.TRANSLATABLE,
+      pickValue(opts.translatable, options.movable, true),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.ZOOM_AROUND_CENTER,
+      pickValue(opts.zoomAroundCenter, options.imageZoomAroundCenter, false),
+    ),
+  ];
+}
+
+function buildImageAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.imageOptions;
+  return joinAttributes([
+    ...buildImageTransformAttributes(options),
+    stringAttribute(CROPPER_ATTRIBUTES.INITIAL_FIT, opts?.initialFit ?? options.imageInitialFit),
+    stringAttribute(CROPPER_ATTRIBUTES.MAX_FIT, opts?.maxFit ?? options.imageMaxFit),
+    stringAttribute(CROPPER_ATTRIBUTES.MIN_FIT, opts?.minFit ?? options.imageMinFit),
+    stringAttribute(CROPPER_ATTRIBUTES.MAX_INSET, opts?.maxInset ?? options.imageMaxInset),
+    stringAttribute(CROPPER_ATTRIBUTES.MIN_INSET, opts?.minInset ?? options.imageMinInset),
+    stringAttribute(CROPPER_ATTRIBUTES.ALT, opts?.alt ?? options.imageAlt),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+  ]);
+}
+
+function buildShadeAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.shadeOptions;
+  return joinAttributes([
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.shadeHidden ?? true),
+    numberAttribute(CROPPER_ATTRIBUTES.X, opts?.x),
+    numberAttribute(CROPPER_ATTRIBUTES.Y, opts?.y),
+    numberAttribute(CROPPER_ATTRIBUTES.WIDTH, opts?.width),
+    numberAttribute(CROPPER_ATTRIBUTES.HEIGHT, opts?.height),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.BORDER_RADIUS,
+      opts?.borderRadius ?? options.shadeBorderRadius,
+    ),
+    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts?.themeColor ?? options.shadeThemeColor),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+  ]);
+}
+
+function buildHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.handleOptions;
+  return joinAttributes([
+    `${CROPPER_ATTRIBUTES.ACTION}="${getCanvasAction(opts?.action ?? options.handleAction ?? options.dragMode)}"`,
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.handleHidden ?? false),
+    booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, opts?.plain ?? options.handlePlain ?? true),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.THEME_COLOR,
+      opts?.themeColor ?? options.handleThemeColor ?? CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+  ]);
+}
+
+function buildSelectionGeometryAttributes(
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): string[] {
+  const opts = options.selectionOptions;
+  return [
+    `${CROPPER_ATTRIBUTES.ID}="${CROPPER_DEFAULTS.SELECTION_ID_PREFIX}${options.correlationId ?? crypto.randomUUID()}"`,
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.HIDDEN,
+      opts?.hidden ?? options.selectionHidden ?? options.autoCrop === false,
+    ),
+    numberAttribute(CROPPER_ATTRIBUTES.X, opts?.x),
+    numberAttribute(CROPPER_ATTRIBUTES.Y, opts?.y),
+    numberAttribute(CROPPER_ATTRIBUTES.WIDTH, opts?.width),
+    numberAttribute(CROPPER_ATTRIBUTES.HEIGHT, opts?.height),
+    `${CROPPER_ATTRIBUTES.INITIAL_COVERAGE}="${opts?.initialCoverage ?? getInitialCoverage(options)}"`,
+  ];
+}
+
+function buildSelectionSizingAttributes(
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): string[] {
+  const opts = options.selectionOptions;
+  return [
+    numberAttribute(CROPPER_ATTRIBUTES.ASPECT_RATIO, opts?.aspectRatio ?? options.aspectRatio),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.BORDER_RADIUS,
+      opts?.borderRadius ?? options.selectionBorderRadius,
+    ),
+    numberAttribute(
+      CROPPER_ATTRIBUTES.INITIAL_ASPECT_RATIO,
+      opts?.initialAspectRatio ?? options.initialAspectRatio,
+    ),
+    stringAttribute(CROPPER_ATTRIBUTES.MAX_INSET, opts?.maxInset ?? options.selectionMaxInset),
+    stringAttribute(CROPPER_ATTRIBUTES.MIN_INSET, opts?.minInset ?? options.selectionMinInset),
+  ];
+}
+
+function buildSelectionInteractionAttributes(
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): string[] {
+  const opts = options.selectionOptions ?? {};
+  return [
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.MOVABLE,
+      pickValue(opts.movable, options.cropBoxMovable, true),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.RESIZABLE,
+      pickValue(opts.resizable, options.cropBoxResizable, true),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.RESIZE_AROUND_CENTER,
+      pickValue(opts.resizeAroundCenter, options.selectionResizeAroundCenter, false),
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.ZOOMABLE, pickValue(opts.zoomable, options.zoomable, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.ZOOM_AROUND_CENTER,
+      pickValue(opts.zoomAroundCenter, options.selectionZoomAroundCenter, false),
+    ),
+  ];
+}
+
+function buildSelectionFlagAttributes(
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): string[] {
+  const opts = options.selectionOptions ?? {};
+  return [
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.DYNAMIC,
+      pickValue(opts.dynamic, options.selectionDynamic, false),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.LINKED,
+      pickValue(opts.linked, options.selectionLinked, false),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.MULTIPLE,
+      pickValue(opts.multiple, options.selectionMultiple, false),
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.KEYBOARD, pickValue(opts.keyboard, options.keyboard, false)),
+    booleanAttribute(CROPPER_ATTRIBUTES.OUTLINED, pickValue(opts.outlined, options.outlined, false)),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.PRECISE,
+      pickValue(opts.precise, options.selectionPrecise, false),
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
+  ];
+}
+
+function buildSelectionAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  return joinAttributes([
+    ...buildSelectionGeometryAttributes(options),
+    ...buildSelectionSizingAttributes(options),
+    ...buildSelectionInteractionAttributes(options),
+    ...buildSelectionFlagAttributes(options),
+  ]);
+}
+
+function buildGridAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.gridOptions ?? {};
+  return joinAttributes([
+    `${CROPPER_ATTRIBUTES.ROLE}="${CROPPER_DEFAULTS.GRID_ROLE}"`,
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, pickValue(opts.hidden, options.gridHidden, false)),
+    `${CROPPER_ATTRIBUTES.ROWS}="${pickValue(opts.rows, options.gridRows, DEFAULT_GRID_ROWS)}"`,
+    `${CROPPER_ATTRIBUTES.COLUMNS}="${pickValue(opts.columns, options.gridColumns, DEFAULT_GRID_COLUMNS)}"`,
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.BORDERED,
+      pickValue(opts.bordered, options.gridBordered, true),
+    ),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.COVERED,
+      pickValue(opts.covered, options.gridCovered, true),
+    ),
+    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.gridThemeColor),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
+  ]);
+}
+
+function buildCrosshairAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.crosshairOptions;
+  return joinAttributes([
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.crosshairHidden ?? false),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.CENTERED,
+      opts?.centered ?? options.crosshairCentered ?? true,
+    ),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.THEME_COLOR,
+      opts?.themeColor ?? options.crosshairThemeColor,
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+  ]);
+}
+
+function buildMoveHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
+  const opts = options.moveHandleOptions;
+  return joinAttributes([
+    `${CROPPER_ATTRIBUTES.ACTION}="${getSelectionMoveAction(opts?.action ?? options.moveHandleAction)}"`,
+    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.moveHandleHidden ?? false),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.THEME_COLOR,
+      opts?.themeColor ?? options.moveHandleThemeColor ?? CROPPER_DEFAULTS.MOVE_HANDLE_THEME_COLOR,
+    ),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+  ]);
+}
+
 export function buildCropperTemplate(
   options: DataOptionsTypes.Data.CropperExtendedOptions | null | undefined,
 ): string {
@@ -100,265 +342,15 @@ export function buildCropperTemplate(
     return DEFAULT_TEMPLATE;
   }
 
-  const canvasAttributes = [
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.canvasOptions?.hidden ?? options.canvasHidden ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.BACKGROUND,
-      options.canvasOptions?.background ?? options.background ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.DISABLED,
-      options.canvasOptions?.disabled ?? options.disabled ?? false,
-    ),
-    `${CROPPER_ATTRIBUTES.SCALE_STEP}="${options.canvasOptions?.scaleStep ?? options.wheelZoomRatio ?? DEFAULT_SCALE_STEP}"`,
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.canvasOptions?.themeColor ?? options.canvasThemeColor,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.canvasOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const imageAttributes = [
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.imageOptions?.hidden ?? options.imageHidden ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.ROTATABLE,
-      options.imageOptions?.rotatable ?? options.rotatable ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.SCALABLE,
-      options.imageOptions?.scalable ?? options.scalable ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.SKEWABLE,
-      options.imageOptions?.skewable ?? options.skewable ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.TRANSLATABLE,
-      options.imageOptions?.translatable ?? options.movable ?? true,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.INITIAL_FIT,
-      options.imageOptions?.initialFit ?? options.imageInitialFit,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.MAX_FIT,
-      options.imageOptions?.maxFit ?? options.imageMaxFit,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.MIN_FIT,
-      options.imageOptions?.minFit ?? options.imageMinFit,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.MAX_INSET,
-      options.imageOptions?.maxInset ?? options.imageMaxInset,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.MIN_INSET,
-      options.imageOptions?.minInset ?? options.imageMinInset,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.ZOOM_AROUND_CENTER,
-      options.imageOptions?.zoomAroundCenter ?? options.imageZoomAroundCenter ?? false,
-    ),
-    stringAttribute(CROPPER_ATTRIBUTES.ALT, options.imageOptions?.alt ?? options.imageAlt),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.imageOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const shadeAttributes = [
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.shadeOptions?.hidden ?? options.shadeHidden ?? true,
-    ),
-    numberAttribute(CROPPER_ATTRIBUTES.X, options.shadeOptions?.x),
-    numberAttribute(CROPPER_ATTRIBUTES.Y, options.shadeOptions?.y),
-    numberAttribute(CROPPER_ATTRIBUTES.WIDTH, options.shadeOptions?.width),
-    numberAttribute(CROPPER_ATTRIBUTES.HEIGHT, options.shadeOptions?.height),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.BORDER_RADIUS,
-      options.shadeOptions?.borderRadius ?? options.shadeBorderRadius,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.shadeOptions?.themeColor ?? options.shadeThemeColor,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.shadeOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const handleAttributes = [
-    `${CROPPER_ATTRIBUTES.ACTION}="${getCanvasAction(options.handleOptions?.action ?? options.handleAction ?? options.dragMode)}"`,
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.handleOptions?.hidden ?? options.handleHidden ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.PLAIN,
-      options.handleOptions?.plain ?? options.handlePlain ?? true,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.handleOptions?.themeColor ??
-        options.handleThemeColor ??
-        CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.handleOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const selectionAttributes = [
-    `${CROPPER_ATTRIBUTES.ID}="${CROPPER_DEFAULTS.SELECTION_ID_PREFIX}${options.correlationId ?? crypto.randomUUID()}"`,
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false,
-    ),
-    numberAttribute(CROPPER_ATTRIBUTES.X, options.selectionOptions?.x),
-    numberAttribute(CROPPER_ATTRIBUTES.Y, options.selectionOptions?.y),
-    numberAttribute(CROPPER_ATTRIBUTES.WIDTH, options.selectionOptions?.width),
-    numberAttribute(CROPPER_ATTRIBUTES.HEIGHT, options.selectionOptions?.height),
-    `${CROPPER_ATTRIBUTES.INITIAL_COVERAGE}="${options.selectionOptions?.initialCoverage ?? getInitialCoverage(options)}"`,
-    numberAttribute(
-      CROPPER_ATTRIBUTES.ASPECT_RATIO,
-      options.selectionOptions?.aspectRatio ?? options.aspectRatio,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.BORDER_RADIUS,
-      options.selectionOptions?.borderRadius ?? options.selectionBorderRadius,
-    ),
-    numberAttribute(
-      CROPPER_ATTRIBUTES.INITIAL_ASPECT_RATIO,
-      options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.DYNAMIC,
-      options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.LINKED,
-      options.selectionOptions?.linked ?? options.selectionLinked ?? false,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.MAX_INSET,
-      options.selectionOptions?.maxInset ?? options.selectionMaxInset,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.MIN_INSET,
-      options.selectionOptions?.minInset ?? options.selectionMinInset,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.MOVABLE,
-      options.selectionOptions?.movable ?? options.cropBoxMovable ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.RESIZABLE,
-      options.selectionOptions?.resizable ?? options.cropBoxResizable ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.RESIZE_AROUND_CENTER,
-      options.selectionOptions?.resizeAroundCenter ?? options.selectionResizeAroundCenter ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.ZOOMABLE,
-      options.selectionOptions?.zoomable ?? options.zoomable ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.ZOOM_AROUND_CENTER,
-      options.selectionOptions?.zoomAroundCenter ?? options.selectionZoomAroundCenter ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.MULTIPLE,
-      options.selectionOptions?.multiple ?? options.selectionMultiple ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.KEYBOARD,
-      options.selectionOptions?.keyboard ?? options.keyboard ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.OUTLINED,
-      options.selectionOptions?.outlined ?? options.outlined ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.PRECISE,
-      options.selectionOptions?.precise ?? options.selectionPrecise ?? false,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.selectionOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const gridAttributes = [
-    `${CROPPER_ATTRIBUTES.ROLE}="${CROPPER_DEFAULTS.GRID_ROLE}"`,
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.gridOptions?.hidden ?? options.gridHidden ?? false,
-    ),
-    `${CROPPER_ATTRIBUTES.ROWS}="${options.gridOptions?.rows ?? options.gridRows ?? DEFAULT_GRID_ROWS}"`,
-    `${CROPPER_ATTRIBUTES.COLUMNS}="${options.gridOptions?.columns ?? options.gridColumns ?? DEFAULT_GRID_COLUMNS}"`,
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.BORDERED,
-      options.gridOptions?.bordered ?? options.gridBordered ?? true,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.COVERED,
-      options.gridOptions?.covered ?? options.gridCovered ?? true,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.gridOptions?.themeColor ?? options.gridThemeColor,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.gridOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const crosshairAttributes = [
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.crosshairOptions?.hidden ?? options.crosshairHidden ?? false,
-    ),
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.CENTERED,
-      options.crosshairOptions?.centered ?? options.crosshairCentered ?? true,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.crosshairOptions?.themeColor ?? options.crosshairThemeColor,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.crosshairOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const moveHandleAttributes = [
-    `${CROPPER_ATTRIBUTES.ACTION}="${getSelectionMoveAction(options.moveHandleOptions?.action ?? options.moveHandleAction)}"`,
-    booleanAttribute(
-      CROPPER_ATTRIBUTES.HIDDEN,
-      options.moveHandleOptions?.hidden ?? options.moveHandleHidden ?? false,
-    ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.moveHandleOptions?.themeColor ??
-        options.moveHandleThemeColor ??
-        CROPPER_DEFAULTS.MOVE_HANDLE_THEME_COLOR,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.moveHandleOptions?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    `<${CROPPER_ELEMENT_TAGS.CANVAS} ${canvasAttributes}>` +
-    `<${CROPPER_ELEMENT_TAGS.IMAGE} ${imageAttributes}></${CROPPER_ELEMENT_TAGS.IMAGE}>` +
-    `${(options.modal ?? true) ? `<${CROPPER_ELEMENT_TAGS.SHADE} ${shadeAttributes}></${CROPPER_ELEMENT_TAGS.SHADE}>` : ""}` +
-    `<${CROPPER_ELEMENT_TAGS.HANDLE} ${handleAttributes}></${CROPPER_ELEMENT_TAGS.HANDLE}>` +
-    `<${CROPPER_ELEMENT_TAGS.SELECTION} ${selectionAttributes}>` +
-    `${(options.guides ?? true) ? `<${CROPPER_ELEMENT_TAGS.GRID} ${gridAttributes}></${CROPPER_ELEMENT_TAGS.GRID}>` : ""}` +
-    `${(options.center ?? true) ? `<${CROPPER_ELEMENT_TAGS.CROSSHAIR} ${crosshairAttributes}></${CROPPER_ELEMENT_TAGS.CROSSHAIR}>` : ""}` +
-    `${(options.highlight ?? true) ? `<${CROPPER_ELEMENT_TAGS.HANDLE} ${moveHandleAttributes}></${CROPPER_ELEMENT_TAGS.HANDLE}>` : ""}` +
+    `<${CROPPER_ELEMENT_TAGS.CANVAS} ${buildCanvasAttributes(options)}>` +
+    `<${CROPPER_ELEMENT_TAGS.IMAGE} ${buildImageAttributes(options)}></${CROPPER_ELEMENT_TAGS.IMAGE}>` +
+    `${(options.modal ?? true) ? `<${CROPPER_ELEMENT_TAGS.SHADE} ${buildShadeAttributes(options)}></${CROPPER_ELEMENT_TAGS.SHADE}>` : ""}` +
+    `<${CROPPER_ELEMENT_TAGS.HANDLE} ${buildHandleAttributes(options)}></${CROPPER_ELEMENT_TAGS.HANDLE}>` +
+    `<${CROPPER_ELEMENT_TAGS.SELECTION} ${buildSelectionAttributes(options)}>` +
+    `${(options.guides ?? true) ? `<${CROPPER_ELEMENT_TAGS.GRID} ${buildGridAttributes(options)}></${CROPPER_ELEMENT_TAGS.GRID}>` : ""}` +
+    `${(options.center ?? true) ? `<${CROPPER_ELEMENT_TAGS.CROSSHAIR} ${buildCrosshairAttributes(options)}></${CROPPER_ELEMENT_TAGS.CROSSHAIR}>` : ""}` +
+    `${(options.highlight ?? true) ? `<${CROPPER_ELEMENT_TAGS.HANDLE} ${buildMoveHandleAttributes(options)}></${CROPPER_ELEMENT_TAGS.HANDLE}>` : ""}` +
     `${getResizeHandles(options)}` +
     `</${CROPPER_ELEMENT_TAGS.SELECTION}>` +
     `</${CROPPER_ELEMENT_TAGS.CANVAS}>`

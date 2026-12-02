@@ -16,7 +16,6 @@ export default defineConfig({
       enabled: false,
       reportsDirectory: "./coverage",
       reporter: ["text", "html", "cobertura", "json"],
-      all: true,
       include: [
         "Cropper/commands/cropperCanvasInteropCommands.ts",
         "Cropper/commands/cropperDataInteropCommands.ts",

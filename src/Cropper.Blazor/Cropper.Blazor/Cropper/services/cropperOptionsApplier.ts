@@ -104,88 +104,219 @@ export function applyCropperOptions(
   }
 }
 
+function pickOption<T>(primary: T | null | undefined, secondary: T | null | undefined): T | null | undefined {
+  return primary ?? secondary;
+}
+
+function pickOptionOrDefault<T>(
+  primary: T | null | undefined,
+  secondary: T | null | undefined,
+  fallback: T,
+): T {
+  return primary ?? secondary ?? fallback;
+}
+
 function applyCanvasOptions(
   canvas: CropperCanvas,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): void {
-  canvas.background = options.canvasOptions?.background ?? options.background ?? true;
-  canvas.hidden = options.canvasOptions?.hidden ?? options.canvasHidden ?? false;
-  canvas.themeColor =
-    options.canvasOptions?.themeColor ??
-    options.canvasThemeColor ??
-    CROPPER_DEFAULTS.CANVAS_THEME_COLOR;
-  applyOptionalElementOptions(canvas, {
-    slottable: options.canvasOptions?.slottable,
-  });
-  canvas.scaleStep =
-    options.canvasOptions?.scaleStep ?? options.wheelZoomRatio ?? DEFAULT_SCALE_STEP;
-  canvas.disabled = options.canvasOptions?.disabled ?? options.disabled ?? false;
+  const opts = options.canvasOptions ?? {};
+  canvas.background = pickOptionOrDefault(opts.background, options.background, true);
+  canvas.hidden = pickOptionOrDefault(opts.hidden, options.canvasHidden, false);
+  canvas.themeColor = pickOptionOrDefault(
+    opts.themeColor,
+    options.canvasThemeColor,
+    CROPPER_DEFAULTS.CANVAS_THEME_COLOR,
+  );
+  applyOptionalElementOptions(canvas, { slottable: opts.slottable });
+  canvas.scaleStep = pickOptionOrDefault(opts.scaleStep, options.wheelZoomRatio, DEFAULT_SCALE_STEP);
+  canvas.disabled = pickOptionOrDefault(opts.disabled, options.disabled, false);
+}
+
+function applyImageTransformOptions(
+  image: CropperImage,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const opts = options.imageOptions ?? {};
+  image.hidden = pickOptionOrDefault(opts.hidden, options.imageHidden, false);
+  image.translatable = pickOptionOrDefault(opts.translatable, options.movable, true);
+  image.rotatable = pickOptionOrDefault(opts.rotatable, options.rotatable, true);
+  image.scalable = pickOptionOrDefault(opts.scalable, options.scalable, true);
+  image.skewable = pickOptionOrDefault(opts.skewable, options.skewable, true);
+  image.zoomAroundCenter = pickOptionOrDefault(
+    opts.zoomAroundCenter,
+    options.imageZoomAroundCenter,
+    false,
+  );
 }
 
 function applyImageOptions(
   image: CropperImage,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): void {
-  image.hidden = options.imageOptions?.hidden ?? options.imageHidden ?? false;
-  image.translatable = options.imageOptions?.translatable ?? options.movable ?? true;
-  image.rotatable = options.imageOptions?.rotatable ?? options.rotatable ?? true;
-  image.scalable = options.imageOptions?.scalable ?? options.scalable ?? true;
-  image.skewable = options.imageOptions?.skewable ?? options.skewable ?? true;
-  image.initialFit =
-    options.imageOptions?.initialFit ??
-    options.imageInitialFit ??
-    CROPPER_DEFAULTS.IMAGE_INITIAL_FIT;
-  image.zoomAroundCenter =
-    options.imageOptions?.zoomAroundCenter ?? options.imageZoomAroundCenter ?? false;
+  const opts = options.imageOptions ?? {};
+  applyImageTransformOptions(image, options);
+  image.initialFit = pickOptionOrDefault(
+    opts.initialFit,
+    options.imageInitialFit,
+    CROPPER_DEFAULTS.IMAGE_INITIAL_FIT,
+  );
   applyOptionalElementOptions(image, {
-    maxFit: options.imageOptions?.maxFit ?? options.imageMaxFit,
-    minFit: options.imageOptions?.minFit ?? options.imageMinFit,
-    maxInset: options.imageOptions?.maxInset ?? options.imageMaxInset,
-    minInset: options.imageOptions?.minInset ?? options.imageMinInset,
-    slottable: options.imageOptions?.slottable,
+    maxFit: pickOption(opts.maxFit, options.imageMaxFit),
+    minFit: pickOption(opts.minFit, options.imageMinFit),
+    maxInset: pickOption(opts.maxInset, options.imageMaxInset),
+    minInset: pickOption(opts.minInset, options.imageMinInset),
+    slottable: opts.slottable,
   });
 
-  const imageAlt = options.imageOptions?.alt ?? options.imageAlt;
+  const imageAlt = pickOption(opts.alt, options.imageAlt);
 
   if (imageAlt !== undefined && imageAlt !== null) {
     image.alt = imageAlt;
   }
 }
 
+function applySelectionGeometryOptions(
+  selection: CropperSelection,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const opts = options.selectionOptions ?? {};
+  selection.initialCoverage = opts.initialCoverage ?? getInitialCoverage(options);
+  selection.aspectRatio = pickOptionOrDefault(opts.aspectRatio, options.aspectRatio, NaN);
+  selection.initialAspectRatio = pickOptionOrDefault(
+    opts.initialAspectRatio,
+    options.initialAspectRatio,
+    NaN,
+  );
+  applyOptionalElementOptions(selection, {
+    x: opts.x,
+    y: opts.y,
+    width: opts.width,
+    height: opts.height,
+    borderRadius: pickOption(opts.borderRadius, options.selectionBorderRadius),
+    maxInset: pickOption(opts.maxInset, options.selectionMaxInset),
+    minInset: pickOption(opts.minInset, options.selectionMinInset),
+    slottable: opts.slottable,
+  });
+}
+
+function applySelectionInteractionOptions(
+  selection: CropperSelection,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const opts = options.selectionOptions ?? {};
+  selection.movable = pickOptionOrDefault(opts.movable, options.cropBoxMovable, true);
+  selection.resizable = pickOptionOrDefault(opts.resizable, options.cropBoxResizable, true);
+  selection.resizeAroundCenter = pickOptionOrDefault(
+    opts.resizeAroundCenter,
+    options.selectionResizeAroundCenter,
+    false,
+  );
+  selection.zoomable = pickOptionOrDefault(opts.zoomable, options.zoomable, false);
+  selection.zoomAroundCenter = pickOptionOrDefault(
+    opts.zoomAroundCenter,
+    options.selectionZoomAroundCenter,
+    false,
+  );
+  selection.keyboard = pickOptionOrDefault(opts.keyboard, options.keyboard, false);
+}
+
+function applySelectionDisplayOptions(
+  selection: CropperSelection,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const opts = options.selectionOptions ?? {};
+  selection.outlined = pickOptionOrDefault(opts.outlined, options.outlined, false);
+  selection.hidden = pickOptionOrDefault(opts.hidden, options.selectionHidden, options.autoCrop === false);
+  selection.dynamic = pickOptionOrDefault(opts.dynamic, options.selectionDynamic, false);
+  selection.linked = pickOptionOrDefault(opts.linked, options.selectionLinked, false);
+  selection.multiple = pickOptionOrDefault(opts.multiple, options.selectionMultiple, false);
+  selection.precise = pickOptionOrDefault(opts.precise, options.selectionPrecise, false);
+}
+
 function applySelectionOptions(
   selection: CropperSelection,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): void {
-  selection.initialCoverage =
-    options.selectionOptions?.initialCoverage ?? getInitialCoverage(options);
-  selection.aspectRatio = options.selectionOptions?.aspectRatio ?? options.aspectRatio ?? NaN;
-  selection.initialAspectRatio =
-    options.selectionOptions?.initialAspectRatio ?? options.initialAspectRatio ?? NaN;
-  applyOptionalElementOptions(selection, {
-    x: options.selectionOptions?.x,
-    y: options.selectionOptions?.y,
-    width: options.selectionOptions?.width,
-    height: options.selectionOptions?.height,
-    borderRadius: options.selectionOptions?.borderRadius ?? options.selectionBorderRadius,
-    maxInset: options.selectionOptions?.maxInset ?? options.selectionMaxInset,
-    minInset: options.selectionOptions?.minInset ?? options.selectionMinInset,
-    slottable: options.selectionOptions?.slottable,
+  applySelectionGeometryOptions(selection, options);
+  applySelectionInteractionOptions(selection, options);
+  applySelectionDisplayOptions(selection, options);
+}
+
+function applyShadeAndPlainHandleOptions(
+  canvas: CropperCanvas,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const shadeOpts = options.shadeOptions ?? {};
+  applyOptionalElementOptions(canvas.querySelector(CROPPER_SELECTORS.SHADE), {
+    hidden: pickOption(shadeOpts.hidden, options.shadeHidden),
+    x: shadeOpts.x,
+    y: shadeOpts.y,
+    width: shadeOpts.width,
+    height: shadeOpts.height,
+    borderRadius: pickOption(shadeOpts.borderRadius, options.shadeBorderRadius),
+    themeColor: pickOption(shadeOpts.themeColor, options.shadeThemeColor),
+    slottable: shadeOpts.slottable,
   });
-  selection.movable = options.selectionOptions?.movable ?? options.cropBoxMovable ?? true;
-  selection.resizable = options.selectionOptions?.resizable ?? options.cropBoxResizable ?? true;
-  selection.resizeAroundCenter =
-    options.selectionOptions?.resizeAroundCenter ?? options.selectionResizeAroundCenter ?? false;
-  selection.zoomable = options.selectionOptions?.zoomable ?? options.zoomable ?? false;
-  selection.zoomAroundCenter =
-    options.selectionOptions?.zoomAroundCenter ?? options.selectionZoomAroundCenter ?? false;
-  selection.keyboard = options.selectionOptions?.keyboard ?? options.keyboard ?? false;
-  selection.outlined = options.selectionOptions?.outlined ?? options.outlined ?? false;
-  selection.hidden =
-    options.selectionOptions?.hidden ?? options.selectionHidden ?? options.autoCrop === false;
-  selection.dynamic = options.selectionOptions?.dynamic ?? options.selectionDynamic ?? false;
-  selection.linked = options.selectionOptions?.linked ?? options.selectionLinked ?? false;
-  selection.multiple = options.selectionOptions?.multiple ?? options.selectionMultiple ?? false;
-  selection.precise = options.selectionOptions?.precise ?? options.selectionPrecise ?? false;
+
+  const handleOpts = options.handleOptions ?? {};
+  applyOptionalElementOptions(canvas.querySelector(CROPPER_SELECTORS.PLAIN_HANDLE), {
+    hidden: pickOption(handleOpts.hidden, options.handleHidden),
+    action: getCanvasAction(pickOption(handleOpts.action, options.handleAction) ?? options.dragMode),
+    plain: pickOption(handleOpts.plain, options.handlePlain),
+    themeColor: pickOption(handleOpts.themeColor, options.handleThemeColor),
+    slottable: handleOpts.slottable,
+  });
+}
+
+function applyGridAndCrosshairOptions(
+  selection: CropperSelection,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const gridOpts = options.gridOptions ?? {};
+  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.GRID), {
+    hidden: pickOption(gridOpts.hidden, options.gridHidden),
+    rows: pickOption(gridOpts.rows, options.gridRows),
+    columns: pickOption(gridOpts.columns, options.gridColumns),
+    bordered: pickOption(gridOpts.bordered, options.gridBordered),
+    covered: pickOption(gridOpts.covered, options.gridCovered),
+    themeColor: pickOption(gridOpts.themeColor, options.gridThemeColor),
+    slottable: gridOpts.slottable,
+  });
+
+  const crosshairOpts = options.crosshairOptions ?? {};
+  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.CROSSHAIR), {
+    hidden: pickOption(crosshairOpts.hidden, options.crosshairHidden),
+    centered: pickOption(crosshairOpts.centered, options.crosshairCentered),
+    themeColor: pickOption(crosshairOpts.themeColor, options.crosshairThemeColor),
+    slottable: crosshairOpts.slottable,
+  });
+}
+
+function applyHandleChildOptions(
+  selection: CropperSelection,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const moveOpts = options.moveHandleOptions;
+  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.MOVE_HANDLE), {
+    hidden: moveOpts?.hidden ?? options.moveHandleHidden,
+    action: getSelectionMoveAction(moveOpts?.action ?? options.moveHandleAction),
+    themeColor: moveOpts?.themeColor ?? options.moveHandleThemeColor,
+    slottable: moveOpts?.slottable,
+  });
+
+  const resizeOpts = options.resizeHandleOptions;
+  const resizeHandles = selection.querySelectorAll(
+    CROPPER_SELECTORS.RESIZE_HANDLES,
+  ) as NodeListOf<Element>;
+
+  for (const handle of Array.from(resizeHandles)) {
+    applyOptionalElementOptions(handle, {
+      hidden: resizeOpts?.hidden ?? options.resizeHandleHidden,
+      themeColor: resizeOpts?.themeColor ?? options.resizeHandleThemeColor,
+      slottable: resizeOpts?.slottable,
+    });
+  }
 }
 
 function applyChildElementOptions(
@@ -193,56 +324,7 @@ function applyChildElementOptions(
   selection: CropperSelection,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): void {
-  applyOptionalElementOptions(canvas.querySelector(CROPPER_SELECTORS.SHADE), {
-    hidden: options.shadeOptions?.hidden ?? options.shadeHidden,
-    x: options.shadeOptions?.x,
-    y: options.shadeOptions?.y,
-    width: options.shadeOptions?.width,
-    height: options.shadeOptions?.height,
-    borderRadius: options.shadeOptions?.borderRadius ?? options.shadeBorderRadius,
-    themeColor: options.shadeOptions?.themeColor ?? options.shadeThemeColor,
-    slottable: options.shadeOptions?.slottable,
-  });
-  applyOptionalElementOptions(canvas.querySelector(CROPPER_SELECTORS.PLAIN_HANDLE), {
-    hidden: options.handleOptions?.hidden ?? options.handleHidden,
-    action: getCanvasAction(
-      options.handleOptions?.action ?? options.handleAction ?? options.dragMode,
-    ),
-    plain: options.handleOptions?.plain ?? options.handlePlain,
-    themeColor: options.handleOptions?.themeColor ?? options.handleThemeColor,
-    slottable: options.handleOptions?.slottable,
-  });
-  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.GRID), {
-    hidden: options.gridOptions?.hidden ?? options.gridHidden,
-    rows: options.gridOptions?.rows ?? options.gridRows,
-    columns: options.gridOptions?.columns ?? options.gridColumns,
-    bordered: options.gridOptions?.bordered ?? options.gridBordered,
-    covered: options.gridOptions?.covered ?? options.gridCovered,
-    themeColor: options.gridOptions?.themeColor ?? options.gridThemeColor,
-    slottable: options.gridOptions?.slottable,
-  });
-  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.CROSSHAIR), {
-    hidden: options.crosshairOptions?.hidden ?? options.crosshairHidden,
-    centered: options.crosshairOptions?.centered ?? options.crosshairCentered,
-    themeColor: options.crosshairOptions?.themeColor ?? options.crosshairThemeColor,
-    slottable: options.crosshairOptions?.slottable,
-  });
-  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.MOVE_HANDLE), {
-    hidden: options.moveHandleOptions?.hidden ?? options.moveHandleHidden,
-    action: getSelectionMoveAction(options.moveHandleOptions?.action ?? options.moveHandleAction),
-    themeColor: options.moveHandleOptions?.themeColor ?? options.moveHandleThemeColor,
-    slottable: options.moveHandleOptions?.slottable,
-  });
-
-  const resizeHandles = selection.querySelectorAll(
-    CROPPER_SELECTORS.RESIZE_HANDLES,
-  ) as NodeListOf<Element>;
-
-  for (const handle of Array.from(resizeHandles)) {
-    applyOptionalElementOptions(handle, {
-      hidden: options.resizeHandleOptions?.hidden ?? options.resizeHandleHidden,
-      themeColor: options.resizeHandleOptions?.themeColor ?? options.resizeHandleThemeColor,
-      slottable: options.resizeHandleOptions?.slottable,
-    });
-  }
+  applyShadeAndPlainHandleOptions(canvas, options);
+  applyGridAndCrosshairOptions(selection, options);
+  applyHandleChildOptions(selection, options);
 }

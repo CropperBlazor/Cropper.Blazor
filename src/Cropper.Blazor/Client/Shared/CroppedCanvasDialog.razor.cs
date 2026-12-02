@@ -1,3 +1,4 @@
+using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -18,7 +19,7 @@ namespace Cropper.Blazor.Client.Shared
 
         public async Task DownloadImageSrcAsync()
         {
-            await JSRuntime!.InvokeVoidAsync(
+            await JSRuntime.TryInvokeVoidAsync(
                 "downloadFromUrl",
                 new { Url = Src, FileName = $"{Guid.NewGuid()}.{FileExtension}" });
         }

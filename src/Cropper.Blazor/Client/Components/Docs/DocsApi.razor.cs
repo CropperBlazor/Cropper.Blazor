@@ -13,16 +13,16 @@ namespace Cropper.Blazor.Client.Components.Docs
 {
     public partial class DocsApi
     {
-        [Parameter] public Type Type { get; set; }
+        [Parameter] public Type? Type { get; set; }
         [Parameter] public bool IsContract { get; set; } = false;
         [Parameter] public bool IsHelper { get; set; } = false;
         [Parameter] public bool? IsComponentContract { get; set; } = null;
         [Inject] NavigationManager NavigationManager { get; set; } = null!;
 
-        public DocsPage DocsPage { get; set; }
+        public DocsPage? DocsPage { get; set; }
 
         // used for default value getting
-        private object CompInstance;
+        private object? CompInstance;
         private readonly List<string> _hiddenMethods =
         [
             "ToString",
@@ -93,7 +93,7 @@ namespace Cropper.Blazor.Client.Components.Docs
                             Name = info.Name,
                             PropertyInfo = info,
                             Default = string.Empty,
-                            Description = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract),
+                            Description = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract) ?? string.Empty,
                             IsTwoWay = CheckIsTwoWayEventCallback(info),
                             Type = info.PropertyType,
                         };
@@ -104,21 +104,26 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private string GetClassDescription()
         {
+            if (Type is null)
+            {
+                return string.Empty;
+            }
+
             if (Type.IsClass)
             {
                 string saveTypename = DocStrings.GetSaveTypename(Type);
 
-                return DocStrings.GetClassDescription(saveTypename);
+                return DocStrings.GetClassDescription(saveTypename) ?? string.Empty;
             }
             else if (Type.IsInterface)
             {
                 string saveTypename = DocStrings.GetSaveTypename(Type);
 
-                return DocStrings.GetInterfaceDescription(saveTypename);
+                return DocStrings.GetInterfaceDescription(saveTypename) ?? string.Empty;
             }
             else if (Type.IsEnum)
             {
-                return DocStrings.GetEnumDescription(Type.Name);
+                return DocStrings.GetEnumDescription(Type.Name) ?? string.Empty;
             }
 
             return string.Empty;
@@ -164,7 +169,7 @@ namespace Cropper.Blazor.Client.Components.Docs
                             Return = info.ReturnParameter,
                             Signature = info.GetSignature(),
                             Parameters = info.GetParameters(),
-                            Documentation = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract)
+                            Documentation = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract) ?? string.Empty
                         };
                     }
                 }
@@ -173,9 +178,9 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private static bool IsEventCallback(PropertyInfo? propertyInfo)
         {
-            return (propertyInfo!.PropertyType.Name.Contains("EventCallback") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(EventCallback).Namespace))
-                || (propertyInfo!.PropertyType.Name.Contains("Action") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(Action).Namespace))
-                || (propertyInfo!.PropertyType.Name.Contains("Func") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(Func<>).Namespace));
+            return (propertyInfo!.PropertyType.Name.Contains("EventCallback") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(EventCallback).Namespace ?? string.Empty))
+                || (propertyInfo!.PropertyType.Name.Contains("Action") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(Action).Namespace ?? string.Empty))
+                || (propertyInfo!.PropertyType.Name.Contains("Func") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(Func<>).Namespace ?? string.Empty));
         }
 
         private IEnumerable<ApiProperty> GetProperties()
@@ -222,7 +227,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private ApiProperty ToApiProperty(PropertyInfo info, string saveTypename)
         {
-            object defaultValue = GetDefaultValue(info);
+            object? defaultValue = GetDefaultValue(info);
 
             return new ApiProperty
             {
@@ -230,7 +235,7 @@ namespace Cropper.Blazor.Client.Components.Docs
                 PropertyInfo = info,
                 Default = defaultValue,
                 IsTwoWay = CheckIsTwoWayProperty(info),
-                Description = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract),
+                Description = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract) ?? string.Empty,
                 Type = info.PropertyType
             };
         }
@@ -239,10 +244,10 @@ namespace Cropper.Blazor.Client.Components.Docs
         {
             return new ApiProperty
             {
-                Name = enumDisplayStatus,
+                Name = enumDisplayStatus ?? string.Empty,
                 PropertyInfo = null,
                 Default = value,
-                Description = DocStrings.GetEnumValueDescription(type.Name, enumDisplayStatus),
+                Description = DocStrings.GetEnumValueDescription(type.Name, enumDisplayStatus) ?? string.Empty,
                 Type = type
             };
         }
@@ -288,7 +293,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private bool CheckIsTwoWayProperty(PropertyInfo propertyInfo)
         {
-            PropertyInfo? eventCallbackInfo = Type.GetProperty(propertyInfo.Name + "Changed");
+            PropertyInfo? eventCallbackInfo = Type?.GetProperty(propertyInfo.Name + "Changed");
 
             return eventCallbackInfo != null &&
                 eventCallbackInfo.PropertyType.Name.Contains("EventCallback") &&
@@ -298,11 +303,19 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private async Task OnPageChanged(int newPage)
         {
-            await DocsPage.ContentNavigation.ScrollToSection(new Uri(NavigationManager.BaseUri + "/api#methods"));
+            if (DocsPage?.ContentNavigation is not null)
+            {
+                await DocsPage.ContentNavigation.ScrollToSection(new Uri(NavigationManager.BaseUri + "/api#methods"));
+            }
         }
 
-        private object GetDefaultValue(PropertyInfo info)
+        private object? GetDefaultValue(PropertyInfo info)
         {
+            if (Type is null)
+            {
+                return null;
+            }
+
             if (CompInstance == null)
             {
                 if (Type.IsInterface || (Type.IsAbstract && Type.IsSealed))
@@ -333,15 +346,15 @@ namespace Cropper.Blazor.Client.Components.Docs
 
                 if (Type == typeof(CroppedCanvas))
                 {
-                    return info.GetValue(new CroppedCanvas(default));
+                    return info.GetValue(new CroppedCanvas(default!));
                 }
                 else if (Type == typeof(CroppedCanvasReceiver))
                 {
-                    return info.GetValue(new CroppedCanvasReceiver(default, default));
+                    return info.GetValue(new CroppedCanvasReceiver(default!, default!));
                 }
                 else if (Type == typeof(ImageProcessingException))
                 {
-                    return info.GetValue(new ImageProcessingException(default));
+                    return info.GetValue(new ImageProcessingException(default!));
                 }
                 else
                 {
@@ -358,20 +371,20 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private readonly Grouping _propertiesGrouping = Grouping.None;
 
-        private TableGroupDefinition<ApiProperty> PropertiesGroupDefinition => _propertiesGrouping switch
+        private TableGroupDefinition<ApiProperty>? PropertiesGroupDefinition => _propertiesGrouping switch
         {
-            Grouping.Categories => new() { Selector = (p) => p.PropertyInfo.GetCustomAttribute<CategoryAttribute>()?.Name ?? "Misc" },
-            Grouping.Inheritance => new() { Selector = (p) => BaseDefinitionClass(p.PropertyInfo) },
+            Grouping.Categories => new() { Selector = (p) => p.PropertyInfo?.GetCustomAttribute<CategoryAttribute>()?.Name ?? "Misc" },
+            Grouping.Inheritance => new() { Selector = (p) => p.PropertyInfo is not null ? BaseDefinitionClass(p.PropertyInfo) : typeof(object) },
             _ => null
         };
 
         // -- Grouping properties by inheritance ------------------------------------------------------------------------------------------
 
-        private static Type BaseDefinitionClass(MethodInfo m) => m.GetBaseDefinition().DeclaringType;
+        private static Type BaseDefinitionClass(MethodInfo? m) => m?.GetBaseDefinition().DeclaringType ?? typeof(object);
 
         private static Type BaseDefinitionClass(PropertyInfo p) => BaseDefinitionClass(p.GetMethod ?? p.SetMethod);  // used for grouping properties
 
-        private static bool IsOverridden(MethodInfo m) => m.GetBaseDefinition().DeclaringType != m.DeclaringType;
+        private static bool IsOverridden(MethodInfo? m) => m is not null && m.GetBaseDefinition().DeclaringType != m.DeclaringType;
 
         private static bool IsOverridden(PropertyInfo p) => IsOverridden(p.GetMethod ?? p.SetMethod);                // used for the "overridden" chip
 

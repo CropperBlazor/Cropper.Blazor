@@ -328,7 +328,6 @@ namespace Cropper.Blazor.UnitTests.Components
             decimal aspectRatio = faker.Random.Decimal();
             DragMode dragMode = faker.Random.Enum<DragMode>();
             int selectionIndex = faker.Random.Int(0, 3);
-            string selectionShape = "circle";
             decimal ratio = faker.Random.Decimal();
             decimal pivotX = faker.Random.Decimal();
             decimal pivotY = faker.Random.Decimal();
@@ -395,10 +394,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     getCroppedCanvasOptions,
                     It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
                     cancellationToken))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
-                    (id, options, canvasReceiverRef, token) =>
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, options, canvasReceiverRef, token) =>
                     {
-                        canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
                     });
 
             _mockCropperJsInterop
@@ -408,10 +407,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     getCroppedCanvasOptions,
                     It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
                     cancellationToken))
-                .Callback<Guid, int, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
-                    (id, index, options, canvasReceiverRef, token) =>
+                .Returns<Guid, int, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, index, options, canvasReceiverRef, token) =>
                     {
-                        canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
                     });
 
             _mockCropperJsInterop
@@ -451,10 +450,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     getCroppedCanvasOptions,
                     It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
                     cancellationToken))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
-                    (id, options, canvasReceiverRef, token) =>
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, options, canvasReceiverRef, token) =>
                     {
-                        canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
                     });
 
             _mockCropperJsInterop
@@ -627,7 +626,7 @@ namespace Cropper.Blazor.UnitTests.Components
                         c.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
                         return Task.CompletedTask;
                     });
-                croppedCanvasReceiver.CroppedCanvas.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
+                croppedCanvasReceiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
 
                 _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasInBackgroundAsync(
                     cropperComponentId,
@@ -695,6 +694,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 cropperComponent.Instance.ChangeSelectionByIndex(selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio);
                 _mockCropperJsInterop.Verify(c => c.ChangeSelectionByIndexAsync(cropperComponentId, selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio, cancellationToken), Times.Once());
 
+                string selectionShape = "circle";
                 cropperComponent.Instance.SetSelectionShapeByIndex(selectionIndex, selectionShape);
                 _mockCropperJsInterop.Verify(c => c.SetSelectionShapeByIndexAsync(cropperComponentId, selectionIndex, selectionShape, cancellationToken), Times.Once());
 
@@ -795,7 +795,6 @@ namespace Cropper.Blazor.UnitTests.Components
             decimal aspectRatio = faker.Random.Decimal();
             DragMode dragMode = faker.Random.Enum<DragMode>();
             int selectionIndex = faker.Random.Int(0, 3);
-            string selectionShape = "circle";
             decimal ratio = faker.Random.Decimal();
             decimal pivotX = faker.Random.Decimal();
             decimal pivotY = faker.Random.Decimal();
@@ -853,10 +852,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     getCroppedCanvasOptions,
                     It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
                     cancellationToken))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
-                    (id, options, canvasReceiverRef, token) =>
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, options, canvasReceiverRef, token) =>
                     {
-                        canvasReceiverRef.Value.ReceiveCanvasReference(mockIJSObjectReference.Object);
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockIJSObjectReference.Object);
                     });
 
             _mockCropperJsInterop

@@ -106,8 +106,6 @@ namespace Cropper.Blazor.Client.Pages
             {
                 LiveSelection?.ClearCropData();
             }
-
-            StateHasChanged();
         }
 
         private async Task SetMinimumSelectionCountAsync(int value)

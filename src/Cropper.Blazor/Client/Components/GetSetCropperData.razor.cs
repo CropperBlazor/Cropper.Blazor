@@ -82,34 +82,29 @@ namespace Cropper.Blazor.Client.Components
             SetCanvasDataOptions.Invoke(setCanvasDataOptions);
         }
 
-        public async void GetCropBoxDataAsync()
+        public async Task GetCropBoxDataAsync()
         {
             CropBoxData = await GetCropBoxData.Invoke();
-            StateHasChanged();
         }
 
-        public async void GetDataAsync(bool rounded)
+        public async Task GetDataAsync(bool rounded)
         {
             CropperData = await GetData.Invoke(rounded);
-            StateHasChanged();
         }
 
-        public async void GetContainerDataAsync()
+        public async Task GetContainerDataAsync()
         {
             ContainerData = await GetContainerData.Invoke();
-            StateHasChanged();
         }
 
-        public async void GetImageDataAsync()
+        public async Task GetImageDataAsync()
         {
             ImageData = await GetImageData.Invoke();
-            StateHasChanged();
         }
 
-        public async void GetCanvasDataAsync()
+        public async Task GetCanvasDataAsync()
         {
             CanvasData = await GetCanvasData.Invoke();
-            StateHasChanged();
         }
     }
 }

@@ -98,7 +98,11 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
   - `CropperViewer`: renders `<cropper-viewer>` synced to active or indexed selection without taking snapshot data URLs.
 - **Constants (`Cropper.Blazor/Constants/`)**:
   - Internal static constant classes (`CropperInteropDefaults`, `CropperJsInteropMethods`, `CropperReceiverInvokableMethods`, `CropperErrorMessages`) eliminate magic strings and numbers across C# interop services and receivers.
-- **Async Background Receivers**:
+- **Converters (`Cropper.Blazor/Converters/`)**:
+  - Internal JSON converters (`ActionEventJsonConverter`, `EnumMemberJsonConverter<TEnum>`) under `namespace Cropper.Blazor.Converters;`.
+- **Models (`Cropper.Blazor/Models/`)**:
+  - Organized on disk into `Models/Enums/`, `Models/Data/`, and `Models/Options/` while preserving `namespace Cropper.Blazor.Models;` for zero breaking consumer changes.
+- **Async Background Receivers (`Cropper.Blazor/Components/Receivers/`)**:
   - `CroppedCanvasReceiver` (`IDisposable`): `[JSInvokable] ReceiveCanvasReference(IJSObjectReference)` wraps canvas in `CroppedCanvas` and delivers it via callback (with optional `onError` callback) or pull-based `GetCroppedCanvasAsync(CancellationToken)`. Supports `Cancel()` / `Dispose()` with immediate disposal of late-arriving `IJSObjectReference` handles.
   - `ImageReceiver` (`IDisposable`): receives `byte[]` chunks asynchronously via `ReceiveImageChunkAsync` (returning `ValueTask<bool>` to signal cancellation back to JS `reader.cancel()`) or single-RTT `CompleteImageTransferWithChunkAsync` into a bounded `SingleReader` `Channel<byte[]>` (`capacity: 32`, `BoundedChannelFullMode.Wait`). Exposes zero-allocation `GetObjectUrlAsync()` / `GetStringAsync()`, incremental `GetImageStreamAsync()`, zero-LOH `CopyToAsync(Stream)`, `GetImageChunkStreamAsync()`, and `Cancel()`.
 - **Services & DI (`ServiceCollectionExtensions.AddCropper`)**:

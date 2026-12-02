@@ -167,7 +167,7 @@ public sealed class SuperLinterDotNetTests
     [Fact]
     public void SuperLinter_EditorConfig_PassesLocally()
     {
-        SuperLinterRunner.RunSuperLinter("EDITORCONFIG", "/github/workspace/.*");
+        SuperLinterRunner.RunSuperLinter("EDITORCONFIG", "/github/workspace/.*", validateAllCodebase: true);
     }
 
     [Fact(Skip = "Disabled to match .github/workflows/ci.yml: super-linter bundled .NET SDK cannot restore net10.0/net11.0 projects.")]

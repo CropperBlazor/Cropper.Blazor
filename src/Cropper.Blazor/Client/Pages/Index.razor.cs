@@ -17,8 +17,11 @@ namespace Cropper.Blazor.Client.Pages
         public Dictionary<string, object> LogoInputAttributes { get; set; } =
             new Dictionary<string, object>()
             {
-                { "loading", "lazy" },
-                { "alt", "Cropper.Blazor logo" }
+                { "loading", "eager" },
+                { "fetchpriority", "high" },
+                { "decoding", "async" },
+                { "width", "200" },
+                { "height", "200" }
             };
 
         private bool _installCommandCopied;

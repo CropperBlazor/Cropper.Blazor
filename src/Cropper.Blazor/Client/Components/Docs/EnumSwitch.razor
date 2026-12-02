@@ -4,27 +4,26 @@
     <MudButtonGroup OverrideStyles="false">
         @foreach (int value in Enum.GetValues(Type))
         {
-            <MudButton Color="Color.Primary" Size="Size.Small" DropShadow="false" Variant="@(value == Convert.ToInt32(Value) ? Variant.Filled : Variant.Outlined)" OnClick="() => Value = (T)Enum.ToObject(Type, value)">@Enum.GetName(Type, value)</MudButton>
+            <MudButton Color="Color.Primary" Size="Size.Small" DropShadow="false" Variant="@(value == Convert.ToInt32(Value) ? Variant.Filled : Variant.Outlined)" OnClick="@(() => OnValueSelectedAsync((T)Enum.ToObject(Type, value)))">@Enum.GetName(Type, value)</MudButton>
         }
     </MudButtonGroup>
 </div>
 
 @code {
-    private T _value;
-
     [Parameter]
-    public T Value
-    {
-        get => _value;
-        set
-        {
-            if (_value.Equals(value)) return;
-            _value = value;
-            ValueChanged.InvokeAsync(value);
-        }
-    }
+    public T Value { get; set; } = default!;
 
     [Parameter] public EventCallback<T> ValueChanged { get; set; }
 
     private Type Type => typeof(T);
+
+    private async Task OnValueSelectedAsync(T newValue)
+    {
+        if (EqualityComparer<T>.Default.Equals(Value, newValue))
+        {
+            return;
+        }
+
+        await ValueChanged.InvokeAsync(newValue);
+    }
 }

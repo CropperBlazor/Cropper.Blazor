@@ -1,8 +1,9 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Cropper.Blazor.Events;
 
-namespace Cropper.Blazor.Events
+namespace Cropper.Blazor.Converters
 {
     internal sealed class ActionEventJsonConverter : JsonConverter<ActionEvent>
     {

@@ -38,6 +38,5 @@ public partial class DocsLayout : LayoutComponentBase
     {
         _topMenuOpen = false;
         _drawerOpen = value;
-        StateHasChanged();
     }
 }

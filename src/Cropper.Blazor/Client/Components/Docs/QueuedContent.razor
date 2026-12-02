@@ -6,16 +6,26 @@
 {
     @ChildContent
 }
+else
+{
+    <MudPaper Outlined="true" Class="pa-5 my-4" aria-busy="true">
+        <MudStack Spacing="2">
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="35%" Height="28px" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="75%" Height="18px" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="100%" Height="220px" />
+        </MudStack>
+    </MudPaper>
+}
 
 @code {
 
-    [Parameter] public RenderFragment ChildContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool RenderImmediately { get; set; }
 
     private bool _showContent = false;
     private bool _disposed = false;
-    public event Action<QueuedContent> Rendered;
-    public event Action<QueuedContent> Disposed;
+    public event Action<QueuedContent>? Rendered;
+    public event Action<QueuedContent>? Disposed;
 
     protected override void OnInitialized()
     {

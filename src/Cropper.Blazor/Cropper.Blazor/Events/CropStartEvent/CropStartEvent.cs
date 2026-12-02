@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Serialization;
+using Cropper.Blazor.Converters;
 
 namespace Cropper.Blazor.Events.CropStartEvent
 {

@@ -49,7 +49,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 cancellationToken);
 
             // act
-            receiver.ReceiveCanvasReference(mockJsRef.Object);
+            await receiver.ReceiveCanvasReference(mockJsRef.Object);
 
             // assert
             var completedCroppedCanvasTask = await tcs.Task;

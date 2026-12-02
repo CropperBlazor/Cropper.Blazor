@@ -49,9 +49,29 @@
     <DocsPageContent>
         @if (HasGitHubReleasesRequestError is null)
         {
-            <div class="d-flex align-center gap-3 py-8">
-                <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
-                <MudText Class="mud-text-secondary">Loading releases...</MudText>
+            <div class="d-flex flex-column gap-4" aria-busy="true" aria-label="Loading releases">
+                @for (int skeletonIndex = 0; skeletonIndex < 3; skeletonIndex++)
+                {
+                    <MudPaper Outlined="true" Class="pa-4 pa-sm-5">
+                        <MudGrid Spacing="3">
+                            <MudItem xs="12" md="4">
+                                <MudStack Spacing="2">
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="45%" Height="32px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="65%" Height="18px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="40%" Height="18px" />
+                                </MudStack>
+                            </MudItem>
+                            <MudItem xs="12" md="8">
+                                <MudStack Spacing="2">
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="55%" Height="24px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="92%" Height="18px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="85%" Height="18px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="70%" Height="18px" />
+                                </MudStack>
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+                }
             </div>
         }
         else if (HasGitHubReleasesRequestError == true)
@@ -95,7 +115,7 @@
                                     </MudText>
                                     @if (!string.IsNullOrWhiteSpace(release.HtmlUrl))
                                     {
-                                        <MudLink Href="@release.HtmlUrl" Target="_blank" Rel="noopener" Typo="Typo.body2" Color="Color.Primary">
+                                        <MudLink Href="@release.HtmlUrl" Target="_blank" rel="noopener" Typo="Typo.body2" Color="Color.Primary">
                                             View on GitHub &rarr;
                                         </MudLink>
                                     }

@@ -7,7 +7,7 @@
     </MudAppBar>
     <MudDrawer @bind-Open="@_drawerOpen" Variant="@DrawerVariant.Temporary" Elevation="25">
         <MudToolBar Class="docs-gray-bg pa-2">
-            <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" />
+            <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" aria-label="Close navigation menu" />
             <MudSpacer />
             <AppbarButtons />
         </MudToolBar>
@@ -22,12 +22,14 @@
         </MudNavMenu>
     </MudDrawer>
     <MudMainContent>
-        @Body
+        <main>
+            @Body
+        </main>
         <MudContainer MaxWidth="MaxWidth.Large">
             <Footer Class="mud-text-secondary pb-8 mt-16" />
         </MudContainer>
         <MudScrollToTop TopOffset="400" Style="z-index:2000;">
-            <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" />
+            <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" aria-label="Scroll to top" />
         </MudScrollToTop>
     </MudMainContent>
 </MudLayout>
