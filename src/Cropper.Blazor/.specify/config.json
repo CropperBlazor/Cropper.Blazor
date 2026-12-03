@@ -25,7 +25,7 @@
     "excludeCodecov": true,
     "excludedProjects": [
       "Cropper.Blazor.IntegrationTests",
-      "Cropper.Blazor.SuperLinter",
+      "Cropper.Blazor.LintTests",
       "Cropper.Blazor.Codecov"
     ],
     "requireUnitTestsPassRate": "100%",

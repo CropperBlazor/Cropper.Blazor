@@ -39,15 +39,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Cache npm dependencies
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
           restore-keys: |
-            ${{ runner.os }}-npm-
+            ${{ runner.os }}-npm-node24-
 
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
@@ -84,7 +84,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Cache web linter npm packages
         uses: actions/cache@v5
@@ -135,7 +135,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Cache NuGet packages
         uses: actions/cache@v5

@@ -73,6 +73,16 @@ namespace Cropper.Blazor.Client.Components
             }
         }
 
+        public void ApplyLimits(decimal? minWidth, decimal? maxWidth, decimal? minHeight, decimal? maxHeight)
+        {
+            minimumWidth = minWidth is < 0 ? 0 : minWidth;
+            maximumWidth = maxWidth is < 0 ? 0 : maxWidth;
+            minimumHeight = minHeight is < 0 ? 0 : minHeight;
+            maximumHeight = maxHeight is < 0 ? 0 : maxHeight;
+            ResetCropperAction.Invoke();
+            StateHasChanged();
+        }
+
         public void Reset()
         {
             minimumWidth = null;

@@ -59,7 +59,7 @@ Use for small bug fixes, cross-cutting refactors, documentation/agent tooling up
 
 ## 3. Mandatory Verification, Documentation & Clean-Before-Push Gates
 
-Every feature or hybrid change MUST satisfy the following gates locally (**do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.SuperLinter`, or `Cropper.Blazor.Codecov` during the default development verification step unless explicitly requested by the user):
+Every feature or hybrid change MUST satisfy the following gates locally (**do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.LintTests`, or `Cropper.Blazor.Codecov` during the default development verification step unless explicitly requested by the user):
 
 1. **Documentation & Migration Guide Update**: Whenever adding or modifying public features, APIs, options, or breaking changes, update the docs (`docs/`, `Client` examples) and the v1-to-v2 migration guide (`docs/migration-v1-to-v2.md` and `Client/Pages/Migration/MigrationGuidePage.razor`).
 2. **TypeScript Lint & Formatting**: `npm.cmd run lint` in `Cropper.Blazor/` (0 errors, 0 warnings).
@@ -67,10 +67,33 @@ Every feature or hybrid change MUST satisfy the following gates locally (**do NO
 4. **Vitest Coverage & Unit Suites (100% passing)**:
    - `npm.cmd run coverage` in `Cropper.Blazor/` (all `*.coverage.test.ts` pass).
    - `npm.cmd test` in `Cropper.Blazor/` (runs `Cropper.Blazor.Tests`; all `*.test.ts` pass; all TypeScript tests belong in Vitest).
-5. **C# Unit Tests (100% passing; excluding E2E, SuperLinter, and Codecov)**:
-   - `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (Arrange-Act-Assert convention; all tests pass across all target frameworks `net6.0`–`net10.0`).
+5. **C# Unit Tests (100% passing; excluding E2E, LintTests, and Codecov)**:
+   - `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (Arrange-Act-Assert convention; all tests pass across all target frameworks `net6.0`–`net11.0`).
 6. **Library & Client Compilation**:
    - `dotnet build Cropper.Blazor/Cropper.Blazor.csproj` (XML docs clean, 0 errors).
    - `dotnet build Client/Cropper.Blazor.Client.csproj` (docs compiler snippets/docstrings + webcompiler assets + Blazor compilation pass).
 7. **Clean Generated Files Before Push**:
    - Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts. Run `.specify/scripts/powershell/clean-generated.ps1` before staging/pushing commits.
+
+---
+
+## 4. AI-Assisted Development: Parallelization, Subagents, Background Tasks & Token Efficiency
+
+1. **Parallelization & Build-Once-Test-Many**
+   - Batch independent read, edit, and non-conflicting command tool calls in a single turn.
+   - Build `Cropper.Blazor.sln` once, then fan out independent test suites and E2E shards in parallel with `--no-build` (`CropperDemoTests`, `DocsPageTests`, `BlazorServerSmartChunkingTests`, `ExamplesDemoE2ETests`, `Cropper.Blazor.LintTests`) to prevent MSBuild `obj/` collisions.
+   - Run JS/TS checks (`npm run lint`, `tsc --noEmit`, `npm run build:debug`, `npm run coverage`, `npm test`) in parallel with `.NET` builds/tests when file scopes do not overlap.
+
+2. **Subagent Orchestration with Disjoint Ownership**
+   - Offload broad read-only investigations (docs/API/example sync audits, CI workflow reviews, multi-file pattern searches) to `research` subagents so only distilled findings enter the parent context.
+   - Offload independent implementation tasks on **disjoint files** to `self` subagents with clear boundaries (explicit file ownership, constraints, and no concurrent solution builds).
+   - Offload live rendered UI/responsive/a11y checks to the `browser` subagent.
+
+3. **Background Execution & Zero Polling**
+   - Launch slow builds, test suites, and linters in the background and rely on reactive completion notifications — never poll in a loop and never use shell `sleep`.
+   - Never edit or rebuild files currently locked or served by an active background build or E2E run.
+
+4. **Streamlining, Summarization & Token Budget Optimization**
+   - Read targeted line ranges (`StartLine`/`EndLine`) rather than whole large files; use `--nologo --verbosity minimal` on routine builds/tests and reserve verbose output for failure diagnosis.
+   - Fail fast: run cheap local gates (`npm run lint`, `tsc --noEmit`, targeted `--filter` tests) before heavy suites, and skip E2E on docs/lint-only changes.
+   - Maintain a live checklist (`update_steps` / `update_focus`), emit concise 1–2 sentence milestone summaries instead of repeating raw logs, and recommend `/compact` when long multi-phase sessions grow large.

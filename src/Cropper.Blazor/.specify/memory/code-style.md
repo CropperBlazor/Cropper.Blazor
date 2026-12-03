@@ -109,7 +109,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 ## 4. Clean-Before-Push Policy (Auto-Generated Files)
 
-Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts (they are listed in `.gitignore` and will fail native `Stylelint` and `editorconfig-checker` if left on disk or tracked in git). Never use `super-linter/super-linter` — use native original checkers (`verify-lint.ps1` / `Cropper.Blazor.SuperLinter`). Before running native linters and before staging/pushing changes, always run:
+Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts (they are listed in `.gitignore` and will fail native `Stylelint` and `editorconfig-checker` if left on disk or tracked in git). Never use `super-linter/super-linter` — use native original checkers (`verify-lint.ps1` / `Cropper.Blazor.LintTests`). Before running native linters and before staging/pushing changes, always run:
 
 ```powershell
 .\.specify\scripts\powershell\clean-generated.ps1

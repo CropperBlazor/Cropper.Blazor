@@ -12,16 +12,16 @@
     </div>
 
     <div class="advanced-selection-toolbar">
-        <MudButton Color="Color.Primary" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" Disabled="@(!IsEnabled)" OnClick="AddSingleSelectionFigure" data-testid="add-single-selection-btn">
+        <MudButton Color="Color.Primary" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" OnClick="AddSingleSelectionFigure" data-testid="add-single-selection-btn">
             Add selection
         </MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="@(!IsEnabled)" OnClick="CreateAdvancedMultipleSelectionFigures">
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" OnClick="CreateAdvancedMultipleSelectionFigures">
             Start 3 styled selections
         </MudButton>
-        <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="@(!IsEnabled)" OnClick="AddFiveSelectionFigures" data-testid="add-five-selection-figures">
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" OnClick="AddFiveSelectionFigures" data-testid="add-five-selection-figures">
             Add 5 styled selections
         </MudButton>
-        <MudButton Color="Color.Info" Variant="Variant.Outlined" Disabled="@(!IsEnabled)" OnClick="RefreshSelectionItems" data-testid="refresh-selection-list">
+        <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="RefreshSelectionItems" data-testid="refresh-selection-list">
             Refresh list
         </MudButton>
     </div>

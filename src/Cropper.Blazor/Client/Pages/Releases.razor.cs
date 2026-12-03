@@ -1,4 +1,5 @@
-﻿using System.Net;
+using System.Net;
+using System.Text;
 using System.Text.RegularExpressions;
 using Cropper.Blazor.Client.Models;
 using Cropper.Blazor.Client.Services;
@@ -19,26 +20,24 @@ namespace Cropper.Blazor.Client.Pages
         private CancellationTokenSource? _cancellationTokenSource;
         private bool? HasGitHubReleasesRequestError = null;
 
-        [GeneratedRegex(@"((###\s)(?<subtitle>.+))(?<items>.*(?:\r?\n[*] .*)*)")]
-        private static partial Regex SubtitleHeadingRegex();
+        [GeneratedRegex(@"^(?<hashes>#{1,4})\s+(?<text>.+)$")]
+        private static partial Regex HeadingLineRegex();
 
-        [GeneratedRegex(@"((##\s)(?<title>.+))(?<items>.*(?:\r?\n[*] .*)*)")]
-        private static partial Regex TitleHeadingRegex();
+        [GeneratedRegex(@"^\s*[-*]\s+(?<item>.+)$")]
+        private static partial Regex ListItemLineRegex();
 
-        [GeneratedRegex(@"-\s*(.*)", RegexOptions.Multiline)]
-        private static partial Regex ListItemRegex();
+        [GeneratedRegex(@"^\*\*Full Changelog\*\*:\s*(?<url>https://github\.com/CropperBlazor/Cropper\.Blazor/compare/(?<range>[^\s<]+))$")]
+        private static partial Regex FullChangelogLineRegex();
 
-        [GeneratedRegex(@"(@)([A-Za-z0-9-]+),?")]
-        private static partial Regex MentionRegex();
-
-        [GeneratedRegex(@"([*][*]Full Changelog[*][*]: )(https://github\.com/CropperBlazor/Cropper\.Blazor/compare/)([^\s<]+)")]
-        private static partial Regex FullChangelogRegex();
-
-        [GeneratedRegex(@"\[([^\]]+)\]\((https?://[^)\s]+)\)")]
-        private static partial Regex MarkdownLinkRegex();
-
-        [GeneratedRegex(@"\((https?://[^)\s]+)\)", RegexOptions.IgnoreCase)]
-        private static partial Regex ParenthesizedUrlRegex();
+        [GeneratedRegex(
+            @"`(?<code>[^`]+)`" +
+            @"|\[(?<linkText>[^\]]+)\]\((?<linkUrl>https?://[^)\s]+)\)" +
+            @"|\((?<parenUrl>https?://[^)\s]+)\)" +
+            @"|(?<bareUrl>https?://[^\s<)]+)" +
+            @"|\*\*(?<bold>[^*]+)\*\*" +
+            @"|(?<![A-Za-z0-9_])@(?<mention>[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)",
+            RegexOptions.IgnoreCase)]
+        private static partial Regex InlineTokenRegex();
 
         [GeneratedRegex(@"^https://github\.com/([^/]+)/([^/]+)/pull/(\d+)$")]
         private static partial Regex GitHubPullUrlRegex();
@@ -81,44 +80,165 @@ namespace Cropper.Blazor.Client.Pages
             GC.SuppressFinalize(this);
         }
 
-        private static string GetBody(string value)
+        private static bool IsSafeHttpUrl(string? url)
         {
-            // Encode raw HTML from external GitHub API payloads before applying safe markdown link/heading transforms
-            string safe = WebUtility.HtmlEncode(value);
-            safe = SubtitleHeadingRegex().Replace(safe, "<h6 class=\"mud-typography mud-typography-h6\">${subtitle}</h6><ul class=\"mt-3 mb-6 px-6\">${items}</ul>");
-            safe = TitleHeadingRegex().Replace(safe, "<h5 class=\"mud-typography mud-typography-h5\">${title}</h5><ul class=\"mt-3 mb-6 px-6\">${items}</ul>");
-            safe = ListItemRegex().Replace(safe, "<li>$1</li>");
-            safe = MentionRegex().Replace(safe, m => $"<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/{m.Groups[2].Value}\" class=\"mud-link mud-default-text mud-link-underline-hover\"><b>@{m.Groups[2].Value}</b></a>");
-            safe = FullChangelogRegex().Replace(safe, "<p class=\"mud-typography mud-typography-body1\">Full Changelog: <a rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" target=\"_blank\" href=\"$2$3\" class=\"docs-code docs-code-primary\">$3</a></p>");
-            safe = MarkdownLinkRegex().Replace(safe, "<a class=\"text-with-dots\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"$2\">$1</a>");
-            safe = ParenthesizedUrlRegex().Replace(safe, ReplaceLinkUrl);
-
-            return safe;
+            return !string.IsNullOrWhiteSpace(url)
+                && Uri.TryCreate(url, UriKind.Absolute, out Uri? parsed)
+                && (parsed.Scheme == Uri.UriSchemeHttps || parsed.Scheme == Uri.UriSchemeHttp);
         }
 
-        private static string ReplaceLinkUrl(Match match)
+        private static string GetBody(string? value)
         {
-            string url = match.Groups[1].Value;
-
-            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? result)
-                || (result.Scheme != Uri.UriSchemeHttps && result.Scheme != Uri.UriSchemeHttp))
+            if (string.IsNullOrWhiteSpace(value))
             {
-                return match.Value;
+                return string.Empty;
+            }
+
+            // Encode raw HTML from external GitHub API payloads before applying safe markdown transforms
+            string encoded = WebUtility.HtmlEncode(value);
+            string[] lines = encoded.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+            StringBuilder builder = new();
+            bool inList = false;
+
+            foreach (string rawLine in lines)
+            {
+                AppendMarkdownLine(builder, rawLine.Trim(), ref inList);
+            }
+
+            if (inList)
+            {
+                builder.Append("</ul>");
+            }
+
+            return builder.ToString();
+        }
+
+        private static void AppendMarkdownLine(StringBuilder builder, string line, ref bool inList)
+        {
+            if (string.IsNullOrEmpty(line))
+            {
+                CloseListIfOpen(builder, ref inList);
+                return;
+            }
+
+            Match changelogMatch = FullChangelogLineRegex().Match(line);
+            if (changelogMatch.Success)
+            {
+                CloseListIfOpen(builder, ref inList);
+                string url = changelogMatch.Groups["url"].Value;
+                string range = changelogMatch.Groups["range"].Value;
+                builder.Append($"<div class=\"release-changelog-footer\"><span>Full Changelog:</span><a class=\"release-changelog-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"{url}\">{range}</a></div>");
+                return;
+            }
+
+            Match headingMatch = HeadingLineRegex().Match(line);
+            if (headingMatch.Success)
+            {
+                CloseListIfOpen(builder, ref inList);
+                string text = FormatInline(headingMatch.Groups["text"].Value);
+                bool isTopHeading = headingMatch.Groups["hashes"].Value.Length <= 2;
+                string tag = isTopHeading ? "h3" : "h4";
+                string cssClass = isTopHeading ? "release-group-heading" : "release-section-heading";
+                builder.Append($"<{tag} class=\"{cssClass}\">{text}</{tag}>");
+                return;
+            }
+
+            Match listMatch = ListItemLineRegex().Match(line);
+            if (listMatch.Success)
+            {
+                if (!inList)
+                {
+                    builder.Append("<ul class=\"release-list\">");
+                    inList = true;
+                }
+
+                builder.Append($"<li>{FormatInline(listMatch.Groups["item"].Value)}</li>");
+                return;
+            }
+
+            CloseListIfOpen(builder, ref inList);
+            builder.Append($"<p class=\"release-paragraph\">{FormatInline(line)}</p>");
+        }
+
+        private static void CloseListIfOpen(StringBuilder builder, ref bool inList)
+        {
+            if (inList)
+            {
+                builder.Append("</ul>");
+                inList = false;
+            }
+        }
+
+        private static string FormatInline(string encodedText)
+        {
+            return InlineTokenRegex().Replace(encodedText, FormatInlineToken);
+        }
+
+        private static string FormatInlineToken(Match match)
+        {
+            if (match.Groups["code"].Success)
+            {
+                return $"<code class=\"release-inline-code\">{match.Groups["code"].Value}</code>";
+            }
+
+            if (match.Groups["linkUrl"].Success)
+            {
+                return FormatUrl(match.Groups["linkUrl"].Value, match.Groups["linkText"].Value, wrapInParentheses: false);
+            }
+
+            if (match.Groups["parenUrl"].Success)
+            {
+                return FormatUrl(match.Groups["parenUrl"].Value, customLabel: null, wrapInParentheses: true);
+            }
+
+            if (match.Groups["bareUrl"].Success)
+            {
+                string rawUrl = match.Groups["bareUrl"].Value;
+                string trimmedUrl = rawUrl.TrimEnd('.', ',', ';');
+                string trailing = rawUrl[trimmedUrl.Length..];
+                return FormatUrl(trimmedUrl, customLabel: null, wrapInParentheses: false) + trailing;
+            }
+
+            if (match.Groups["bold"].Success)
+            {
+                return $"<strong>{match.Groups["bold"].Value}</strong>";
+            }
+
+            if (match.Groups["mention"].Success)
+            {
+                string username = match.Groups["mention"].Value;
+                return $"<a class=\"release-mention\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/{username}\">@{username}</a>";
+            }
+
+            return match.Value;
+        }
+
+        private static string FormatUrl(string url, string? customLabel, bool wrapInParentheses)
+        {
+            if (!IsSafeHttpUrl(url))
+            {
+                return wrapInParentheses ? $"({url})" : url;
+            }
+
+            if (!string.IsNullOrEmpty(customLabel))
+            {
+                return $"<a class=\"release-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"{url}\">{customLabel}</a>";
             }
 
             Match pullMatch = GitHubPullUrlRegex().Match(url);
             if (pullMatch.Success)
             {
-                return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{url}\">PR#{pullMatch.Groups[3].Value}</a>";
+                return $"<a class=\"release-pr-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"{url}\">PR #{pullMatch.Groups[3].Value}</a>";
             }
 
             Match issueMatch = GitHubIssueUrlRegex().Match(url);
             if (issueMatch.Success)
             {
-                return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{url}\">Issue#{issueMatch.Groups[3].Value}</a>";
+                return $"<a class=\"release-pr-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"{url}\">Issue #{issueMatch.Groups[3].Value}</a>";
             }
 
-            return $"(<a target=\"_blank\" class=\"text-with-dots\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{result}\">{result}</a>)";
+            string anchor = $"<a class=\"release-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"{url}\">{url}</a>";
+            return wrapInParentheses ? $"({anchor})" : anchor;
         }
     }
 }

@@ -43,6 +43,18 @@ internal sealed class DemoPage : BasePageObject
         Fixture.WaitForElement(By.CssSelector("[data-testid='studio-dialog-close']"));
     }
 
+    public void OpenStudioDialogFromMenu(string menuTestId, string menuItemTestId)
+    {
+        Fixture.ExecuteScript<object>(
+            "const menu = document.querySelector(`[data-testid='${arguments[0]}']`);" +
+            "const trigger = menu?.querySelector('button') ?? menu;" +
+            "trigger?.click();",
+            menuTestId);
+        Fixture.WaitForElement(By.CssSelector($"[data-testid='{menuItemTestId}']"));
+        ClickByTestId(menuItemTestId);
+        Fixture.WaitForElement(By.CssSelector("[data-testid='studio-dialog-close']"));
+    }
+
     public void CloseStudioDialog()
     {
         ClickByTestId("studio-dialog-close");

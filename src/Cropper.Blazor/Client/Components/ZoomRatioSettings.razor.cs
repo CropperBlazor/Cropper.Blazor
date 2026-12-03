@@ -67,6 +67,14 @@ namespace Cropper.Blazor.Client.Components
             StateHasChanged();
         }
 
+        public async Task ApplyLimitsAsync(decimal? min, decimal? max)
+        {
+            minZoomRatio = min is <= 0 ? 0.01m : min;
+            maxZoomRatio = max is <= 0 ? 0.01m : max;
+            await ApplyZoomRulesForCropperAsync();
+            StateHasChanged();
+        }
+
         public async Task ResetAsync()
         {
             minZoomRatio = null;

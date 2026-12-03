@@ -179,7 +179,7 @@ if ($IncludeSuperLinter) {
             }
             Set-Location $using:WorkspaceRoot
 
-            dotnet test Cropper.Blazor.SuperLinter/Cropper.Blazor.SuperLinter.csproj --no-build --filter "FullyQualifiedName~$ClassName" --verbosity minimal
+            dotnet test Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj --no-build --filter "FullyQualifiedName~$ClassName" --verbosity minimal
             if ($LASTEXITCODE -ne 0) { throw "SuperLinter class $ClassName failed ($LASTEXITCODE)" }
         }))
     }

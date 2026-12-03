@@ -75,7 +75,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "client", "client", "{F1F172
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cropper.Blazor.IntegrationTests", "Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj", "{1B1D698E-12FB-2858-1575-4AB16D3D4FFF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cropper.Blazor.SuperLinter", "Cropper.Blazor.SuperLinter\Cropper.Blazor.SuperLinter.csproj", "{5B0C3A4F-FA0B-1F9F-7DED-9E2C8224846C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cropper.Blazor.LintTests", "Cropper.Blazor.LintTests\Cropper.Blazor.LintTests.csproj", "{5B0C3A4F-FA0B-1F9F-7DED-9E2C8224846C}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cropper.Blazor.Codecov", "Cropper.Blazor.Codecov\Cropper.Blazor.Codecov.csproj", "{EE3D69A7-3599-5A6C-DC70-294E8D06A732}"
 EndProject

@@ -7,7 +7,7 @@ description: Mandatory verification runbook for Cropper.Blazor development (excl
 
 Every code, TypeScript interop, C# API, Razor/Client UI, or test change in `Cropper.Blazor` **MUST** pass 100% of the checks below before completion.
 
-> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.SuperLinter` (Docker), `Cropper.Blazor.Codecov`, or SonarLint/SonarQube analysis. When the user confirms, run them via the **2-phase parallel fail-fast pipeline** (`.\.specify\scripts\powershell\verify-parallel-all.ps1 -All`)!
+> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.LintTests` (Docker), `Cropper.Blazor.Codecov`, or SonarLint/SonarQube analysis. When the user confirms, run them via the **2-phase parallel fail-fast pipeline** (`.\.specify\scripts\powershell\verify-parallel-all.ps1 -All`)!
 
 ---
 
@@ -31,7 +31,7 @@ When adding new functionality or changing public APIs:
   - Once Phase 1 succeeds, run all confirmed suites **in parallel with fail-fast** (aborting remaining slow suites immediately when any job fails):
     - `Cropper.Blazor.Codecov` (`CODECOV_RUN_JS_TESTS=true`, `--no-build`)
     - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `--no-build`)
-    - `Cropper.Blazor.SuperLinter` Docker classes (`SuperLinterSecurityTests`, `SuperLinterDotNetTests`, `SuperLinterWebAndConfigTests`, `SuperLinterPreCommitTests`, `--no-build`)
+    - `Cropper.Blazor.LintTests` Docker classes (`SuperLinterSecurityTests`, `SuperLinterDotNetTests`, `SuperLinterWebAndConfigTests`, `SuperLinterPreCommitTests`, `--no-build`)
     - SonarLint / SonarQube analysis (via `dotnet-sonarscanner` or `sonarqube` MCP server)
   - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`, `-IncludeSonarLint`).
 

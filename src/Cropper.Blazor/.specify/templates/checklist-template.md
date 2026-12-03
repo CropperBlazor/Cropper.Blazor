@@ -12,5 +12,5 @@
 - [ ] C# Unit Tests pass (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`)
 - [ ] Client & Docs build succeeds (`dotnet build Client/Cropper.Blazor.Client.csproj`)
 - [ ] XML doc comments complete (0 CS1591/CS1572/CS1573 errors)
-- [ ] Confirmed E2E (`Cropper.Blazor.IntegrationTests`), SuperLinter (`Cropper.Blazor.SuperLinter`), and Codecov (`Cropper.Blazor.Codecov`) were NOT run in the default verification step
+- [ ] Confirmed E2E (`Cropper.Blazor.IntegrationTests`), SuperLinter (`Cropper.Blazor.LintTests`), and Codecov (`Cropper.Blazor.Codecov`) were NOT run in the default verification step
 

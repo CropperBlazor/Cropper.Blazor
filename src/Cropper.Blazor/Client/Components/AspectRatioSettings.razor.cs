@@ -111,6 +111,14 @@ namespace Cropper.Blazor.Client.Components
             }
         }
 
+        public async Task ApplyRangeAsync(decimal? min, decimal? max)
+        {
+            minAspectRatio = min is <= 0 ? 0.01m : min;
+            maxAspectRatio = max is <= 0 ? 0.01m : max;
+            await ApplyAspectRatioRulesForCropperAsync();
+            StateHasChanged();
+        }
+
         public void SetUpAspectRatio(decimal? aspectRatio)
         {
             AspectRatio = aspectRatio;

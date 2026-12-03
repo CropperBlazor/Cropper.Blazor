@@ -12,10 +12,33 @@ namespace Cropper.Blazor.Client.Pages
 {
     public partial class CropperDemo
     {
+        private async Task<bool> HasActiveVisibleSelectionAsync()
+        {
+            if (CropperComponent is null)
+            {
+                return false;
+            }
+
+            int selectionCount = await CropperComponent.GetSelectionCountAsync();
+            if (selectionCount == 0)
+            {
+                return false;
+            }
+
+            CropBoxData cropBoxData = await CropperComponent.GetCropBoxDataAsync();
+            return cropBoxData.Width > 0 && cropBoxData.Height > 0;
+        }
+
         private async Task GetSelectionCanvasDataUrlAsync()
         {
             if (CropperComponent is null)
             {
+                return;
+            }
+
+            if (!await HasActiveVisibleSelectionAsync())
+            {
+                Snackbar.Add("No active selection found on the canvas. Draw or reset a selection first.", Severity.Warning);
                 return;
             }
 
@@ -47,8 +70,7 @@ namespace Cropper.Blazor.Client.Pages
                 return;
             }
 
-            int selectionCount = await CropperComponent.GetSelectionCountAsync();
-            if (selectionCount == 0)
+            if (!await HasActiveVisibleSelectionAsync())
             {
                 Snackbar.Add("No active selection found on the canvas. Draw or reset a selection first.", Severity.Warning);
                 return;

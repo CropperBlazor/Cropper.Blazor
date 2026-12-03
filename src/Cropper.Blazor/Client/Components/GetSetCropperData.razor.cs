@@ -34,7 +34,7 @@ namespace Cropper.Blazor.Client.Components
         private ContainerData ContainerData = null!;
         private ImageData ImageData = null!;
         private CanvasData CanvasData = null!;
-        private ZoomRatioSettings ZoomRatioSettings = null!;
+        public ZoomRatioSettings ZoomRatioSettings = null!;
         public CroppedDimensionsSettings CroppedDimensionsSettings = null!;
 
         protected override void OnInitialized()

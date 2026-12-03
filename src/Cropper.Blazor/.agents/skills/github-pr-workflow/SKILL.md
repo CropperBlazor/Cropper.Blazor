@@ -29,7 +29,7 @@ Before committing, pushing, or opening a PR, run all mandatory checks via `.spec
 5. C# unit tests (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`) — 100% passing across all TFMs (`net6.0`–`net10.0`).
 6. Client Blazor WebAssembly & Docs build (`dotnet build Client/Cropper.Blazor.Client.csproj`) — 0 errors.
 
-**Do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.SuperLinter`, or `Cropper.Blazor.Codecov` unless explicitly requested.
+**Do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.LintTests`, or `Cropper.Blazor.Codecov` unless explicitly requested.
 
 ---
 

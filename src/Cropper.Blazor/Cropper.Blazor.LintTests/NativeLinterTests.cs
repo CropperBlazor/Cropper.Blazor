@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Xunit;
 
-namespace Cropper.Blazor.SuperLinter;
+namespace Cropper.Blazor.LintTests;
 
 internal static class NativeLinterRunner
 {
@@ -115,12 +115,13 @@ public sealed class NativeDotNetLintTests
 public sealed class NativeWebAndConfigLintTests
 {
     [Fact]
-    public void EsLint_And_TypeCheck_PassLocally()
+    public void EsLint_NpmLockfile_And_TypeCheck_PassLocally()
     {
         string solutionRoot = NativeLinterRunner.FindSolutionRoot();
         string libRoot = Path.Combine(solutionRoot, "Cropper.Blazor");
         string testsRoot = Path.Combine(solutionRoot, "Cropper.Blazor.Tests");
 
+        NativeLinterRunner.RunNpm("install --package-lock-only --dry-run --no-audit --no-fund", libRoot);
         NativeLinterRunner.RunNpm("run lint", libRoot);
         NativeLinterRunner.RunNpx("tsc --noEmit", libRoot);
         NativeLinterRunner.RunNpx("tsc --noEmit", testsRoot);
@@ -159,3 +160,4 @@ public sealed class NativeWebAndConfigLintTests
         NativeLinterRunner.RunNode(".github/linters/check-json-and-conflicts.cjs", NativeLinterRunner.FindGitRepositoryRoot());
     }
 }
+

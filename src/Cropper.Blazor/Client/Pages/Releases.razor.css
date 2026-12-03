@@ -1,0 +1,214 @@
+.releases-header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.releases-header-copy {
+    min-width: 0;
+    flex: 1 1 280px;
+}
+
+.releases-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.releases-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.releases-list ::deep .release-card,
+.releases-error-container ::deep .release-error-card {
+    padding: 1.5rem;
+    border-radius: var(--mud-default-borderradius);
+}
+
+.release-card-layout {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+}
+
+.release-meta-column {
+    min-width: 0;
+}
+
+.release-meta-sticky {
+    position: sticky;
+    top: 88px;
+    padding-right: 1.5rem;
+    border-right: 1px solid var(--mud-palette-lines-default);
+}
+
+.release-version-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.release-version-row ::deep .release-version-title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+
+.release-meta-sticky ::deep .release-date {
+    margin-bottom: 0.75rem;
+}
+
+.release-body-column {
+    min-width: 0;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--mud-palette-text-primary);
+    overflow-wrap: break-word;
+}
+
+.release-body-column ::deep .release-group-heading {
+    margin: 1.25rem 0 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--mud-palette-text-primary);
+}
+
+.release-body-column ::deep .release-section-heading {
+    margin: 1.25rem 0 0.625rem;
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--mud-palette-text-primary);
+}
+
+.release-body-column ::deep > :first-child {
+    margin-top: 0;
+}
+
+.release-body-column ::deep .release-list {
+    margin: 0.5rem 0 1rem;
+    padding-left: 1.25rem;
+    list-style-type: disc;
+}
+
+.release-body-column ::deep .release-list li {
+    margin-bottom: 0.5rem;
+    overflow-wrap: break-word;
+}
+
+.release-body-column ::deep .release-list li:last-child {
+    margin-bottom: 0;
+}
+
+.release-body-column ::deep .release-paragraph {
+    margin: 0 0 0.75rem;
+    overflow-wrap: break-word;
+}
+
+.release-body-column ::deep .release-link {
+    color: var(--mud-palette-primary);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.release-body-column ::deep .release-link:hover {
+    text-decoration: underline;
+}
+
+.release-body-column ::deep .release-pr-link {
+    color: var(--mud-palette-primary);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.release-body-column ::deep .release-pr-link:hover {
+    text-decoration: underline;
+}
+
+.release-body-column ::deep .release-mention {
+    color: var(--mud-palette-text-primary);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.release-body-column ::deep .release-mention:hover {
+    color: var(--mud-palette-primary);
+    text-decoration: underline;
+}
+
+.release-body-column ::deep .release-inline-code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background-color: var(--mud-palette-background-gray);
+    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+}
+
+.release-body-column ::deep .release-changelog-footer {
+    margin-top: 1.25rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--mud-palette-lines-default);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.release-body-column ::deep .release-changelog-link {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--mud-palette-primary);
+    border-radius: 4px;
+    background-color: var(--mud-palette-primary-hover);
+    color: var(--mud-palette-primary);
+    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.release-body-column ::deep .release-changelog-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 960px) {
+    .release-card-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.25rem;
+    }
+
+    .release-meta-sticky {
+        position: static;
+        top: auto;
+        padding-right: 0;
+        padding-bottom: 1rem;
+        border-right: none;
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+    }
+}
+
+@media (max-width: 600px) {
+    .releases-list ::deep .release-card,
+    .releases-error-container ::deep .release-error-card {
+        padding: 1rem;
+    }
+}
