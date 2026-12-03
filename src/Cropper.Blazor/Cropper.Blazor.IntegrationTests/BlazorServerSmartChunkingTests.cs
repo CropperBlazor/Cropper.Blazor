@@ -622,12 +622,12 @@ public sealed class BlazorServerSmartChunkingTests
         public static BlazorServerTestHost Start(string targetVersion, long signalRMaxReceiveMessageSize)
         {
             string repoRoot = FindRepoRoot();
-            string projectName = $"Cropper.Blazor.Server.{targetVersion}";
+            const string projectName = "Cropper.Blazor.Server";
             string projectDir = Path.Combine(repoRoot, "examples", projectName);
             string projectPath = Path.Combine(projectDir, $"{projectName}.csproj");
             string tfm = targetVersion.ToLowerInvariant() + ".0";
 
-            EnsureBuilt(projectPath, repoRoot);
+            EnsureBuilt(projectPath, tfm, repoRoot);
 
             string binDir = Path.Combine(projectDir, "bin", "Debug", tfm);
             string assemblyPath = Path.Combine(binDir, $"{projectName}.dll");
@@ -663,19 +663,19 @@ public sealed class BlazorServerSmartChunkingTests
 
             List<string> logs = new();
             Process process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException($"Could not start {projectName}.");
+                ?? throw new InvalidOperationException($"Could not start {projectName} ({tfm}).");
 
             process.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (logs) logs.Add(e.Data); };
             process.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (logs) logs.Add(e.Data); };
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
 
-            WaitForReady(process, baseUrl, projectName, logs);
+            WaitForReady(process, baseUrl, $"{projectName} ({tfm})", logs);
 
             return new BlazorServerTestHost(process, baseUrl);
         }
 
-        private static void EnsureBuilt(string projectPath, string workingDirectory)
+        private static void EnsureBuilt(string projectPath, string tfm, string workingDirectory)
         {
             ProcessStartInfo buildInfo = new()
             {
@@ -690,13 +690,15 @@ public sealed class BlazorServerSmartChunkingTests
             buildInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
             buildInfo.ArgumentList.Add("build");
             buildInfo.ArgumentList.Add(projectPath);
+            buildInfo.ArgumentList.Add("-f");
+            buildInfo.ArgumentList.Add(tfm);
             buildInfo.ArgumentList.Add("-c");
             buildInfo.ArgumentList.Add("Debug");
             buildInfo.ArgumentList.Add("-m:1");
             buildInfo.ArgumentList.Add("/nodeReuse:false");
 
             using Process process = Process.Start(buildInfo)
-                ?? throw new InvalidOperationException($"Could not start dotnet build for {projectPath}.");
+                ?? throw new InvalidOperationException($"Could not start dotnet build for {projectPath} ({tfm}).");
 
             string stdout = process.StandardOutput.ReadToEnd();
             string stderr = process.StandardError.ReadToEnd();
@@ -705,7 +707,7 @@ public sealed class BlazorServerSmartChunkingTests
             if (process.ExitCode != 0)
             {
                 throw new InvalidOperationException(
-                    $"Failed to build {projectPath}.{Environment.NewLine}{stdout}{Environment.NewLine}{stderr}");
+                    $"Failed to build {projectPath} ({tfm}).{Environment.NewLine}{stdout}{Environment.NewLine}{stderr}");
             }
         }
 

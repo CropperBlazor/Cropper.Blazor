@@ -35,6 +35,7 @@
 
 - [ ] Build example projects (`examples/`) in CI
 - [ ] Run Selenium E2E tests (`Cropper.Blazor.IntegrationTests`) in CI
+- [ ] Run Examples E2E tests (`ExamplesDemoE2ETests`) in CI
 
 ## Visuals
 

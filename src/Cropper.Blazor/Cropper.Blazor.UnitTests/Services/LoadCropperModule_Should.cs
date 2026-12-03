@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using Bogus;
 using Bunit;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Xunit;
 
 #if NET8_0_OR_GREATER
@@ -57,30 +55,30 @@ namespace Cropper.Blazor.UnitTests.Services
         {
             CropperJsInteropOptions cropperJsInteropOptions = new();
 
-            yield return WrapArgs("http://localhost", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("http://localhost/", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("http://localhost/testPath", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("http://localhost/testPath/", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost/", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost/testPath", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost/testPath/", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001/", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001/testPath", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001/testPath/", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io/", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io/testPath", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io/testPath/", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io/testPath", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io/testPath/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
+            yield return WrapArgs("http://localhost", cropperJsInteropOptions, $"http://localhost/{PathToCropperModule}");
+            yield return WrapArgs("http://localhost/", cropperJsInteropOptions, $"http://localhost/{PathToCropperModule}");
+            yield return WrapArgs("http://localhost/testPath", cropperJsInteropOptions, $"http://localhost/{PathToCropperModule}");
+            yield return WrapArgs("http://localhost/testPath/", cropperJsInteropOptions, $"http://localhost/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost", cropperJsInteropOptions, $"https://localhost/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost/", cropperJsInteropOptions, $"https://localhost/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost/testPath", cropperJsInteropOptions, $"https://localhost/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost/testPath/", cropperJsInteropOptions, $"https://localhost/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost:5001", cropperJsInteropOptions, $"https://localhost:5001/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost:5001/", cropperJsInteropOptions, $"https://localhost:5001/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost:5001/testPath", cropperJsInteropOptions, $"https://localhost:5001/{PathToCropperModule}");
+            yield return WrapArgs("https://localhost:5001/testPath/", cropperJsInteropOptions, $"https://localhost:5001/{PathToCropperModule}");
+            yield return WrapArgs("http://cropperblazor.github.io", cropperJsInteropOptions, $"http://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("http://cropperblazor.github.io/", cropperJsInteropOptions, $"http://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("http://cropperblazor.github.io/testPath", cropperJsInteropOptions, $"http://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("http://cropperblazor.github.io/testPath/", cropperJsInteropOptions, $"http://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io", cropperJsInteropOptions, $"https://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io/", cropperJsInteropOptions, $"https://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io/testPath", cropperJsInteropOptions, $"https://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io/testPath/", cropperJsInteropOptions, $"https://cropperblazor.github.io/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io:5001", cropperJsInteropOptions, $"https://cropperblazor.github.io:5001/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io:5001/", cropperJsInteropOptions, $"https://cropperblazor.github.io:5001/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath", cropperJsInteropOptions, $"https://cropperblazor.github.io:5001/{PathToCropperModule}");
+            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath/", cropperJsInteropOptions, $"https://cropperblazor.github.io:5001/{PathToCropperModule}");
 
             cropperJsInteropOptions = new();
             cropperJsInteropOptions.IsActiveGlobalPath = true;

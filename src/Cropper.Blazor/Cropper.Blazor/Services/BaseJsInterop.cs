@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
@@ -126,7 +125,7 @@ namespace Cropper.Blazor.Services
                 Uri baseUri = new(_navigationManager.BaseUri);
                 string hostName = baseUri.GetHostName();
 
-                return Path.Combine(hostName, _cropperJsInteropOptions.DefaultInternalPathToCropperModule);
+                return $"{hostName.TrimEnd('/')}/{_cropperJsInteropOptions.DefaultInternalPathToCropperModule.TrimStart('/')}";
             }
         }
 

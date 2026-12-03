@@ -90,7 +90,12 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Use `MudSkeleton` loading states for `<Router><Navigating>`, `QueuedContent.razor`, and async data pages (`Releases.razor`).
   - Every routable `@page` in `Client/Pages` MUST declare `<SeoHeader>` (dynamic canonical + `og:url`, `twitter:card="summary_large_image"`) and `@attribute [SitemapUrl(...)]`; maintain `robots.txt`, `llms.txt`, and JSON-LD in `index.html`.
   - Verify with `.specify/scripts/powershell/verify-seo-and-quality.ps1` and `chrome-devtools` MCP `lighthouse_audit` (Performance, LCP, Accessibility, Best Practices, SEO).
-- **Test Hooks**: Preserve all existing `data-testid` attributes on demo and example controls.
+- **Test Hooks, Clean CSS, Namespace Hygiene & E2E Stability**:
+  - Remove redundant/unused `using` directives (`IDE0005`) and keep `using` directives sorted (`System.*` first, alphabetical, matching `.editorconfig`).
+  - Preserve all existing `data-testid` attributes on demo and example controls.
+  - Move static inline `style="..."` rules in Demo and Examples into scoped `.razor.css` or SCSS files (reserve inline `style=` strictly for runtime-computed values).
+  - Design mobile toolbars (`<= 600px`) to wrap cleanly (`flex-flow: row wrap`) rather than clipping off-screen so headless Linux E2E tests at true `375×812` match desktop behavior reliably.
+  - Keep Blazor Server consolidated in `examples/Cropper.Blazor.Server` (multi-TFM `net6.0`–`net11.0`) and MAUI in `examples/Cropper.Blazor.MAUI` (`net11.0`), unified on `Cropper.Blazor.Demo.Shared` with zero template boilerplate (`WeatherForecast`, `Counter`, `FetchData`, `Weather`, `SurveyPrompt`, `Privacy`), `crossorigin="anonymous"` on cross-origin images, `#if NET8_0_OR_GREATER` around `<MudPopoverProvider />`, and `UseHttpsRedirection()` gated to `!env.IsDevelopment()`.
 - **Anti-Vibecode Design & MudBlazor Token Discipline**:
   - Avoid AI-generated visual clichés: no sparkle pill balloons (`AutoAwesome`, multi-line `border-radius: 999px` badges), no pink/purple radial-gradient blob hero containers, no pastel icon square wrappers, and no gratuitous `transform: translateY(...)` card jump animations. Stick to crisp, authentic MudBlazor surfaces (`MudPaper Outlined="true"`, `MudCard Outlined="true"`).
   - **Text Colors (Light & Dark Mode)**: Never apply `Color="Color.Secondary"` to body `<MudText>` elements — `PaletteDark.Secondary` is bright cyan (`#38beff`) and `PaletteLight.Secondary` is pink (`#E73C7E`). Always use `Class="mud-text-secondary"` for muted body text and captions.
@@ -104,7 +109,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 
 ## 4. Clean-Before-Push Policy (Auto-Generated Files)
 
-Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts (they are listed in `.gitignore` and will fail SuperLinter `CSS` and `EDITORCONFIG` if left on disk or tracked in git). Before running `Cropper.Blazor.SuperLinter` and before staging/pushing changes, always run:
+Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts (they are listed in `.gitignore` and will fail native `Stylelint` and `editorconfig-checker` if left on disk or tracked in git). Never use `super-linter/super-linter` — use native original checkers (`verify-lint.ps1` / `Cropper.Blazor.SuperLinter`). Before running native linters and before staging/pushing changes, always run:
 
 ```powershell
 .\.specify\scripts\powershell\clean-generated.ps1

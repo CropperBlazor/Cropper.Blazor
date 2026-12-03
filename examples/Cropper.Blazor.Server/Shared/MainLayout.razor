@@ -1,0 +1,34 @@
+@inherits LayoutComponentBase
+
+<PageTitle>Cropper.Blazor.Server</PageTitle>
+<MudThemeProvider/>
+<MudDialogProvider/>
+<MudSnackbarProvider/>
+@if (RequiresExplicitPopoverProvider)
+{
+    <MudPopoverProvider />
+}
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <a href="https://docs.microsoft.com/aspnet/" target="_blank">About</a>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+#if NET8_0_OR_GREATER
+    private const bool RequiresExplicitPopoverProvider = true;
+#else
+    private const bool RequiresExplicitPopoverProvider = false;
+#endif
+}

@@ -29,7 +29,7 @@ namespace Cropper.Blazor.UnitTests.Services
         private readonly Faker _faker;
         private readonly IUrlImageInterop _urlImageInterop;
         private const string PathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
-        private static string DefaultPathToCropperModule => Path.Combine("http:localhost", PathToCropperModule);
+        private static string DefaultPathToCropperModule => $"http://localhost/{PathToCropperModule}";
 
         public UrlImageInterop_Should() : base()
         {

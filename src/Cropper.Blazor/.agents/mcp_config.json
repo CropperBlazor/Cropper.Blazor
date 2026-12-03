@@ -6,23 +6,6 @@
         "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
       }
     },
-    "context7": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@upstash/context7-mcp"
-      ]
-    },
-    "magic-ui-21st": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@21st-dev/magic@latest"
-      ],
-      "env": {
-        "API_KEY": "${TWENTYFIRST_API_KEY}"
-      }
-    },
     "playwright": {
       "command": "npx",
       "args": [
@@ -37,13 +20,6 @@
         "chrome-devtools-mcp@latest"
       ]
     },
-    "sequential-thinking": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-sequential-thinking"
-      ]
-    },
     "figma": {
       "url": "https://mcp.figma.com/mcp",
       "headers": {
@@ -56,40 +32,12 @@
     "microsoft-learn": {
       "url": "https://learn.microsoft.com/api/mcp"
     },
-    "nuget": {
-      "command": "dnx",
-      "args": [
-        "NuGet.Mcp.Server",
-        "--source",
-        "https://api.nuget.org/v3/index.json",
-        "--yes"
-      ]
-    },
     "eslint": {
       "command": "npx",
       "args": [
         "-y",
         "@eslint/mcp@latest"
       ]
-    },
-    "sonarqube": {
-      "command": "docker",
-      "args": [
-        "run",
-        "--init",
-        "--pull=always",
-        "-i",
-        "--rm",
-        "-e",
-        "SONARQUBE_TOKEN",
-        "-e",
-        "SONARQUBE_ORG",
-        "sonarsource/sonarqube-mcp"
-      ],
-      "env": {
-        "SONARQUBE_TOKEN": "${SONARQUBE_TOKEN}",
-        "SONARQUBE_ORG": "${SONARQUBE_ORG}"
-      }
     }
   }
 }

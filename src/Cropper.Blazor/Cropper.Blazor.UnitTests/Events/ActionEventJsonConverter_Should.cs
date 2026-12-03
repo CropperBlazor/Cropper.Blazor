@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Cropper.Blazor.Events;
-using Event = Cropper.Blazor.Events.CropStartEvent.CropStartEvent;
 using Xunit;
+using Event = Cropper.Blazor.Events.CropStartEvent.CropStartEvent;
 
 namespace Cropper.Blazor.UnitTests.Events
 {

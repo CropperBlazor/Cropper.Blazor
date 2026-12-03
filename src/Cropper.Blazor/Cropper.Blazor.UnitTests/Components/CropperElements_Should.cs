@@ -2,7 +2,6 @@ using System;
 using Bunit;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Testing;
-using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 using Xunit;
 

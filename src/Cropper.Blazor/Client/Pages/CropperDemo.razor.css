@@ -59,7 +59,59 @@
     font-size: 0.88rem;
     font-weight: 700;
     letter-spacing: -0.01em;
+    margin: 0;
     white-space: nowrap;
+}
+
+.studio-file-menu-label {
+    cursor: pointer;
+    display: block;
+    width: 100%;
+}
+
+.studio-selection-viewer {
+    align-items: center;
+    background-color: var(--mud-palette-background-gray);
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    overflow: hidden;
+    width: 100%;
+}
+
+.studio-preview-lg {
+    height: 8.5em;
+    max-width: 100%;
+    width: min(15em, 100%);
+}
+
+.studio-preview-md {
+    height: 4.25em;
+    max-width: 100%;
+    width: min(7.5em, 100%);
+}
+
+.studio-preview-sm {
+    height: 2.15em;
+    width: 3.8em;
+}
+
+.studio-preview-xs {
+    height: 1.125em;
+    margin-right: 0;
+    width: 2em;
+}
+
+.studio-active-primary-btn {
+    background-color: var(--mud-palette-primary-hover) !important;
+}
+
+.studio-active-success-btn {
+    background-color: var(--mud-palette-success-darken) !important;
+}
+
+.studio-full-height-btn {
+    height: 100%;
 }
 
 .studio-version-chip {
@@ -626,13 +678,12 @@
         border-bottom: 1px solid var(--mud-palette-lines-default);
         border-right: none;
         border-top: 1px solid var(--mud-palette-lines-default);
-        flex-flow: row nowrap;
-        gap: 0.2rem;
-        justify-content: flex-start;
+        flex-flow: row wrap;
+        gap: 0.15rem;
+        justify-content: center;
         order: 2;
-        overflow: auto hidden;
-        padding: 0.35rem 0.5rem;
-        scrollbar-width: none;
+        overflow: visible;
+        padding: 0.3rem 0.4rem;
     }
 
     .studio-tool-rail > * {

@@ -59,9 +59,132 @@ export function roundNumericProperties<T extends Record<string, unknown>>(data: 
   return data;
 }
 
-export function getCropperSelectionCanvasOptions(options: LegacyCroppedCanvasOptions = {}) {
-  const width = clamp(options.width ?? undefined, options.minWidth, options.maxWidth);
-  const height = clamp(options.height ?? undefined, options.minHeight, options.maxHeight);
+export interface CropperCanvasDimensionSource {
+  image?: {
+    $getTransform?: () => number[];
+  };
+  selection?: {
+    width: number;
+    height: number;
+  };
+}
+
+function isPositiveFiniteNumber(value: NullableNumber | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function getAdjustedSizes(
+  aspectRatio: number,
+  width: NullableNumber | undefined,
+  height: NullableNumber | undefined,
+  mode: "contain" | "cover",
+): { width: number; height: number } {
+  const hasWidth = isPositiveFiniteNumber(width);
+  const hasHeight = isPositiveFiniteNumber(height);
+
+  if (hasWidth && hasHeight) {
+    const adjustedWidth = height * aspectRatio;
+    const adjustByWidth = mode === "contain" ? adjustedWidth > width : adjustedWidth < width;
+
+    return adjustByWidth
+      ? { width, height: width / aspectRatio }
+      : { width: adjustedWidth, height };
+  }
+
+  if (hasWidth) {
+    return { width, height: width / aspectRatio };
+  }
+
+  return { width: (height as number) * aspectRatio, height: height as number };
+}
+
+function clampProportionalBounds(
+  width: number,
+  height: number,
+  aspectRatio: number,
+  options: LegacyCroppedCanvasOptions,
+): { width: number; height: number } {
+  let nextWidth = width;
+  let nextHeight = height;
+
+  if (isPositiveFiniteNumber(options.minWidth) || isPositiveFiniteNumber(options.minHeight)) {
+    const minSizes = getAdjustedSizes(aspectRatio, options.minWidth, options.minHeight, "cover");
+
+    nextWidth = Math.max(minSizes.width, nextWidth);
+    nextHeight = Math.max(minSizes.height, nextHeight);
+  }
+
+  if (isPositiveFiniteNumber(options.maxWidth) || isPositiveFiniteNumber(options.maxHeight)) {
+    const maxSizes = getAdjustedSizes(aspectRatio, options.maxWidth, options.maxHeight, "contain");
+
+    nextWidth = Math.min(maxSizes.width, nextWidth);
+    nextHeight = Math.min(maxSizes.height, nextHeight);
+  }
+
+  return {
+    width: Math.max(1, Math.round(nextWidth)),
+    height: Math.max(1, Math.round(nextHeight)),
+  };
+}
+
+function resolveCanvasDimensions(
+  options: LegacyCroppedCanvasOptions,
+  source?: CropperCanvasDimensionSource,
+): { width?: number; height?: number } {
+  const hasExplicitSize =
+    isPositiveFiniteNumber(options.width) || isPositiveFiniteNumber(options.height);
+  const selection = source?.selection;
+
+  if (!selection || selection.width <= 0 || selection.height <= 0) {
+    return {
+      width: clamp(
+        isPositiveFiniteNumber(options.width) ? options.width : undefined,
+        options.minWidth,
+        options.maxWidth,
+      ),
+      height: clamp(
+        isPositiveFiniteNumber(options.height) ? options.height : undefined,
+        options.minHeight,
+        options.maxHeight,
+      ),
+    };
+  }
+
+  const aspectRatio = selection.width / selection.height;
+
+  if (hasExplicitSize) {
+    const target = getAdjustedSizes(aspectRatio, options.width, options.height, "contain");
+
+    return clampProportionalBounds(target.width, target.height, aspectRatio, options);
+  }
+
+  const transform = source?.image?.$getTransform?.();
+
+  if (!transform) {
+    return { width: undefined, height: undefined };
+  }
+
+  const scaleX = Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]);
+  const scaleY = Math.hypot(transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]);
+  const effectiveScale = Math.min(scaleX, scaleY);
+
+  if (effectiveScale <= 0) {
+    return { width: undefined, height: undefined };
+  }
+
+  return clampProportionalBounds(
+    selection.width / effectiveScale,
+    selection.height / effectiveScale,
+    aspectRatio,
+    options,
+  );
+}
+
+export function getCropperSelectionCanvasOptions(
+  options: LegacyCroppedCanvasOptions = {},
+  source?: CropperCanvasDimensionSource,
+) {
+  const { width, height } = resolveCanvasDimensions(options, source);
 
   return {
     width,

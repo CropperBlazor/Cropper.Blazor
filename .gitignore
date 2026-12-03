@@ -51,3 +51,7 @@ src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.min.js
 src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.js.map
 src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.d.ts
 .playwright-mcp/
+
+# Local-only IDE and Spec-Kit specs (kept locally, not tracked in Git)
+.vscode/
+src/Cropper.Blazor/specs/

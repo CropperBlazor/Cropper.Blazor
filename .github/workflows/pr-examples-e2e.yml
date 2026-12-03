@@ -1,0 +1,91 @@
+---
+name: PR Optional - Examples E2E Tests
+
+concurrency:
+  group: pr-examples-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches-ignore:
+      - master
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  examples-e2e:
+    permissions:
+      contents: read
+    name: Examples E2E (${{ matrix.suite }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor != 'dependabot[bot]' &&
+      (contains(github.event.pull_request.body, '- [x] Run Examples E2E tests') ||
+      contains(github.event.pull_request.body, '- [X] Run Examples E2E tests')))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - suite: ExamplesDemoE2ETests
+            filter: "FullyQualifiedName~ExamplesDemoE2ETests"
+          - suite: BlazorServerSmartChunkingTests
+            filter: "FullyQualifiedName~BlazorServerSmartChunkingTests"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11, 10, 9, 8, 7, 6
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            6.0.x
+            7.0.x
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj', 'examples/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+
+      - name: Install npm dependencies and build assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:debug
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Restore IntegrationTests
+        run: dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+        working-directory: src/Cropper.Blazor
+
+      - name: Build IntegrationTests
+        run: dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Run Examples E2E (${{ matrix.suite }})
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --no-build
+          --filter "${{ matrix.filter }}"
+          --blame-hang-timeout 10m
+          --verbosity normal
+          --logger "console;verbosity=detailed"
+

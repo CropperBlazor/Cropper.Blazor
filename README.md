@@ -119,7 +119,7 @@ builder.Services.AddServerSideBlazor()
     });
 ```
 
-See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.Demo.Shared`](examples/Cropper.Blazor.Demo.Shared/Components/ServerCropperDemo.razor.cs) and [`examples/Cropper.Blazor.Server.Net11`](examples/Cropper.Blazor.Server.Net11/Program.cs).
+See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.Demo.Shared`](examples/Cropper.Blazor.Demo.Shared/Components/ServerCropperDemo.razor.cs) and [`examples/Cropper.Blazor.Server`](examples/Cropper.Blazor.Server/Program.cs).
 
 ## Usage Examples
 

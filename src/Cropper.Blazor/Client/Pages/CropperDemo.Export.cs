@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using Cropper.Blazor.Client.Enums;
 using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Components;
@@ -404,33 +403,16 @@ namespace Cropper.Blazor.Client.Pages
         public Task GetImageChunkStreamAsync(GetCroppedCanvasOptions getCroppedCanvasOptions) =>
             GetCroppedCanvasDataURL(getCroppedCanvasOptions);
 
-        private GetCroppedCanvasOptions CreateCroppedCanvasOptions(decimal? maxWidth = null, decimal? maxHeight = null)
-        {
-            decimal? width = GetExplicitCroppedImageDimension(null, CroppedImageMinimumWidth, CroppedImageMaximumWidth ?? maxWidth);
-            decimal? height = GetExplicitCroppedImageDimension(null, CroppedImageMinimumHeight, CroppedImageMaximumHeight ?? maxHeight);
-
-            GetCroppedCanvasOptions options = new()
+        private GetCroppedCanvasOptions CreateCroppedCanvasOptions(decimal? maxWidth = null, decimal? maxHeight = null) =>
+            new()
             {
                 MinWidth = CroppedImageMinimumWidth,
-                MaxWidth = width,
+                MaxWidth = CroppedImageMaximumWidth ?? maxWidth,
                 MinHeight = CroppedImageMinimumHeight,
-                MaxHeight = height,
+                MaxHeight = CroppedImageMaximumHeight ?? maxHeight,
                 ImageSmoothingEnabled = true,
                 ImageSmoothingQuality = CroppedImageSmoothingQuality.ToEnumString()
             };
-
-            return options;
-        }
-
-        private static decimal? GetExplicitCroppedImageDimension(decimal? dimension, decimal? minimum, decimal? maximum)
-        {
-            if (dimension is not null)
-            {
-                return Math.Max(minimum ?? dimension.Value, Math.Min(maximum ?? dimension.Value, dimension.Value));
-            }
-
-            return maximum ?? minimum;
-        }
 
         private GetCroppedCanvasOptions CreatePresetCroppedCanvasOptions(decimal width, decimal height) =>
             new()

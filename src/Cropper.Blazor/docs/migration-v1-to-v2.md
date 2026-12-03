@@ -40,6 +40,7 @@ Cropper.js v2 is rebuilt on Web Components (Custom Elements) with Shadow DOM enc
 | **Live Previews** | CSS `.preview` selector + `Options.Preview` | Use `<CropperViewer>` bound via `CropperState` (active or indexed selections, zero snapshot polling). |
 | **Options Architecture** | Single flat option bag | Element-specific typed option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`, `GridElementOptions`, `CrosshairElementOptions`) and declarative Razor element components (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, etc.). |
 | **Multi-Selection** | Single crop box only | Native multi-selection (`CreateSelection`, `ChangeSelectionByIndex`, `RemoveSelectionByIndex`, `SetSelectionShapeByIndex`, `GetSelectionCountAsync`, `GetSelectionsDataAsync`, `GetSelectionCanvasByIndexInBackgroundAsync`). |
+| **Cropped Image Resolution & Bounds (`GetCroppedCanvasOptions`)** | Cropper.js v1 exported natural source pixels & enforced `MinWidth`/`MaxWidth`/`MinHeight`/`MaxHeight` internally | Cropper.js v2 `$toCanvas()` defaults to CSS screen pixels and removed `min*`/`max*` options. **Cropper.Blazor v2 preserves exact v1.5.x parity automatically** via `resolveCanvasDimensions` (`selection / effectiveScale` + `cover` min / `contain` max clamping) across all zero-copy and chunked background export APIs. |
 
 ---
 

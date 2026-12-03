@@ -45,13 +45,14 @@
     </MudTooltip>
 </MudButtonGroup>
 
-<div style="display:flex; gap:8px; align-items:center; margin: 8px 0; flex-wrap:wrap;">
-    <label>Width: <input type="number" data-testid="crop-width" value="@CropWidth" @onchange="OnCropWidthChanged" style="width:90px;" /></label>
-    <label>Height: <input type="number" data-testid="crop-height" value="@CropHeight" @onchange="OnCropHeightChanged" style="width:90px;" /></label>
+<div class="demo-export-controls">
+    <label>Width: <input type="number" data-testid="crop-width" value="@CropWidth" @onchange="OnCropWidthChanged" class="demo-dimension-input" /></label>
+    <label>Height: <input type="number" data-testid="crop-height" value="@CropHeight" @onchange="OnCropHeightChanged" class="demo-dimension-input" /></label>
+    <label>Chunk (B): <input type="number" data-testid="crop-chunk-size" value="@CustomChunkSize" @onchange="OnCustomChunkSizeChanged" min="1024" step="1024" class="demo-chunk-size-input" /></label>
     <label>Format:
         <select data-testid="crop-format" value="@CropMimeType" @onchange="OnCropFormatChanged">
-            <option value="image/jpeg">image/jpeg</option>
             <option value="image/png">image/png</option>
+            <option value="image/jpeg">image/jpeg</option>
         </select>
     </label>
 </div>
@@ -74,8 +75,8 @@
 
 @if (!string.IsNullOrEmpty(LastCroppedPreviewSrc))
 {
-    <div style="margin: 8px 0;">
-        <img data-testid="server-cropped-preview" src="@LastCroppedPreviewSrc" alt="Cropped preview" style="max-width: 320px; max-height: 240px; border: 1px solid #ccc;" />
+    <div class="demo-cropped-preview-wrap">
+        <img data-testid="server-cropped-preview" src="@LastCroppedPreviewSrc" alt="Cropped preview" class="demo-cropped-preview-img" />
     </div>
 }
 

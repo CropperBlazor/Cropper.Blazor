@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text;
 using Cropper.Blazor.Client.Components;
 using Cropper.Blazor.Client.Enums;
 using Cropper.Blazor.Client.Extensions;

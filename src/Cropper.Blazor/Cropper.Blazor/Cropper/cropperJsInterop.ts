@@ -106,7 +106,7 @@ export class CropperDecorator {
     (id) => this.getSelections(this.getCropperParts(id).instance),
     (id, selection) => this.getLimitedSelection(id, selection),
     (selection) => this.ensureVisibleSelection(selection),
-    (options) => getCropperSelectionCanvasOptions(options),
+    (options, source) => getCropperSelectionCanvasOptions(options, source),
   );
   private readonly dataCommands = new CropperDataInteropCommands(
     (id) => this.getCropperParts(id),
@@ -114,7 +114,7 @@ export class CropperDecorator {
     (selection) => this.ensureVisibleSelection(selection),
     (data) => roundNumericProperties(data),
     (transform) => getRotationInDegrees(transform),
-    (options) => getCropperSelectionCanvasOptions(options),
+    (options, source) => getCropperSelectionCanvasOptions(options, source),
   );
   private readonly viewerCommands = new CropperViewerInteropCommands(
     (id) => this.tryGetCropperParts(id),

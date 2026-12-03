@@ -1,5 +1,4 @@
-﻿using System.Net.Http.Json;
-using Cropper.Blazor.Client.Models;
+﻿using Cropper.Blazor.Client.Models;
 
 namespace Cropper.Blazor.Client.Services
 {

@@ -1,6 +1,6 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Collections.Generic;
 using Cropper.Blazor.Models;
 
 namespace Cropper.Blazor.Components

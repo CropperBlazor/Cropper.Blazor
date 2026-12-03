@@ -28,15 +28,15 @@
         <div class="studio-menubar-left">
             <div class="studio-brand">
                 <MudIcon Icon="@Icons.Material.Filled.Crop" Color="Color.Primary" Size="Size.Small" />
-                <h1 class="studio-brand-title" style="margin: 0;">Cropper Studio</h1>
+                <h1 class="studio-brand-title">Cropper Studio</h1>
                 <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined" Class="studio-version-chip">v2</MudChip>
             </div>
 
             <nav class="studio-menus" aria-label="Studio Menus">
                 @* FILE MENU *@
                 <MudMenu Label="File" Size="Size.Small" Dense="true" Variant="Variant.Text" Color="Color.Inherit" ActivationEvent="@MouseEvent.LeftClick" data-testid="menu-file">
-                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoCamera"><label for="imageInput" style="cursor: pointer; width: 100%; display: block;">Import Image (Background)...</label></MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.FindReplace"><label for="imageReplaceInput" style="cursor: pointer; width: 100%; display: block;">Replace Image (Background)...</label></MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.PhotoCamera"><label for="imageInput" class="studio-file-menu-label">Import Image (Background)...</label></MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.FindReplace"><label for="imageReplaceInput" class="studio-file-menu-label">Replace Image (Background)...</label></MudMenuItem>
                     <MudDivider />
                     <MudMenuItem Icon="@Icons.Material.Filled.AutoAwesome" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync">Export Active Selection (BG)</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.Crop" OnClick="GetSelectionCanvasDataUrlAsync">Export Selection Canvas (BG)</MudMenuItem>

@@ -1,5 +1,5 @@
-using Cropper.Blazor.Models;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.Client.Components;

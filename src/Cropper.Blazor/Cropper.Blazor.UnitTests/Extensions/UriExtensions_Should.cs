@@ -20,21 +20,21 @@ namespace Cropper.Blazor.UnitTests.Extensions
 
         public static IEnumerable<object[]> TestData_ToHostName()
         {
-            yield return WrapArgs(new Uri("http://localhost"), "http:localhost");
+            yield return WrapArgs(new Uri("http://localhost"), "http://localhost");
 
-            yield return WrapArgs(new Uri("https://localhost"), "https:localhost");
+            yield return WrapArgs(new Uri("https://localhost"), "https://localhost");
 
-            yield return WrapArgs(new Uri("http://localhost:5000"), "http:localhost:5000");
+            yield return WrapArgs(new Uri("http://localhost:5000"), "http://localhost:5000");
 
-            yield return WrapArgs(new Uri("https://localhost:5001"), "https:localhost:5001");
+            yield return WrapArgs(new Uri("https://localhost:5001"), "https://localhost:5001");
 
-            yield return WrapArgs(new Uri("http://localhost/"), "http:localhost");
+            yield return WrapArgs(new Uri("http://localhost/"), "http://localhost");
 
-            yield return WrapArgs(new Uri("https://localhost/"), "https:localhost");
+            yield return WrapArgs(new Uri("https://localhost/"), "https://localhost");
 
-            yield return WrapArgs(new Uri("http://localhost:5000/"), "http:localhost:5000");
+            yield return WrapArgs(new Uri("http://localhost:5000/"), "http://localhost:5000");
 
-            yield return WrapArgs(new Uri("https://localhost:5001/"), "https:localhost:5001");
+            yield return WrapArgs(new Uri("https://localhost:5001/"), "https://localhost:5001");
 
             yield return WrapArgs(new Uri("http://localhost/testpath"), "http://localhost");
 

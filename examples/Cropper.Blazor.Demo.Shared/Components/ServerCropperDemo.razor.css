@@ -1,0 +1,40 @@
+.demo-export-controls {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.demo-dimension-input {
+    width: 90px;
+}
+
+.demo-chunk-size-input {
+    width: 110px;
+}
+
+.demo-cropped-preview-wrap {
+    margin: 8px 0;
+}
+
+.demo-cropped-preview-img {
+    border: 1px solid #ccc;
+    max-height: 240px;
+    max-width: 320px;
+}
+
+::deep .cropper-container {
+    display: block;
+    max-height: 70vh;
+    max-width: 100%;
+    min-height: 360px;
+    width: 100%;
+}
+
+::deep .cropper-container cropper-canvas {
+    height: 60vh;
+    min-height: 360px;
+    width: 100%;
+}
+

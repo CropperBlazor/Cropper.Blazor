@@ -1,4 +1,5 @@
 import { DEGREES_IN_HALF_CIRCLE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
+import type { CropperCanvasDimensionSource } from "../helpers/cropperEventHelpers";
 import {
   CropperId,
   CropperInstanceParts,
@@ -17,7 +18,10 @@ type GetLimitedSelection = (
 type EnsureVisibleSelection = (selection: CropperInstanceParts["selection"]) => void;
 type RoundNumericProperties = <T extends Record<string, unknown>>(data: T) => T;
 type GetRotationInDegrees = (transform: number[]) => number;
-type GetSelectionCanvasOptions = (options?: LegacyCroppedCanvasOptions) => {
+type GetSelectionCanvasOptions = (
+  options?: LegacyCroppedCanvasOptions,
+  source?: CropperCanvasDimensionSource,
+) => {
   width?: number;
   height?: number;
   beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
@@ -69,11 +73,11 @@ export class CropperDataInteropCommands {
   }
 
   async getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
-    const { selection } = this.getParts(id);
+    const { image, selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);
 
-    return selection.$toCanvas(this.getSelectionCanvasOptions(options));
+    return selection.$toCanvas(this.getSelectionCanvasOptions(options, { image, selection }));
   }
 
   getData(id: CropperId, rounded?: boolean) {

@@ -55,8 +55,7 @@
                 <div class="selection-card-body">
                     <div class="selection-card-preview" data-testid="selection-card-preview" data-selection-index="@selection.Index">
                         <CropperViewer CropperState="CropperState"
-                                       Class="@($"selection-card-viewer selection-preview-{(selection.Shape ?? "default").ToLowerInvariant()}")"
-                                       style="align-items: center; background-color: var(--mud-palette-background-gray); display: flex; height: 100%; justify-content: center; overflow: hidden; width: 100%;"
+                                       Class="@($"selection-card-viewer studio-selection-viewer selection-preview-{(selection.Shape ?? "default").ToLowerInvariant()}")"
                                        ActiveSelectionVersion="ActiveSelectionVersion"
                                        SelectionIndex="selection.Index" />
                         <span>@Math.Round(selection.Width)&times;@Math.Round(selection.Height)</span>

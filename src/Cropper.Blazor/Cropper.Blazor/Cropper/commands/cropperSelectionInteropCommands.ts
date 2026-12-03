@@ -5,6 +5,7 @@ import {
   CROPPER_DOM_EVENTS,
   CROPPER_SELECTORS,
 } from "../constants/cropperInteropConstants";
+import type { CropperCanvasDimensionSource } from "../helpers/cropperEventHelpers";
 import {
   CropperId,
   CropperInstanceParts,
@@ -22,7 +23,10 @@ type GetLimitedSelection = (
 ) => { x: number; y: number; width: number; height: number };
 type EnsureVisibleSelection = (selection: CropperSelection) => void;
 type GetSelections = (id: CropperId) => CropperSelection[];
-type GetSelectionCanvasOptions = (options?: LegacyCroppedCanvasOptions) => {
+type GetSelectionCanvasOptions = (
+  options?: LegacyCroppedCanvasOptions,
+  source?: CropperCanvasDimensionSource,
+) => {
   width?: number;
   height?: number;
   beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
@@ -247,11 +251,11 @@ export class CropperSelectionInteropCommands {
   }
 
   async selectionToCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
-    const { selection } = this.getParts(id);
+    const { image, selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);
 
-    return selection.$toCanvas(this.getSelectionCanvasOptions(options));
+    return selection.$toCanvas(this.getSelectionCanvasOptions(options, { image, selection }));
   }
 
   async selectionToCanvasByIndex(
@@ -265,9 +269,13 @@ export class CropperSelectionInteropCommands {
       return null;
     }
 
+    const { image } = this.getParts(id);
+
     this.ensureVisibleSelection(selection);
 
-    const canvas = await selection.$toCanvas(this.getSelectionCanvasOptions(options));
+    const canvas = await selection.$toCanvas(
+      this.getSelectionCanvasOptions(options, { image, selection }),
+    );
     canvas.dataset.selectionIndex = index.toString();
     canvas.dataset.selectionBounds = `${Math.round(selection.x)},${Math.round(selection.y)},${Math.round(selection.width)},${Math.round(selection.height)}`;
 

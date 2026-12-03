@@ -25,9 +25,12 @@ indent_style = space
 indent_size = 2
 
 [*.{cs,vb}]
-# Naming styles
+# Naming styles and using directive hygiene
 csharp_indent_labels = no_change
 csharp_using_directive_placement = outside_namespace:silent
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+dotnet_diagnostic.IDE0005.severity = warning
 csharp_prefer_simple_using_statement = true:suggestion
 csharp_prefer_braces = true:silent
 csharp_style_namespace_declarations = block_scoped:silent

@@ -90,6 +90,116 @@ describe("Extracted Cropper TypeScript modules coverage", () => {
       } as HTMLCanvasElement,
     );
 
+    // Explicit width-only and height-only branches
+    expect(getCropperSelectionCanvasOptions({ width: 320 })).toMatchObject({
+      width: 320,
+      height: undefined,
+    });
+    expect(getCropperSelectionCanvasOptions({ height: 240 })).toMatchObject({
+      width: undefined,
+      height: 240,
+    });
+
+    // Natural pixel resolution scaling from image transform & v1.5.1/v2.3.1 proportional clamping
+    const scaledSource = {
+      image: { $getTransform: () => [0.25, 0, 0, 0.25, 0, 0] },
+      selection: { width: 400, height: 200 },
+    };
+    expect(getCropperSelectionCanvasOptions({}, scaledSource)).toMatchObject({
+      width: 1600,
+      height: 800,
+    });
+    expect(
+      getCropperSelectionCanvasOptions(
+        { width: 0, height: 0, minWidth: 0, minHeight: 0 },
+        scaledSource,
+      ),
+    ).toMatchObject({
+      width: 1600,
+      height: 800,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ width: 2000, maxHeight: 500 }, scaledSource),
+    ).toMatchObject({
+      width: 1000,
+      height: 500,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ width: 100, height: 100 }, scaledSource),
+    ).toMatchObject({
+      width: 100,
+      height: 50,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ width: 1000, height: 100 }, scaledSource),
+    ).toMatchObject({
+      width: 200,
+      height: 100,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ maxWidth: 800, maxHeight: 600 }, scaledSource),
+    ).toMatchObject({
+      width: 800,
+      height: 400,
+    });
+    expect(getCropperSelectionCanvasOptions({ maxHeight: 300 }, scaledSource)).toMatchObject({
+      width: 600,
+      height: 300,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ minWidth: 2000, minHeight: 1500 }, scaledSource),
+    ).toMatchObject({
+      width: 3000,
+      height: 1500,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ minWidth: 2400, minHeight: 1000 }, scaledSource),
+    ).toMatchObject({
+      width: 2400,
+      height: 1200,
+    });
+    expect(
+      getCropperSelectionCanvasOptions({ minWidth: 2000, maxWidth: 800 }, scaledSource),
+    ).toMatchObject({
+      width: 800,
+      height: 400,
+    });
+    expect(
+      getCropperSelectionCanvasOptions(
+        {},
+        {
+          selection: { width: 100, height: 100 },
+        },
+      ),
+    ).toMatchObject({
+      width: undefined,
+      height: undefined,
+    });
+    expect(
+      getCropperSelectionCanvasOptions(
+        {},
+        {
+          image: { $getTransform: () => [0, 0, 0, 0, 0, 0] },
+          selection: { width: 100, height: 100 },
+        },
+      ),
+    ).toMatchObject({
+      width: undefined,
+      height: undefined,
+    });
+    expect(
+      getCropperSelectionCanvasOptions(
+        {},
+        {
+          image: { $getTransform: () => [1, 0, 0, 1, 0, 0] },
+          selection: { width: 0, height: 100 },
+        },
+      ),
+    ).toMatchObject({
+      width: undefined,
+      height: undefined,
+    });
+
     const synthetic = getSyntheticEvent("change") as CustomEvent;
     expect(synthetic.type).toBe("change");
     expect(synthetic.detail.action).toBe(ACTION_NONE);

@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Bogus;
 using Bunit;
@@ -30,7 +29,7 @@ namespace Cropper.Blazor.UnitTests.Services
         private readonly Faker _faker;
         private readonly ICropperJsInterop _cropperJsInterop;
         private const string PathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
-        private static string DefaultPathToCropperModule => Path.Combine("http:localhost", PathToCropperModule);
+        private static string DefaultPathToCropperModule => $"http://localhost/{PathToCropperModule}";
 
         public CropperJsInterop_Should() : base()
         {

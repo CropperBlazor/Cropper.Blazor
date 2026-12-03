@@ -50,10 +50,10 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private bool IsInteractiveReady;
         private bool IsCropperReady;
         private string LastError = string.Empty;
-        private int CustomChunkSize = 512 * 1024;
+        private int CustomChunkSize = 16 * 1024;
         private decimal? CropWidth;
         private decimal? CropHeight;
-        private string CropMimeType = "image/jpeg";
+        private string CropMimeType = "image/png";
         private bool IsErrorLoadImage { get; set; }
         private readonly string _errorLoadImageSrc = "not-found-image.jpg";
 
@@ -116,7 +116,15 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private void OnCropFormatChanged(ChangeEventArgs args)
         {
             string? value = args.Value?.ToString();
-            CropMimeType = string.IsNullOrWhiteSpace(value) ? "image/jpeg" : value;
+            CropMimeType = string.IsNullOrWhiteSpace(value) ? "image/png" : value;
+        }
+
+        private void OnCustomChunkSizeChanged(ChangeEventArgs args)
+        {
+            if (int.TryParse(args.Value?.ToString(), out int parsed) && parsed > 0)
+            {
+                CustomChunkSize = parsed;
+            }
         }
 
         private GetCroppedCanvasOptions CreateExportOptions() => new()
@@ -272,7 +280,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
                 getCroppedCanvasOptions,
                 type: CropMimeType,
-                number: 0.92f,
+                number: 1f,
                 maximumReceiveChunkSize: maximumReceiveChunkSize);
 
             try
@@ -378,7 +386,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
                     "cropperDemoStreamFileInChunks",
                     inputElement,
                     receiverRef,
-                    effectiveChunkLimit);
+                    effectiveChunkLimit,
+                    Src);
 
                 using IncrementalHashSinkStream sink = new();
                 long totalBytes = await receiver.CopyToAsync(sink);

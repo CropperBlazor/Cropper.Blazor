@@ -1,6 +1,6 @@
 ﻿using Bogus;
-using Xunit;
 using Cropper.Blazor.Events;
+using Xunit;
 using Event = Cropper.Blazor.Events.ZoomEvent.ZoomEvent;
 
 namespace Cropper.Blazor.UnitTests.Events.ZoomEvent
