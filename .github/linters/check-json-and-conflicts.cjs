@@ -47,6 +47,14 @@ function walk(dir) {
         console.error(`Git merge conflict marker found: ${fullPath}`);
         errors++;
       }
+      if (
+        fullPath.includes(`${path.sep}.github${path.sep}workflows${path.sep}`) &&
+        /\.(yml|yaml)$/i.test(entry.name) &&
+        /(?<!\r)\n/.test(text)
+      ) {
+        console.error(`Workflow YAML must use CRLF line endings (per .yaml-lint.yml): ${fullPath}`);
+        errors++;
+      }
     }
   }
 }

@@ -82,11 +82,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Install WASM tools Workloads
-        if: ${{ !matrix.multi_tfm }}
-        run: |
-          dotnet workload install wasm-tools --ignore-failed-sources
-
       - name: Restore dependencies
         run: dotnet restore
         working-directory: src/Cropper.Blazor

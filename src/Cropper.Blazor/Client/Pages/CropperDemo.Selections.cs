@@ -70,15 +70,23 @@ namespace Cropper.Blazor.Client.Pages
             await RefreshSelectionItemsAsync();
         }
 
-        private async Task SetSelectionFigureAsync(int selectionIndex, CropperFace cropperFace)
+        private async Task AddSingleSelectionFigureAsync()
         {
-            await ChangeSelectionByIndexAsync(
-                selectionIndex,
-                24 + (selectionIndex * 136),
-                24 + (selectionIndex * 12),
-                selectionIndex == 1 ? 110 : 120,
-                selectionIndex == 2 ? 80 : 100,
-                cropperFace);
+            if (!IsAdvancedSelectionFiguresEnabled)
+            {
+                await AllowAdvancedSelectionFiguresAsync();
+            }
+
+            int nextIndex = SelectionItems.Count;
+            if (nextIndex >= MaximumSelectionCount)
+            {
+                return;
+            }
+
+            decimal x = 24 + ((nextIndex % 4) * 96);
+            decimal y = 24 + ((nextIndex / 4) * 80);
+            await CreateSelectionOnCanvasAsync(x, y, 120, 90);
+            await RefreshSelectionItemsAsync();
         }
 
         private async Task AddFiveSelectionFiguresAsync()

@@ -4,7 +4,7 @@
     <div class="advanced-selection-header">
         <div>
             <MudText Typo="Typo.subtitle2">Advanced multi-selection figures</MudText>
-            <MudText Typo="Typo.caption" Color="Color.Secondary">Create, resize, limit, and restyle every selection without changing the live preview viewer.</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">Create, resize, limit, and restyle every selection without changing the live preview viewer.</MudText>
         </div>
         <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@IsEnabled" OnClick="AllowAdvancedSelectionFigures" data-testid="allow-advanced-selection-figures">
             Allow
@@ -12,6 +12,9 @@
     </div>
 
     <div class="advanced-selection-toolbar">
+        <MudButton Color="Color.Primary" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" Disabled="@(!IsEnabled)" OnClick="AddSingleSelectionFigure" data-testid="add-single-selection-btn">
+            Add selection
+        </MudButton>
         <MudButton Color="Color.Secondary" Variant="Variant.Filled" Disabled="@(!IsEnabled)" OnClick="CreateAdvancedMultipleSelectionFigures">
             Start 3 styled selections
         </MudButton>
@@ -74,8 +77,9 @@
                         <MudStack Row="true" Spacing="1" Class="flex-wrap">
                             <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "default")))">Rect</MudButton>
                             <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "circle")))">Circle</MudButton>
-                            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "pentagon")))">Polygon</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "pentagon")))">Pentagon</MudButton>
                             <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "arrow")))">Arrow</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "close")))">Close</MudButton>
                             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" Disabled="@(!IsEnabled)" OnClick="@(() => RemoveSelection.InvokeAsync(selection.Index))">Remove</MudButton>
                         </MudStack>
                         <div class="selection-dimension-grid">
@@ -101,5 +105,7 @@
         </MudSlider>
     </div>
 
-    <MudAlert Severity="Severity.Info" Dense="true">Use width and height buttons for fast sizing, or limits for predictable multi-selection behavior on desktop and mobile.</MudAlert>
+    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+        Use size presets or per-selection limits for predictable multi-selection behavior on desktop and mobile.
+    </MudText>
 </MudPaper>

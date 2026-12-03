@@ -73,6 +73,12 @@
     z-index: 1;
 }
 
+.selection-card-preview ::deep .studio-selection-viewer {
+    display: block;
+    height: 100%;
+    width: 100%;
+}
+
 .selection-card-viewer {
     align-items: center;
     background-color: var(--mud-palette-background-gray);

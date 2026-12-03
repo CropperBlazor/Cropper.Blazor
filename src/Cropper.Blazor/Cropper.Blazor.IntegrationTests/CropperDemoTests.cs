@@ -5,10 +5,12 @@ namespace Cropper.Blazor.IntegrationTests;
 
 public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
 {
+    private readonly SeleniumTestFixture _fixture;
     private readonly DemoPage _page;
 
     public CropperDemoTests(SeleniumTestFixture fixture)
     {
+        _fixture = fixture;
         _page = new DemoPage(fixture);
     }
 
@@ -622,6 +624,82 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
             {
                 _page.SetViewportSize(1440, 1200);
             }
+        });
+    }
+
+    [Fact]
+    public void Demo_Managers_SwitchToFreeAspectRatio_AddSingleSelection_And_CheckerboardDialog_Work()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_Managers_SwitchToFreeAspectRatio_AddSingleSelection_And_CheckerboardDialog_Work), () =>
+        {
+            // arrange
+            _page.Open();
+
+            // act & assert 1: Limits tab shows direct "Switch to Free" button that unlocks Min/Max aspect ratio in 1 click
+            _page.SelectInspectorTab("inspector-tab-limits");
+            bool initiallyDisabled = _fixture.ExecuteScript<bool>(
+                "return Boolean(document.querySelector('[data-testid=\"aspect-min-ratio\"]')?.disabled);");
+            Assert.True(initiallyDisabled, "Min aspect ratio input should be disabled before Free mode.");
+
+            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"aspect-enable-free-btn\"]')?.click();");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "return !document.querySelector('[data-testid=\"aspect-min-ratio\"]')?.disabled;"));
+
+            // act & assert 2: Selections tab incremental "+ Add selection" button creates a bound viewer card
+            _page.SelectInspectorTab("inspector-tab-selections");
+            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"allow-advanced-selection-figures\"]')?.click();");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "return document.querySelector('[data-testid=\"advanced-selection-figures\"]')?.getAttribute('data-enabled') === 'true';"));
+            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"add-single-selection-btn\"]')?.click();");
+            _page.SelectionCards.WaitForCardViewersBound(2);
+
+            // act & assert 3: Export dialog renders transparent checkerboard stage and format metadata
+            _page.SelectInspectorTab("inspector-tab-preview");
+            _page.ClickTestIdAndWaitForExportDialog("export-active-selection-shape-aware");
+            bool hasCheckerboardAndMeta = _fixture.ExecuteScript<bool>(
+                "const stage = document.querySelector('[data-testid=\"cropped-preview-checkerboard\"]');" +
+                "const meta = document.querySelector('[data-testid=\"cropped-dialog-meta\"]');" +
+                "return Boolean(stage && meta && getComputedStyle(stage).backgroundImage.includes('linear-gradient'));");
+            Assert.True(hasCheckerboardAndMeta, "CroppedCanvasDialog must render transparent checkerboard stage and format metadata.");
+            _page.Dialog.Close();
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void Demo_BackgroundExports_RespectQualityDelta_Transforms_And_NaturalResolution()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_BackgroundExports_RespectQualityDelta_Transforms_And_NaturalResolution), () =>
+        {
+            // arrange
+            _page.Open();
+
+            // act 1: transform (rotate + zoom + flip) and export full-resolution chunked stream
+            _page.ClickButtonByTitle("Rotate Right");
+            _page.ClickButtonByTitle("Zoom In");
+            _page.ClickButtonByTitle("Flip Horizontal");
+            _page.ClickAndWaitForExportDialog("Get Chunked Stream Image In Background");
+            (long transformedWidth, long transformedHeight) = _page.Dialog.GetCroppedCanvasDialogImageSize();
+            Assert.True(
+                transformedWidth >= 300 && transformedHeight >= 150,
+                $"Expected high-resolution transformed export (>=300x150), got {transformedWidth}x{transformedHeight}.");
+            _page.Dialog.Close();
+
+            // act 2: verify JPEG quality 0.1 produces strictly smaller data URL than quality 1.0 on identical 320x180 preset
+            _page.Settings.SetInput("cropped-image-quality", "0.1");
+            _page.ClickAndWaitForExportDialog("320×180");
+            int lowQualityLength = _page.Dialog.GetCroppedCanvasDialogImageSource().Length;
+            _page.Dialog.Close();
+
+            _page.Settings.SetInput("cropped-image-quality", "1");
+            _page.ClickAndWaitForExportDialog("320×180");
+            int highQualityLength = _page.Dialog.GetCroppedCanvasDialogImageSource().Length;
+            _page.Dialog.Close();
+
+            Assert.True(
+                lowQualityLength < highQualityLength,
+                $"Expected quality 0.1 payload ({lowQualityLength}) to be strictly smaller than quality 1.0 ({highQualityLength}).");
+            _page.AssertNoBlazorError();
         });
     }
 }

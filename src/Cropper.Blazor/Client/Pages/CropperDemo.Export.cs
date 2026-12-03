@@ -410,6 +410,7 @@ namespace Cropper.Blazor.Client.Pages
                 MaxWidth = CroppedImageMaximumWidth ?? maxWidth,
                 MinHeight = CroppedImageMinimumHeight,
                 MaxHeight = CroppedImageMaximumHeight ?? maxHeight,
+                FillColor = CroppedImageFillColor,
                 ImageSmoothingEnabled = true,
                 ImageSmoothingQuality = CroppedImageSmoothingQuality.ToEnumString()
             };
@@ -423,6 +424,7 @@ namespace Cropper.Blazor.Client.Pages
                 MaxWidth = width,
                 MinHeight = height,
                 MaxHeight = height,
+                FillColor = CroppedImageFillColor,
                 ImageSmoothingEnabled = true,
                 ImageSmoothingQuality = CroppedImageSmoothingQuality.ToEnumString()
             };
@@ -481,6 +483,16 @@ namespace Cropper.Blazor.Client.Pages
             return CroppedImageQuality;
         }
 
+        private void SetCroppedImageMimeType(string value)
+        {
+            CroppedImageMimeType = string.IsNullOrWhiteSpace(value) ? "image/jpeg" : value;
+        }
+
+        private void SetCroppedImageFillColor(string value)
+        {
+            CroppedImageFillColor = string.IsNullOrWhiteSpace(value) ? "transparent" : value;
+        }
+
         private void SetCroppedImageSmoothingQuality(ImageSmoothingQuality value)
         {
             CroppedImageSmoothingQuality = value;
@@ -488,21 +500,17 @@ namespace Cropper.Blazor.Client.Pages
 
         private float GetCroppedImageQuality() => Convert.ToSingle(Math.Clamp(CroppedImageQuality, 0.1, 1));
 
-        private static string GetCroppedImageMimeType() => "image/jpeg";
+        private string GetCroppedImageMimeType() => CroppedImageMimeType;
 
         private static string GetTransparentCroppedImageMimeType() => "image/png";
-
-        public IEnumerable<int> GetCroppedPathToCanvasCropper() =>
-            CropperFace is CropperFace.Close or CropperFace.Pentagon or CropperFace.Arrow
-                ? GetPolygonPathForFace(CropperFace)
-                : throw new InvalidOperationException();
 
         private Task GetCroppedCanvasDataByPolygonFilterInBackground() =>
             GetCroppedCanvasDataByPolygonFilterInBackground(new GetCroppedCanvasOptions
             {
                 MaxHeight = 4096,
                 MaxWidth = 4096,
-                ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+                FillColor = CroppedImageFillColor,
+                ImageSmoothingQuality = CroppedImageSmoothingQuality.ToEnumString()
             });
 
         private static string GetFileExtensionForMimeType(string imageMimeType) =>
@@ -518,7 +526,8 @@ namespace Cropper.Blazor.Client.Pages
             DialogParameters parameters = new()
             {
                 { "Src", croppedCanvasDataURL },
-                { "FileExtension", GetFileExtensionForMimeType(imageMimeType) }
+                { "FileExtension", GetFileExtensionForMimeType(imageMimeType) },
+                { "ExportSummary", LastExportStatus }
             };
 
             DialogOptions options = new()
@@ -529,7 +538,7 @@ namespace Cropper.Blazor.Client.Pages
                 BackdropClick = false
             };
 
-            _dialogService.ShowAsync<Shared.CroppedCanvasDialog>("CroppedCanvasDialog", parameters, options);
+            _ = _dialogService.ShowAsync<Shared.CroppedCanvasDialog>("CroppedCanvasDialog", parameters, options);
         }
 
         private Task SafeLogErrorAsync(Exception ex)

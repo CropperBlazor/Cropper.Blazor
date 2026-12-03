@@ -15,8 +15,11 @@ internal sealed class DialogBlock
 
     public void WaitForCroppedCanvasDialog()
     {
-        _fixture.WaitForElement(By.XPath("//*[contains(normalize-space(), 'Cropped canvas data')]"));
-        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>("const src = document.querySelector('.cropped-canvas-dialog img')?.getAttribute('src') ?? ''; return (src.startsWith('data:image') && src.length > 32) || src.startsWith('blob:');"));
+        _fixture.WaitForElement(By.CssSelector(".cropped-canvas-dialog"));
+        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+            "const img = document.querySelector('.cropped-canvas-dialog img');" +
+            "const src = img?.getAttribute('src') ?? '';" +
+            "return Boolean(img && img.complete && img.naturalWidth > 0 && ((src.startsWith('data:image') && src.length > 32) || src.startsWith('blob:')));"));
     }
 
     public string GetCroppedCanvasDialogImageSource()

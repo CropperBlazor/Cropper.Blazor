@@ -65,6 +65,8 @@ namespace Cropper.Blazor.Client.Pages
         private int MinimumSelectionCount { get; set; }
         private int MaximumSelectionCount { get; set; } = 5;
         private double CroppedImageQuality { get; set; } = 0.92;
+        private string CroppedImageMimeType { get; set; } = "image/jpeg";
+        private string CroppedImageFillColor { get; set; } = "transparent";
         private ImageSmoothingQuality CroppedImageSmoothingQuality { get; set; } = ImageSmoothingQuality.High;
         private decimal? CroppedImageMinimumWidth { get; set; }
         private decimal? CroppedImageMaximumWidth { get; set; }
@@ -288,12 +290,12 @@ namespace Cropper.Blazor.Client.Pages
             CropperComponent?.MoveTo(x, y);
         }
 
-        public async void OnCropEndEvent(JSEventData<CropEndEvent> cropEndJSEvent)
+        public void OnCropEndEvent(JSEventData<CropEndEvent> cropEndJSEvent)
         {
-            await RefreshSelectionItemsAsync();
+            _ = InvokeAsync(RefreshSelectionItemsAsync);
         }
 
-        public async void OnCropEvent(JSEventData<CropEvent> cropJSEvent)
+        public void OnCropEvent(JSEventData<CropEvent> cropJSEvent)
         {
             if (cropJSEvent?.Detail is not null)
             {
@@ -352,12 +354,16 @@ namespace Cropper.Blazor.Client.Pages
             }
         }
 
-        public async void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveJSEvent)
+        public void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveJSEvent)
         {
-            await Task.CompletedTask;
         }
 
-        public async void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
+        public void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
+        {
+            _ = HandleCropReadyAsync();
+        }
+
+        private async Task HandleCropReadyAsync()
         {
             await ApplyViewModeAsync();
 
@@ -402,11 +408,11 @@ namespace Cropper.Blazor.Client.Pages
         {
         }
 
-        public async void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
+        public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
         {
             if (zoomJSEvent.Detail is not null)
             {
-                await InvokeAsync(() => GetSetCropperData?.OnZoomEvent(zoomJSEvent.Detail));
+                _ = InvokeAsync(() => GetSetCropperData?.OnZoomEvent(zoomJSEvent.Detail));
             }
         }
 

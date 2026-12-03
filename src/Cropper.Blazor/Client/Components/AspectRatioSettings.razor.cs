@@ -41,6 +41,9 @@ namespace Cropper.Blazor.Client.Components
             }
         }
 
+        [Parameter]
+        public EventCallback EnableFreeAspectRatio { get; set; }
+
         [CascadingParameter(Name = "AspectRatio"), Required]
         private decimal? AspectRatio { get; set; }
 

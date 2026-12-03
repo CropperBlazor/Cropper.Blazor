@@ -7,6 +7,9 @@ namespace Cropper.Blazor.Client.Components
 {
     public partial class GetSetCropperData
     {
+        [Parameter]
+        public EventCallback EnableFreeAspectRatio { get; set; }
+
         [Parameter, Required]
         public Action<SetCropBoxDataOptions> SetCropBoxDataOptions { get; set; } = null!;
         [Parameter, Required]

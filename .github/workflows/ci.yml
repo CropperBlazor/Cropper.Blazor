@@ -227,10 +227,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Cache Gitleaks binary
+        uses: actions/cache@v5
+        with:
+          path: ~/.local/gitleaks
+          key: ${{ runner.os }}-gitleaks-v8.24.2
+          restore-keys: |
+            ${{ runner.os }}-gitleaks-
+
+      - name: Run Gitleaks (MIT CLI)
+        run: |
+          mkdir -p ~/.local/gitleaks
+          if [ ! -x ~/.local/gitleaks/gitleaks ]; then
+            curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz \
+              | tar -xz -C ~/.local/gitleaks gitleaks
+          fi
+          ~/.local/gitleaks/gitleaks detect --source . --no-banner --redact
 
   checkov-linting:
     permissions:

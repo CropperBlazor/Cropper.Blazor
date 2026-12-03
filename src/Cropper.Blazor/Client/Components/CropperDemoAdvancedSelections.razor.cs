@@ -43,6 +43,9 @@ public partial class CropperDemoAdvancedSelections
     public EventCallback CreateAdvancedMultipleSelectionFigures { get; set; }
 
     [Parameter]
+    public EventCallback AddSingleSelectionFigure { get; set; }
+
+    [Parameter]
     public EventCallback AddFiveSelectionFigures { get; set; }
 
     [Parameter]

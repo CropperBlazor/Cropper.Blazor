@@ -14,6 +14,9 @@ namespace Cropper.Blazor.Client.Shared
         [Parameter]
         public string FileExtension { get; set; } = "png";
 
+        [Parameter]
+        public string? ExportSummary { get; set; }
+
         [Inject] private IJSRuntime? JSRuntime { get; set; }
         [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
 
