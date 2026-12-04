@@ -133,10 +133,11 @@ jobs:
         env:
           CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
           CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS: "15"
+          TEST_FILTER: ${{ matrix.filter }}
         run: >
           dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
           --no-build
-          --filter "${{ matrix.filter }}"
+          --filter "$TEST_FILTER"
           --blame-hang-timeout 5m
           --verbosity normal
           -- xUnit.MaxParallelThreads=2

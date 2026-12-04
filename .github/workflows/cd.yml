@@ -28,7 +28,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     environment: github-pages
-    needs: [code-quality-check, demo-projects-build]
+    needs: code-quality-check
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

@@ -177,17 +177,14 @@ if ($IncludeE2E) {
 }
 
 if ($IncludeSuperLinter) {
-    foreach ($linterClass in @('NativeDotNetLintTests', 'NativeWebAndConfigLintTests')) {
-        $phase2Jobs.Add((Start-Job -Name "LintTests-$linterClass" -ArgumentList $linterClass -ScriptBlock {
-            param([string]$ClassName)
-            $ErrorActionPreference = 'Stop'
-            $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-            Set-Location $using:WorkspaceRoot
+    $phase2Jobs.Add((Start-Job -Name 'LintTests-AllParallel' -ScriptBlock {
+        $ErrorActionPreference = 'Stop'
+        $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+        Set-Location $using:WorkspaceRoot
 
-            dotnet test Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj --no-build --filter "FullyQualifiedName~$ClassName" --verbosity minimal
-            if ($LASTEXITCODE -ne 0) { throw "LintTests class $ClassName failed ($LASTEXITCODE)" }
-        }))
-    }
+        dotnet test Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj --no-build --verbosity minimal
+        if ($LASTEXITCODE -ne 0) { throw "Cropper.Blazor.LintTests failed ($LASTEXITCODE)" }
+    }))
 }
 
 if ($IncludeSonarLint) {

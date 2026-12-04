@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Xunit;
 
+[assembly: CollectionBehavior(CollectionBehavior.CollectionPerClass)]
+
 namespace Cropper.Blazor.LintTests;
 
 internal static class NativeLinterRunner
@@ -92,7 +94,7 @@ internal static class NativeLinterRunner
     private sealed record CommandResult(int ExitCode, string Output);
 }
 
-public sealed class NativeDotNetLintTests
+public sealed class DotNetFormatLintTests
 {
     [Fact]
     public void DotNet_WhitespaceFormat_And_UnusedUsings_PassLocally()
@@ -101,7 +103,10 @@ public sealed class NativeDotNetLintTests
         NativeLinterRunner.RunDotNet("format whitespace Cropper.Blazor.sln --verify-no-changes --no-restore", solutionRoot);
         NativeLinterRunner.RunDotNet("format style Cropper.Blazor.sln --diagnostics IDE0005 --verify-no-changes --no-restore", solutionRoot);
     }
+}
 
+public sealed class EditorConfigLintTests
+{
     [Fact]
     public void EditorConfig_Checker_PassesLocally()
     {
@@ -112,7 +117,7 @@ public sealed class NativeDotNetLintTests
     }
 }
 
-public sealed class NativeWebAndConfigLintTests
+public sealed class EsLintAndTypeCheckTests
 {
     [Fact]
     public void EsLint_NpmLockfile_And_TypeCheck_PassLocally()
@@ -126,7 +131,10 @@ public sealed class NativeWebAndConfigLintTests
         NativeLinterRunner.RunNpx("tsc --noEmit", libRoot);
         NativeLinterRunner.RunNpx("tsc --noEmit", testsRoot);
     }
+}
 
+public sealed class StylelintTests
+{
     [Fact]
     public void Stylelint_CssAndScss_PassLocally()
     {
@@ -135,7 +143,10 @@ public sealed class NativeWebAndConfigLintTests
             "--yes -p stylelint -p stylelint-config-standard -p stylelint-config-standard-scss -- node .github/linters/run-stylelint.cjs",
             repoRoot);
     }
+}
 
+public sealed class HtmlHintTests
+{
     [Fact]
     public void HtmlHint_PassesLocally()
     {
@@ -144,7 +155,10 @@ public sealed class NativeWebAndConfigLintTests
             "--yes htmlhint --config .github/linters/.htmlhintrc \"src/Cropper.Blazor/Client/wwwroot/*.html\"",
             repoRoot);
     }
+}
 
+public sealed class JscpdTests
+{
     [Fact]
     public void Jscpd_PassesLocally()
     {
@@ -153,7 +167,10 @@ public sealed class NativeWebAndConfigLintTests
             "--yes jscpd --config .github/linters/.jscpd.json src/Cropper.Blazor/Cropper.Blazor",
             repoRoot);
     }
+}
 
+public sealed class JsonAndConflictsLintTests
+{
     [Fact]
     public void Json_And_GitMergeConflictMarkers_PassLocally()
     {
@@ -161,3 +178,11 @@ public sealed class NativeWebAndConfigLintTests
     }
 }
 
+public sealed class GitHubWorkflowsLintTests
+{
+    [Fact]
+    public void GitHubWorkflows_And_Yaml_PassLocally()
+    {
+        NativeLinterRunner.RunNode(".github/linters/check-workflows.cjs", NativeLinterRunner.FindGitRepositoryRoot());
+    }
+}
