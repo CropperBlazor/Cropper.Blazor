@@ -532,6 +532,18 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
             _page.AssertNoBlazorError();
         });
     }
+}
+
+public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<SeleniumTestFixture>
+{
+    private readonly SeleniumTestFixture _fixture;
+    private readonly DemoPage _page;
+
+    public CropperDemoTests_ExportsAndLargePayloads(SeleniumTestFixture fixture)
+    {
+        _fixture = fixture;
+        _page = new DemoPage(fixture);
+    }
 
     [Fact]
     public void Demo_SmartChunking_EnforcesBlazorServerSignalRLimitsForBlobsAndLargePastedStrings()

@@ -5,6 +5,9 @@ concurrency:
   group: pr-e2e-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -15,32 +18,42 @@ on:
   workflow_dispatch:
 
 jobs:
+  resolve-suites:
+    permissions:
+      contents: read
+    name: Resolve Selected Selenium E2E Suites
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      has_suites: ${{ steps.parse.outputs.has_suites }}
+      matrix: ${{ steps.parse.outputs.matrix }}
+    steps:
+      - name: Checkout resolver script
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/linters/resolve-e2e-suites.cjs
+          sparse-checkout-cone-mode: false
+
+      - name: Parse PR E2E checkboxes
+        id: parse
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node .github/linters/resolve-e2e-suites.cjs selenium
+
   e2e-tests:
     permissions:
       contents: read
     name: Selenium E2E (${{ matrix.suite }})
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.actor != 'dependabot[bot]' &&
-      (contains(github.event.pull_request.body, '- [x] Run Selenium E2E tests') ||
-      contains(github.event.pull_request.body, '- [X] Run Selenium E2E tests')))
+    needs: resolve-suites
+    if: needs.resolve-suites.outputs.has_suites == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
-      matrix:
-        include:
-          - suite: DocsPageTests-Examples
-            filter: "FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_"
-            multi_tfm: false
-          - suite: DocsPageTests-Api
-            filter: "FullyQualifiedName~DocsPageTests.ApiPage_"
-            multi_tfm: false
-          - suite: CropperDemoTests
-            filter: "FullyQualifiedName~CropperDemoTests"
-            multi_tfm: false
-          - suite: BlazorServerSmartChunkingTests
-            filter: "FullyQualifiedName~BlazorServerSmartChunkingTests"
-            multi_tfm: true
+      matrix: ${{ fromJson(needs.resolve-suites.outputs.matrix) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -74,13 +87,18 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Cache npm dependencies
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
           restore-keys: |
-            ${{ runner.os }}-npm-
+            ${{ runner.os }}-npm-node24-
 
       - name: Restore dependencies
         run: dotnet restore
@@ -104,26 +122,29 @@ jobs:
           dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
         working-directory: src/Cropper.Blazor
 
-      - name: Build IntegrationTests (multi-TFM Blazor Server)
+      - name: Build IntegrationTests & Blazor Server Example (multi-TFM)
         if: ${{ matrix.multi_tfm }}
-        run: dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+        run: |
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+          dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -c Debug
         working-directory: src/Cropper.Blazor
 
       - name: Run Selenium E2E shard (${{ matrix.suite }})
         env:
           CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
+          CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS: "15"
         run: >
           dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
           --no-build
           --filter "${{ matrix.filter }}"
           --blame-hang-timeout 5m
           --verbosity normal
-          --logger "console;verbosity=detailed"
+          -- xUnit.MaxParallelThreads=2
 
       - name: Upload Selenium failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: selenium-e2e-diagnostics-${{ matrix.suite }}
+          name: selenium-diagnostics-${{ matrix.suite }}
           path: src/Cropper.Blazor/TestResults/Selenium
           if-no-files-found: ignore

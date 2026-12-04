@@ -15,22 +15,22 @@ public sealed class SeleniumTestFixture : IDisposable
     private const int DefaultUiStartupWaitTimeoutSeconds = 30;
     private const int DefaultUiWaitPollingMilliseconds = 50;
     private const int DefaultFailureInspectionSeconds = 15;
-    private readonly Process? _serverProcess;
-    private readonly string? _serverOutputDirectory;
+    private static readonly object SharedServerLock = new();
+    private static Process? _sharedServerProcess;
+    private static string? _sharedServerBaseUrl;
+    private static string? _sharedServerOutputDirectory;
+    private static int _sharedServerRefCount;
+    private readonly string _chromeUserDataDir;
     private bool _browserStateCleared;
 
     public SeleniumTestFixture()
     {
-        BaseUrl = Environment.GetEnvironmentVariable("CROPPER_BLAZOR_TEST_BASE_URL") ?? $"http://localhost:{GetFreeTcpPort()}";
-        ShouldManageServer = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CROPPER_BLAZOR_TEST_BASE_URL"));
+        string? externalBaseUrl = Environment.GetEnvironmentVariable("CROPPER_BLAZOR_TEST_BASE_URL");
+        ShouldManageServer = string.IsNullOrWhiteSpace(externalBaseUrl);
+        BaseUrl = ShouldManageServer ? AcquireSharedServer() : externalBaseUrl!;
 
-        if (ShouldManageServer)
-        {
-            _serverProcess = StartServer(BaseUrl, out _serverOutputDirectory);
-            WaitForServer();
-        }
-
-        Driver = CreateDriver();
+        _chromeUserDataDir = Path.Combine(Path.GetTempPath(), "CropperBlazorSelenium", Guid.NewGuid().ToString("N"));
+        Driver = CreateDriver(_chromeUserDataDir);
         Driver.Manage().Window.Size = new System.Drawing.Size(1440, 1200);
         Wait = new WebDriverWait(Driver, TimeSpan.FromSeconds(UiWaitTimeoutSeconds))
         {
@@ -135,27 +135,87 @@ public sealed class SeleniumTestFixture : IDisposable
 
     public void Dispose()
     {
-        Driver.Quit();
-        Driver.Dispose();
-
-        if (_serverProcess is not null && !_serverProcess.HasExited)
+        try
         {
-            _serverProcess.Kill(entireProcessTree: true);
-            _serverProcess.Dispose();
+            Driver.Quit();
+            Driver.Dispose();
         }
-
-        if (_serverOutputDirectory is not null)
+        finally
         {
-            try
+            TryDeleteDirectory(_chromeUserDataDir);
+
+            if (ShouldManageServer)
             {
-                Directory.Delete(_serverOutputDirectory, recursive: true);
+                ReleaseSharedServer();
             }
-            catch (IOException)
+        }
+    }
+
+    private string AcquireSharedServer()
+    {
+        lock (SharedServerLock)
+        {
+            if (_sharedServerProcess is null || _sharedServerProcess.HasExited)
             {
+                string baseUrl = $"http://localhost:{GetFreeTcpPort()}";
+                _sharedServerProcess = StartServer(baseUrl, out _sharedServerOutputDirectory);
+                _sharedServerBaseUrl = baseUrl;
+                WaitForServer(baseUrl, _sharedServerProcess);
             }
-            catch (UnauthorizedAccessException)
+
+            _sharedServerRefCount++;
+            return _sharedServerBaseUrl!;
+        }
+    }
+
+    private static void ReleaseSharedServer()
+    {
+        lock (SharedServerLock)
+        {
+            _sharedServerRefCount = Math.Max(0, _sharedServerRefCount - 1);
+            if (_sharedServerRefCount > 0)
             {
+                return;
             }
+
+            if (_sharedServerProcess is not null && !_sharedServerProcess.HasExited)
+            {
+                try
+                {
+                    _sharedServerProcess.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                _sharedServerProcess.Dispose();
+            }
+
+            _sharedServerProcess = null;
+            _sharedServerBaseUrl = null;
+
+            if (_sharedServerOutputDirectory is not null)
+            {
+                TryDeleteDirectory(_sharedServerOutputDirectory);
+                _sharedServerOutputDirectory = null;
+            }
+        }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
         }
     }
 
@@ -243,7 +303,7 @@ public sealed class SeleniumTestFixture : IDisposable
         Thread.Sleep(TimeSpan.FromSeconds(FailureInspectionSeconds));
     }
 
-    private static IWebDriver CreateDriver()
+    private static IWebDriver CreateDriver(string userDataDir)
     {
         ChromeOptions options = new();
 
@@ -258,7 +318,7 @@ public sealed class SeleniumTestFixture : IDisposable
         options.AddArgument("--window-size=1440,1200");
         options.AddArgument("--disable-application-cache");
         options.AddArgument("--disable-cache");
-        options.AddArgument($"--user-data-dir={Path.Combine(Path.GetTempPath(), "CropperBlazorSelenium", Guid.NewGuid().ToString("N"))}");
+        options.AddArgument($"--user-data-dir={userDataDir}");
         options.AcceptInsecureCertificates = true;
         options.SetLoggingPreference(LogType.Browser, LogLevel.All);
 
@@ -466,7 +526,7 @@ public sealed class SeleniumTestFixture : IDisposable
         }
     }
 
-    private void WaitForServer()
+    private static void WaitForServer(string baseUrl, Process? serverProcess)
     {
         using HttpClient httpClient = new();
         DateTimeOffset timeout = DateTimeOffset.UtcNow.AddSeconds(ServerStartupTimeoutSeconds);
@@ -474,14 +534,14 @@ public sealed class SeleniumTestFixture : IDisposable
 
         while (DateTimeOffset.UtcNow < timeout)
         {
-            if (_serverProcess?.HasExited == true)
+            if (serverProcess?.HasExited == true)
             {
-                throw new InvalidOperationException($"Cropper.Blazor.Server exited before becoming ready with code {_serverProcess.ExitCode}.");
+                throw new InvalidOperationException($"Cropper.Blazor.Server exited before becoming ready with code {serverProcess.ExitCode}.");
             }
 
             try
             {
-                using HttpResponseMessage response = httpClient.GetAsync(BaseUrl).GetAwaiter().GetResult();
+                using HttpResponseMessage response = httpClient.GetAsync(baseUrl).GetAwaiter().GetResult();
 
                 if ((int)response.StatusCode < 500)
                 {
@@ -496,7 +556,7 @@ public sealed class SeleniumTestFixture : IDisposable
             Thread.Sleep(500);
         }
 
-        throw new TimeoutException($"Cropper.Blazor.Server did not become ready at {BaseUrl}.", lastException);
+        throw new TimeoutException($"Cropper.Blazor.Server did not become ready at {baseUrl}.", lastException);
     }
 
     private static string FindSolutionDirectory()

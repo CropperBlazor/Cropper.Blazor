@@ -86,7 +86,8 @@
 }
 
 .docs-text-dec {
-    text-decoration: underline dotted var(--mud-palette-primary);
+    text-decoration: underline dotted var(--mud-palette-lines-default);
+    text-underline-offset: 3px;
 }
 
 .docs-footer {

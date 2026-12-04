@@ -29,13 +29,24 @@
 ## CI Options
 
 <!--
-  Check any box below and save the PR description to run that optional CI job.
-  Unchecking a box and saving cancels any in-progress run and skips that job.
+  Check a main group box to run all suites in that group, OR check individual sub-checks to run only filtered suites.
+  If a main group box and specific sub-checks are both checked, only the checked sub-checks run (unchecking a sub-check cancels the in-progress run and re-runs only the remaining checked suites).
+  Unchecking all boxes in a group cancels any in-progress run and skips that workflow.
 -->
 
-- [ ] Build example projects (`examples/`) in CI
 - [ ] Run Selenium E2E tests (`Cropper.Blazor.IntegrationTests`) in CI
+  - [ ] `DocsPageTests` (Examples)
+  - [ ] `DocsPageTests` (API)
+  - [ ] `CropperDemoTests`
+  - [ ] `BlazorServerSmartChunkingTests` (.NET 6–7)
+  - [ ] `BlazorServerSmartChunkingTests` (.NET 8–9)
+  - [ ] `BlazorServerSmartChunkingTests` (.NET 10–11)
 - [ ] Run Examples E2E tests (`ExamplesDemoE2ETests`) in CI
+  - [ ] `ExamplesDemoE2ETests` (.NET 6–8 + MVC .NET 7)
+  - [ ] `ExamplesDemoE2ETests` (.NET 9–11)
+  - [ ] `BlazorServerSmartChunkingTests` (.NET 6–7)
+  - [ ] `BlazorServerSmartChunkingTests` (.NET 8–9)
+  - [ ] `BlazorServerSmartChunkingTests` (.NET 10–11)
 
 ## Visuals
 

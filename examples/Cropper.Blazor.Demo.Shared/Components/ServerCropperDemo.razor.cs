@@ -55,6 +55,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private decimal? CropHeight;
         private string CropMimeType = "image/png";
         private bool IsErrorLoadImage { get; set; }
+        private bool _hasSelectedZeroCopyFile;
         private readonly string _errorLoadImageSrc = "not-found-image.jpg";
 
         public Dictionary<string, object> InputAttributes { get; set; } =
@@ -376,21 +377,37 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 ?? (CropperJsInterop.IsBlazorServer ? 30 * 1024 : null);
 
             Stopwatch stopwatch = Stopwatch.StartNew();
-            using ImageReceiver receiver = new();
-            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             try
             {
-                await CropperJsInterop.TryLoadModuleAsync();
-                await JSRuntime!.InvokeVoidAsync(
-                    "cropperDemoStreamFileInChunks",
-                    inputElement,
-                    receiverRef,
-                    effectiveChunkLimit,
-                    Src);
-
                 using IncrementalHashSinkStream sink = new();
-                long totalBytes = await receiver.CopyToAsync(sink);
+                long totalBytes;
+
+                if (_hasSelectedZeroCopyFile)
+                {
+                    using ImageReceiver receiver = new();
+                    using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
+
+                    await CropperJsInterop.TryLoadModuleAsync();
+                    await JSRuntime!.InvokeVoidAsync(
+                        "window.cropperUrlImageHelper.readInputFileInChunks",
+                        inputElement,
+                        receiverRef,
+                        0,
+                        effectiveChunkLimit);
+
+                    totalBytes = await receiver.CopyToAsync(sink);
+                }
+                else
+                {
+                    using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+                        CreateExportOptions(),
+                        type: CropMimeType,
+                        number: 1f,
+                        maximumReceiveChunkSize: effectiveChunkLimit);
+
+                    totalBytes = await receiver.CopyToAsync(sink);
+                }
 
                 stopwatch.Stop();
 
@@ -427,6 +444,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             IBrowserFile? imageFile = inputFileChangeEventArgs.File;
             if (imageFile != null)
             {
+                _hasSelectedZeroCopyFile = true;
                 await LoadImportedImageAsync(imageFile, useZeroCopyInput: true);
             }
         }

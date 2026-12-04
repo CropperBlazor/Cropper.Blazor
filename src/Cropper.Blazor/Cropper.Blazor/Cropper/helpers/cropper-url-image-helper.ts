@@ -69,10 +69,10 @@ export namespace CropperBlazor.Helpers {
       return URL.createObjectURL(blob);
     }
 
-    getObjectUrlFromInputElement(
+    private getFileFromInputElement(
       inputElement: HTMLInputElement | null,
-      fileIndex = DEFAULT_FILE_INDEX,
-    ): string {
+      fileIndex: number,
+    ): File {
       if (!inputElement || !inputElement.files) {
         throw new Error(INTEROP_ERROR_MESSAGES.INVALID_INPUT_ELEMENT);
       }
@@ -89,7 +89,14 @@ export namespace CropperBlazor.Helpers {
         throw new Error(INTEROP_ERROR_MESSAGES.fileNotFoundAtIndex(fileIndex));
       }
 
-      return URL.createObjectURL(file);
+      return file;
+    }
+
+    getObjectUrlFromInputElement(
+      inputElement: HTMLInputElement | null,
+      fileIndex = DEFAULT_FILE_INDEX,
+    ): string {
+      return URL.createObjectURL(this.getFileFromInputElement(inputElement, fileIndex));
     }
 
     async sendTextToImageReceiver(
@@ -162,6 +169,27 @@ export namespace CropperBlazor.Helpers {
             this.revokeObjectUrl(createdObjectUrl);
           }
 
+          await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
+        }
+      }, BACKGROUND_TASK_DELAY_MS);
+    }
+
+    readInputFileInChunks(
+      inputElement: HTMLInputElement | null,
+      dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+      fileIndex = DEFAULT_FILE_INDEX,
+      maximumReceiveChunkSize?: number,
+    ): void {
+      setTimeout(async () => {
+        try {
+          const file: File = this.getFileFromInputElement(inputElement, fileIndex);
+
+          await BlobHelper.Helpers.readBlobInChunks(
+            file,
+            dotNetImageReceiverRef,
+            maximumReceiveChunkSize,
+          );
+        } catch (error) {
           await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
         }
       }, BACKGROUND_TASK_DELAY_MS);

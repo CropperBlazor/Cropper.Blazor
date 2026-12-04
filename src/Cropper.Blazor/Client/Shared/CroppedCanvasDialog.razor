@@ -4,7 +4,7 @@
         <div class="d-flex align-center justify-space-between gap-2 flex-wrap">
             <div class="d-flex align-center gap-2">
                 <MudTooltip Text="Download cropped image">
-                    <MudIconButton OnClick="DownloadImageSrcAsync" Icon="@Icons.Material.Rounded.Download" aria-label="Download cropped image" />
+                    <MudIconButton Href="@Src" download="@DownloadFileName" Icon="@Icons.Material.Rounded.Download" aria-label="Download cropped image" />
                 </MudTooltip>
                 <MudText Typo="Typo.h6">Cropped canvas preview</MudText>
             </div>
@@ -24,7 +24,7 @@
     </DialogContent>
     <DialogActions>
         <div class="d-flex flex-wrap align-center justify-end gap-2 px-2">
-            <a href="@Src" download="@($"{Guid.NewGuid()}.{FileExtension}")" target="_top">
+            <a href="@Src" download="@DownloadFileName" target="_top">
                 Download image by link
             </a>
         </div>

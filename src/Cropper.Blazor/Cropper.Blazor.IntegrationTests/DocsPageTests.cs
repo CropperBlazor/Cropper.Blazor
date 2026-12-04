@@ -276,6 +276,16 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             _page.AssertNoBlazorError();
         });
     }
+}
+
+public sealed class DocsPageTests_ApiPart1 : IClassFixture<SeleniumTestFixture>
+{
+    private readonly DocsPage _page;
+
+    public DocsPageTests_ApiPart1(SeleniumTestFixture fixture)
+    {
+        _page = new DocsPage(fixture);
+    }
 
     [Theory]
     [InlineData("/api/CropperJsInterop")]
@@ -293,7 +303,7 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
     }
 
     [Theory]
-    [ClassData(typeof(ApiPageRoutes))]
+    [MemberData(nameof(GetApiRoutesPart1))]
     public void ApiPage_RendersContractMembers(string route, string expectedText)
     {
         _page.RunWithDiagnostics($"ApiPage_{route.Replace('/', '_')}", () =>
@@ -305,5 +315,44 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             // assert
             Assert.True(_page.HasContractMemberSections());
         });
+    }
+
+    public static IEnumerable<object[]> GetApiRoutesPart1()
+    {
+        List<object[]> all = [.. new ApiPageRoutes()];
+        int midpoint = all.Count / 2;
+        return all.Take(midpoint);
+    }
+}
+
+public sealed class DocsPageTests_ApiPart2 : IClassFixture<SeleniumTestFixture>
+{
+    private readonly DocsPage _page;
+
+    public DocsPageTests_ApiPart2(SeleniumTestFixture fixture)
+    {
+        _page = new DocsPage(fixture);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetApiRoutesPart2))]
+    public void ApiPage_RendersContractMembers(string route, string expectedText)
+    {
+        _page.RunWithDiagnostics($"ApiPage_{route.Replace('/', '_')}", () =>
+        {
+            // act
+            _page.Open(route);
+            _page.WaitForText(expectedText);
+
+            // assert
+            Assert.True(_page.HasContractMemberSections());
+        });
+    }
+
+    public static IEnumerable<object[]> GetApiRoutesPart2()
+    {
+        List<object[]> all = [.. new ApiPageRoutes()];
+        int midpoint = all.Count / 2;
+        return all.Skip(midpoint);
     }
 }

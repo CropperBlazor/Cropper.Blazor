@@ -1,11 +1,3 @@
-window.downloadFromUrl = (options) => {
-  const anchorElement = document.createElement('a')
-  anchorElement.href = options.url
-  anchorElement.download = options.fileName ?? ''
-  anchorElement.click()
-  anchorElement.remove()
-}
-
 function reportHelperImageError (dotNetImageReceiverRef, error) {
   const message = error instanceof Error ? error.message : String(error)
   return dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)

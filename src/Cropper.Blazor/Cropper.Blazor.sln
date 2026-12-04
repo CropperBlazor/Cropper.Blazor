@@ -39,7 +39,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "linters", "linters", "{4219
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "pipelines", "pipelines", "{378A2956-8E21-434D-9480-9D4E0732098B}"
 	ProjectSection(SolutionItems) = preProject
-		..\..\.github\workflows\build-demo-projects-template.yml = ..\..\.github\workflows\build-demo-projects-template.yml
 		..\..\.github\workflows\build-test-template.yml = ..\..\.github\workflows\build-test-template.yml
 		..\..\.github\workflows\cd.yml = ..\..\.github\workflows\cd.yml
 		..\..\.github\workflows\ci.yml = ..\..\.github\workflows\ci.yml

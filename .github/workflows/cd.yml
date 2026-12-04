@@ -146,10 +146,3 @@ jobs:
           branch: gh-pages
           folder: release/wwwroot
           repository-name: CropperBlazor/CropperBlazor.github.io
-
-  demo-projects-build:
-    permissions:
-      contents: read
-    name: Build Demo Projects
-    needs: code-quality-check
-    uses: ./.github/workflows/build-demo-projects-template.yml

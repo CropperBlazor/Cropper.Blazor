@@ -9,23 +9,40 @@ using Xunit.Abstractions;
 
 namespace Cropper.Blazor.IntegrationTests;
 
-public sealed class ExamplesDemoE2ETests
+public sealed class ExamplesDemoE2ETests_Net6_To_Net8(ITestOutputHelper output) : ExamplesDemoE2ETestsBase(output)
 {
-    private readonly ITestOutputHelper _output;
-
-    public ExamplesDemoE2ETests(ITestOutputHelper output)
-    {
-        _output = output;
-    }
-
     [Theory]
     [InlineData("net6.0")]
     [InlineData("net7.0")]
     [InlineData("net8.0")]
+    public void BlazorServer_AllButtons_Upload_And_HighResolutionCrop_Work(string targetFramework) =>
+        RunBlazorServerExample(targetFramework);
+
+    [Fact]
+    public void MvcWithBlazorServer_Net7_CropperPage_Loads_Uploads_And_AllButtonsWork() =>
+        RunMvcNet7Example();
+}
+
+public sealed class ExamplesDemoE2ETests_Net9_To_Net11(ITestOutputHelper output) : ExamplesDemoE2ETestsBase(output)
+{
+    [Theory]
     [InlineData("net9.0")]
     [InlineData("net10.0")]
     [InlineData("net11.0")]
-    public void BlazorServer_AllButtons_Upload_And_HighResolutionCrop_Work(string targetFramework)
+    public void BlazorServer_AllButtons_Upload_And_HighResolutionCrop_Work(string targetFramework) =>
+        RunBlazorServerExample(targetFramework);
+}
+
+public abstract class ExamplesDemoE2ETestsBase
+{
+    private readonly ITestOutputHelper _output;
+
+    protected ExamplesDemoE2ETestsBase(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
+    protected void RunBlazorServerExample(string targetFramework)
     {
         string projectPath = ResolveExampleProjectPath("Cropper.Blazor.Server");
         using ExampleWebHost host = ExampleWebHost.Start(projectPath, "Cropper.Blazor.Server", targetFramework);
@@ -37,8 +54,7 @@ public sealed class ExamplesDemoE2ETests
         VerifyAllDemoFlowsUploadsAndCropQuality(driver, $"Server.{targetFramework}");
     }
 
-    [Fact]
-    public void MvcWithBlazorServer_Net7_CropperPage_Loads_Uploads_And_AllButtonsWork()
+    protected void RunMvcNet7Example()
     {
         string projectPath = ResolveExampleProjectPath("Cropper.MVC.With.Blazor.Server.Net7");
         using ExampleWebHost host = ExampleWebHost.Start(projectPath, "Cropper.MVC.With.Blazor.Server.Net7", "net7.0");
@@ -279,7 +295,10 @@ public sealed class ExamplesDemoE2ETests
             "--disable-gpu",
             "--no-sandbox",
             "--disable-dev-shm-usage",
-            "--window-size=1440,1200");
+            "--window-size=1440,1200",
+            "--disable-cache",
+            $"--user-data-dir={Path.Combine(Path.GetTempPath(), "CropperBlazorExamplesE2E", Guid.NewGuid().ToString("N"))}");
+        options.AcceptInsecureCertificates = true;
         options.SetLoggingPreference(LogType.Browser, LogLevel.All);
         return new ChromeDriver(options);
     }
@@ -390,35 +409,7 @@ public sealed class ExamplesDemoE2ETests
 
         private static void BuildProject(string projectPath, string targetFramework)
         {
-            ProcessStartInfo buildInfo = new("dotnet")
-            {
-                WorkingDirectory = Path.GetDirectoryName(projectPath)!,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-            buildInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-            buildInfo.ArgumentList.Add("build");
-            buildInfo.ArgumentList.Add(projectPath);
-            buildInfo.ArgumentList.Add("-f");
-            buildInfo.ArgumentList.Add(targetFramework);
-            buildInfo.ArgumentList.Add("-c");
-            buildInfo.ArgumentList.Add("Debug");
-            buildInfo.ArgumentList.Add("-m:1");
-            buildInfo.ArgumentList.Add("/nodeReuse:false");
-
-            using Process process = Process.Start(buildInfo)
-                ?? throw new InvalidOperationException($"Failed to start dotnet build for {projectPath} ({targetFramework}).");
-
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-
-            if (process.ExitCode != 0)
-            {
-                throw new InvalidOperationException($"Failed to build {projectPath} ({targetFramework}).{Environment.NewLine}{stdout}{Environment.NewLine}{stderr}");
-            }
+            ExampleProjectBuildCache.EnsureBuilt(projectPath, targetFramework, Path.GetDirectoryName(projectPath)!);
         }
 
         private static void WaitForReady(Process process, string baseUrl, string projectName, List<string> logs)

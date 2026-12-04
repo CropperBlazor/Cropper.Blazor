@@ -343,4 +343,43 @@ describe("CropperUrlImageHelper coverage", () => {
     await vi.runAllTimersAsync();
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
   });
+
+  it("streams input file bytes in chunks and reports invalid input errors", async () => {
+    vi.useFakeTimers();
+    const helper = new CropperBlazor.Helpers.CropperUrlImageHelper();
+    const payload = new Uint8Array([1, 2, 3, 4]);
+    const file = new File([payload], "sample.bin", {
+      type: "application/octet-stream",
+    });
+    Object.defineProperty(file, "stream", {
+      value: () =>
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(payload);
+            controller.close();
+          },
+        }),
+    });
+    const receiver = { invokeMethodAsync: vi.fn(async () => true) };
+
+    helper.readInputFileInChunks(
+      { files: [file] } as unknown as HTMLInputElement,
+      receiver as any,
+      0,
+      undefined,
+    );
+    await vi.runAllTimersAsync();
+
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("ReceiveImageChunk", payload);
+    expect(receiver.invokeMethodAsync).toHaveBeenCalledWith("CompleteImageTransfer");
+
+    const errorReceiver = { invokeMethodAsync: vi.fn(async () => undefined) };
+    helper.readInputFileInChunks(null, errorReceiver as any);
+    await vi.runAllTimersAsync();
+
+    expect(errorReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      "A valid file input element with selected files is required.",
+    );
+  });
 });

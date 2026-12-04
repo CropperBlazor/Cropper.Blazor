@@ -143,11 +143,20 @@ if ($IncludeCodecov) {
 }
 
 if ($IncludeE2E) {
+    Write-Host 'Pre-building example hosts once for parallel E2E shards...' -ForegroundColor Cyan
+    dotnet build ..\..\examples\Cropper.Blazor.Server\Cropper.Blazor.Server.csproj -c Debug --nologo --verbosity minimal
+    if ($LASTEXITCODE -ne 0) { throw "Failed to pre-build examples/Cropper.Blazor.Server ($LASTEXITCODE)" }
+    dotnet build ..\..\examples\Cropper.MVC.With.Blazor.Server.Net7\Cropper.MVC.With.Blazor.Server.Net7.csproj -c Debug --nologo --verbosity minimal
+    if ($LASTEXITCODE -ne 0) { throw "Failed to pre-build examples/Cropper.MVC.With.Blazor.Server.Net7 ($LASTEXITCODE)" }
+
     $e2eShards = @(
         @{ Name = 'DocsPageTests-Examples'; Filter = 'FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_' },
-        @{ Name = 'DocsPageTests-Api'; Filter = 'FullyQualifiedName~DocsPageTests.ApiPage_' },
+        @{ Name = 'DocsPageTests-Api'; Filter = 'FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_' },
         @{ Name = 'CropperDemoTests'; Filter = 'FullyQualifiedName~CropperDemoTests' },
-        @{ Name = 'BlazorServerSmartChunkingTests'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests' }
+        @{ Name = 'SmartChunking-Net6-Net7'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7' },
+        @{ Name = 'SmartChunking-Net8-Net9'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9' },
+        @{ Name = 'SmartChunking-Net10-Net11'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11' },
+        @{ Name = 'ExamplesDemoE2ETests'; Filter = 'FullyQualifiedName~ExamplesDemoE2ETests' }
     )
 
     foreach ($shard in $e2eShards) {
@@ -155,32 +164,28 @@ if ($IncludeE2E) {
             param([string]$SuiteName, [string]$FilterExpression)
             $ErrorActionPreference = 'Stop'
             $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-            # Phase 1 already built Cropper.Blazor.sln (including Server & static assets); skip concurrent Server rebuilds to avoid MSBuild obj/ collisions
             $env:CROPPER_BLAZOR_TEST_SKIP_BUILD = 'true'
             if (-not $env:CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS) {
                 $env:CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS = '15'
             }
             Set-Location $using:WorkspaceRoot
 
-            dotnet test Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj --no-build --filter $FilterExpression --blame-hang-timeout 5m --verbosity minimal
+            dotnet test Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj --no-build --filter $FilterExpression --blame-hang-timeout 5m --verbosity minimal -- xUnit.MaxParallelThreads=2
             if ($LASTEXITCODE -ne 0) { throw "E2E shard $SuiteName failed ($LASTEXITCODE)" }
         }))
     }
 }
 
 if ($IncludeSuperLinter) {
-    foreach ($linterClass in @('SuperLinterSecurityTests', 'SuperLinterDotNetTests', 'SuperLinterWebAndConfigTests', 'SuperLinterPreCommitTests')) {
-        $phase2Jobs.Add((Start-Job -Name "SuperLinter-$linterClass" -ArgumentList $linterClass -ScriptBlock {
+    foreach ($linterClass in @('NativeDotNetLintTests', 'NativeWebAndConfigLintTests')) {
+        $phase2Jobs.Add((Start-Job -Name "LintTests-$linterClass" -ArgumentList $linterClass -ScriptBlock {
             param([string]$ClassName)
             $ErrorActionPreference = 'Stop'
             $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-            if (-not $env:SUPER_LINTER_VALIDATE_ALL_CODEBASE) {
-                $env:SUPER_LINTER_VALIDATE_ALL_CODEBASE = 'true'
-            }
             Set-Location $using:WorkspaceRoot
 
             dotnet test Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj --no-build --filter "FullyQualifiedName~$ClassName" --verbosity minimal
-            if ($LASTEXITCODE -ne 0) { throw "SuperLinter class $ClassName failed ($LASTEXITCODE)" }
+            if ($LASTEXITCODE -ne 0) { throw "LintTests class $ClassName failed ($LASTEXITCODE)" }
         }))
     }
 }

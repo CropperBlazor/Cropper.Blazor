@@ -1,12 +1,12 @@
-using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Client.Shared
 {
     public partial class CroppedCanvasDialog : IAsyncDisposable
     {
+        private readonly string _fileId = Guid.NewGuid().ToString();
+
         [Parameter]
         [System.ComponentModel.DataAnnotations.Required]
         public string Src { get; set; } = null!;
@@ -17,15 +17,9 @@ namespace Cropper.Blazor.Client.Shared
         [Parameter]
         public string? ExportSummary { get; set; }
 
-        [Inject] private IJSRuntime? JSRuntime { get; set; }
         [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
 
-        public async Task DownloadImageSrcAsync()
-        {
-            await JSRuntime.TryInvokeVoidAsync(
-                "downloadFromUrl",
-                new { Url = Src, FileName = $"{Guid.NewGuid()}.{FileExtension}" });
-        }
+        private string DownloadFileName => $"{_fileId}.{FileExtension}";
 
         public Dictionary<string, object> CroppedImageInputAttributes { get; set; } =
             new Dictionary<string, object>()

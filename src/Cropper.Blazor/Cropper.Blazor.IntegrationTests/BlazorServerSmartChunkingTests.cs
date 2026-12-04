@@ -9,7 +9,60 @@ using Xunit.Abstractions;
 
 namespace Cropper.Blazor.IntegrationTests;
 
-public sealed class BlazorServerSmartChunkingTests
+public sealed class BlazorServerSmartChunkingTests_Net6_Net7(ITestOutputHelper output) : BlazorServerSmartChunkingTestsBase(output)
+{
+    [Theory]
+    [InlineData("Net6")]
+    [InlineData("Net7")]
+    public void BlazorServer_SmartChunking_And_ZeroCopy_Work_Under_Default32KbSignalRLimit(string targetVersion) =>
+        RunDefault32KbSmartChunking(targetVersion);
+
+    [Theory]
+    [InlineData("Net6")]
+    [InlineData("Net7")]
+    public void BlazorServer_100MbImage_Works_With_ZeroCopy_And_SmartChunking_Across_Net6_To_Net11(string targetVersion) =>
+        Run100MbSmartChunking(targetVersion);
+}
+
+public sealed class BlazorServerSmartChunkingTests_Net8_Net9(ITestOutputHelper output) : BlazorServerSmartChunkingTestsBase(output)
+{
+    [Theory]
+    [InlineData("Net8")]
+    [InlineData("Net9")]
+    public void BlazorServer_SmartChunking_And_ZeroCopy_Work_Under_Default32KbSignalRLimit(string targetVersion) =>
+        RunDefault32KbSmartChunking(targetVersion);
+
+    [Theory]
+    [InlineData("Net8")]
+    [InlineData("Net9")]
+    public void BlazorServer_100MbImage_Works_With_ZeroCopy_And_SmartChunking_Across_Net6_To_Net11(string targetVersion) =>
+        Run100MbSmartChunking(targetVersion);
+}
+
+public sealed class BlazorServerSmartChunkingTests_Net10_Net11(ITestOutputHelper output) : BlazorServerSmartChunkingTestsBase(output)
+{
+    [Theory]
+    [InlineData("Net10")]
+    [InlineData("Net11")]
+    public void BlazorServer_SmartChunking_And_ZeroCopy_Work_Under_Default32KbSignalRLimit(string targetVersion) =>
+        RunDefault32KbSmartChunking(targetVersion);
+
+    [Theory]
+    [InlineData("Net10")]
+    [InlineData("Net11")]
+    public void BlazorServer_100MbImage_Works_With_ZeroCopy_And_SmartChunking_Across_Net6_To_Net11(string targetVersion) =>
+        Run100MbSmartChunking(targetVersion);
+
+    [Fact]
+    public void BlazorServer_MultiMegabyteImages_Work_With_Default32Kb_And_IncreasedSignalRLimits_And_Scale_Chunking() =>
+        RunMultiMegabyteScaling();
+
+    [Fact]
+    public void BlazorServer_100MbImage_Scales_Up_To_4Mb_SignalR_Limit_With_2Mb_ChunkBudget() =>
+        Run100Mb4MbSignalRScaling();
+}
+
+public abstract class BlazorServerSmartChunkingTestsBase
 {
     private const int DefaultSignalRLimitBytes = 32 * 1024;
     private const int IncreasedSignalRLimitBytes = 2 * 1024 * 1024;
@@ -28,19 +81,12 @@ public sealed class BlazorServerSmartChunkingTests
 
     private readonly ITestOutputHelper _output;
 
-    public BlazorServerSmartChunkingTests(ITestOutputHelper output)
+    protected BlazorServerSmartChunkingTestsBase(ITestOutputHelper output)
     {
         _output = output;
     }
 
-    [Theory]
-    [InlineData("Net6")]
-    [InlineData("Net7")]
-    [InlineData("Net8")]
-    [InlineData("Net9")]
-    [InlineData("Net10")]
-    [InlineData("Net11")]
-    public void BlazorServer_SmartChunking_And_ZeroCopy_Work_Under_Default32KbSignalRLimit(string targetVersion)
+    protected void RunDefault32KbSmartChunking(string targetVersion)
     {
         using BlazorServerTestHost host = BlazorServerTestHost.Start(targetVersion, DefaultSignalRLimitBytes);
         using ChromeDriver driver = CreateDriver();
@@ -94,8 +140,7 @@ public sealed class BlazorServerSmartChunkingTests
         AssertCircuitHealthyAndNoSevereConsoleErrors(driver);
     }
 
-    [Fact]
-    public void BlazorServer_MultiMegabyteImages_Work_With_Default32Kb_And_IncreasedSignalRLimits_And_Scale_Chunking()
+    protected void RunMultiMegabyteScaling()
     {
         string smallImage = GetExistingProjectImagePath("error300px.png");                                   // ~26.8 KB
         string largeImage = GetExistingProjectImagePath("Landscape-Color.jpg");                              // ~1.37 MB
@@ -174,14 +219,7 @@ public sealed class BlazorServerSmartChunkingTests
         }
     }
 
-    [Theory]
-    [InlineData("Net6")]
-    [InlineData("Net7")]
-    [InlineData("Net8")]
-    [InlineData("Net9")]
-    [InlineData("Net10")]
-    [InlineData("Net11")]
-    public void BlazorServer_100MbImage_Works_With_ZeroCopy_And_SmartChunking_Across_Net6_To_Net11(string targetVersion)
+    protected void Run100MbSmartChunking(string targetVersion)
     {
         using TempLargeBmpImage large100Mb = TempLargeBmpImage.Create();
         OperationMetrics phaseAFileStream;
@@ -277,8 +315,7 @@ public sealed class BlazorServerSmartChunkingTests
         }
     }
 
-    [Fact]
-    public void BlazorServer_100MbImage_Scales_Up_To_4Mb_SignalR_Limit_With_2Mb_ChunkBudget()
+    protected void Run100Mb4MbSignalRScaling()
     {
         using TempLargeBmpImage large100Mb = TempLargeBmpImage.Create();
 
@@ -677,38 +714,7 @@ public sealed class BlazorServerSmartChunkingTests
 
         private static void EnsureBuilt(string projectPath, string tfm, string workingDirectory)
         {
-            ProcessStartInfo buildInfo = new()
-            {
-                FileName = "dotnet",
-                WorkingDirectory = workingDirectory,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-            };
-
-            buildInfo.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-            buildInfo.ArgumentList.Add("build");
-            buildInfo.ArgumentList.Add(projectPath);
-            buildInfo.ArgumentList.Add("-f");
-            buildInfo.ArgumentList.Add(tfm);
-            buildInfo.ArgumentList.Add("-c");
-            buildInfo.ArgumentList.Add("Debug");
-            buildInfo.ArgumentList.Add("-m:1");
-            buildInfo.ArgumentList.Add("/nodeReuse:false");
-
-            using Process process = Process.Start(buildInfo)
-                ?? throw new InvalidOperationException($"Could not start dotnet build for {projectPath} ({tfm}).");
-
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = process.StandardError.ReadToEnd();
-            process.WaitForExit();
-
-            if (process.ExitCode != 0)
-            {
-                throw new InvalidOperationException(
-                    $"Failed to build {projectPath} ({tfm}).{Environment.NewLine}{stdout}{Environment.NewLine}{stderr}");
-            }
+            ExampleProjectBuildCache.EnsureBuilt(projectPath, tfm, workingDirectory);
         }
 
         private static void WaitForReady(Process process, string baseUrl, string projectName, List<string> logs)
