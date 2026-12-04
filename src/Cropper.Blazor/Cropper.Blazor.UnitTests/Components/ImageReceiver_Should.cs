@@ -3,13 +3,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Exceptions;
+using Cropper.Blazor.Testing;
 using FluentAssertions;
-using Microsoft.JSInterop;
 using Xunit;
 
 namespace Cropper.Blazor.UnitTests.Components
@@ -21,33 +20,25 @@ namespace Cropper.Blazor.UnitTests.Components
         [InlineData(nameof(ImageReceiver.CompleteImageTransferWithChunkAsync))]
         [InlineData(nameof(ImageReceiver.HandleImageProcessingError))]
         [InlineData(nameof(ImageReceiver.ReceiveImageChunkAsync))]
-        public void Verify_Method_To_Be_Invokable_From_JS<T>(string methodName)
+        public void Verify_Method_To_Be_Invokable_From_JS(string methodName)
         {
-            // act
-            MethodInfo? methodInfo = typeof(ImageReceiver)
-                .GetMethod(methodName);
-
-            JSInvokableAttribute? attribute = methodInfo!
-                .GetCustomAttribute<JSInvokableAttribute>();
-
-            // assert
-            attribute.Should().NotBeNull();
+            JsInvokableAssertions.AssertJsInvokable(typeof(ImageReceiver), methodName);
         }
 
         [Fact]
         public async Task ReceiveImageChunkAsync_Should_Write_Chunks_To_Stream()
         {
             // arrange
-            var receiver = new ImageReceiver();
-            var testChunk1 = new byte[] { 1, 2, 3 };
-            var testChunk2 = new byte[] { 4, 5 };
+            using ImageReceiver receiver = new();
+            byte[] testChunk1 = new byte[] { 1, 2, 3 };
+            byte[] testChunk2 = new byte[] { 4, 5 };
 
             // act
             await receiver.ReceiveImageChunkAsync(testChunk1);
             await receiver.ReceiveImageChunkAsync(testChunk2);
             receiver.CompleteImageTransfer();
 
-            var resultStream = await receiver.GetImageChunkStreamAsync();
+            using MemoryStream resultStream = await receiver.GetImageChunkStreamAsync();
 
             // assert
             resultStream.ToArray().Should().BeEquivalentTo(testChunk1.Concat(testChunk2));
@@ -57,32 +48,30 @@ namespace Cropper.Blazor.UnitTests.Components
         public async Task HandleImageProcessingError_Should_Throw_ImageProcessingException()
         {
             // arrange
-            var receiver = new ImageReceiver();
-            string errorMessage = "Simulated JS error";
+            using ImageReceiver receiver = new();
+            const string errorMessage = "Simulated JS error";
 
             // act
             receiver.HandleImageProcessingError(errorMessage);
+            Func<Task> act = async () => await receiver.GetImageChunkStreamAsync();
 
             // assert
-            var ex = await Assert.ThrowsAsync<ImageProcessingException>(() =>
-                receiver.GetImageChunkStreamAsync());
-
-            ex.Message.Should().BeEquivalentTo(errorMessage);
+            await act.Should().ThrowAsync<ImageProcessingException>().WithMessage(errorMessage);
         }
 
         [Fact]
         public async Task CompleteImageTransfer_Should_Complete_Stream()
         {
             // arrange
-            var receiver = new ImageReceiver();
-            var chunk = new byte[] { 9, 9, 9 };
+            using ImageReceiver receiver = new();
+            byte[] chunk = new byte[] { 9, 9, 9 };
 
             // act
             await receiver.ReceiveImageChunkAsync(chunk);
             receiver.CompleteImageTransfer();
 
-            var chunks = new List<byte[]>();
-            await foreach (var receivedChunk in receiver.GetImageStreamAsync())
+            List<byte[]> chunks = new();
+            await foreach (byte[] receivedChunk in receiver.GetImageStreamAsync())
             {
                 chunks.Add(receivedChunk);
             }
@@ -100,7 +89,7 @@ namespace Cropper.Blazor.UnitTests.Components
         public void CompleteImageTransfer_Should_Be_Idempotent()
         {
             // arrange
-            var receiver = new ImageReceiver();
+            using ImageReceiver receiver = new();
 
             // act
             receiver.CompleteImageTransfer();
@@ -114,7 +103,7 @@ namespace Cropper.Blazor.UnitTests.Components
         public async Task GetImageChunkStreamAsync_Should_Reset_Position_To_Zero_And_Skip_Empty_Chunks()
         {
             // arrange
-            var receiver = new ImageReceiver();
+            using ImageReceiver receiver = new();
             byte[] payload = new byte[] { 10, 20, 30, 40 };
 
             // act
@@ -136,14 +125,14 @@ namespace Cropper.Blazor.UnitTests.Components
         public async Task GetImageChunkStreamAsync_Should_Throw_OperationCanceledException_When_Canceled()
         {
             // arrange
-            var receiver = new ImageReceiver();
+            using ImageReceiver receiver = new();
             using CancellationTokenSource cts = new();
             await receiver.ReceiveImageChunkAsync(new byte[] { 1, 2, 3 });
             cts.Cancel();
 
             // act & assert
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                receiver.GetImageChunkStreamAsync(cts.Token));
+            Func<Task> act = async () => await receiver.GetImageChunkStreamAsync(cts.Token);
+            await act.Should().ThrowAsync<OperationCanceledException>();
         }
 
         [Fact]
@@ -191,32 +180,36 @@ namespace Cropper.Blazor.UnitTests.Components
         public async Task CopyToAsync_Should_Throw_ArgumentNullException_When_Destination_Is_Null()
         {
             // arrange
-            var receiver = new ImageReceiver();
+            using ImageReceiver receiver = new();
 
             // act & assert
-            await Assert.ThrowsAsync<ArgumentNullException>(() => receiver.CopyToAsync(null!));
+            Func<Task> act = async () => await receiver.CopyToAsync(null!);
+            await act.Should().ThrowAsync<ArgumentNullException>();
         }
 
         [Fact]
         public async Task CopyToAsync_Should_Throw_ImageProcessingException_When_Js_Reports_Error()
         {
             // arrange
-            var receiver = new ImageReceiver();
+            using ImageReceiver receiver = new();
             using MemoryStream destination = new();
             receiver.HandleImageProcessingError("Stream failed");
 
             // act & assert
-            var ex = await Assert.ThrowsAsync<ImageProcessingException>(() => receiver.CopyToAsync(destination));
-            ex.Message.Should().Be("Stream failed");
+            Func<Task> act = async () => await receiver.CopyToAsync(destination);
+            await act.Should().ThrowAsync<ImageProcessingException>().WithMessage("Stream failed");
         }
 
-        [Fact]
-        public async Task CopyToAsync_Should_Stream_Large_Payload_Incrementally_Without_Intermediate_MemoryStream()
+        [Theory]
+        [InlineData(10 * 1024 * 1024, 22848, 32)]
+        [InlineData(20 * 1024 * 1024, 22848, 16)]
+        public async Task CopyToAsync_Should_Stream_Large_Payload_Incrementally_Under_Bounded_Backpressure(
+            int totalSize,
+            int chunkSize,
+            int capacity)
         {
-            // arrange - stream 10 MB in 22,848-byte Base64-safe chunks into a non-buffering hash sink
-            const int totalSize = 10 * 1024 * 1024;
-            const int chunkSize = 22848;
-            var receiver = new ImageReceiver();
+            // arrange
+            using ImageReceiver receiver = new(capacity);
             using var expectedHash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
             using var sink = new HashingSinkStream();
 
@@ -226,7 +219,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 chunkTemplate[i] = (byte)((i * 17 + 3) & 0xFF);
             }
 
-            // act - run producer concurrently with consumer under bounded backpressure
+            // act
             Task producerTask = Task.Run(async () =>
             {
                 int remaining = totalSize;
@@ -235,8 +228,7 @@ namespace Cropper.Blazor.UnitTests.Components
                     int current = Math.Min(chunkSize, remaining);
                     byte[] chunk = current == chunkSize ? chunkTemplate : chunkTemplate.AsSpan(0, current).ToArray();
                     expectedHash.AppendData(chunk);
-                    bool accepted = await receiver.ReceiveImageChunkAsync(chunk);
-                    accepted.Should().BeTrue();
+                    (await receiver.ReceiveImageChunkAsync(chunk)).Should().BeTrue();
                     remaining -= current;
                 }
 
@@ -245,7 +237,6 @@ namespace Cropper.Blazor.UnitTests.Components
 
             long totalWritten = await receiver.CopyToAsync(sink);
             await producerTask;
-            receiver.Dispose();
 
             // assert
             totalWritten.Should().Be(totalSize);
@@ -457,48 +448,8 @@ namespace Cropper.Blazor.UnitTests.Components
             receiver.Cancel();
 
             // act & assert
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => receiver.GetObjectUrlAsync());
-        }
-
-        [Fact]
-        public async Task CopyToAsync_Should_Stream_20MiB_Stress_Payload_Under_Tight_Backpressure()
-        {
-            // arrange - 20 MiB streamed through a 16-slot bounded channel (max ~365 KB buffered at any instant)
-            const int totalSize = 20 * 1024 * 1024;
-            const int chunkSize = 22848;
-            using var receiver = new ImageReceiver(capacity: 16);
-            using var expectedHash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
-            using var sink = new HashingSinkStream();
-
-            byte[] chunkTemplate = new byte[chunkSize];
-            for (int i = 0; i < chunkSize; i++)
-            {
-                chunkTemplate[i] = (byte)((i * 29 + 11) & 0xFF);
-            }
-
-            // act
-            Task producerTask = Task.Run(async () =>
-            {
-                int remaining = totalSize;
-                while (remaining > 0)
-                {
-                    int current = Math.Min(chunkSize, remaining);
-                    byte[] chunk = current == chunkSize ? chunkTemplate : chunkTemplate.AsSpan(0, current).ToArray();
-                    expectedHash.AppendData(chunk);
-                    (await receiver.ReceiveImageChunkAsync(chunk)).Should().BeTrue();
-                    remaining -= current;
-                }
-
-                receiver.CompleteImageTransfer();
-            });
-
-            long written = await receiver.CopyToAsync(sink);
-            await producerTask;
-
-            // assert
-            written.Should().Be(totalSize);
-            sink.BytesWritten.Should().Be(totalSize);
-            sink.GetHashHex().Should().Be(Convert.ToHexString(expectedHash.GetHashAndReset()));
+            Func<Task> act = async () => await receiver.GetObjectUrlAsync();
+            await act.Should().ThrowAsync<OperationCanceledException>();
         }
 
         private sealed class HashingSinkStream : Stream

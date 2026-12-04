@@ -2,7 +2,6 @@
 @layout LandingLayout
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 1)]
 
-@using Cropper.Blazor.Client.Components
 @using Cropper.Blazor.Client.Components.Docs
 @using Cropper.Blazor.Client.Models;
 @using Cropper.Blazor.Client.Pages.Examples
@@ -20,6 +19,12 @@
                            "Blazor image cropper",
                            "Cropper.js v2"
                        })" />
+
+<HeadContent>
+    <link rel="preconnect" href="https://img.shields.io" crossorigin />
+    <link rel="preconnect" href="https://github.com" />
+    <link rel="preload" as="image" href="cropperblazor.png" fetchpriority="high" />
+</HeadContent>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4 mt-md-6 px-4">
     <MudGrid Spacing="3" Justify="Justify.Center">

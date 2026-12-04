@@ -115,8 +115,13 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
 
 - **Single Local Library**: `Client` directly references `../Cropper.Blazor/Cropper.Blazor.csproj`.
 - **Routes**: `/` (Landing/Install), `/demo` (Interactive v2 Demo), `/examples/*` (Feature Examples), `/api/{name?}` (API Reference), `/migration` (v1-to-v2 Migration Guide), `/about`, `/releases`.
-- **Build Pipeline**:
+- **Component & Service Organization**:
+  - `Client/Components/Demo/`: interactive Studio (`CropperDemo.razor` + partials + extracted settings panels `CanvasShadeSettingsPanel`, `ImageElementSettingsPanel`, `SelectionElementSettingsPanel`, `GuidesHandlesSettingsPanel`, `CroppedDimensionsSettings`, `ZoomRatioSettings`, `GetSetCropperData`, dialogs, and `CropperDemoAdvancedSelections`).
+  - `Client/Models/`: canonical shared models (including `DocsSectionLink`).
+  - `Client/Services/`: zero-dependency `IJSRuntime` `UserPreferencesService`, scoped DI `HttpClient` `GitHubApiClient`, non-`async void` `RenderQueueService`.
+  - `Client/wwwroot/`: critical splash CSS inlined + non-localhost lazy `decode.min.js` in `index.html`, visibility-throttled `sw-registrator.js`, and web-optimized demo images (`<= 1440px`; multi-MB test fixtures live in `Cropper.Blazor.IntegrationTests/TestAssets/`).
+- **Build & Deploy Pipeline**:
   1. `Docs.Compiler` (`Cropper.Blazor.Client.Compiler`) scans examples & XML docs to generate `Snippets.generated.cs`, `DocStrings.generated.cs`, `*ExampleCode.html`, and `NewFilesToBuild.txt`.
   2. `excubo.webcompiler` compiles `Styles/Cropper.Blazor.Client.scss` and minifies `wwwroot/*.js`.
-  3. Blazor WebAssembly + `BlazorWasmPreRendering.Build` compiles the final client app.
+  3. Blazor WebAssembly + `BlazorWasmPreRendering.Build` compiles the final client app (`InvariantGlobalization=true`, `BlazorEnableTimeZoneSupport=false`, Release-only `InvariantTimezone=true`), and `cd.yml` updates service-worker hashes via `.github/linters/update-sw-hashes.cjs`.
 

@@ -1,22 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
-import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperSelectionInteropCommands";
 import { CropperDataInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperDataInteropCommands";
+import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperSelectionInteropCommands";
+import { createMockCanvas } from "../../Cropper.Blazor/test-utils/mockBrowserApis";
+import { createMockCropperSelection } from "../../Cropper.Blazor/test-utils/mockCropperJs";
 
 describe("async CroppedCanvasReceiver interop commands", () => {
   it("generates selection canvas without calling synchronous toDataURL", async () => {
-    const mockCanvas = document.createElement("canvas");
+    const mockCanvas = createMockCanvas();
     const toDataUrlSpy = vi.spyOn(mockCanvas, "toDataURL");
-    const selection = {
+    const selection = createMockCropperSelection({
       x: 10,
       y: 20,
       width: 120,
       height: 80,
       hidden: false,
       $toCanvas: vi.fn(async () => mockCanvas),
-    };
+    });
 
     const commands = new CropperSelectionInteropCommands(
-      () => ({ selection } as any),
+      () => ({ selection }) as any,
       () => [selection as any],
       (_id, next) => ({
         x: next.x ?? 0,
@@ -36,19 +38,19 @@ describe("async CroppedCanvasReceiver interop commands", () => {
   });
 
   it("generates cropped canvas asynchronously without synchronous toDataURL", async () => {
-    const mockCanvas = document.createElement("canvas");
+    const mockCanvas = createMockCanvas();
     const toDataUrlSpy = vi.spyOn(mockCanvas, "toDataURL");
-    const selection = {
+    const selection = createMockCropperSelection({
       x: 0,
       y: 0,
       width: 200,
       height: 100,
       hidden: false,
       $toCanvas: vi.fn(async () => mockCanvas),
-    };
+    });
 
     const commands = new CropperDataInteropCommands(
-      () => ({ selection } as any),
+      () => ({ selection }) as any,
       (_id, next) => ({
         x: next.x ?? 0,
         y: next.y ?? 0,
@@ -68,4 +70,3 @@ describe("async CroppedCanvasReceiver interop commands", () => {
     expect(toDataUrlSpy).not.toHaveBeenCalled();
   });
 });
-

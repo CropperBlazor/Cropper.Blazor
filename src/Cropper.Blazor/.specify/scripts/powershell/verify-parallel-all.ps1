@@ -68,32 +68,41 @@ function Wait-JobsFailFast {
     }
 }
 
-Write-Host "=== Phase 1: Parallel TypeScript + .NET Build & Coverage Generation ===" -ForegroundColor Green
+Write-Host "=== Phase 0: Fail-Fast TypeScript Lint, Typecheck & Webpack Build ===" -ForegroundColor Green
+
+$libDir = Join-Path $WorkspaceRoot 'Cropper.Blazor'
+$testsDir = Join-Path $WorkspaceRoot 'Cropper.Blazor.Tests'
+
+Push-Location $libDir
+try {
+    npm.cmd run lint
+    if ($LASTEXITCODE -ne 0) { throw "ESLint failed ($LASTEXITCODE)" }
+
+    npx.cmd tsc --noEmit
+    if ($LASTEXITCODE -ne 0) { throw "Library tsc failed ($LASTEXITCODE)" }
+
+    Push-Location $testsDir
+    try {
+        npx.cmd tsc --noEmit
+        if ($LASTEXITCODE -ne 0) { throw "Tests tsc failed ($LASTEXITCODE)" }
+    }
+    finally { Pop-Location }
+
+    # Build webpack bundle once before Phase 1 so MSBuild RunWebpack skips cleanly with zero race on clean checkouts
+    npm.cmd run build:debug
+    if ($LASTEXITCODE -ne 0) { throw "Webpack build:debug failed ($LASTEXITCODE)" }
+}
+finally { Pop-Location }
+
+Write-Host "`n=== Phase 1: Parallel Vitest + .NET Build & Coverage Generation ===" -ForegroundColor Green
 
 $phase1Jobs = @(
-    Start-Job -Name 'TypeScript-Lint-Build-Coverage-Unit' -ScriptBlock {
+    Start-Job -Name 'Vitest-Coverage-And-Unit' -ScriptBlock {
         $ErrorActionPreference = 'Stop'
-        $libDir = Join-Path $using:WorkspaceRoot 'Cropper.Blazor'
-        $testsDir = Join-Path $using:WorkspaceRoot 'Cropper.Blazor.Tests'
+        $jobLibDir = Join-Path $using:WorkspaceRoot 'Cropper.Blazor'
 
-        Push-Location $libDir
+        Push-Location $jobLibDir
         try {
-            npm.cmd run lint
-            if ($LASTEXITCODE -ne 0) { throw "ESLint failed ($LASTEXITCODE)" }
-
-            npx.cmd tsc --noEmit
-            if ($LASTEXITCODE -ne 0) { throw "Library tsc failed ($LASTEXITCODE)" }
-
-            Push-Location $testsDir
-            try {
-                npx.cmd tsc --noEmit
-                if ($LASTEXITCODE -ne 0) { throw "Tests tsc failed ($LASTEXITCODE)" }
-            }
-            finally { Pop-Location }
-
-            npm.cmd run build:debug
-            if ($LASTEXITCODE -ne 0) { throw "Webpack build:debug failed ($LASTEXITCODE)" }
-
             # Generates Cropper.Blazor/coverage/cobertura-coverage.xml required by Cropper.Blazor.Codecov
             npm.cmd run coverage
             if ($LASTEXITCODE -ne 0) { throw "Vitest coverage failed ($LASTEXITCODE)" }

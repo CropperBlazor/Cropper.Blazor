@@ -99,32 +99,30 @@ namespace Cropper.Blazor.Client.Pages
             string[] lines = encoded.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
             StringBuilder builder = new();
             bool inList = false;
+            bool inListItem = false;
 
             foreach (string rawLine in lines)
             {
-                AppendMarkdownLine(builder, rawLine.Trim(), ref inList);
+                AppendMarkdownLine(builder, rawLine.Trim(), ref inList, ref inListItem);
             }
 
-            if (inList)
-            {
-                builder.Append("</ul>");
-            }
+            CloseListIfOpen(builder, ref inList, ref inListItem);
 
             return builder.ToString();
         }
 
-        private static void AppendMarkdownLine(StringBuilder builder, string line, ref bool inList)
+        private static void AppendMarkdownLine(StringBuilder builder, string line, ref bool inList, ref bool inListItem)
         {
             if (string.IsNullOrEmpty(line))
             {
-                CloseListIfOpen(builder, ref inList);
+                CloseListIfOpen(builder, ref inList, ref inListItem);
                 return;
             }
 
             Match changelogMatch = FullChangelogLineRegex().Match(line);
             if (changelogMatch.Success)
             {
-                CloseListIfOpen(builder, ref inList);
+                CloseListIfOpen(builder, ref inList, ref inListItem);
                 string url = changelogMatch.Groups["url"].Value;
                 string range = changelogMatch.Groups["range"].Value;
                 builder.Append($"<div class=\"release-changelog-footer\"><span>Full Changelog:</span><a class=\"release-changelog-link\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"{url}\">{range}</a></div>");
@@ -134,7 +132,7 @@ namespace Cropper.Blazor.Client.Pages
             Match headingMatch = HeadingLineRegex().Match(line);
             if (headingMatch.Success)
             {
-                CloseListIfOpen(builder, ref inList);
+                CloseListIfOpen(builder, ref inList, ref inListItem);
                 string text = FormatInline(headingMatch.Groups["text"].Value);
                 bool isTopHeading = headingMatch.Groups["hashes"].Value.Length <= 2;
                 string tag = isTopHeading ? "h3" : "h4";
@@ -151,17 +149,34 @@ namespace Cropper.Blazor.Client.Pages
                     builder.Append("<ul class=\"release-list\">");
                     inList = true;
                 }
+                else if (inListItem)
+                {
+                    builder.Append("</li>");
+                }
 
-                builder.Append($"<li>{FormatInline(listMatch.Groups["item"].Value)}</li>");
+                builder.Append($"<li>{FormatInline(listMatch.Groups["item"].Value)}");
+                inListItem = true;
                 return;
             }
 
-            CloseListIfOpen(builder, ref inList);
+            if (inListItem)
+            {
+                builder.Append(' ').Append(FormatInline(line));
+                return;
+            }
+
+            CloseListIfOpen(builder, ref inList, ref inListItem);
             builder.Append($"<p class=\"release-paragraph\">{FormatInline(line)}</p>");
         }
 
-        private static void CloseListIfOpen(StringBuilder builder, ref bool inList)
+        private static void CloseListIfOpen(StringBuilder builder, ref bool inList, ref bool inListItem)
         {
+            if (inListItem)
+            {
+                builder.Append("</li>");
+                inListItem = false;
+            }
+
             if (inList)
             {
                 builder.Append("</ul>");

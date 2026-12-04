@@ -39,6 +39,8 @@ const args = [
   "**/obj/**",
   "--ignore-pattern",
   "**/node_modules/**",
+  "--ignore-pattern",
+  "**/coverage/**",
 ];
 
 const result = spawnSync(process.execPath, args, { stdio: "inherit" });

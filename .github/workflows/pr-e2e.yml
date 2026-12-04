@@ -18,42 +18,42 @@ on:
   workflow_dispatch:
 
 jobs:
-  resolve-suites:
-    permissions:
-      contents: read
-    name: Resolve Selected Selenium E2E Suites
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    outputs:
-      has_suites: ${{ steps.parse.outputs.has_suites }}
-      matrix: ${{ steps.parse.outputs.matrix }}
-    steps:
-      - name: Checkout resolver script
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/linters/resolve-e2e-suites.cjs
-          sparse-checkout-cone-mode: false
-
-      - name: Parse PR E2E checkboxes
-        id: parse
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: node .github/linters/resolve-e2e-suites.cjs selenium
-
   e2e-tests:
     permissions:
       contents: read
     name: Selenium E2E (${{ matrix.suite }})
-    needs: resolve-suites
-    if: needs.resolve-suites.outputs.has_suites == 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.actor != 'dependabot[bot]' &&
+        (
+          contains(github.event.pull_request.body, '[x] Run Selenium E2E tests') ||
+          contains(github.event.pull_request.body, '[X] Run Selenium E2E tests')
+        )
+      )
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
-      matrix: ${{ fromJson(needs.resolve-suites.outputs.matrix) }}
+      matrix:
+        include:
+          - suite: DocsPageTests-Examples
+            filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_
+            multi_tfm: false
+          - suite: DocsPageTests-Api
+            filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_
+            multi_tfm: false
+          - suite: CropperDemoTests
+            filter: FullyQualifiedName~CropperDemoTests
+            multi_tfm: false
+          - suite: SmartChunking-Net6-Net7
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
+            multi_tfm: true
+          - suite: SmartChunking-Net8-Net9
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
+            multi_tfm: true
+          - suite: SmartChunking-Net10-Net11
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
+            multi_tfm: true
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

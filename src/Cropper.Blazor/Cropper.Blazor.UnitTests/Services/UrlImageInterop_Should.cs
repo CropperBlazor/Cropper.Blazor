@@ -3,42 +3,30 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Bogus;
 using Bunit;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
+using Cropper.Blazor.UnitTests.TestSupport;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Moq;
 using Xunit;
 
-#if NET8_0_OR_GREATER
-using FakeNavigationManager = Bunit.TestDoubles.BunitNavigationManager;
-#else
-using Bunit.TestDoubles;
-#endif
-
 namespace Cropper.Blazor.UnitTests.Services
 {
-    public class UrlImageInterop_Should : BaseJsInteropService, IDisposable
+    public class UrlImageInterop_Should : JsInteropTestBase
     {
-        private readonly Faker _faker;
         private readonly IUrlImageInterop _urlImageInterop;
-        private const string PathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
-        private static string DefaultPathToCropperModule => $"http://localhost/{PathToCropperModule}";
 
-        public UrlImageInterop_Should() : base()
+        public UrlImageInterop_Should()
         {
-            _faker = new Faker();
-
-            FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
-            _urlImageInterop = new Faker<IUrlImageInterop>()
-                .CustomInstantiator(f => new UrlImageInterop(_testContext.JSInterop.JSRuntime, fakeNavigationManager, new CropperJsInteropOptions()))
-                .Generate();
+            _urlImageInterop = new UrlImageInterop(
+                _testContext.JSInterop.JSRuntime,
+                NavigationManager,
+                new CropperJsInteropOptions());
         }
 
         [Fact]
@@ -49,7 +37,7 @@ namespace Cropper.Blazor.UnitTests.Services
             CancellationToken cancellationToken = new();
             Mock<IBrowserFile> mockImageFile = new();
             string expectedText = _faker.Random.Word();
-            MemoryStream stream = new(Encoding.UTF8.GetBytes(expectedText));
+            using MemoryStream stream = new(Encoding.UTF8.GetBytes(expectedText));
 
             mockImageFile
                 .Setup(m => m.OpenReadStream(maxAllowedSize, cancellationToken))
@@ -63,10 +51,10 @@ namespace Cropper.Blazor.UnitTests.Services
                         invocation.Arguments[2] is null)
                 .SetVoidResult();
 
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
+            SetupCropperModule();
 
             // act
-            ImageReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+            using ImageReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                 mockImageFile.Object,
                 maxAllowedSize,
                 cancellationToken);
@@ -74,6 +62,7 @@ namespace Cropper.Blazor.UnitTests.Services
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageUsingStreamingInBackground", 1);
         }
 
         [Fact]
@@ -90,16 +79,17 @@ namespace Cropper.Blazor.UnitTests.Services
                         invocation.Arguments[2] is null)
                 .SetVoidResult();
 
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
+            SetupCropperModule();
 
             // act
-            ImageReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+            using ImageReceiver receiver = await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                 stream,
                 leaveOpen: true);
 
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageUsingStreamingInBackground", 1);
         }
 
         [Fact]
@@ -129,16 +119,17 @@ namespace Cropper.Blazor.UnitTests.Services
                         invocation.Arguments[3] is null)
                 .SetVoidResult();
 
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
+            SetupCropperModule();
 
             // act
-            ImageReceiver receiver = await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(
+            using ImageReceiver receiver = await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(
                 inputElement,
                 fileIndex);
 
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageFromInputElementInBackground", 1);
         }
 
         [Fact]
@@ -184,10 +175,10 @@ namespace Cropper.Blazor.UnitTests.Services
                     Equals(invocation.Arguments[3], explicitChunkSize))
                 .SetVoidResult();
 
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
+            SetupCropperModule();
 
             // act
-            ImageReceiver receiver = await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(
+            using ImageReceiver receiver = await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(
                 inputElement,
                 fileIndex: 0,
                 maximumReceiveChunkSize: explicitChunkSize);
@@ -195,6 +186,7 @@ namespace Cropper.Blazor.UnitTests.Services
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageFromInputElementInBackground", 1);
         }
 
         [Theory]
@@ -202,16 +194,10 @@ namespace Cropper.Blazor.UnitTests.Services
         [InlineData("BLOB:https://localhost/upper")]
         public async Task Verify_RevokeObjectUrlAsync_For_Blob_Url(string url)
         {
-            // arrange
-            _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.revokeObjectUrl", url)
-                .SetVoidResult();
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            await _urlImageInterop.RevokeObjectUrlAsync(url);
+            await SetupVoidAndVerifyAsync(
+                "cropperUrlImageHelper.revokeObjectUrl",
+                () => _urlImageInterop.RevokeObjectUrlAsync(url).AsTask(),
+                url);
         }
 
         [Theory]
@@ -225,24 +211,19 @@ namespace Cropper.Blazor.UnitTests.Services
             // act
             await _urlImageInterop.RevokeObjectUrlAsync(url);
 
-            // assert: zero JS interop calls made
+            // assert
             _testContext.JSInterop.Invocations.Should().BeEmpty();
         }
 
         [Fact]
         public async Task Verify_RevokeObjectUrlFromElementAsync()
         {
-            // arrange
             ElementReference element = new(Guid.NewGuid().ToString());
 
-            _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.revokeObjectUrlFromElement", element)
-                .SetVoidResult();
-
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
-
-            // act
-            await _urlImageInterop.RevokeObjectUrlFromElementAsync(element);
+            await SetupVoidAndVerifyAsync(
+                "cropperUrlImageHelper.revokeObjectUrlFromElement",
+                () => _urlImageInterop.RevokeObjectUrlFromElementAsync(element).AsTask(),
+                element);
         }
 
         [Fact]
@@ -251,7 +232,7 @@ namespace Cropper.Blazor.UnitTests.Services
             // act
             await _urlImageInterop.RevokeObjectUrlFromElementAsync(default);
 
-            // assert: zero JS interop calls made
+            // assert
             _testContext.JSInterop.Invocations.Should().BeEmpty();
         }
 
@@ -275,8 +256,7 @@ namespace Cropper.Blazor.UnitTests.Services
                 .ThrowsAsync(teardownException);
 #pragma warning restore BL0016
 
-            FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
-            UrlImageInterop urlImageInterop = new(disconnectedJsRuntime.Object, fakeNavigationManager, new CropperJsInteropOptions());
+            UrlImageInterop urlImageInterop = new(disconnectedJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
             ElementReference element = new(Guid.NewGuid().ToString());
 
             // act
@@ -292,21 +272,15 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_DisposeAsync()
         {
             // arrange
-            FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
-            UrlImageInterop urlImageInterop = new(_testContext.JSInterop.JSRuntime, fakeNavigationManager, new CropperJsInteropOptions());
-
-            // assert
-            VerifyLoadCropperModule(DefaultPathToCropperModule);
+            UrlImageInterop urlImageInterop = new(_testContext.JSInterop.JSRuntime, NavigationManager, new CropperJsInteropOptions());
+            SetupCropperModule();
 
             // act
             await urlImageInterop.TryLoadModuleAsync();
             await urlImageInterop.DisposeAsync();
-        }
 
-        public void Dispose()
-        {
-            _testContext.Dispose();
-            GC.SuppressFinalize(this);
+            // assert
+            _testContext.JSInterop.VerifyInvoke("import", 1);
         }
     }
 }

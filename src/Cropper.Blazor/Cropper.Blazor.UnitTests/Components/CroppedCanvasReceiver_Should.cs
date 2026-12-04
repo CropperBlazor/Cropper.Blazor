@@ -1,10 +1,10 @@
 using System;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
+using Cropper.Blazor.Testing;
 using FluentAssertions;
 using Microsoft.JSInterop;
 using Moq;
@@ -17,33 +17,24 @@ namespace Cropper.Blazor.UnitTests.Components
         [Theory]
         [InlineData(nameof(CroppedCanvasReceiver.ReceiveCanvasReference))]
         [InlineData(nameof(CroppedCanvasReceiver.HandleCanvasProcessingError))]
-        public void Verify_Method_To_Be_Invokable_From_JS<T>(string methodName)
+        public void Verify_Method_To_Be_Invokable_From_JS(string methodName)
         {
-            // act
-            MethodInfo? methodInfo = typeof(CroppedCanvasReceiver)
-                .GetMethod(methodName);
-
-            JSInvokableAttribute? attribute = methodInfo!
-                .GetCustomAttribute<JSInvokableAttribute>();
-
-            // assert
-            attribute.Should().NotBeNull();
+            JsInvokableAssertions.AssertJsInvokable(typeof(CroppedCanvasReceiver), methodName);
         }
 
         [Fact]
         public async Task ReceiveCanvasReference_Should_Set_CroppedCanvas_Property()
         {
             // arrange
-            Mock<IJSObjectReference> mockJsRef = new Mock<IJSObjectReference>();
-            TaskCompletionSource<CroppedCanvas> tcs = new TaskCompletionSource<CroppedCanvas>();
-            CancellationToken cancellationToken = new CancellationToken();
+            Mock<IJSObjectReference> mockJsRef = new();
+            TaskCompletionSource<CroppedCanvas> tcs = new();
+            CancellationToken cancellationToken = new();
 
-            var receiver = new CroppedCanvasReceiver(
+            using CroppedCanvasReceiver receiver = new(
                 (canvas, token) =>
                 {
                     tcs.TrySetResult(canvas);
-                    cancellationToken.Should().BeEquivalentTo(token);
-
+                    token.Should().BeEquivalentTo(cancellationToken);
                     return Task.CompletedTask;
                 },
                 cancellationToken);
@@ -52,24 +43,22 @@ namespace Cropper.Blazor.UnitTests.Components
             await receiver.ReceiveCanvasReference(mockJsRef.Object);
 
             // assert
-            var completedCroppedCanvasTask = await tcs.Task;
-
+            CroppedCanvas completedCanvas = await tcs.Task;
             receiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeSameAs(mockJsRef.Object);
-            completedCroppedCanvasTask.Should().BeSameAs(receiver.CroppedCanvas);
+            completedCanvas.Should().BeSameAs(receiver.CroppedCanvas);
         }
 
         [Fact]
         public async Task ReceiveCanvasReference_Should_Pass_Filled_JSObjectReference_To_Callback()
         {
             // arrange
-            Mock<IJSObjectReference> mockJsRef = new Mock<IJSObjectReference>();
+            Mock<IJSObjectReference> mockJsRef = new();
             CroppedCanvas? receivedCanvas = null;
 
-            var receiver = new CroppedCanvasReceiver(
+            using CroppedCanvasReceiver receiver = new(
                 (canvas, _) =>
                 {
                     receivedCanvas = canvas;
-
                     return Task.CompletedTask;
                 },
                 CancellationToken.None);
@@ -87,8 +76,8 @@ namespace Cropper.Blazor.UnitTests.Components
         public async Task ReceiveCanvasReference_Should_Handle_Null_Callback_Gracefully()
         {
             // arrange
-            Mock<IJSObjectReference> mockJsRef = new Mock<IJSObjectReference>();
-            var receiver = new CroppedCanvasReceiver(null!, CancellationToken.None);
+            Mock<IJSObjectReference> mockJsRef = new();
+            using CroppedCanvasReceiver receiver = new(null!, CancellationToken.None);
 
             // act
             await receiver.ReceiveCanvasReference(mockJsRef.Object);
@@ -103,7 +92,7 @@ namespace Cropper.Blazor.UnitTests.Components
         {
             // arrange
             Mock<IJSObjectReference> mockJsRef = new();
-            CroppedCanvasReceiver receiver = new();
+            using CroppedCanvasReceiver receiver = new();
 
             // act
             await receiver.ReceiveCanvasReference(mockJsRef.Object);
@@ -118,7 +107,7 @@ namespace Cropper.Blazor.UnitTests.Components
         public async Task HandleCanvasProcessingError_Should_Fault_GetCroppedCanvasAsync_With_ImageProcessingException()
         {
             // arrange
-            CroppedCanvasReceiver receiver = new();
+            using CroppedCanvasReceiver receiver = new();
 
             // act
             await receiver.HandleCanvasProcessingError("Canvas creation failed");
@@ -136,7 +125,7 @@ namespace Cropper.Blazor.UnitTests.Components
             // arrange
             Mock<IJSObjectReference> mockJsRef = new();
             mockJsRef.Setup(r => r.DisposeAsync()).Returns(ValueTask.CompletedTask);
-            CroppedCanvasReceiver receiver = new();
+            using CroppedCanvasReceiver receiver = new();
 
             // act
             receiver.Cancel();
@@ -184,7 +173,8 @@ namespace Cropper.Blazor.UnitTests.Components
             cts.Cancel();
 
             // act & assert
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => receiver.GetCroppedCanvasAsync(cts.Token));
+            Func<Task> act = async () => await receiver.GetCroppedCanvasAsync(cts.Token);
+            await act.Should().ThrowAsync<OperationCanceledException>();
             receiver.IsCanceled.Should().BeTrue();
 
             await receiver.ReceiveCanvasReference(mockJsRef.Object);

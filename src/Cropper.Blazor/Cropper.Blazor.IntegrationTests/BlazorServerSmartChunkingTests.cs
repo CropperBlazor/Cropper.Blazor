@@ -603,6 +603,12 @@ public abstract class BlazorServerSmartChunkingTestsBase
     private static string GetExistingProjectImagePath(string fileName)
     {
         string repoRoot = FindRepoRoot();
+        string testAssetPath = Path.Combine(repoRoot, "src", "Cropper.Blazor", "Cropper.Blazor.IntegrationTests", "TestAssets", fileName);
+        if (File.Exists(testAssetPath))
+        {
+            return testAssetPath;
+        }
+
         string path = Path.Combine(repoRoot, "src", "Cropper.Blazor", "Client", "wwwroot", "images", fileName);
         if (!File.Exists(path))
         {

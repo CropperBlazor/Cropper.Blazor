@@ -1,28 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isBlobUrl } from "../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
 import { CropperBlazor as BlobHelper } from "../../Cropper.Blazor/Cropper/helpers/blob-helper";
 import { CropperBlazor as UrlHelper } from "../../Cropper.Blazor/Cropper/helpers/cropper-url-image-helper";
 import { CropperBackgroundExports } from "../../Cropper.Blazor/Cropper/services/cropperBackgroundExports";
-import { isBlobUrl } from "../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
+import {
+  createMockCanvas,
+  stubObjectUrls,
+  type ObjectUrlStubHandle,
+} from "../../Cropper.Blazor/test-utils/mockBrowserApis";
+import { createMockImageReceiver } from "../../Cropper.Blazor/test-utils/mockDotNet";
+import { createStreamableBlob } from "../../Cropper.Blazor/test-utils/mockStreams";
 
 describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
-  const activeBlobUrls = new Set<string>();
+  let objectUrls: ObjectUrlStubHandle;
   let urlCounter = 0;
 
   beforeEach(() => {
-    activeBlobUrls.clear();
     urlCounter = 0;
-    URL.createObjectURL = vi.fn(() => {
-      const url = `blob:http://localhost/stress-${++urlCounter}`;
-      activeBlobUrls.add(url);
-      return url;
-    });
-    URL.revokeObjectURL = vi.fn((url: string) => {
-      activeBlobUrls.delete(url);
-    });
+    objectUrls = stubObjectUrls(() => `blob:http://localhost/stress-${++urlCounter}`);
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    objectUrls.restore();
     vi.restoreAllMocks();
   });
 
@@ -33,42 +33,31 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
       source[i] = (i >> 12) & 0xff;
     }
 
-    const blob = new Blob([source.buffer]);
-    Object.defineProperty(blob, "stream", {
-      configurable: true,
-      value: () =>
-        new ReadableStream<Uint8Array<ArrayBuffer>>({
-          start(controller) {
-            controller.enqueue(source);
-            controller.close();
-          },
-        }),
-    });
-
+    const blob = createStreamableBlob(source);
     const signalRBudget = 30 * 1024;
     const receivedChunks: Uint8Array[] = [];
     let completed = false;
 
-    const receiver = {
-      invokeMethodAsync: vi.fn(async (method: string, arg?: Uint8Array) => {
-        if (method === "ReceiveImageChunk" && arg) {
-          // Verify zero-copy subarray view shares original ArrayBuffer without copying
-          expect(arg.buffer).toBe(source.buffer);
-          // Verify serialized Base64 frame + 256 B SignalR envelope reserve fits within 30 KB budget
-          const base64Size = Math.ceil(arg.byteLength / 3) * 4;
-          expect(base64Size + 256).toBeLessThanOrEqual(signalRBudget);
-          receivedChunks.push(arg);
-          return true;
-        }
-        if (method === "CompleteImageTransfer") {
-          completed = true;
-        }
+    const receiver = createMockImageReceiver(async (method, arg) => {
+      if (method === "ReceiveImageChunk" && arg instanceof Uint8Array) {
+        // Verify zero-copy subarray view shares original ArrayBuffer without copying
+        expect(arg.buffer).toBe(source.buffer);
+        // Verify serialized Base64 frame + 256 B SignalR envelope reserve fits within 30 KB budget
+        const base64Size = Math.ceil(arg.byteLength / 3) * 4;
+        expect(base64Size + 256).toBeLessThanOrEqual(signalRBudget);
+        receivedChunks.push(arg);
         return true;
-      }),
-    };
+      }
+
+      if (method === "CompleteImageTransfer") {
+        completed = true;
+      }
+
+      return true;
+    });
 
     const startMs = performance.now();
-    await BlobHelper.Helpers.readBlobInChunks(blob, receiver as any, signalRBudget);
+    await BlobHelper.Helpers.readBlobInChunks(blob, receiver, signalRBudget);
     const elapsedMs = performance.now() - startMs;
 
     expect(completed).toBe(true);
@@ -105,18 +94,17 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
     });
 
     let receivedFrames = 0;
-    const receiver = {
-      invokeMethodAsync: vi.fn(async (method: string) => {
-        if (method === "ReceiveImageChunk") {
-          receivedFrames++;
-          // Cancel on 5th frame
-          return receivedFrames < 5;
-        }
-        return true;
-      }),
-    };
+    const receiver = createMockImageReceiver(async (method) => {
+      if (method === "ReceiveImageChunk") {
+        receivedFrames++;
+        // Cancel on 5th frame
+        return receivedFrames < 5;
+      }
 
-    await BlobHelper.Helpers.readBlobInChunks(blob, receiver as any, 30 * 1024);
+      return true;
+    });
+
+    await BlobHelper.Helpers.readBlobInChunks(blob, receiver, 30 * 1024);
 
     expect(receivedFrames).toBe(5);
     expect(readerCanceled).toBe(true);
@@ -128,9 +116,7 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
   it("leaves zero leaked blob URLs across 100 rapid zero-copy exports, cancels, and revocations", async () => {
     vi.useFakeTimers();
     const helper = new UrlHelper.Helpers.CropperUrlImageHelper();
-    const mockCanvas = {
-      toBlob: vi.fn((cb: (b: Blob | null) => void) => cb(new Blob([new Uint8Array([1, 2, 3])]))),
-    } as unknown as HTMLCanvasElement;
+    const mockCanvas = createMockCanvas({ blob: new Blob([new Uint8Array([1, 2, 3])]) });
 
     const exportsHelper = new CropperBackgroundExports(
       { getCroppedCanvas: vi.fn(async () => mockCanvas) },
@@ -147,26 +133,24 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
 
     for (let i = 0; i < 100; i++) {
       const shouldCancel = i % 3 === 0;
-      const receiver = {
-        invokeMethodAsync: vi.fn(async (method: string, bytes?: Uint8Array) => {
-          if (method === "CompleteImageTransferWithChunk") {
-            if (shouldCancel) {
-              return false;
-            }
-            if (bytes) {
-              acceptedUrls.push(new TextDecoder().decode(bytes));
-            }
-            return true;
+      const receiver = createMockImageReceiver(async (method, bytes) => {
+        if (method === "CompleteImageTransferWithChunk") {
+          if (shouldCancel) {
+            return false;
+          }
+          if (ArrayBuffer.isView(bytes)) {
+            acceptedUrls.push(new TextDecoder().decode(bytes));
           }
           return true;
-        }),
-      };
+        }
+        return true;
+      });
 
       exportsHelper.sendSelectionCanvasObjectUrlByIndexInBackground(
         "stress-id",
         0,
         {},
-        receiver as any,
+        receiver,
         "image/png",
         1,
         30 * 1024,
@@ -176,7 +160,7 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
     await vi.runAllTimersAsync();
 
     // All canceled exports must already have auto-revoked their orphaned blob URLs
-    expect(activeBlobUrls.size).toBe(acceptedUrls.length);
+    expect(objectUrls.activeUrls.size).toBe(acceptedUrls.length);
     expect(acceptedUrls.every((u) => isBlobUrl(u))).toBe(true);
 
     // Revoking all accepted URLs via element & direct calls must leave 0 leaked URLs
@@ -191,6 +175,6 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
     }
 
     await vi.runAllTimersAsync();
-    expect(activeBlobUrls.size).toBe(0);
+    expect(objectUrls.activeUrls.size).toBe(0);
   });
 });

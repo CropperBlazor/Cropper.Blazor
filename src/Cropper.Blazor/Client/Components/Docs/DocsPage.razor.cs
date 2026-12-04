@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Cropper.Blazor.Client.Models;
 using Cropper.Blazor.Client.Services;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -99,7 +100,12 @@ namespace Cropper.Blazor.Client.Components.Docs
             return item.Title;
         }
 
-        internal async void AddSection(DocsSectionLink sectionLinkInfo, DocsPageSection section)
+        internal void AddSection(DocsSectionLink sectionLinkInfo, DocsPageSection section)
+        {
+            _ = AddSectionAsync(sectionLinkInfo, section);
+        }
+
+        private async Task AddSectionAsync(DocsSectionLink sectionLinkInfo, DocsPageSection section)
         {
             _bufferedSections.Enqueue(sectionLinkInfo);
 

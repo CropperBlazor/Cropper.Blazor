@@ -30,6 +30,7 @@
    - `Client` references **only the single local `Cropper.Blazor` project library** (never simultaneous dual v1/v2 package references).
    - Use `<CropperViewer>` / `cropper-viewer` elements for live previews and selection cards rather than redundant canvas snapshot data URLs.
    - Style custom selections using Cropper.js v2 custom elements (`cropper-selection`, `data-cropper-face`) and Shadow DOM — never dead Cropper.js v1 `.cropper-crop-box .cropper-face` selectors or `cropper.min.css`.
+   - Keep interactive demo components under `Client/Components/Demo/` (`Cropper.Blazor.Client.Components.Demo`), extract complex settings panels into dedicated `.razor` components instead of inline `@code` `RenderFragment` blocks, keep static styles in scoped `.razor.css`/SCSS, avoid `Task.Run` UI debouncing or `async void` in Blazor WASM, and keep `Client/wwwroot/images/` optimized (store multi-MB test fixtures in `Cropper.Blazor.IntegrationTests/TestAssets/`).
    - Preserve `data-testid` hooks on interactive demo controls and maintain structured, responsive, accessible MudBlazor layouts across desktop and mobile viewports.
 
 ---
@@ -64,11 +65,12 @@ Every feature or hybrid change MUST satisfy the following gates locally (**do NO
 1. **Documentation & Migration Guide Update**: Whenever adding or modifying public features, APIs, options, or breaking changes, update the docs (`docs/`, `Client` examples) and the v1-to-v2 migration guide (`docs/migration-v1-to-v2.md` and `Client/Pages/Migration/MigrationGuidePage.razor`).
 2. **TypeScript Lint & Formatting**: `npm.cmd run lint` in `Cropper.Blazor/` (0 errors, 0 warnings).
 3. **TypeScript Bundle & Declarations Build**: `npm.cmd run build:debug` (or `build:production`) in `Cropper.Blazor/` producing `wwwroot/cropperJsInterop.min.js` and `.d.ts` files cleanly.
-4. **Vitest Coverage & Unit Suites (100% passing)**:
-   - `npm.cmd run coverage` in `Cropper.Blazor/` (all `*.coverage.test.ts` pass).
+4. **Vitest Coverage & Unit Suites (100% passing, parallelized)**:
+   - Keep `fileParallelism: true, isolate: true, pool: "forks"` in `vitest.coverage.config.ts` and `vitest.config.ts`, using fake timers instead of real `setTimeout` sleeps.
+   - `npm.cmd run coverage` in `Cropper.Blazor/` (all `*.coverage.test.ts` pass at 100% Stmts/Branch/Funcs/Lines).
    - `npm.cmd test` in `Cropper.Blazor/` (runs `Cropper.Blazor.Tests`; all `*.test.ts` pass; all TypeScript tests belong in Vitest).
-5. **C# Unit Tests (100% passing; excluding E2E, LintTests, and Codecov)**:
-   - `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (Arrange-Act-Assert convention; all tests pass across all target frameworks `net6.0`–`net11.0`).
+5. **C# Unit Tests (100% passing, parallelized; excluding E2E, LintTests, and Codecov)**:
+   - `dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj` (Arrange-Act-Assert convention; `CollectionPerClass` parallelism with balanced focused classes and zero mutable `static` test state; all tests pass across `net6.0`–`net11.0`).
 6. **Library & Client Compilation**:
    - `dotnet build Cropper.Blazor/Cropper.Blazor.csproj` (XML docs clean, 0 errors).
    - `dotnet build Client/Cropper.Blazor.Client.csproj` (docs compiler snippets/docstrings + webcompiler assets + Blazor compilation pass).
@@ -91,7 +93,7 @@ Every feature or hybrid change MUST satisfy the following gates locally (**do NO
 
 3. **Background Execution & Zero Polling**
    - Launch slow builds, test suites, and linters in the background and rely on reactive completion notifications — never poll in a loop and never use shell `sleep`.
-   - Never edit or rebuild files currently locked or served by an active background build or E2E run.
+   - Never edit or rebuild files currently locked or served by an active background build or E2E run (in particular, never run `verify-seo-and-quality.ps1` concurrently with active Selenium E2E because `Sitemap.Generator` rebuilds `Client` and invalidates fingerprinted `.wasm`/`.pdb` SRI hashes).
 
 4. **Streamlining, Summarization & Token Budget Optimization**
    - Read targeted line ranges (`StartLine`/`EndLine`) rather than whole large files; use `--nologo --verbosity minimal` on routine builds/tests and reserve verbose output for failure diagnosis.

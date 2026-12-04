@@ -67,7 +67,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "compilers", "compilers", "{
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "client", "client", "{F1F172F4-034C-4478-91E4-CBD21A8119B3}"
 	ProjectSection(SolutionItems) = preProject
-		Client\compilerconfig.json = Client\compilerconfig.json
 		Client\.config\dotnet-tools.json = Client\.config\dotnet-tools.json
 		Client\excubowebcompiler.json = Client\excubowebcompiler.json
 	EndProjectSection

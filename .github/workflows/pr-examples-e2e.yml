@@ -18,42 +18,34 @@ on:
   workflow_dispatch:
 
 jobs:
-  resolve-suites:
-    permissions:
-      contents: read
-    name: Resolve Selected Examples E2E Suites
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    outputs:
-      has_suites: ${{ steps.parse.outputs.has_suites }}
-      matrix: ${{ steps.parse.outputs.matrix }}
-    steps:
-      - name: Checkout resolver script
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/linters/resolve-e2e-suites.cjs
-          sparse-checkout-cone-mode: false
-
-      - name: Parse PR Examples E2E checkboxes
-        id: parse
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: node .github/linters/resolve-e2e-suites.cjs examples
-
   examples-e2e:
     permissions:
       contents: read
     name: Examples E2E (${{ matrix.suite }})
-    needs: resolve-suites
-    if: needs.resolve-suites.outputs.has_suites == 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.actor != 'dependabot[bot]' &&
+        (
+          contains(github.event.pull_request.body, '[x] Run Examples E2E tests') ||
+          contains(github.event.pull_request.body, '[X] Run Examples E2E tests')
+        )
+      )
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
-      matrix: ${{ fromJson(needs.resolve-suites.outputs.matrix) }}
+      matrix:
+        include:
+          - suite: Examples-Net6-Net8-Mvc7
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net6_Net8_Mvc7
+          - suite: Examples-Net9-Net11
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net9_Net11
+          - suite: SmartChunking-Net6-Net7
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
+          - suite: SmartChunking-Net8-Net9
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
+          - suite: SmartChunking-Net10-Net11
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

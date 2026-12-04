@@ -7,7 +7,12 @@ module.exports = defineConfig([
     globalIgnores(['**/node_modules/**', '**/coverage/**', '**/wwwroot/**']),
 
     {
-        files: ['Cropper/**/*.{ts,tsx,mts,cts}', 'vitest.coverage.config.ts', 'webpack.config.js'],
+        files: [
+            'Cropper/**/*.{ts,tsx,mts,cts}',
+            'test-utils/**/*.{ts,tsx,mts,cts}',
+            'vitest.coverage.config.ts',
+            'webpack.config.js',
+        ],
 
         languageOptions: {
             parser: tsParser,

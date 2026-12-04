@@ -18,6 +18,10 @@ namespace Cropper.Blazor.Testing
             ServiceLifetime lifetime)
         {
             return serviceDescriptor.ServiceType == typeof(TService)
+                && (serviceDescriptor.ImplementationType == typeof(TInstance)
+                    || serviceDescriptor.ImplementationInstance is TInstance
+                    || (serviceDescriptor.ImplementationFactory is not null
+                        && typeof(TInstance).IsAssignableFrom(serviceDescriptor.ImplementationFactory.Method.ReturnType)))
                 && serviceDescriptor.Lifetime == lifetime;
         }
     }

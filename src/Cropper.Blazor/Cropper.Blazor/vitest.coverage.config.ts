@@ -8,8 +8,8 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     include: ["Cropper/**/*.coverage.test.ts"],
-    fileParallelism: false,
-    isolate: false,
+    fileParallelism: true,
+    isolate: true,
     pool: "forks",
     coverage: {
       provider: "istanbul",

@@ -57,7 +57,7 @@
     font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
     line-height: 1.45;
     border-radius: 5px;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: subpixel-antialiased;
 
     &.docs-code-primary {
@@ -107,4 +107,8 @@
 
 .text-anywhere-wrap {
     overflow-wrap: anywhere;
+}
+
+.mud-table-cell .docs-code {
+    white-space: nowrap;
 }

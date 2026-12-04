@@ -17,7 +17,8 @@
     "./Cropper/**/*.test.ts",
     "./Cropper/**/*.spec.ts",
     "../Cropper.Blazor/Cropper/**/*.ts",
-    "../Cropper.Blazor/Cropper/**/*.d.ts"
+    "../Cropper.Blazor/Cropper/**/*.d.ts",
+    "../Cropper.Blazor/test-utils/**/*.ts"
   ],
   "exclude": [ "./node_modules" ]
 }

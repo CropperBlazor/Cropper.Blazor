@@ -1,4 +1,4 @@
-using Cropper.Blazor.Client.Components;
+using Cropper.Blazor.Client.Components.Demo;
 using Cropper.Blazor.Client.Enums;
 using Cropper.Blazor.Models;
 

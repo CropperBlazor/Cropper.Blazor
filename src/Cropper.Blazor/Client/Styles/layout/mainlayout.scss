@@ -60,7 +60,7 @@
 
 .cropperblazor-docs,
 .cropperblazor-landingpage {
-    overflow: hidden;
+    overflow-x: clip;
 
     .docs-single-link .mud-nav-link {
         font-weight: 500 !important;

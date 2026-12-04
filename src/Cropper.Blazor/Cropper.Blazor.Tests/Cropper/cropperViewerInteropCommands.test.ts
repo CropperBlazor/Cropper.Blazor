@@ -1,20 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CropperViewerInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperViewerInteropCommands";
+import {
+  createMockCropperSelection,
+  type MockCropperViewer,
+} from "../../Cropper.Blazor/test-utils/mockCropperJs";
 
-describe("cropper viewer performance behavior", () => {
+describe("cropper viewer interop behavior", () => {
   function createSelection(id = "selection-1") {
-    return {
-      id,
+    const selection = createMockCropperSelection({
       x: 0,
       y: 0,
       width: 100,
       height: 100,
-      setAttribute(name: string, value: string) {
-        if (name === "id") {
-          this.id = value;
-        }
-      },
-    } as any;
+    });
+    selection.id = id;
+    return selection;
   }
 
   function createSelectionWithoutId() {
@@ -25,7 +25,7 @@ describe("cropper viewer performance behavior", () => {
     const host = document.createElement("div");
     const selection = createSelection();
     const commands = new CropperViewerInteropCommands(
-      () => ({ selection } as any),
+      () => ({ selection }) as any,
       new WeakMap(),
     );
 
@@ -46,7 +46,7 @@ describe("cropper viewer performance behavior", () => {
     const selection = createSelection();
     let hasParts = true;
     const commands = new CropperViewerInteropCommands(
-      () => hasParts ? ({ selection } as any) : undefined,
+      () => (hasParts ? ({ selection } as any) : undefined),
       new WeakMap(),
     );
 
@@ -63,7 +63,7 @@ describe("cropper viewer performance behavior", () => {
     const host = document.createElement("div");
     let selection = createSelection("selection-1");
     const commands = new CropperViewerInteropCommands(
-      () => ({ selection } as any),
+      () => ({ selection }) as any,
       new WeakMap(),
     );
 
@@ -84,42 +84,53 @@ describe("cropper viewer performance behavior", () => {
     const host = document.createElement("div");
     const selections = [createSelection("selection-1"), createSelection("selection-2")];
     const commands = new CropperViewerInteropCommands(
-      () => ({
-        instance: {
-          getCropperSelections: () => selections,
-        },
-        selection: selections[0],
-      } as any),
+      () =>
+        ({
+          instance: {
+            getCropperSelections: () => selections,
+          },
+          selection: selections[0],
+        }) as any,
       new WeakMap(),
     );
 
     commands.initializeViewer("cropper-id", host, 1);
 
-    expect(host.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id-1");
+    expect(host.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id-1",
+    );
     expect(selections[1].id).toBe("cropper-selection-cropper-id-1");
   });
 
   it("rebases inactive indexed selections away from the active fallback id", () => {
     const activeHost = document.createElement("div");
     const secondHost = document.createElement("div");
-    const selections = [createSelection("cropper-selection-cropper-id"), createSelection("cropper-selection-cropper-id")];
+    const selections = [
+      createSelection("cropper-selection-cropper-id"),
+      createSelection("cropper-selection-cropper-id"),
+    ];
     selections[0].active = true;
     selections[1].active = false;
     const commands = new CropperViewerInteropCommands(
-      () => ({
-        instance: {
-          getCropperSelections: () => selections,
-        },
-        selection: selections[0],
-      } as any),
+      () =>
+        ({
+          instance: {
+            getCropperSelections: () => selections,
+          },
+          selection: selections[0],
+        }) as any,
       new WeakMap(),
     );
 
     commands.initializeViewer("cropper-id", activeHost);
     commands.initializeViewer("cropper-id", secondHost, 1);
 
-    expect(activeHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id");
-    expect(secondHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id-1");
+    expect(activeHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id",
+    );
+    expect(secondHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id-1",
+    );
     expect(selections[0].id).toBe("cropper-selection-cropper-id");
     expect(selections[1].id).toBe("cropper-selection-cropper-id-1");
   });
@@ -129,20 +140,25 @@ describe("cropper viewer performance behavior", () => {
     const secondHost = document.createElement("div");
     const selections = [createSelectionWithoutId(), createSelectionWithoutId()];
     const commands = new CropperViewerInteropCommands(
-      () => ({
-        instance: {
-          getCropperSelections: () => selections,
-        },
-        selection: selections[0],
-      } as any),
+      () =>
+        ({
+          instance: {
+            getCropperSelections: () => selections,
+          },
+          selection: selections[0],
+        }) as any,
       new WeakMap(),
     );
 
     commands.initializeViewer("cropper-id", firstHost, 0);
     commands.initializeViewer("cropper-id", secondHost, 1);
 
-    expect(firstHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id-0");
-    expect(secondHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id-1");
+    expect(firstHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id-0",
+    );
+    expect(secondHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id-1",
+    );
     expect(selections[0].id).toBe("cropper-selection-cropper-id-0");
     expect(selections[1].id).toBe("cropper-selection-cropper-id-1");
   });
@@ -153,20 +169,25 @@ describe("cropper viewer performance behavior", () => {
     const selections = [createSelectionWithoutId()];
     selections[0].active = true;
     const commands = new CropperViewerInteropCommands(
-      () => ({
-        instance: {
-          getCropperSelections: () => selections,
-        },
-        selection: selections[0],
-      } as any),
+      () =>
+        ({
+          instance: {
+            getCropperSelections: () => selections,
+          },
+          selection: selections[0],
+        }) as any,
       new WeakMap(),
     );
 
     commands.initializeViewer("cropper-id", liveHost);
     commands.initializeViewer("cropper-id", firstCardHost, 0);
 
-    expect(liveHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id");
-    expect(firstCardHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe("#cropper-selection-cropper-id");
+    expect(liveHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id",
+    );
+    expect(firstCardHost.querySelector("cropper-viewer")?.getAttribute("selection")).toBe(
+      "#cropper-selection-cropper-id",
+    );
     expect(selections[0].id).toBe("cropper-selection-cropper-id");
   });
 
@@ -174,15 +195,15 @@ describe("cropper viewer performance behavior", () => {
     const host = document.createElement("div");
     const selection = createSelection();
     const commands = new CropperViewerInteropCommands(
-      () => ({ selection } as any),
+      () => ({ selection }) as any,
       new WeakMap(),
     );
 
     commands.initializeViewer("cropper-id", host);
-    const viewer = host.querySelector("cropper-viewer") as any;
-    viewer.$render = (renderedSelection: any) => {
+    const viewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+    viewer.$render = vi.fn((renderedSelection) => {
       viewer.renderedSelection = renderedSelection;
-    };
+    });
     selection.x = 24;
     selection.y = 32;
     selection.width = 160;

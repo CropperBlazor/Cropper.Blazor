@@ -112,7 +112,7 @@ public sealed class EditorConfigLintTests
     {
         string repoRoot = NativeLinterRunner.FindGitRepositoryRoot();
         NativeLinterRunner.RunNpx(
-            "--yes editorconfig-checker -exclude \"(^|/|\\\\)(\\.vs|\\.idea|node_modules|bin|obj|TestResults|Reports|coverage|examples|\\.git)(/|\\\\)|\\.cs$|\\.min\\.(js|css)$|\\.generated\\.cs$|Cropper\\.Blazor\\.Client\\.css$|package-lock\\.json$\"",
+            "--yes editorconfig-checker -exclude \"(^|/|\\\\)(\\.vs|\\.idea|node_modules|bin|obj|TestResults|Reports|coverage|examples|\\.git)(/|\\\\)|\\.cs$|\\.min\\.(js|css)$|\\.generated\\.cs$|ExampleCode\\.html$|Cropper\\.Blazor\\.Client\\.css$|package-lock\\.json$\"",
             repoRoot);
     }
 }

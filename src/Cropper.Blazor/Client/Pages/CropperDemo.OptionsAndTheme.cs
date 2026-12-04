@@ -28,22 +28,22 @@ namespace Cropper.Blazor.Client.Pages
             _reinitializeDebounceCts?.Cancel();
             _reinitializeDebounceCts?.Dispose();
             _reinitializeDebounceCts = new CancellationTokenSource();
-            CancellationToken token = _reinitializeDebounceCts.Token;
+            _ = DebounceReinitializeAsync(debounceMilliseconds, _reinitializeDebounceCts.Token);
+        }
 
-            _ = Task.Run(async () =>
+        private async Task DebounceReinitializeAsync(int debounceMilliseconds, CancellationToken token)
+        {
+            try
             {
-                try
+                await Task.Delay(debounceMilliseconds, token);
+                if (!token.IsCancellationRequested)
                 {
-                    await Task.Delay(debounceMilliseconds, token);
-                    if (!token.IsCancellationRequested)
-                    {
-                        await InvokeAsync(ReinitializeCropper);
-                    }
+                    await InvokeAsync(ReinitializeCropper);
                 }
-                catch (TaskCanceledException)
-                {
-                }
-            }, token);
+            }
+            catch (TaskCanceledException)
+            {
+            }
         }
 
         private void SetAutoCropArea(decimal value)

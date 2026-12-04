@@ -21,7 +21,7 @@
 <MudContainer MaxWidth="MaxWidth.Large" Class="mt-5 px-4">
     <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true" Class="responsive-page-title">About</MudText>
     <MudText Typo="Typo.subtitle1" Class="mud-text-secondary mb-4">
-        <span style="color: var(--mud-palette-primary)"><b>Cropper.Blazor</b></span> is a community-driven initiative aimed at enhancing image cropping in Blazor applications. With a dedicated group of motivated contributors, it's an open invitation for all to join in and make this library even better.
+        <strong class="mud-text-primary">Cropper.Blazor</strong> is a community-driven initiative aimed at enhancing image cropping in Blazor applications. With a dedicated group of motivated contributors, it's an open invitation for all to join in and make this library even better.
     </MudText>
 
     <div class="d-flex flex-wrap gap-2 mb-8">
@@ -43,7 +43,7 @@
         Core Team
     </MudText>
     <MudText Class="mud-text-secondary mb-6">
-        The Core Team guides, develops, and maintains the <span style="color: var(--mud-palette-primary)"><b>Cropper.Blazor</b></span> project.
+        The Core Team guides, develops, and maintains the <strong class="mud-text-primary">Cropper.Blazor</strong> project.
     </MudText>
     <MudGrid Spacing="3">
         @foreach (var teamMember in TeamMembers)
@@ -61,7 +61,7 @@
                             <div class="d-flex flex-column">
                                 <MudText Typo="Typo.h6">@teamMember.Name</MudText>
 
-                                <MudText Typo="Typo.body1" Color="Color.Primary" Style="font-weight:500;">@teamMember.Role</MudText>
+                                <MudText Typo="Typo.body1" Color="Color.Primary" Class="fw-medium">@teamMember.Role</MudText>
                             </div>
                         </CardHeaderContent>
                         <CardHeaderActions>

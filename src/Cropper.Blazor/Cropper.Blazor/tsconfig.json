@@ -21,6 +21,7 @@
     "./Cropper/types/global/*.d.ts",
     "./node_modules/cropperjs/dist/cropper.d.ts",
     "./Cropper/**/*.ts",
-    "./Cropper/*.ts"
+    "./Cropper/*.ts",
+    "./test-utils/**/*.ts"
   ]
 }

@@ -10,6 +10,7 @@
 	<PropertyGroup>
 		<InvariantGlobalization>true</InvariantGlobalization>
 		<BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
+		<InvariantTimezone Condition="'$(Configuration)' == 'Release'">true</InvariantTimezone>
 		<BlazorWebAssemblyPreserveCollationData>false</BlazorWebAssemblyPreserveCollationData>
 		<PublishTrimmed>true</PublishTrimmed>
 		<RunAOTCompilation>false</RunAOTCompilation>
@@ -24,7 +25,6 @@
 		<PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
 		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
-		<PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
 	</ItemGroup>
 
 	<!--Project dependencies-->
@@ -146,24 +146,13 @@
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/helper.min.js')" Text="Missing helper.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/sw-registrator.min.js')" Text="Missing sw-registrator.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/NewFilesToBuild.txt')" Text="Missing NewFilesToBuild.txt" />
-		<ItemGroup>
-			<Content Include="wwwroot/Cropper.Blazor.Client.min.css" Condition="!Exists('wwwroot/Cropper.Blazor.Client.min.css')" />
-			<Content Include="wwwroot/service-worker.min.js" Condition="!Exists('wwwroot/service-worker.min.js')" />
-			<Content Include="wwwroot/service-worker.published.min.js" Condition="!Exists('wwwroot/service-worker.published.min.js')" />
-			<Content Include="wwwroot/helper.min.js" Condition="!Exists('wwwroot/helper.min.js')" />
-			<Content Include="wwwroot/sw-registrator.min.js" Condition="!Exists('wwwroot/sw-registrator.min.js')" />
-		</ItemGroup>
 	</Target>
 
 	<!--Dont Include in build output-->
 	<ItemGroup>
-		<Content Remove="compilerconfig.json" />
 		<Content Remove="excubowebcompiler.json" />
 		<Content Remove="Pages\Home\Installation\Examples\VersionOverridePackageReferenceCommandExample.razor" />
 		<None Include="Pages\Home\Installation\Examples\VersionOverridePackageReferenceCommandExample.razor" />
-	</ItemGroup>
-	<ItemGroup>
-		<Folder Include="Pages\ViewModes\Code\" />
 	</ItemGroup>
 
 </Project>
