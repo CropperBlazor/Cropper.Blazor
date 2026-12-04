@@ -21,7 +21,7 @@ Run all 6 checks via `.\.specify\scripts\powershell\verify-feature.ps1` (or indi
 - **Local ESLint First**: Run `npm.cmd run lint` immediately after any TypeScript edit before invoking slower suites.
 - **Parallelize Independent Work**: Run independent read-only audits, file edits, and non-conflicting fast checks in parallel (e.g., ESLint + `tsc --noEmit`, or Vitest coverage + unit tests alongside non-colliding .NET tasks) and stop immediately if any fast gate fails.
 - **Avoid Shared MSBuild `obj/` Collisions**: Do not run concurrent `dotnet build`/`dotnet test` commands that compile `Cropper.Blazor.csproj` into the same `obj/` directory at the same time.
-- **Fail-Fast Long Suites**: When running optional long suites (`Cropper.Blazor.IntegrationTests` E2E shards or `Cropper.Blazor.LintTests` Docker classes), parallelize independent shards/classes and fail fast rather than waiting for all slow tests when an earlier shard fails.
+- **Fail-Fast Long Suites**: When running optional long suites (`Cropper.Blazor.IntegrationTests` E2E shards or `Cropper.Blazor.LintTests` native parallel classes), parallelize independent shards/classes and fail fast rather than waiting for all slow tests when an earlier shard fails.
 
 ---
 
@@ -29,8 +29,8 @@ Run all 6 checks via `.\.specify\scripts\powershell\verify-feature.ps1` (or indi
 
 Unless the user explicitly asks to run them, **do NOT execute**:
 - `Cropper.Blazor.IntegrationTests` (Playwright/Selenium E2E tests)
-- `Cropper.Blazor.LintTests` (Docker Super-Linter suite)
-- `Cropper.Blazor.Codecov` (Codecov coverage upload/report tests)
+- `Cropper.Blazor.LintTests` (8 native parallel xUnit linter classes — never Docker Super-Linter)
+- `Cropper.Blazor.Codecov` (Codecov coverage validation tests; requires generated `.NET` + TypeScript Cobertura files first)
 
 ---
 

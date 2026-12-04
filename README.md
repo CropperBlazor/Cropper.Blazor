@@ -34,6 +34,7 @@ Built on **Cropper.js v2 (`2.3.1`)** custom elements with Shadow DOM encapsulati
 | 1.3.x | [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 7](https://dotnet.microsoft.com/en-us/download/dotnet/7.0), [.NET 8](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) | :heavy_check_mark: |
 | 1.4.x | [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 7](https://dotnet.microsoft.com/en-us/download/dotnet/7.0), [.NET 8](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), [.NET 9](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) | :heavy_check_mark: |
 | 1.5.x | [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 7](https://dotnet.microsoft.com/en-us/download/dotnet/7.0), [.NET 8](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), [.NET 9](https://dotnet.microsoft.com/en-us/download/dotnet/9.0), [.NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), [.NET 11](https://dotnet.microsoft.com/en-us/download/dotnet/11.0) | :heavy_check_mark: |
+| 2.0.x | [.NET 6](https://dotnet.microsoft.com/download/dotnet/6.0), [.NET 7](https://dotnet.microsoft.com/en-us/download/dotnet/7.0), [.NET 8](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), [.NET 9](https://dotnet.microsoft.com/en-us/download/dotnet/9.0), [.NET 10](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), [.NET 11](https://dotnet.microsoft.com/en-us/download/dotnet/11.0) | :heavy_check_mark: |
 
 Supported hosting models across `.NET 6.0` through `.NET 11.0`:
 - Blazor Web App (Interactive Server / Interactive WebAssembly / Auto)
@@ -126,7 +127,6 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
 ### Basic Cropping with Typed v2 Options & Live `<CropperViewer>`
 
 ```razor
-@using System.Text
 @using Cropper.Blazor.Components
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Services

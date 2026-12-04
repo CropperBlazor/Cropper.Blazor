@@ -9,8 +9,7 @@ $requiredPaths = @(
     ".specify\templates\plan-template.md",
     ".specify\templates\tasks-template.md",
     ".specify\templates\checklist-template.md",
-    ".specify\templates\hybrid-delta-template.md",
-    "specs\README.md"
+    ".specify\templates\hybrid-delta-template.md"
 )
 
 $missing = @()
@@ -33,5 +32,6 @@ foreach ($tool in @("dotnet", "node", "npm.cmd")) {
 }
 
 $state = Get-Content -Raw -Path (Join-Path $WorkspaceRoot ".specify\feature.json") | ConvertFrom-Json
-Write-Host "Spec-Kit ready. Active mode: $($state.activeMode) | Active feature: $($state.activeFeature) ($($state.activeFeaturePath))"
+$activeLabel = if ($state.activeFeature) { "$($state.activeFeature) ($($state.activeFeaturePath))" } else { "none" }
+Write-Host "Spec-Kit ready. Active mode: $($state.activeMode) | Active feature: $activeLabel"
 

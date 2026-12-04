@@ -21,7 +21,7 @@
   },
   "verification": {
     "excludeE2E": true,
-    "excludeSuperLinter": true,
+    "excludeNativeLinters": true,
     "excludeCodecov": true,
     "excludedProjects": [
       "Cropper.Blazor.IntegrationTests",

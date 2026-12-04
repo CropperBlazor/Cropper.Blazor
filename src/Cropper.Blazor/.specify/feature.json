@@ -1,61 +1,6 @@
 {
   "activeMode": "hybrid",
-  "activeFeature": "008-docs-site-and-v1-to-v2-migration",
-  "activeFeaturePath": "specs/008-docs-site-and-v1-to-v2-migration",
-  "features": [
-    {
-      "id": "001-async-cropped-canvas-receiver",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/001-async-cropped-canvas-receiver"
-    },
-    {
-      "id": "002-demo-v2-ui-ux-rework",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/002-demo-v2-ui-ux-rework"
-    },
-    {
-      "id": "003-cropperjs-v2-core-elements",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/003-cropperjs-v2-core-elements"
-    },
-    {
-      "id": "004-multi-selection-and-shapes",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/004-multi-selection-and-shapes"
-    },
-    {
-      "id": "005-cropper-viewer-and-state",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/005-cropper-viewer-and-state"
-    },
-    {
-      "id": "006-events-and-correlation-ids",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/006-events-and-correlation-ids"
-    },
-    {
-      "id": "007-url-image-streaming-and-blob-interop",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/007-url-image-streaming-and-blob-interop"
-    },
-    {
-      "id": "008-docs-site-and-v1-to-v2-migration",
-      "mode": "feature-per-feature",
-      "status": "done",
-      "path": "specs/008-docs-site-and-v1-to-v2-migration"
-    },
-    {
-      "id": "hybrid-001-spec-kit-and-verification-gates",
-      "mode": "hybrid",
-      "status": "done",
-      "path": "specs/hybrid/001-spec-kit-and-verification-gates.md"
-    }
-  ]
+  "activeFeature": null,
+  "activeFeaturePath": null,
+  "features": []
 }
