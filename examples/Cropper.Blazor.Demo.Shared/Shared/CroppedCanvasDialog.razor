@@ -1,0 +1,49 @@
+@using Cropper.Blazor.Services
+@using MudBlazor
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">
+            <MudIcon Icon="@Icons.Material.Rounded.Crop" Class="mr-3 mb-n1" />
+            Cropped canvas preview
+        </MudText>
+    </TitleContent>
+    <DialogContent>
+        <div class="demo-cropped-preview-stage" data-testid="demo-cropped-preview-checkerboard">
+            <MudImage Src="@Src" ObjectFit="ObjectFit.Contain" Class="demo-cropped-preview-image" />
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Href="@Src" Target="_top" download="cropped-image.png" Color="Color.Primary" Variant="Variant.Outlined">
+            Download
+        </MudButton>
+        <MudButton OnClick="@(() => MudDialog.Close())" Color="Color.Default" Variant="Variant.Text">
+            Close
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+#if NET8_0_OR_GREATER
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+#else
+    [CascadingParameter] private MudDialogInstance MudDialog { get; set; } = null!;
+#endif
+
+    [Parameter]
+    [System.ComponentModel.DataAnnotations.Required]
+    public string Src { get; set; } = null!;
+
+    [Parameter]
+    public bool RevokeOnDispose { get; set; }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (RevokeOnDispose)
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        }
+    }
+}

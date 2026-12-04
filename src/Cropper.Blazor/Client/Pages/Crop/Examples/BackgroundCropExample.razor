@@ -9,11 +9,19 @@
                       Options="new Options()" />
 </div>
 
-<div class="button" @onclick="GetCroppedCanvasDataInBackgroundAsync">
-    Get cropped image in background
+<div class="button" data-testid="streaming-crop-btn" @onclick="GetCroppedCanvasDataInBackgroundAsync">
+    Stream cropped image via CopyToAsync
 </div>
 
-<img class="cropped-img-container" src="@croppedCanvasDataURL" />
+@if (streamedByteCount > 0)
+{
+    <p class="mt-2" data-testid="streaming-crop-summary">Streamed @streamedByteCount bytes incrementally via <code>ImageReceiver.CopyToAsync</code>.</p>
+}
+
+@if (!string.IsNullOrEmpty(croppedCanvasDataURL))
+{
+    <img class="cropped-img-container" data-testid="streaming-crop-img" src="@croppedCanvasDataURL" alt="Streamed cropped image" />
+}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -50,12 +58,11 @@
 
 @code {
     private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
-
+    private string? croppedCanvasDataURL;
+    private long streamedByteCount;
 
     public async Task GetCroppedCanvasDataInBackgroundAsync()
     {
-        // Define options for the cropped canvas, including size and image quality
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
@@ -63,23 +70,25 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        // Call the cropper component to get the cropped canvas image
-        ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
+        // Pass an explicit SignalR/interop chunk budget when desired (or omit to auto-fit 30 KB on Blazor Server).
+        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+            getCroppedCanvasOptions,
+            type: "image/png",
+            number: 1,
+            maximumReceiveChunkSize: 30 * 1024);
 
         try
         {
-            // Retrieve the image stream from the receiver
-            using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
-
-            // Convert the stream to a byte array
-            byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
-
-            // Encode the image data as a base64 data URL for use in HTML
-            croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+            // Stream chunks incrementally into any destination Stream (FileStream, HTTP body, HashAlgorithm, or MemoryStream)
+            // without intermediate LOH re-allocation churn on large 100 MB+ payloads.
+            using MemoryStream destination = new MemoryStream();
+            await imageReceiver.CopyToAsync(destination);
+            streamedByteCount = destination.Length;
+            croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(destination.ToArray());
         }
-        catch (ImageProcessingException ex)
+        catch (ImageProcessingException)
         {
-            // Handle any image processing errors (currently empty - consider logging or rethrowing)
+            // Handle any image processing errors
         }
     }
 }

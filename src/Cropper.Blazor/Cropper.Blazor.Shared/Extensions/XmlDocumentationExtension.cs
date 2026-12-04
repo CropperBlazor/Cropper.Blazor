@@ -27,7 +27,7 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <summary>Gets the file path of an assembly.</summary>
         /// <param name="assembly">The assembly to get the file path of.</param>
         /// <returns>The file path of the assembly.</returns>
-        public static string GetDirectoryPath(this Assembly assembly)
+        public static string? GetDirectoryPath(this Assembly assembly)
         {
             var codeBase = "file://" + assembly.Location;
             var uri = new UriBuilder(codeBase);
@@ -51,7 +51,7 @@ namespace Cropper.Blazor.Shared.Extensions
             string ConvertToCsharpSource(Type type)
             {
                 _ = type ?? throw new ArgumentNullException(nameof(type));
-                var result = type.IsNested
+                var result = type.IsNested && type.DeclaringType is not null
                     ? ConvertToCsharpSource(type.DeclaringType) + "."
                     : ""; //: type.Namespace + ".";
                 result += Regex.Replace(type.Name, "`.*", string.Empty);
@@ -132,7 +132,10 @@ namespace Cropper.Blazor.Shared.Extensions
                 if (xmlReader.NodeType == XmlNodeType.Element && xmlReader.Name == "member")
                 {
                     var raw_name = xmlReader["name"];
-                    LoadedXmlDocumentation[raw_name] = xmlReader.ReadInnerXml();
+                    if (!string.IsNullOrEmpty(raw_name))
+                    {
+                        LoadedXmlDocumentation[raw_name] = xmlReader.ReadInnerXml();
+                    }
                 }
             }
         }
@@ -148,7 +151,7 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="type">The type to get the XML documentation of.</param>
         /// <returns>The XML documentation on the type.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this Type type)
+        public static string? GetDocumentation(this Type type)
         {
             LoadXmlDocumentation(type.Assembly);
             var key = "T:" + XmlDocumentationKeyHelper(type.FullName, null);
@@ -160,8 +163,13 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="methodInfo">The method to get the XML documentation of.</param>
         /// <returns>The XML documentation on the method.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this MethodInfo methodInfo, bool isProperty = false)
+        public static string? GetDocumentation(this MethodInfo methodInfo, bool isProperty = false)
         {
+            if (methodInfo.DeclaringType is null)
+            {
+                return null;
+            }
+
             LoadXmlDocumentation(methodInfo.DeclaringType.Assembly);
 
             var typeGenericMap = new Dictionary<string, int>();
@@ -213,8 +221,13 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="constructorInfo">The constructor to get the XML documentation of.</param>
         /// <returns>The XML documentation on the constructor.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this ConstructorInfo constructorInfo)
+        public static string? GetDocumentation(this ConstructorInfo constructorInfo)
         {
+            if (constructorInfo.DeclaringType is null)
+            {
+                return null;
+            }
+
             LoadXmlDocumentation(constructorInfo.DeclaringType.Assembly);
 
             var typeGenericMap = new Dictionary<string, int>();
@@ -257,10 +270,10 @@ namespace Cropper.Blazor.Shared.Extensions
                     ? "``" + methodIndex
                     : "`" + typeGenericMap[type.Name];
             }
-            else if (type.HasElementType)
+            else if (type.HasElementType && type.GetElementType() is { } elementType)
             {
                 var elementTypeString = GetXmlDocumentationFormattedString(
-                    type.GetElementType(),
+                    elementType,
                     isMethodParameter,
                     typeGenericMap,
                     methodGenericMap);
@@ -294,7 +307,7 @@ namespace Cropper.Blazor.Shared.Extensions
             }
             else
             {
-                var prefaceString = type.IsNested
+                var prefaceString = type.IsNested && type.DeclaringType is not null
                     ? GetXmlDocumentationFormattedString(
                         type.DeclaringType,
                         isMethodParameter,
@@ -325,8 +338,13 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="propertyInfo">The property to get the XML documentation of.</param>
         /// <returns>The XML documentation on the property.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this PropertyInfo propertyInfo)
+        public static string? GetDocumentation(this PropertyInfo propertyInfo)
         {
+            if (propertyInfo.DeclaringType is null)
+            {
+                return null;
+            }
+
             LoadXmlDocumentation(propertyInfo.DeclaringType.Assembly);
             var key = "P:" + XmlDocumentationKeyHelper(propertyInfo.DeclaringType.FullName, propertyInfo.Name);
             LoadedXmlDocumentation.TryGetValue(key, out var documentation);
@@ -337,7 +355,7 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="fieldInfo">The enum to get the XML documentation of.</param>
         /// <returns>The XML documentation on the enum.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this Enum fieldInfo)
+        public static string? GetDocumentation(this Enum fieldInfo)
         {
             Type type = fieldInfo.GetType();
             LoadXmlDocumentation(type.Assembly);
@@ -350,8 +368,13 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="fieldInfo">The field to get the XML documentation of.</param>
         /// <returns>The XML documentation on the field.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this FieldInfo fieldInfo)
+        public static string? GetDocumentation(this FieldInfo fieldInfo)
         {
+            if (fieldInfo.DeclaringType is null)
+            {
+                return null;
+            }
+
             LoadXmlDocumentation(fieldInfo.DeclaringType.Assembly);
             var key = "F:" + XmlDocumentationKeyHelper(fieldInfo.DeclaringType.FullName, fieldInfo.Name);
             LoadedXmlDocumentation.TryGetValue(key, out var documentation);
@@ -362,17 +385,22 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="eventInfo">The event to get the XML documentation of.</param>
         /// <returns>The XML documentation on the event.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this EventInfo eventInfo)
+        public static string? GetDocumentation(this EventInfo eventInfo)
         {
+            if (eventInfo.DeclaringType is null)
+            {
+                return null;
+            }
+
             LoadXmlDocumentation(eventInfo.DeclaringType.Assembly);
             var key = "E:" + XmlDocumentationKeyHelper(eventInfo.DeclaringType.FullName, eventInfo.Name);
             LoadedXmlDocumentation.TryGetValue(key, out var documentation);
             return documentation;
         }
 
-        public static string XmlDocumentationKeyHelper(string typeFullNameString, string memberNameString)
+        public static string XmlDocumentationKeyHelper(string? typeFullNameString, string? memberNameString)
         {
-            var key = Regex.Replace(typeFullNameString, @"\[.*\]", string.Empty).Replace('+', '.');
+            var key = Regex.Replace(typeFullNameString ?? string.Empty, @"\[.*\]", string.Empty).Replace('+', '.');
             if (!(memberNameString is null))
             {
                 key += "." + memberNameString;
@@ -384,7 +412,7 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="memberInfo">The member to get the XML documentation of.</param>
         /// <returns>The XML documentation on the member.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
-        public static string GetDocumentation(this MemberInfo memberInfo)
+        public static string? GetDocumentation(this MemberInfo memberInfo)
         {
             if (memberInfo is FieldInfo fieldInfo)
             {
@@ -433,7 +461,7 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <summary>Gets the XML documentation for a parameter.</summary>
         /// <param name="parameterInfo">The parameter to get the XML documentation for.</param>
         /// <returns>The XML documentation of the parameter.</returns>
-        public static string GetDocumentation(this ParameterInfo parameterInfo)
+        public static string? GetDocumentation(this ParameterInfo parameterInfo)
         {
             var memberDocumentation = parameterInfo.Member.GetDocumentation();
             if (!(memberDocumentation is null))

@@ -1,4 +1,6 @@
 ---
 quiet: true
+skip-path:
+  - node_modules
 skip-check:
   - CKV2_GHA_1

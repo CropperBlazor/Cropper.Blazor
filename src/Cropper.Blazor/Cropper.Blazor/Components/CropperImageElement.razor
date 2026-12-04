@@ -1,0 +1,108 @@
+@namespace Cropper.Blazor.Components
+@inherits ComponentBase
+@code {
+    /// <summary>
+    /// Provides access to the parent cropper component.
+    /// </summary>
+    [CascadingParameter]
+    public CropperComponent? CropperComponent { get; set; }
+
+    /// <summary>
+    /// Hide the image element.
+    /// </summary>
+    [Parameter]
+    public bool? Hidden { get; set; }
+
+    /// <summary>
+    /// Enable image rotation.
+    /// </summary>
+    [Parameter]
+    public bool? Rotatable { get; set; }
+
+    /// <summary>
+    /// Enable image scaling.
+    /// </summary>
+    [Parameter]
+    public bool? Scalable { get; set; }
+
+    /// <summary>
+    /// Enable image skewing.
+    /// </summary>
+    [Parameter]
+    public bool? Skewable { get; set; }
+
+    /// <summary>
+    /// Enable image translation.
+    /// </summary>
+    [Parameter]
+    public bool? Translatable { get; set; }
+
+    /// <summary>
+    /// Set how the image is initially fitted inside the canvas.
+    /// </summary>
+    [Parameter]
+    public Models.CropperImageFit? InitialFit { get; set; }
+
+    /// <summary>
+    /// Set the maximum fit constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public Models.CropperImageFit? MaxFit { get; set; }
+
+    /// <summary>
+    /// Set the minimum fit constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public Models.CropperImageFit? MinFit { get; set; }
+
+    /// <summary>
+    /// Set the maximum CSS inset constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public string? MaxInset { get; set; }
+
+    /// <summary>
+    /// Set the minimum CSS inset constraint for the image inside the canvas.
+    /// </summary>
+    [Parameter]
+    public string? MinInset { get; set; }
+
+    /// <summary>
+    /// Zoom the image around its center instead of the pointer location.
+    /// </summary>
+    [Parameter]
+    public bool? ZoomAroundCenter { get; set; }
+
+    /// <summary>
+    /// Set the image alternative text.
+    /// </summary>
+    [Parameter]
+    public string? Alt { get; set; }
+
+    /// <summary>
+    /// Enable the default slot for the image element.
+    /// </summary>
+    [Parameter]
+    public bool? Slottable { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        CropperComponent?.SetImageElementOptions(new Models.ImageElementOptions
+        {
+            Hidden = Hidden,
+            Rotatable = Rotatable,
+            Scalable = Scalable,
+            Skewable = Skewable,
+            Translatable = Translatable,
+            InitialFit = InitialFit,
+            MaxFit = MaxFit,
+            MinFit = MinFit,
+            MaxInset = MaxInset,
+            MinInset = MinInset,
+            ZoomAroundCenter = ZoomAroundCenter,
+            Alt = Alt,
+            Slottable = Slottable
+        });
+    }
+}

@@ -1,0 +1,79 @@
+.live-selection-card {
+    height: auto !important;
+    min-width: 0;
+    overflow: hidden;
+    width: 100%;
+}
+
+.live-selection-tag {
+    background-color: color-mix(in srgb, var(--mud-palette-primary), transparent 88%);
+    border-radius: 4px;
+    color: var(--mud-palette-primary);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.35rem;
+}
+
+.live-preview-tray {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 45%);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+    overflow: hidden;
+    width: 100%;
+}
+
+.related-image-btn {
+    border-radius: var(--mud-default-borderradius);
+    min-width: 0;
+    overflow: hidden;
+}
+
+::deep .img-preview {
+    align-items: center;
+    background-color: var(--mud-palette-background-gray);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    display: flex;
+    justify-content: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-align: center;
+}
+
+::deep .img-preview img {
+    max-width: 100%;
+}
+
+::deep .preview-lg {
+    height: 8.5em;
+    max-width: 100%;
+    width: min(15em, 100%);
+}
+
+::deep .preview-md {
+    height: 4.25em;
+    max-width: 100%;
+    width: min(7.5em, 100%);
+}
+
+::deep .preview-sm {
+    height: 2.15em;
+    width: 3.8em;
+}
+
+::deep .preview-xs {
+    height: 1.125em;
+    margin-right: 0;
+    width: 2em;
+}
+
+@media (max-width: 360px) {
+    ::deep .preview-lg {
+        height: 6.5em;
+        width: min(11.5em, 100%);
+    }
+
+    ::deep .preview-md {
+        height: 3.5em;
+        width: 6.2em;
+    }
+}

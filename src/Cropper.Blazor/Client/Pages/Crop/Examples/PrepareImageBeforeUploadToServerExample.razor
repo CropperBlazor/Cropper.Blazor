@@ -1,4 +1,5 @@
-﻿@using Cropper.Blazor.Extensions;
+﻿@using Cropper.Blazor.Exceptions;
+@using Cropper.Blazor.Extensions;
 @using Cropper.Blazor.Models;
 
 <div class="img-container">
@@ -62,7 +63,7 @@ else
 
 @code {
     private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
+    private string croppedCanvasDataURL = string.Empty;
     private (string base64ImageData, string mediaType) decodedImageData;
 
     public async Task GetDecodedImageDataAsync()
@@ -74,7 +75,19 @@ else
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        croppedCanvasDataURL = await cropperComponent!.GetCroppedCanvasDataURLAsync(getCroppedCanvasOptions);
-        decodedImageData = croppedCanvasDataURL.Decode();
+        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
+
+        try
+        {
+            using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
+            byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+
+            croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+            decodedImageData = croppedCanvasDataURL.Decode();
+        }
+        catch (ImageProcessingException)
+        {
+            // Handle any image processing errors
+        }
     }
 }

@@ -1,6 +1,9 @@
-﻿@page "/examples/rebuild"
+@page "/examples/rebuild"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 
 @using Cropper.Blazor.Client.Pages.Rebuild.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Rebuild cropper component - Cropper.Blazor"
            Overview="Rebuild cropper component Cropper.Blazor."
@@ -26,8 +29,11 @@
                     With changing <CodeInline>Src</CodeInline> in <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api">CropperComponent</MudLink></CodeInline> component
                     you can replace the image's src and rebuild the cropper when call <CodeInline Class="docs-code-warning">Destroy</CodeInline> method for cropper component.
                     <br><br>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        For non-blocking file imports, use zero-copy <CodeInline>IUrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)</CodeInline> or chunked <CodeInline>IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync(browserFile / stream, ...)</CodeInline>, both delivering the created Object URL via <CodeInline>ImageReceiver</CodeInline> without freezing the UI thread.
+                    </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Call <CodeInline>RevokeObjectUrlAsync</CodeInline> method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
+                        Call <CodeInline>IUrlImageInterop.RevokeObjectUrlAsync</CodeInline> when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
                     </MudAlert>
                 </Description>
             </SectionHeader>

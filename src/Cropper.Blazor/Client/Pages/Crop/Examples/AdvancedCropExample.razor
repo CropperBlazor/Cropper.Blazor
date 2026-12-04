@@ -1,4 +1,5 @@
-﻿@using Cropper.Blazor.Extensions;
+﻿@using Cropper.Blazor.Exceptions;
+@using Cropper.Blazor.Extensions;
 @using Cropper.Blazor.Models;
 
 <div class="img-container">
@@ -8,11 +9,14 @@
                       Options="new Options()" />
 </div>
 
-<div class="button" @onclick="GetCroppedCanvasAsync">
+<div class="button" data-testid="advanced-crop-btn" @onclick="GetCroppedCanvasAsync">
     Get cropped image
 </div>
 
-<img class="cropped-img-container" src="@croppedCanvasDataURL" />
+@if (!string.IsNullOrEmpty(croppedCanvasDataURL))
+{
+    <img class="cropped-img-container" data-testid="advanced-crop-img" src="@croppedCanvasDataURL" alt="Cropped image" />
+}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -49,7 +53,7 @@
 
 @code {
     private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
+    private string? croppedCanvasDataURL;
 
     public async Task GetCroppedCanvasAsync()
     {
@@ -60,9 +64,33 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        // Get a reference to a JavaScript cropped canvas object.
-        CroppedCanvas croppedCanvas = await cropperComponent!.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-        // Invoke toDataURL JavaScript function from the canvas object.
-        croppedCanvasDataURL = await croppedCanvas!.JSRuntimeObjectRef.InvokeAsync<string>("toDataURL", "image/png", 1);
+        // Receive the cropped canvas asynchronously in background without blocking the UI thread.
+        await cropperComponent!.GetCroppedCanvasInBackgroundAsync(
+            getCroppedCanvasOptions,
+            async (croppedCanvas, ct) =>
+            {
+                try
+                {
+                    using ImageReceiver imageReceiver = await cropperComponent!.GetCanvasDataInBackgroundAsync(
+                        croppedCanvas,
+                        "image/png",
+                        1,
+                        cancellationToken: ct);
+
+                    using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync(ct);
+                    byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+
+                    croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch (ImageProcessingException)
+                {
+                    // Handle any image processing errors
+                }
+                finally
+                {
+                    await croppedCanvas.DisposeAsync();
+                }
+            });
     }
 }

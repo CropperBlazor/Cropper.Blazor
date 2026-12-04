@@ -1,7 +1,10 @@
-﻿@page "/examples/cropping"
+@page "/examples/cropping"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Models;
 @using Cropper.Blazor.Client.Pages.Crop.Examples
 @using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Crop image - Cropper.Blazor"
            Overview="Here are examples of basic usage of the getting canvas drawn the cropped image."
@@ -34,10 +37,10 @@
         <DocsPageSection>
             <SectionHeader Title="Simple Usage">
                 <Description>
-                    With the <CodeInline Class="docs-code-warning">GetCroppedCanvasDataURLAsync</CodeInline> method
-                    you can get canvas drawn the cropped image in URL format.
+                    With the <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> method
+                    you can stream the cropped image asynchronously in chunks via <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/ImageReceiver">ImageReceiver</MudLink></CodeInline> without blocking the UI thread.
                     <br><br>
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasDataURLAsync</CodeInline> method have following arguments:
+                    <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> method has the following arguments:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/GetCroppedCanvasOptions">GetCroppedCanvasOptions (required)</MudLink></CodeInline> - used to get a cropped canvas;
@@ -50,16 +53,19 @@
                             <CodeInline>number (not required)</CodeInline> - number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp).
                             Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality. The default value is 1 with maximum image quality.
                         </MudListItem>
+                        <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
+                            <CodeInline>maximumReceiveChunkSize (optional)</CodeInline> - optional SignalR/interop message budget in bytes (Base64-aware smart chunking with a 256 B envelope reserve). When <CodeInline>null</CodeInline>, Blazor WebAssembly uses native stream chunks and Blazor Server automatically applies a safe 30 KB (<CodeInline>30720</CodeInline> B) budget.
+                        </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to cancel the transfer end-to-end (aborting the browser stream reader immediately).
                         </MudListItem>
                     </MudList>
                     <br>
                     <MudAlert Class="mt-3" Severity="Severity.Info">
-                        <b>Note:</b> If you intend to get a JPEG image from the output canvas, you should set the <CodeInline>fillColor</CodeInline> option first, if not, the transparent part in the JPEG image will become black by default.
+                        <b>Note:</b> If you intend to get a JPEG image from the output canvas, set the <CodeInline>FillColor</CodeInline> option first; otherwise, transparent regions in the JPEG output become black by default.
                     </MudAlert>
-                    <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Warning">
-                        This method blocks the UI thread. Instead, use <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Href="/examples/cropping#crop-in-background">GetCroppedCanvasDataInBackgroundAsync</MudLink></CodeInline> to work in the background.
+                    <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Success">
+                        Cropper.Blazor v2 uses non-blocking <CodeInline>CroppedCanvasReceiver</CodeInline> and <CodeInline>ImageReceiver</CodeInline> background streaming instead of synchronous <CodeInline>toDataURL</CodeInline> calls.
                     </MudAlert>
                 </Description>
             </SectionHeader>
@@ -69,47 +75,61 @@
         </DocsPageSection>
 
         <DocsPageSection>
+            <SectionHeader Title="Zero-Copy Object URL Export &amp; Revocation">
+                <Description>
+                    For UI previews, use <CodeInline Class="docs-code-warning">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>,
+                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, or
+                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>
+                    to encode the canvas off the UI thread and deliver only a lightweight <CodeInline>blob:</CodeInline> URL in a single round-trip via
+                    <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline> without transferring image bytes or Base64 strings across JS interop.
+                    Release previous Object URLs cleanly with <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlAsync</CodeInline>
+                    or zero-string-transfer <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlFromElementAsync</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(ZeroCopyObjectUrlCropExample)">
+                <ZeroCopyObjectUrlCropExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Pull-Based CroppedCanvasReceiver">
+                <Description>
+                    Instead of passing a callback delegate, you can await <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync(options)</CodeInline>
+                    and pull the <CodeInline>CroppedCanvas</CodeInline> with <CodeInline>await receiver.GetCroppedCanvasAsync()</CodeInline>,
+                    then export it via <CodeInline Class="docs-code-warning">GetCanvasObjectUrlInBackgroundAsync</CodeInline> or <CodeInline>GetCanvasDataInBackgroundAsync</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(PullBasedCanvasReceiverExample)">
+                <PullBasedCanvasReceiverExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
             <SectionHeader Title="Advanced Usage">
                 <Description>
-                    With the <CodeInline Class="docs-code-warning">GetCroppedCanvasAsync</CodeInline> method
-                    you can get a canvas drawn from the cropped image (lossy compression). If it is not cropped, then returns a canvas drawn the whole image.
+                    With the <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync</CodeInline> and <CodeInline Class="docs-code-warning">GetSelectionCanvasInBackgroundAsync</CodeInline> methods
+                    you can receive a <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/CroppedCanvas">CroppedCanvas</MudLink></CodeInline> asynchronously via <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/CroppedCanvasReceiver">CroppedCanvasReceiver</MudLink></CodeInline>, then stream it asynchronously with <CodeInline Class="docs-code-warning">GetCanvasDataInBackgroundAsync</CodeInline> without blocking the UI thread.
                     <br><br>
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasAsync</CodeInline> method have following argument:
+                    <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync</CodeInline> method has the following arguments:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/GetCroppedCanvasOptions">GetCroppedCanvasOptions (required)</MudLink></CodeInline> - used to get a cropped canvas;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline>onReceive (optional)</CodeInline> - async callback receiving the <CodeInline>CroppedCanvas</CodeInline> once generated in the background (or omit and pull via <CodeInline>await receiver.GetCroppedCanvasAsync()</CodeInline>);
+                        </MudListItem>
+                        <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
+                            <CodeInline>onError (optional)</CodeInline> - async callback invoked with <CodeInline>ImageProcessingException</CodeInline> if canvas creation fails in JavaScript (ideal for resetting UI loading states in callback mode);
+                        </MudListItem>
+                        <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to cancel the transfer end-to-end (aborting the browser stream reader immediately).
                         </MudListItem>
                     </MudList>
                     <MudAlert Class="mt-3" Severity="Severity.Info">
-                        <b>Note:</b> If you intend to get a JPEG image from the output canvas, you should set the <CodeInline>fillColor</CodeInline> option first, if not, the transparent part in the JPEG image will become black by default.
+                        <b>Note:</b> If you intend to get a JPEG image from the output canvas, set the <CodeInline>FillColor</CodeInline> option first; otherwise, transparent regions in the JPEG output become black by default.
                     </MudAlert>
-                    <br>
-                    This <CodeInline Class="docs-code-warning">GetCroppedCanvasAsync</CodeInline> method returns <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/CroppedCanvas">CroppedCanvas</MudLink></CodeInline>.
-                    Use <CodeInline>JSRuntimeObjectRef</CodeInline> in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/CroppedCanvas">CroppedCanvas</MudLink></CodeInline> which represents a reference to a JavaScript cropped canvas object for get a Data URL
-                    via
-                    <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL">HTMLCanvasElement.toDataURL</MudLink>:
-                    <br><br>
-                    <CodeInline Class="mud-width-full">
-                        <SectionContent IsOnlySingleSectionCode="true" Code="typeof(InvokeToDataURLExample)">
-                            <InvokeToDataURLExample />
-                        </SectionContent>
-                    </CodeInline>
-                    <br>
                     <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Info">
-                        <b>Note:</b>
-                        Don't use <MudLink Class="warning-color" UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL">InvokeAsync&lt;string&gt;("toDataURL")</MudLink> 
-                        and <MudLink Class="warning-color" UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL">InvokeAsync&lt;string&gt;("toDataURL", type)</MudLink> methods due to image quality was little lost through
-                        default value <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toDataURL#encoderoptions">encoderOptions</MudLink>.
-                        In addition, different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality.
-                    </MudAlert>
-                    <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Warning">
-                        This method blocks the UI thread. Instead, use <CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline> to work in the background.
-                        See related usages for <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Href="/examples/cropping#crop-a-round-image-in-background">round</MudLink></CodeInline>
-                        or <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Href="/examples/cropping#crop-a-polygon-image-in-background">polygon</MudLink></CodeInline> cropping.
+                        Always dispose the received <CodeInline>CroppedCanvas</CodeInline> once streaming or custom JavaScript canvas processing finishes.
                     </MudAlert>
                 </Description>
             </SectionHeader>
@@ -122,7 +142,7 @@
             <SectionHeader Title="Crop a round image">
 
             </SectionHeader>
-            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(CropRoundImageExample)), new CodeFile("script.js", typeof(CropRoundImage_Script))})">
+            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(CropRoundImageExample)), new CodeFile("script.js", typeof(BackgroundCropRoundImage_Script))})">
                 <CropRoundImageExample />
             </SectionContent>
         </DocsPageSection>
@@ -131,85 +151,48 @@
             <SectionHeader Title="Crop a polygon image">
 
             </SectionHeader>
-            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(CropPolygonImageExample)), new CodeFile("script.js", typeof(CropPolygonImage_Script))})">
+            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(CropPolygonImageExample)), new CodeFile("script.js", typeof(BackgroundCropPolygonImage_Script))})">
                 <CropPolygonImageExample />
             </SectionContent>
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="Crop in Background">
+            <SectionHeader Title="Incremental Streaming &amp; Smart Chunking (CopyToAsync)">
                 <Description>
-                    With the <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> method
-                    you can get a canvas drawn from the cropped image (lossy compression). If it is not cropped, then returns a canvas drawn the whole image.
+                    For large multi-megabyte exports (or Blazor Server circuits with strict SignalR message caps), combine
+                    <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> with
+                    <CodeInline Class="docs-code-warning">ImageReceiver.CopyToAsync(Stream)</CodeInline> (or <CodeInline Class="docs-code-warning">GetImageStreamAsync()</CodeInline>)
+                    to stream incoming chunks incrementally directly to a <CodeInline>FileStream</CodeInline>, HTTP body, hash, or buffer with flat memory usage and zero LOH re-allocation churn.
                     <br><br>
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> method have following argument:
+                    Key parameters:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/GetCroppedCanvasOptions">GetCroppedCanvasOptions (required)</MudLink></CodeInline> - used to get a cropped canvas;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline>type (not required)</CodeInline> - string indicating the image format. The default type is image/png;
-                            this image format will be also used if the specified type is not supported;
+                            <CodeInline>type (optional)</CodeInline> - string indicating the image format (default <CodeInline>image/png</CodeInline>);
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            <CodeInline>number (not required)</CodeInline> - number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp).
-                            Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality. The default value is 1 with maximum image quality.
+                            <CodeInline>number (optional)</CodeInline> - number between 0 and 1 indicating image quality for lossy formats (<CodeInline>image/jpeg</CodeInline>, <CodeInline>image/webp</CodeInline>); default is <CodeInline>1</CodeInline>;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            <CodeInline>maximumReceiveChunkSize (not required)</CodeInline> - the maximum size of each image chunk to receive, in bytes.
-                            For example, 65536 equals 64 KB. If specified, incoming image data will be split into chunks of this size during transmission.
-                            If null, the chunk size will be handled automatically based on the stream's native chunking behavior.
-                            This helps control memory usage and ensures compatibility with interop limits.
+                            <CodeInline>maximumReceiveChunkSize (optional)</CodeInline> - optional SignalR/interop message budget in bytes (Base64-aware smart chunking with a 256 B envelope reserve).
+                            When <CodeInline>null</CodeInline>, Blazor WebAssembly uses native stream chunks and Blazor Server automatically applies a safe 30 KB (<CodeInline>30720</CodeInline> B → <CodeInline>22848</CodeInline> B raw) budget to protect the default 32 KB SignalR limit.
+                            Pass a larger value (e.g., <CodeInline>524288</CodeInline> or <CodeInline>2097152</CodeInline> on .NET 7+) when your SignalR hub allows larger frames.
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to cancel the transfer end-to-end (aborting the browser stream reader immediately).
                         </MudListItem>
                     </MudList>
                     <MudAlert Class="mt-3" Severity="Severity.Info">
-                        <b>Note:</b> If you intend to get a JPEG image from the output canvas, you should set the <CodeInline>fillColor</CodeInline> option first, if not, the transparent part in the JPEG image will become black by default.
+                        <b>Note:</b> If you intend to get a JPEG image from the output canvas, set the <CodeInline>FillColor</CodeInline> option first; otherwise, transparent regions in the JPEG output become black by default.
                     </MudAlert>
                     <br>
-                    This <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> method returns <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/ImageReceiver">ImageReceiver</MudLink></CodeInline>.
-                    Use <CodeInline Class="docs-code-warning">GetImageChunkStreamAsync</CodeInline> method in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/ImageReceiver">ImageReceiver</MudLink></CodeInline> for reads the image chunks into a memory stream
-                    or to throw an <CodeInline Class="docs-code-warning">ImageProcessingException</CodeInline> when error occurs during image processin.
-                    <br>
-                    <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Info">
-                        <b>Note:</b>
-                        Note: This is available with the release of version 1.4.1 of the Cropper.Blazor NuGet package.
-                    </MudAlert>
+                    Any browser error during canvas encoding or streaming is surfaced as an <CodeInline Class="docs-code-warning">ImageProcessingException</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(BackgroundCropExample)">
                 <BackgroundCropExample />
-            </SectionContent>
-        </DocsPageSection>
-
-        <DocsPageSection>
-            <SectionHeader Title="Crop a round image in Background">
-                <Description>
-                    <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Info">
-                        <b>Note:</b>
-                        Note: This is available with the release of version 1.4.1 of the Cropper.Blazor NuGet package.
-                    </MudAlert>
-                </Description>
-            </SectionHeader>
-            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(BackgroundCropRoundImageExample)), new CodeFile("script.js", typeof(BackgroundCropRoundImage_Script))})">
-                <BackgroundCropRoundImageExample />
-            </SectionContent>
-        </DocsPageSection>
-
-        <DocsPageSection>
-            <SectionHeader Title="Crop a polygon image in Background">
-                <Description>
-                    <MudAlert Class="mt-3 text-anywhere-wrap" Severity="Severity.Info">
-                        <b>Note:</b>
-                        Note: This is available with the release of version 1.4.1 of the Cropper.Blazor NuGet package.
-                    </MudAlert>
-                </Description>
-            </SectionHeader>
-            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(BackgroundCropPolygonImageExample)), new CodeFile("script.js", typeof(BackgroundCropPolygonImage_Script))})">
-                <BackgroundCropPolygonImageExample />
             </SectionContent>
         </DocsPageSection>
 

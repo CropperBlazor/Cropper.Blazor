@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -35,8 +35,8 @@ namespace Cropper.Blazor.Client.Compiler
 
                 Assembly assembly = typeof(CropperComponent).Assembly;
                 IOrderedEnumerable<Type> types = assembly
-                    .GetTypes()
-                    .Where(x => x.FullName.StartsWith("Cropper.Blazor."))
+                    .GetExportedTypes()
+                    .Where(x => x.FullName != null && x.FullName.StartsWith("Cropper.Blazor."))
                     .OrderBy(t => GetSaveTypename(t));
 
                 foreach (var type in types)
@@ -59,7 +59,7 @@ namespace Cropper.Blazor.Client.Compiler
 
                     foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.FlattenHierarchy))
                     {
-                        if (!hiddenMethods.Any(x => x.Contains(method.Name)) && !method.Name.StartsWith("set_"))
+                        if (!hiddenMethods.Contains(method.Name) && !method.Name.StartsWith("set_"))
                         {
                             // omit methods defined in System.Enum
                             if (GetBaseDefinitionClass(method) == typeof(Enum))
@@ -89,20 +89,23 @@ namespace Cropper.Blazor.Client.Compiler
                     if (type.IsEnum)
                     {
                         string[] enumNames = type.GetEnumNames();
-                        string docEnum = type.GetDocumentation();
-                        string description = EscapeDescription(docEnum);
+                        string docEnum = type.GetDocumentation() ?? "";
+                        docEnum = NormalizeWord(docEnum);
+                        docEnum = ConvertCrefToHTML(docEnum);
+                        docEnum = ConvertMarkdownToHTML(docEnum);
+                        string description = EscapeDescription(docEnum).Trim();
 
                         cb.AddLine($"public const string {GetSaveTypename(type)}_enum = @\"{description}\";\n");
 
                         foreach (string enumItemName in enumNames)
                         {
                             Enum enumValue = (Enum)Enum.Parse(type, enumItemName);
-                            string doc = enumValue.GetDocumentation();
+                            string doc = enumValue.GetDocumentation() ?? "";
                             doc = NormalizeWord(doc);
                             doc = ConvertCrefToHTML(doc);
                             doc = ConvertMarkdownToHTML(doc);
 
-                            string descriptionItemValue = EscapeDescription(doc);
+                            string descriptionItemValue = EscapeDescription(doc).Trim();
 
                             cb.AddLine($"public const string {GetSaveTypename(type)}_enum_{enumItemName} = @\"{descriptionItemValue}\";\n");
                         }
@@ -113,7 +116,10 @@ namespace Cropper.Blazor.Client.Compiler
 
                         if (doc is not null)
                         {
-                            string description = EscapeDescription(doc);
+                            doc = NormalizeWord(doc);
+                            doc = ConvertCrefToHTML(doc);
+                            doc = ConvertMarkdownToHTML(doc);
+                            string description = EscapeDescription(doc).Trim();
 
                             cb.AddLine($"public const string {GetSaveTypename(type)}_class = @\"{description}\";\n");
                         }
@@ -124,7 +130,10 @@ namespace Cropper.Blazor.Client.Compiler
 
                         if (doc is not null)
                         {
-                            string description = EscapeDescription(doc);
+                            doc = NormalizeWord(doc);
+                            doc = ConvertCrefToHTML(doc);
+                            doc = ConvertMarkdownToHTML(doc);
+                            string description = EscapeDescription(doc).Trim();
 
                             cb.AddLine($"public const string {GetSaveTypename(type)}_interface = @\"{description}\";\n");
                         }
@@ -175,14 +184,30 @@ namespace Cropper.Blazor.Client.Compiler
 
         private static string ConvertCrefToHTML(string markdownText)
         {
-            // Define a regular expression pattern to match Markdown elements with URLs and text
+            // Replace <see langword="..." /> and <paramref name="..." /> tags with clean inline code
+            string processed = ParamRefRegex().Replace(markdownText, "<code>$1</code>");
+            processed = LangwordSeeRegex().Replace(processed, "<code>$1</code>");
+
+            // Define a regular expression pattern to match XML cref tags
             string pattern = $"<(\\w+) cref=\"([^\"]+)\" />";
 
-            // Replace Markdown elements with HTML links
-            string htmlText = Regex.Replace(markdownText, pattern, match =>
+            // Replace cref elements with HTML links or inline code
+            string htmlText = Regex.Replace(processed, pattern, match =>
             {
                 string result = match.Groups[2].Value;
                 string value = result.RemoveNamespace();
+
+                if (result.StartsWith("M:") || result.StartsWith("P:") || result.StartsWith("F:"))
+                {
+                    string member = result.Substring(2);
+                    int parenIndex = member.IndexOf('(');
+                    if (parenIndex >= 0)
+                    {
+                        member = member.Substring(0, parenIndex);
+                    }
+
+                    return $"<code>{member.RemoveNamespace()}</code>";
+                }
 
                 if (result.EndsWith("Microsoft.AspNetCore.Components.Web.ErrorEventArgs"))
                 {
@@ -202,6 +227,22 @@ namespace Cropper.Blazor.Client.Compiler
                 {
                     return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task\">{value}</a>";
                 }
+                else if (result.EndsWith("System.IO.Stream"))
+                {
+                    return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.io.stream\">{value}</a>";
+                }
+                else if (result.EndsWith("System.IO.MemoryStream"))
+                {
+                    return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream\">{value}</a>";
+                }
+                else if (result.EndsWith("System.IDisposable"))
+                {
+                    return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.idisposable\">{value}</a>";
+                }
+                else if (result.EndsWith("Microsoft.JSInterop.JSDisconnectedException"))
+                {
+                    return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.jsdisconnectedexception\">{value}</a>";
+                }
                 else if (result.EndsWith("Microsoft.AspNetCore.Components.Web.EventHandlers"))
                 {
                     return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web.eventhandlers\">{value}</a>";
@@ -209,6 +250,11 @@ namespace Cropper.Blazor.Client.Compiler
                 else if (result.EndsWith("Microsoft.AspNetCore.Components.EventHandlerAttribute"))
                 {
                     return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.eventhandlerattribute\">{value}</a>";
+                }
+                else if (result.StartsWith("T:System.") || result.StartsWith("T:Microsoft."))
+                {
+                    string cleanName = value.Split('`')[0];
+                    return $"<code>{cleanName}</code>";
                 }
 
                 return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"api/{value}\">{value}</a>";
@@ -221,7 +267,6 @@ namespace Cropper.Blazor.Client.Compiler
         {
             string result = doc
                 .Replace("<br />", "")
-                .Replace("<paramref name=\"scaleX\" />", "scaleX")
                 .Replace("<see cref=\"T:Microsoft.JSInterop.IJSObjectReference\" />", "<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference\">IJSObjectReference</a>")
                 .Replace("<see cref=\"T:Microsoft.AspNetCore.Components.ElementReference\" />", "<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference\">ElementReference</a>")
                 .Replace("<see cref=\"T:Microsoft.AspNetCore.Components.Forms.IBrowserFile\" />", "<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.forms.ibrowserfile\">IBrowserFile</a>")
@@ -233,7 +278,7 @@ namespace Cropper.Blazor.Client.Compiler
                 .Replace("<see cref=\"T:System.Threading.Tasks.Task`1\" />", $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task\">{formattedReturnSignature}</a>")
                 .Replace("<see cref=\"T:System.Nullable`1\" />", $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1\">{formattedReturnSignature}</a>")
                 .Replace("<see cref=\"T:Cropper.Blazor.Events.JSEventData`1\" />", "<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"api/JSEventData\">JSEventData</a>")
-                .Replace("<see cref=\"T:System.Threading.CancellationToken\" />", "<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource\">CancellationToken</a>");
+                .Replace("<see cref=\"T:System.Threading.CancellationToken\" />", "<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken\">CancellationToken</a>");
 
             return result;
         }
@@ -248,6 +293,12 @@ namespace Cropper.Blazor.Client.Compiler
         {
             return doc.Replace("\"", "\"\"");
         }
+
+        [GeneratedRegex("<paramref name=\"([^\"]+)\"\\s*/>")]
+        private static partial Regex ParamRefRegex();
+
+        [GeneratedRegex("<see langword=\"([^\"]+)\"\\s*/>")]
+        private static partial Regex LangwordSeeRegex();
 
         [GeneratedRegex("<see cref=\"[TFPME]:(Cropper\\.)?([^>]+)\" */>")]
         private static partial Regex ConvertSeeTagsRegex();

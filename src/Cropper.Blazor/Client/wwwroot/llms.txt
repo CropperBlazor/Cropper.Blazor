@@ -1,0 +1,28 @@
+# Cropper.Blazor
+
+> Free, open-source Blazor image cropper library powered by Cropper.js v2 custom elements (`<cropper-canvas>`, `<cropper-image>`, `<cropper-selection>`, `<cropper-viewer>`) with non-blocking async receivers (`CroppedCanvasReceiver`, `ImageReceiver`) and zero-copy Object URL streaming (`IUrlImageInterop`) for .NET 6 through .NET 11.
+
+## Documentation & Live App
+- Home & Installation: https://cropperblazor.github.io/
+- Interactive Studio Demo: https://cropperblazor.github.io/demo
+- Migration Guide (v1 to v2): https://cropperblazor.github.io/migration
+- API Reference: https://cropperblazor.github.io/api
+- Releases: https://cropperblazor.github.io/releases
+- About: https://cropperblazor.github.io/about
+
+## Core Examples
+- Basic Usage: https://cropperblazor.github.io/examples/cropperusage
+- Cropping & Async Receivers: https://cropperblazor.github.io/examples/cropping
+- Live Preview (`<CropperViewer>`): https://cropperblazor.github.io/examples/preview
+- Aspect Ratio: https://cropperblazor.github.io/examples/aspectratio
+- Crop Box Dimensions: https://cropperblazor.github.io/examples/dimensions
+- View Modes: https://cropperblazor.github.io/examples/viewmodes
+- Zooming: https://cropperblazor.github.io/examples/zooming
+- Replace Image: https://cropperblazor.github.io/examples/replacing
+- Rebuild Cropper: https://cropperblazor.github.io/examples/rebuild
+
+## Package & Source
+- NuGet Package: https://www.nuget.org/packages/Cropper.Blazor
+- GitHub Repository: https://github.com/CropperBlazor/Cropper.Blazor
+- Sitemap: https://cropperblazor.github.io/sitemap.xml
+

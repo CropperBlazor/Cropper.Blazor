@@ -1,4 +1,3 @@
-﻿using System.Collections.Generic;
 using Bogus;
 using Cropper.Blazor.Models;
 using Microsoft.JSInterop;
@@ -9,37 +8,24 @@ namespace Cropper.Blazor.UnitTests.Models
 {
     public class CroppedCanvas_Should
     {
-        private static Mock<IJSObjectReference> _mockIJSObjectReference = null!;
-
-        [Theory, MemberData(nameof(TestData_Verify_Dispose))]
-        public void Verify_Dispose(IJSObjectReference? jSObjectReference, Times times)
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Verify_Dispose(bool hasReference)
         {
             // arrange
+            Mock<IJSObjectReference> mockJsObjectReference = new();
+            IJSObjectReference? jsObjectReference = hasReference ? mockJsObjectReference.Object : null;
+            Times expectedTimes = hasReference ? Times.Once() : Times.Never();
+
             CroppedCanvas croppedCanvas = new Faker<CroppedCanvas>()
-                .CustomInstantiator(f => new CroppedCanvas(jSObjectReference));
+                .CustomInstantiator(f => new CroppedCanvas(jsObjectReference!));
 
             // act
             croppedCanvas.Dispose();
 
             // assert
-            _mockIJSObjectReference.Verify(c => c.DisposeAsync(), times);
-        }
-
-        public static IEnumerable<object[]> TestData_Verify_Dispose()
-        {
-            yield return WrapArgs(null, Times.Never());
-
-            _mockIJSObjectReference = new Mock<IJSObjectReference>();
-            yield return WrapArgs(_mockIJSObjectReference.Object, Times.Once());
-
-            static object[] WrapArgs(
-                IJSObjectReference? jSObjectReference,
-                Times times)
-                => new object[]
-                {
-                    jSObjectReference,
-                    times
-                };
+            mockJsObjectReference.Verify(c => c.DisposeAsync(), expectedTimes);
         }
     }
 }

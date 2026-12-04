@@ -51,6 +51,12 @@
                             Interface <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
                         </div>
                     }
+                    else if (Type.IsAbstract && Type.IsSealed)
+                    {
+                        <div>
+                            Helper <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
+                        </div>
+                    }
                     else
                     {
                         <div>
@@ -88,10 +94,10 @@
                                 }
                             </HeaderContent>
                             <GroupHeaderTemplate>
-                                @if (_propertiesGrouping == Grouping.Inheritance && (Type)context.Key != Type)
+                                @if (_propertiesGrouping == Grouping.Inheritance && context.Key is Type keyType && keyType != Type)
                                 {
                                     <MudTh colspan="4">
-                                        <MudText Typo="Typo.h6">@($"Inherited from {((Type)context.Key).GetTypeDisplayName()}")</MudText>
+                                        <MudText Typo="Typo.h6">@($"Inherited from {keyType.GetTypeDisplayName()}")</MudText>
                                     </MudTh>
                                 }
                                 else if (_propertiesGrouping == Grouping.Categories)
@@ -104,7 +110,7 @@
                             <RowTemplate>
                                 <MudTd Class="docs-content-api-cell" DataLabel="Name">
                                     <CodeInline>@context.Name</CodeInline>
-                                    @if (_propertiesGrouping == Grouping.Inheritance && IsOverridden(context.PropertyInfo))
+                                    @if (_propertiesGrouping == Grouping.Inheritance && context.PropertyInfo is not null && IsOverridden(context.PropertyInfo))
                                     {
                                         <MudChip T="string" Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small">
                                             overridden
@@ -194,7 +200,7 @@
                 <DocsPageSection>
                     <SectionHeader Title="Methods" />
                     <SectionContent Class="docs-content-api" Outlined="false">
-                        <MudTable CurrentPageChanged="OnPageChanged" Items="@methods" On FixedHeader="true" FixedFooter="false" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm">
+                        <MudTable CurrentPageChanged="OnPageChanged" Items="@methods" FixedHeader="true" FixedFooter="false" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm">
                             <HeaderContent>
                                 <MudTh Class="docs-content-api-max-width">Name</MudTh>
                                 <MudTd Class="docs-content-api-max-width">Parameters</MudTd>
@@ -238,7 +244,7 @@
                                             foreach (var parameterInfo in context.Parameters)
                                             {
                                                 <div class="docs-content-api-sm-max-width">
-                                                    <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name)}"))</div>
+                                                    <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name ?? string.Empty)}"))</div>
                                                 </div>
                                             }
                                         }
@@ -290,7 +296,7 @@
                                             foreach (var parameterInfo in context.Parameters)
                                             {
                                                 <div class="docs-row-flex">
-                                                    <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name)}"))</div>
+                                                    <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name ?? string.Empty)}"))</div>
                                                     <div style="height: 10px;"></div>
                                                 </div>
                                             }

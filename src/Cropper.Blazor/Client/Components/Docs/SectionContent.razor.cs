@@ -50,7 +50,7 @@ public partial class SectionContent : IBrowserViewportObserver
     [Parameter] public bool ShowCode { get; set; } = true;
     [Parameter] public bool Block { get; set; }
     [Parameter] public bool FullWidth { get; set; }
-    [Parameter] public Type Code { get; set; }
+    [Parameter] public Type? Code { get; set; }
     [Parameter] public string HighLight { get; set; } = string.Empty;
     [Parameter] public IEnumerable<CodeFile>? Codes { get; set; } = null;
     [Parameter] public RenderFragment ChildContent { get; set; } = null!;
@@ -126,8 +126,13 @@ public partial class SectionContent : IBrowserViewportObserver
             }
 
             using (var stream = typeof(SectionContent).Assembly.GetManifestResourceStream(key))
-            using (var reader = new StreamReader(stream))
             {
+                if (stream is null)
+                {
+                    throw new KeyNotFoundException($"'.{code}Code.html' stream not found");
+                }
+
+                using var reader = new StreamReader(stream);
                 var read = reader.ReadToEnd();
 
                 if (!string.IsNullOrEmpty(HighLight))

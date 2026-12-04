@@ -12,11 +12,11 @@
             <MudToolBar Class="docs-gray-bg">
                 @if (_topMenuOpen == false)
                 {
-                    <MudIconButton Icon="@Icons.Material.Rounded.ArrowBack" Color="Color.Inherit" OnClick="@((e) => OpenTopMenu())" />
+                    <MudIconButton Icon="@Icons.Material.Rounded.ArrowBack" Color="Color.Inherit" OnClick="@((e) => OpenTopMenu())" aria-label="Open main navigation menu" />
                 }
                 else
                 {
-                    <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" />
+                    <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" aria-label="Close navigation menu" />
                 }
                 <MudSpacer />
                 <AppbarButtons />
@@ -29,6 +29,7 @@
                     <MudNavLink Href="demo" Icon="@Icons.Material.Filled.Crop">Demo</MudNavLink>
                     <MudNavLink Href="examples/cropperusage" Icon="@Icons.Material.Filled.AutoStories">Examples</MudNavLink>
                     <MudNavLink Href="api" Icon="@Icons.Material.Filled.Api">Api</MudNavLink>
+                    <MudNavLink Href="migration" Icon="@Icons.Material.Filled.Upgrade">Migration Guide</MudNavLink>
                     <MudNavLink Href="about" Icon="@Icons.Material.Filled.ContactSupport">About</MudNavLink>
                     <MudNavLink Href="releases" Icon="@Icons.Material.Filled.NewReleases">Releases</MudNavLink>
                 </MudNavMenu>
@@ -38,14 +39,16 @@
             @{
                 BasePage docsBasePage = LayoutService.GetDocsBasePage(NavigationManager.Uri);
             }
-            @if (!_topMenuOpen && (docsBasePage == BasePage.Examples || docsBasePage == BasePage.Api || docsBasePage == BasePage.Releases))
+            @if (!_topMenuOpen && (docsBasePage == BasePage.Examples || docsBasePage == BasePage.Api || docsBasePage == BasePage.Releases || docsBasePage == BasePage.Migration))
             {
                 <NavMenu @ref="@NavMenuRef" />
             }
         </MudNavMenu>
     </MudDrawer>
-    @Body
+    <main>
+        @Body
+    </main>
     <MudScrollToTop TopOffset="400" Style="z-index:2000;">
-        <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" />
+        <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" aria-label="Scroll to top" />
     </MudScrollToTop>
 </MudLayout>

@@ -11,7 +11,7 @@ namespace Cropper.Blazor.Client.Models
          *   string saveTypename = DocStrings.GetSaveTypename(type);  // calculate it only once
          *   DocStrings.GetMemberDescription(saveTypename, member);
          */
-        public static string GetMemberDescription(string saveTypename, MemberInfo member, bool isContract, bool? isComponentContract)
+        public static string? GetMemberDescription(string saveTypename, MemberInfo member, bool isContract, bool? isComponentContract)
         {
             string name;
 
@@ -38,35 +38,35 @@ namespace Cropper.Blazor.Client.Models
             return GetDocStrings(name);
         }
 
-        public static string GetEnumValueDescription(string enumName, string? enumValue)
+        public static string? GetEnumValueDescription(string enumName, string? enumValue)
         {
             string name = $"{enumName}_enum_{enumValue}";
 
             return GetDocStrings(name);
         }
 
-        public static string GetEnumDescription(string enumName)
+        public static string? GetEnumDescription(string enumName)
         {
             string name = $"{enumName}_enum";
 
             return GetDocStrings(name);
         }
 
-        public static string GetClassDescription(string className)
+        public static string? GetClassDescription(string className)
         {
             string name = $"{className}_class";
 
             return GetDocStrings(name);
         }
 
-        public static string GetInterfaceDescription(string interfaceName)
+        public static string? GetInterfaceDescription(string interfaceName)
         {
             string name = $"{interfaceName}_interface";
 
             return GetDocStrings(name);
         }
 
-        private static string GetDocStrings(string name)
+        private static string? GetDocStrings(string name)
         {
             var field = typeof(DocStrings).GetField(name, BindingFlags.Public | BindingFlags.Static | BindingFlags.GetField);
 
@@ -75,12 +75,12 @@ namespace Cropper.Blazor.Client.Models
                 return null;
             }
 
-            return (string)field.GetValue(null);
+            return field.GetValue(null) as string;
         }
 
         public static string GetSaveTypename(Type t) => Regex.Replace(t.ConvertToCSharpSource(), @"[\.]", "_").Replace("<T>", "").TrimEnd('_');
 
-        private static string GetSaveMethodIdentifier(MethodInfo method) => Regex.Replace(method.ToString()
+        private static string GetSaveMethodIdentifier(MethodInfo method) => Regex.Replace((method.ToString() ?? string.Empty)
             .Replace("Cropper.Blazor.Docs.Models.T", "T"), "[^A-Za-z0-9_]", "_");  // method signature
     }
 }

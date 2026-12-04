@@ -1,46 +1,58 @@
-﻿@using MudBlazor.Utilities;
+@using MudBlazor.Utilities;
 
 <div class="@ContainerClassNames">
+    <MudDivider Class="mb-8" />
     <MudGrid Spacing="3" Class="docs-footer">
-        <MudItem xs="6" sm="3">
+        <MudItem xs="12" sm="6" md="3">
             <div class="d-flex flex-column">
                 <div class="d-flex flex-wrap align-center mb-3">
                     <CropperBlazorLogo Style="width:24px;" Class="mr-2" />
                     <MudLink Href="/" Typo="Typo.subtitle2" Color="Color.Inherit" Underline="Underline.None">Cropper.Blazor</MudLink>
                 </div>
-                <div class="d-flex align-center my-2">
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">
+                    Cropper.js v2 custom elements and zero-copy async receivers for Blazor.
+                </MudText>
+                <div class="d-flex align-center my-1">
                     <MudIcon Icon="@Icons.Material.Rounded.NearMe" Size="Size.Small" Color="Color.Inherit" Class="mr-2" />
-                    <MudText Typo="Typo.body1">Ukraine</MudText>
+                    <MudText Typo="Typo.body2">Ukraine</MudText>
                 </div>
             </div>
-            <div class="d-flex my-2">
-                <MudIconButton Rel="noopener" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank" Edge="Edge.Start"
-                               Class="me-2" Color="Color.Inherit" Icon="@Icons.Custom.Brands.GitHub" aria-label="github" />
+            <div class="d-flex my-2 gap-1">
+                <MudTooltip Text="GitHub Repository">
+                    <MudIconButton Rel="noopener" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank" Edge="Edge.Start"
+                                   Color="Color.Inherit" Icon="@Icons.Custom.Brands.GitHub" aria-label="github" />
+                </MudTooltip>
+                <MudTooltip Text="NuGet Package">
+                    <MudIconButton Rel="noopener" Href="https://www.nuget.org/packages/Cropper.Blazor" Target="_blank"
+                                   Color="Color.Inherit" Icon="@Icons.Material.Filled.Inventory2" aria-label="nuget" />
+                </MudTooltip>
             </div>
         </MudItem>
-        <MudItem xs="6" sm="3" Class="d-flex flex-column">
+        <MudItem xs="6" sm="6" md="3" Class="d-flex flex-column">
             <MudLink Class="mb-3" Href="/" Typo="Typo.subtitle2" Color="Color.Inherit" Underline="Underline.None">Getting Started</MudLink>
-            <MudLink Href="/demo" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">Demo</MudLink>
-            <MudLink Href="/about" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">About</MudLink>
-            <MudLink Href="/releases" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">Releases</MudLink>
+            <MudLink Href="/demo" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Demo</MudLink>
+            <MudLink Href="/migration" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Migration Guide</MudLink>
+            <MudLink Href="/releases" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Releases</MudLink>
+            <MudLink Href="/about" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">About</MudLink>
         </MudItem>
-        <MudItem xs="12" sm="3" Class="d-flex flex-column">
-            <MudLink Class="mb-3" Href="/examples/cropperusage" Typo="Typo.subtitle2" Color="Color.Inherit" Underline="Underline.None">All Examples</MudLink>
-            <MudLink Href="/examples/cropperusage" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">Basic Usage</MudLink>
-            <MudLink Href="/examples/cropping" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">Cropping</MudLink>
-            <MudLink Href="/examples/dimensions" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">Crop Box Dimensions</MudLink>
-            <MudLink Href="/examples/viewmodes" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">View Modes</MudLink>
+        <MudItem xs="6" sm="6" md="3" Class="d-flex flex-column">
+            <MudLink Class="mb-3" Href="/examples/cropperusage" Typo="Typo.subtitle2" Color="Color.Inherit" Underline="Underline.None">Examples</MudLink>
+            <MudLink Href="/examples/cropperusage" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Basic Usage</MudLink>
+            <MudLink Href="/examples/cropping" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Cropping</MudLink>
+            <MudLink Href="/examples/preview" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Preview</MudLink>
+            <MudLink Href="/examples/viewmodes" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">View Modes</MudLink>
         </MudItem>
-        <MudItem xs="12" sm="3" Class="d-flex flex-column">
+        <MudItem xs="12" sm="6" md="3" Class="d-flex flex-column">
             <MudLink Class="mb-3" Href="/api" Typo="Typo.subtitle2" Color="Color.Inherit" Underline="Underline.None">API</MudLink>
-            <MudLink Href="/api" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">CropperComponent</MudLink>
-            <MudLink Href="/api/Options" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">Options</MudLink>
-            <MudLink Href="/api/GetCroppedCanvasOptions" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">GetCroppedCanvasOptions</MudLink>
-            <MudLink Href="/api/SetCropBoxDataOptions" Typo="Typo.body1" Color="Color.Inherit" Underline="Underline.None">SetCropBoxDataOptions</MudLink>
+            <MudLink Href="/api" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">CropperComponent</MudLink>
+            <MudLink Href="/api/ImageReceiver" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">ImageReceiver</MudLink>
+            <MudLink Href="/api/CroppedCanvasReceiver" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">CroppedCanvasReceiver</MudLink>
+            <MudLink Href="/api/CropperViewer" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">CropperViewer</MudLink>
+            <MudLink Href="/api/Options" Typo="Typo.body2" Color="Color.Inherit" Underline="Underline.None">Options</MudLink>
         </MudItem>
         <MudItem xs="12">
-            <MudToolBar Gutters="false" Dense="true">
-                <MudText Typo="Typo.body1">Copyright © 2022-@DateTime.Now.Year <span class="text-gradient">Cropper.Blazor</span></MudText>
+            <MudToolBar Gutters="false" Dense="true" Class="pt-2">
+                <MudText Typo="Typo.body2">Copyright &copy; 2022-@DateTime.Now.Year <span class="text-gradient">Cropper.Blazor</span></MudText>
             </MudToolBar>
         </MudItem>
     </MudGrid>

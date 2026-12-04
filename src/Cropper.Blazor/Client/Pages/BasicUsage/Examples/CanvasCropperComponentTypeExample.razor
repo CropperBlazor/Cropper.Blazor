@@ -50,7 +50,7 @@
     [Inject] private IJSRuntime? JSRuntime { get; set; }
 
     private CropperComponent? cropperComponent = null!;
-    private Options options;
+    private Options options = new();
     private bool IsErrorLoadImage { get; set; } = false;
 
     public Dictionary<string, object> InputAttributes { get; set; } = new Dictionary<string, object>
@@ -79,9 +79,21 @@
             ElementReference? canvasElementReference = cropperComponent!.GetCropperElementReference();
 
             // Example: Fill the canvas with random colors using JavaScript
-            await JSRuntime!.InvokeVoidAsync(
-                "fillCanvasWithRandomColors",
-                canvasElementReference);
+            try
+            {
+                await JSRuntime!.InvokeVoidAsync(
+                    "fillCanvasWithRandomColors",
+                    canvasElementReference);
+            }
+            catch (JSException)
+            {
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
 
             // Initialize the cropper component after the canvas is ready
             cropperComponent.InitCropper();

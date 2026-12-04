@@ -1,0 +1,45 @@
+﻿<MudCard Class="mud-height-full" data-testid="aspect-ratio-settings">
+    <MudCardHeader Class="border-solid border-b mud-border-lines-default">
+        <CardHeaderContent>
+            <div class="d-flex align-center justify-space-between flex-wrap gap-2">
+                <div>
+                    <MudText Typo="Typo.h5">Aspect ratio limits</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        Applies while the cropper is in Free aspect ratio mode.
+                    </MudText>
+                </div>
+                @if (!IsFreeAspectRatioEnabled && EnableFreeAspectRatio.HasDelegate)
+                {
+                    <MudButton Size="Size.Small"
+                               Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               OnClick="EnableFreeAspectRatio"
+                               data-testid="aspect-enable-free-btn">
+                        Switch to Free
+                    </MudButton>
+                }
+            </div>
+        </CardHeaderContent>
+    </MudCardHeader>
+    <MudCardContent Class="mud-height-full pt-3 d-flex flex-column gap-3">
+        <div class="aspect-ratio-grid">
+            <MudNumericField @bind-Value="MinAspectRatio" Label="Min aspect ratio" data-testid="aspect-min-ratio"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                             Disabled="!IsFreeAspectRatioEnabled"
+                             Min="0" Max="MaxAspectRatio">
+            </MudNumericField>
+            <MudNumericField @bind-Value="MaxAspectRatio" Label="Max aspect ratio" data-testid="aspect-max-ratio"
+                             Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
+                             Disabled="!IsFreeAspectRatioEnabled"
+                             Min="MinAspectRatio ?? 0">
+            </MudNumericField>
+        </div>
+        <div class="d-flex align-center flex-wrap gap-2">
+            <MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary" Class="ma-0">
+                Current aspect ratio:
+            </MudChip>
+            <MudNumericField @bind-Value="AspectRatio" Format="N4" Variant="Variant.Text" Margin="Margin.Dense" data-testid="aspect-current-ratio"
+                             HideSpinButtons="true" ReadOnly="true" Class="flex-1 aspect-ratio-current-field" />
+        </div>
+    </MudCardContent>
+</MudCard>

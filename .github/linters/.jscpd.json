@@ -2,13 +2,26 @@
   "threshold": 0,
   "reporters": ["consoleFull"],
   "ignore": [
+    "**/src/Cropper.Blazor/Client/**",
+    "**/src/Cropper.Blazor/.vs/**",
+    "**/.idea/**",
+    "**/src/Cropper.Blazor/Cropper.Blazor.Tests/**",
     "**/src/Cropper.Blazor/Cropper.Blazor.UnitTests/**",
+    "**/src/Cropper.Blazor/Cropper.Blazor.Codecov/**",
+    "**/src/Cropper.Blazor/Cropper.Blazor.SuperLinter/**",
+    "**/*.coverage.test.ts",
     "**/examples/**",
+    "**/.github/**",
+    "**/src/Cropper.Blazor/**/coverage/**",
+    "**/src/Cropper.Blazor/cropperjs/**",
+    "**/wwwroot/**",
     "**/*.md",
     "**/*excubowebcompiler.json",
     "**/bin/**",
     "**/obj/**",
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "**/TestResults/**",
+    "**/Reports/**"
   ],
   "absolute": true,
   "minTokens": 75

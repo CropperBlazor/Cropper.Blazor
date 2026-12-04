@@ -9,9 +9,7 @@ namespace Cropper.Blazor.Extensions
     {
         static internal string GetHostName(this Uri baseUri)
         {
-            string redundantPath = baseUri.PathAndQuery;
-
-            return baseUri.ToString().Replace(redundantPath, string.Empty);
+            return baseUri.GetLeftPart(UriPartial.Authority);
         }
     }
 }

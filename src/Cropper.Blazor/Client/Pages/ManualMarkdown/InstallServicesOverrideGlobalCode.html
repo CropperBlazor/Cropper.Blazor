@@ -2,8 +2,9 @@
 	<div class="csharp">
 		<pre>
 <span class="keyword">using</span> Cropper.Blazor.Extensions;
+<span class="keyword">using</span> Cropper.Blazor.ModuleOptions;
 
-<span class="comment">// Override full global path to cropperJSInterop.min.js module</span>
+<span class="comment">// Override full global path to cropperJsInterop.min.js module</span>
 <span class="local-var">builder</span>.Services.<span class="function">AddCropper</span>(<span class="keyword">new</span> <span class="class">CropperJsInteropOptions</span>()
 {
 	IsActiveGlobalPath = <span class="sharp-variable">true</span>,

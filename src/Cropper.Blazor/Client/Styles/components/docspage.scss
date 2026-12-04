@@ -50,33 +50,38 @@
 
 .docs-code {
     display: inline-block;
-    padding: 0 5px;
+    padding: 0.06em 0.4em;
     direction: ltr;
-    font-size: 0.85em;
-    font-weight: 900;
+    font-size: 0.84em;
+    font-weight: 500;
     font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
-    line-height: 1.4;
-    border-radius: 2px;
+    line-height: 1.45;
+    border-radius: 5px;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: subpixel-antialiased;
 
     &.docs-code-primary {
-        color: var(--mud-palette-primary);
-        background-color: var(--mud-palette-primary-hover);
+        color: var(--mud-palette-text-primary);
+        background-color: color-mix(in srgb, var(--mud-palette-text-primary) 7%, transparent);
+        border: 1px solid var(--mud-palette-lines-default);
     }
 
     &.docs-code-secondary {
-        color: var(--mud-palette-secondary);
-        background-color: var(--mud-palette-secondary-hover);
+        color: var(--mud-palette-text-primary);
+        background-color: color-mix(in srgb, var(--mud-palette-secondary) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--mud-palette-secondary) 28%, transparent);
     }
 
     &.docs-code-tertiary {
-        color: var(--mud-palette-tertiary);
-        background-color: var(--mud-palette-tertiary-hover);
+        color: var(--mud-palette-text-primary);
+        background-color: color-mix(in srgb, var(--mud-palette-tertiary) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--mud-palette-tertiary) 28%, transparent);
     }
 
     &.docs-code-warning {
-        color: var(--mud-palette-warning);
-        background-color: var(--mud-palette-warning-hover);
+        color: var(--mud-palette-text-primary);
+        background-color: color-mix(in srgb, var(--mud-palette-warning) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--mud-palette-warning) 32%, transparent);
     }
 }
 
@@ -102,4 +107,8 @@
 
 .text-anywhere-wrap {
     overflow-wrap: anywhere;
+}
+
+.mud-table-cell .docs-code {
+    white-space: nowrap;
 }

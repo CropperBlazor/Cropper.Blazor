@@ -1,13 +1,167 @@
 ﻿import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
+import {
+  BASE64_GROUP_BYTES,
+  BASE64_GROUP_CHARS,
+  IMAGE_RECEIVER_METHODS,
+  INTEROP_ERROR_MESSAGES,
+  MIN_SMART_CHUNK_BYTES,
+  SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
+  SIGNALR_ENVELOPE_DIVISOR,
+} from "../constants/cropperInteropConstants";
 
 // --------------------------
 // Chunked Blob Streaming
 // Provides a utility to read a Blob in chunks and stream it to a .NET receiver
-// via JS interop. Supports optional maximum chunk size to respect message limits.
-// Useful for Blazor interop, SignalR, or other large file transfers.
+// via JS interop. Supports optional maximum chunk size to respect message limits,
+// end-to-end cancellation, and single-RTT delivery for small payloads.
 // --------------------------
 export namespace CropperBlazor.Helpers {
+  function assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize: number): void {
+    if (!Number.isFinite(maximumReceiveChunkSize) || maximumReceiveChunkSize <= 0) {
+      throw new RangeError(INTEROP_ERROR_MESSAGES.INVALID_CHUNK_SIZE);
+    }
+  }
+
+  async function safeNotifyImageError(
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    error: unknown,
+  ): Promise<void> {
+    try {
+      await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.HANDLE_ERROR,
+        error instanceof Error ? error.message : String(error),
+      );
+    } catch {
+      // Receiver may already be disposed or the Blazor circuit disconnected.
+    }
+  }
+
+  /**
+   * Calculates the maximum safe raw byte chunk length whose Base64-encoded SignalR message
+   * (`4 * ceil(n / 3)` plus SignalR JSON envelope overhead) fits within `maximumReceiveChunkSize`.
+   * On Blazor Server (.NET 6+), `Uint8Array` -> `byte[]` interop transfers via Base64; rounding
+   * down to 3-byte boundaries avoids padding waste and maximizes throughput within hub limits.
+   */
+  export function calculateSmartChunkSize(
+    remainingLength: number,
+    maximumReceiveChunkSize: number,
+  ): number {
+    assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
+    if (!Number.isFinite(remainingLength) || remainingLength <= 0) {
+      return 0;
+    }
+
+    const envelopeReserve: number = Math.min(
+      SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
+      Math.floor(maximumReceiveChunkSize / SIGNALR_ENVELOPE_DIVISOR),
+    );
+    const base64Budget: number = maximumReceiveChunkSize - envelopeReserve;
+    const maxSafeBytes: number = Math.max(
+      Math.floor(base64Budget / BASE64_GROUP_CHARS) * BASE64_GROUP_BYTES,
+      MIN_SMART_CHUNK_BYTES,
+    );
+
+    return Math.min(remainingLength, maxSafeBytes);
+  }
+
+  /**
+   * Sends a Uint8Array payload to an ImageReceiver using zero-copy subarray() slices
+   * sized with `calculateSmartChunkSize` when `maximumReceiveChunkSize` is specified.
+   * Returns `false` if the receiver signals cancellation or disposal.
+   */
+  export async function sendUint8ArrayChunks(
+    bytes: Uint8Array,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    maximumReceiveChunkSize?: number,
+  ): Promise<boolean> {
+    if (maximumReceiveChunkSize == null) {
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.RECEIVE_CHUNK,
+        bytes,
+      );
+
+      return accepted !== false;
+    }
+
+    assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
+    if (bytes.byteLength === 0) {
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.RECEIVE_CHUNK,
+        bytes,
+      );
+
+      return accepted !== false;
+    }
+
+    let offset = 0;
+
+    while (offset < bytes.byteLength) {
+      const chunkSize: number = calculateSmartChunkSize(
+        bytes.byteLength - offset,
+        maximumReceiveChunkSize,
+      );
+
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.RECEIVE_CHUNK,
+        bytes.subarray(offset, offset + chunkSize),
+      );
+
+      if (accepted === false) {
+        return false;
+      }
+
+      offset += chunkSize;
+    }
+
+    return true;
+  }
+
+  /**
+   * Delivers a complete Uint8Array payload to an ImageReceiver and completes the transfer.
+   * Uses a single JS-to-.NET round-trip (`CompleteImageTransferWithChunk`) when the payload fits
+   * within one chunk, falling back to chunked streaming + `CompleteImageTransfer` otherwise.
+   * Returns `false` if the receiver was canceled or disposed before completion.
+   */
+  export async function sendSingleChunkAndComplete(
+    bytes: Uint8Array,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    maximumReceiveChunkSize?: number,
+  ): Promise<boolean> {
+    if (maximumReceiveChunkSize != null) {
+      assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
+    }
+
+    const fitsInSingleChunk: boolean =
+      maximumReceiveChunkSize == null ||
+      bytes.byteLength <= calculateSmartChunkSize(bytes.byteLength, maximumReceiveChunkSize);
+
+    if (fitsInSingleChunk) {
+      const accepted = await dotNetImageReceiverRef.invokeMethodAsync(
+        IMAGE_RECEIVER_METHODS.COMPLETE_TRANSFER_WITH_CHUNK,
+        bytes,
+      );
+
+      return accepted !== false;
+    }
+
+    const shouldContinue = await sendUint8ArrayChunks(
+      bytes,
+      dotNetImageReceiverRef,
+      maximumReceiveChunkSize,
+    );
+
+    if (!shouldContinue) {
+      return false;
+    }
+
+    await dotNetImageReceiverRef.invokeMethodAsync(IMAGE_RECEIVER_METHODS.COMPLETE_TRANSFER);
+
+    return true;
+  }
+
   export async function readBlobInChunks(
     blob: Blob | null,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver> | null,
@@ -15,103 +169,46 @@ export namespace CropperBlazor.Helpers {
   ) {
     // Validate blob
     if (!(blob instanceof Blob)) {
-      throw new TypeError("blob must be a valid Blob object.");
+      throw new TypeError(INTEROP_ERROR_MESSAGES.INVALID_BLOB);
     }
 
     // Validate dotNetImageReceiverRef
     if (!dotNetImageReceiverRef || typeof dotNetImageReceiverRef.invokeMethodAsync !== "function") {
-      throw new TypeError(
-        "dotNetImageReceiverRef must be a valid .NET object reference with an invokeMethodAsync function.",
-      );
+      throw new TypeError(INTEROP_ERROR_MESSAGES.INVALID_RECEIVER);
     }
 
     // Validate maximumReceiveChunkSize
-    if (maximumReceiveChunkSize != null && maximumReceiveChunkSize <= 0) {
-      throw new RangeError("maximumReceiveChunkSize must be greater than 0 bytes when specified.");
+    if (maximumReceiveChunkSize != null) {
+      assertValidMaximumReceiveChunkSize(maximumReceiveChunkSize);
     }
 
-    // By default, blob.stream() reads the blob using internal chunking (typically 65536 bytes per chunk).
-    // To enforce a custom chunk size, especially to control serialized message size for JS interop or SignalR limits, we wrap it in a transformed ReadableStream.
-    // This allows us to split the default chunks further to stay within a maximum size constraint (e.g., for Blazor's JS interop or SignalR message limits).
-    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
-
-    if (maximumReceiveChunkSize == null) {
-      reader = blob.stream().getReader();
-    } else {
-      const blobStream: ReadableStreamDefaultReader<Uint8Array> = blob.stream().getReader();
-
-      // Binary estimation of JSON size
-      const getJsonSizeBinary = (chunk: Uint8Array<ArrayBuffer>) => {
-        const length: number = chunk.length;
-
-        // Max 3 digits for the number (0 to 255)
-        const bytesPerElement = 3;
-        // Comma between elements
-        const commas: number = length - 1;
-        // For '[' and ']'
-        const brackets = 2;
-
-        return length * bytesPerElement + commas + brackets;
-      };
-
-      // Create a custom stream that enforces max chunk size
-      const transformedStream = new ReadableStream({
-        async pull(controller) {
-          const { done, value } = await blobStream.read();
-
-          if (done) {
-            controller.close();
-
-            return;
-          }
-
-          // Function to calculate JSON size for the current chunk using binary estimation
-          let offset = 0;
-          let lastGoodChunkSize = maximumReceiveChunkSize;
-
-          while (offset < value.length) {
-            // Start with the last known good chunk size, or the remaining length
-            let chunkSize: number = Math.min(lastGoodChunkSize, value.length - offset);
-            let chunk: Uint8Array<ArrayBuffer> = value.slice(offset, offset + chunkSize);
-            let jsonSize: number = getJsonSizeBinary(chunk);
-
-            // If the JSON size is too large, reduce the chunk size gradually
-            while (jsonSize > maximumReceiveChunkSize && chunkSize > 1) {
-              // Reduce the chunk size in steps of 512 bytes, but not below 1 byte
-              chunkSize = Math.max(chunkSize - 512, 1);
-              chunk = value.slice(offset, offset + chunkSize);
-              jsonSize = getJsonSizeBinary(chunk);
-
-              // Stop reducing if the chunk size is already very small
-              if (chunkSize <= 512) {
-                break;
-              }
-            }
-
-            // Move the offset forward by the size of the chunk just sent with update the last good chunk size
-            lastGoodChunkSize = chunkSize;
-
-            offset += chunkSize;
-
-            controller.enqueue(chunk);
-          }
-        },
-      });
-
-      reader = transformedStream.getReader();
-    }
+    // Read directly from blob.stream() (single reader, zero wrapper ReadableStream overhead)
+    // and slice chunks with zero-copy subarray() views when maximumReceiveChunkSize is specified.
+    const reader: ReadableStreamDefaultReader<Uint8Array> = blob.stream().getReader();
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        await dotNetImageReceiverRef.invokeMethodAsync("ReceiveImageChunk", value);
+        const shouldContinue = await sendUint8ArrayChunks(
+          value,
+          dotNetImageReceiverRef,
+          maximumReceiveChunkSize,
+        );
+
+        if (!shouldContinue) {
+          await reader.cancel();
+
+          return;
+        }
       }
 
-      await dotNetImageReceiverRef.invokeMethodAsync("CompleteImageTransfer");
+      await dotNetImageReceiverRef.invokeMethodAsync(IMAGE_RECEIVER_METHODS.COMPLETE_TRANSFER);
     } catch (error) {
-      await dotNetImageReceiverRef.invokeMethodAsync("HandleImageProcessingError", String(error));
+      await safeNotifyImageError(dotNetImageReceiverRef, error);
+    } finally {
+      reader.releaseLock();
     }
   }
 }

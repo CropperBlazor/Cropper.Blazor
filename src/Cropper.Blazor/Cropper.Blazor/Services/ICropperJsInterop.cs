@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,7 +14,7 @@ namespace Cropper.Blazor.Services
     /// <summary>
     /// Provides the metadata of a ICropperJsInterop.
     /// </summary>
-    public interface ICropperJsInterop : IUrlImageInterop, IBaseJsInterop
+    public interface ICropperJsInterop : IBaseJsInterop
     {
         /// <summary>
         /// Initializes cropper. 
@@ -30,6 +31,20 @@ namespace Cropper.Blazor.Services
             [NotNull] Options options,
             [NotNull] DotNetObjectReference<ICropperComponentBase> cropperComponentBase,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Initializes a viewer for an existing cropper component.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="viewerElement">Reference to the viewer host element.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask InitializeViewerAsync(
+            Guid cropperComponentId,
+            [NotNull] ElementReference viewerElement,
+            CancellationToken cancellationToken = default,
+            int? selectionIndex = null);
 
         /// <summary>
         /// Clear the crop box.
@@ -162,18 +177,218 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Replace the image's src and rebuild the cropper.
+        /// Center the image within the cropper canvas.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="size">The center sizing mode. Supported values are <c>contain</c> and <c>cover</c>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask CenterAsync(
+            Guid cropperComponentId,
+            string size,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Reset the cropper selection to its initial state.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ResetSelectionAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Center the cropper selection within the canvas.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask CenterSelectionAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Clear the cropper selection.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ClearSelectionAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Move the cropper selection to an absolute point.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The x-axis coordinate.</param>
+        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask MoveSelectionToAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal y,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Change the cropper selection position and size.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The x-axis coordinate.</param>
+        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="width">The selection width.</param>
+        /// <param name="height">The selection height.</param>
+        /// <param name="aspectRatio">The optional selection aspect ratio.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ChangeSelectionAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal y,
+            decimal width,
+            decimal height,
+            decimal? aspectRatio = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Create a new Cropper.js v2 selection when multiple selection mode is enabled.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The x-axis coordinate.</param>
+        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="width">The selection width.</param>
+        /// <param name="height">The selection height.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask CreateSelectionAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal y,
+            decimal width,
+            decimal height,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Remove a Cropper.js v2 selection by zero-based selection index.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask RemoveSelectionByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Change a cropper selection by zero-based selection index.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="x">The x-axis coordinate.</param>
+        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="width">The selection width.</param>
+        /// <param name="height">The selection height.</param>
+        /// <param name="aspectRatio">The optional selection aspect ratio.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ChangeSelectionByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            decimal x,
+            decimal y,
+            decimal width,
+            decimal height,
+            decimal? aspectRatio = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Set a cropper selection figure by zero-based selection index.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="shape">The selection figure.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetSelectionShapeByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            string shape,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Get the number of Cropper.js v2 selection elements for a cropper component.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{TResult}"/> containing selection count.</returns>
+        ValueTask<int> GetSelectionCountAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Get the current Cropper.js v2 selection elements for a cropper component.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{TResult}"/> containing the current selections.</returns>
+        ValueTask<IReadOnlyList<CropperSelectionData>> GetSelectionsDataAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Replace the image's src in the active Cropper.js v2 instance.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="url">The new URL.</param>
-        /// <param name="hasSameSize">If the new image has the same size as the old one, then it will not rebuild the cropper and only update the URLs of all related images. This can be used for applying filters.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask ReplaceAsync(
             Guid cropperComponentId,
             string url,
-            bool hasSameSize,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Streams a replacement image file in the background without blocking the UI thread, updates the active cropper instance,
+        /// and delivers the created UTF-8 Object URL to <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="imageStream">The <see cref="DotNetStreamReference"/> containing the replacement image file stream.</param>
+        /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask ReplaceImageInBackgroundAsync(
+            Guid cropperComponentId,
+            [NotNull] DotNetStreamReference imageStream,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false);
+
+        /// <summary>
+        /// Replaces the active cropper image directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
+        /// with zero byte copying across the .NET/JavaScript boundary, delivering the created UTF-8 Object URL to <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="imageReceiverReference">Reference to the <see cref="ImageReceiver"/> receiving the created UTF-8 Object URL chunks or error.</param>
+        /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask ReplaceImageFromInputElementInBackgroundAsync(
+            Guid cropperComponentId,
+            ElementReference inputFileElement,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            int fileIndex = 0,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false);
 
         /// <summary>
         /// Reset the image and crop box to their initial states.
@@ -324,23 +539,6 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Get the no conflict cropper class.
-        /// </summary>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        ValueTask NoConflictAsync(CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Change the default options.
-        /// </summary>
-        /// <param name="options">The new default options.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        ValueTask SetDefaultsAsync(
-            [NotNull] Options options,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
         /// Change the aspect ratio of the crop box.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -353,34 +551,136 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Get a canvas drawn the cropped image.
+        /// Get a canvas element reference from the active cropper selection in background via <see cref="CroppedCanvasReceiver"/>.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="getCroppedCanvasOptions">The config options.</param>
+        /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{CroppedCanvas}"/> representing result canvas asynchronous operation.</returns>
-        ValueTask<CroppedCanvas> GetCroppedCanvasAsync(
-            Guid cropperComponentId,
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask GetSelectionCanvasInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Get a canvas drawn the cropped image.
+        /// Get a canvas element reference from a Cropper.js v2 selection by zero-based index in background via <see cref="CroppedCanvasReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="getCroppedCanvasOptions">The config options.</param>
+        /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask GetSelectionCanvasByIndexInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            int selectionIndex,
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Stream an existing JavaScript canvas element as chunked image data in background via <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="canvasReference">JavaScript object reference to the source canvas element.</param>
+        /// <param name="imageReceiverReference">Reference to image receiver.</param>
+        /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="maximumReceiveChunkSize">The maximum size of each image chunk to receive, in bytes.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask GetCanvasDataInBackgroundAsync(
+            [NotNull] IJSObjectReference canvasReference,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            int? maximumReceiveChunkSize,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Encodes an existing JavaScript canvas element into a browser Blob in the background without transferring image bytes
+        /// to .NET, delivering only the resulting UTF-8 <c>blob:</c> Object URL via <see cref="ImageReceiver"/>.
+        /// </summary>
+        /// <param name="canvasReference">JavaScript object reference to the source canvas element.</param>
+        /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
+        /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask GetCanvasObjectUrlInBackgroundAsync(
+            [NotNull] IJSObjectReference canvasReference,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
+
+        /// <summary>
+        /// Renders the cropped image to a browser Blob in the background without transferring image bytes to .NET,
+        /// delivering only the resulting UTF-8 <c>blob:</c> Object URL via <see cref="ImageReceiver"/>.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="getCroppedCanvasOptions">The config options.</param>
-        /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp). A user agent will use its default quality value if this option is not specified, or if the number is outside the allowed range.
-        /// Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality.
-        /// </param>
+        /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
+        /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{String}"/> representing URL result canvas asynchronous operation.</returns>
-        ValueTask<string> GetCroppedCanvasDataURLAsync(
-            Guid cropperComponentId,
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask GetCroppedCanvasObjectUrlInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
             float number,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
+
+        /// <summary>
+        /// Renders the active selection directly into a browser <c>blob:</c> Object URL in the background
+        /// without an intermediate <see cref="CroppedCanvas"/> interop handle or image byte transfer to .NET.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="getCroppedCanvasOptions">The config options.</param>
+        /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
+        /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask GetSelectionCanvasObjectUrlInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
+
+        /// <summary>
+        /// Renders a specific selection by zero-based index directly into a browser <c>blob:</c> Object URL in the background
+        /// without an intermediate <see cref="CroppedCanvas"/> interop handle or image byte transfer to .NET.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="getCroppedCanvasOptions">The config options.</param>
+        /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
+        /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
+        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
+        ValueTask GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            int selectionIndex,
+            GetCroppedCanvasOptions getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float number,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
 
         /// <summary>
         /// Get a canvas drawn the cropped image in background.

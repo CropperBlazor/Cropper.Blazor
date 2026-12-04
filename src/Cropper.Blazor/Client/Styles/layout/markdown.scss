@@ -163,23 +163,23 @@
         }
 
         & .html-element-name {
-            color: #7e6fffff;
+            color: #4b39c6;
         }
 
         & .html-attribute-name {
-            color: #8323d8;
+            color: #6b1cb3;
         }
 
         & .html-attribute-value {
-            color: #ff4081;
+            color: #b81d55;
         }
 
         & .html-operator {
-            color: #737373;
+            color: #595959;
         }
 
         & .quot {
-            color: #737373;
+            color: #595959;
         }
     }
 
@@ -200,34 +200,34 @@
         }
 
         & .html-tag-delimiter {
-            color: #979797;
+            color: #595959;
         }
 
         & .html-element-name {
-            color: var(--mud-palette-primary);
+            color: #069;
             font-weight: 600;
         }
 
         & .html-attribute-name {
-            color: #8323d8;
+            color: #6b1cb3;
         }
 
         & .html-operator,
         .quot {
-            color: #737373;
+            color: #595959;
         }
 
         & .html-attribute-value {
-            color: #ff4081;
+            color: #b81d55;
         }
 
         & .html-link {
-            color: #ff4081;
+            color: #b81d55;
             text-decoration: underline;
         }
 
         & .enum {
-            color: #00c853;
+            color: #146c2e;
             background-color: var(--mud-palette-gray-light);
         }
 
@@ -238,16 +238,16 @@
         }
 
         & .keyword {
-            color: #2196f3;
+            color: #0b57d0;
             background-color: var(--mud-palette-gray-light);
         }
 
         & .at-sign {
-            color: #8323d8;
+            color: #6b1cb3;
         }
 
         & .comment {
-            color: #57a64a;
+            color: #2e6b24;
         }
     }
 }

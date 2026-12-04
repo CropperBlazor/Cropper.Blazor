@@ -1,0 +1,151 @@
+---
+name: PR Optional - Selenium E2E Tests
+
+concurrency:
+  group: pr-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches-ignore:
+      - master
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  e2e-tests:
+    permissions:
+      contents: read
+    name: Selenium E2E (${{ matrix.suite }})
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.actor != 'dependabot[bot]' &&
+        (
+          contains(github.event.pull_request.body, '[x] Run Selenium E2E tests') ||
+          contains(github.event.pull_request.body, '[X] Run Selenium E2E tests')
+        )
+      )
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - suite: DocsPageTests-Examples
+            filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_
+            multi_tfm: false
+          - suite: DocsPageTests-Api
+            filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_
+            multi_tfm: false
+          - suite: CropperDemoTests
+            filter: FullyQualifiedName~CropperDemoTests
+            multi_tfm: false
+          - suite: SmartChunking-Net6-Net7
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
+            multi_tfm: true
+          - suite: SmartChunking-Net8-Net9
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
+            multi_tfm: true
+          - suite: SmartChunking-Net10-Net11
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
+            multi_tfm: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11
+        if: ${{ !matrix.multi_tfm }}
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
+      - name: Setup .NET 11, 10, 9, 8, 7, 6
+        if: ${{ matrix.multi_tfm }}
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            6.0.x
+            7.0.x
+            8.0.x
+            9.0.x
+            10.0.x
+            11.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj', 'examples/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-node24-
+
+      - name: Restore dependencies
+        run: dotnet restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Restore dotnet tool
+        if: ${{ !matrix.multi_tfm }}
+        run: dotnet tool restore
+        working-directory: src/Cropper.Blazor/Client
+
+      - name: Build Cropper.Blazor npm assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:debug
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Build Server & IntegrationTests once
+        if: ${{ !matrix.multi_tfm }}
+        run: |
+          dotnet build Server/Cropper.Blazor.Server.csproj -c Debug -f net11.0 --no-restore
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Build IntegrationTests & Blazor Server Example (multi-TFM)
+        if: ${{ matrix.multi_tfm }}
+        run: |
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+          dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -c Debug
+        working-directory: src/Cropper.Blazor
+
+      - name: Run Selenium E2E shard (${{ matrix.suite }})
+        env:
+          CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
+          CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS: "15"
+          TEST_FILTER: ${{ matrix.filter }}
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --no-build
+          --filter "$TEST_FILTER"
+          --blame-hang-timeout 5m
+          --verbosity normal
+          -- xUnit.MaxParallelThreads=2
+
+      - name: Upload Selenium failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: selenium-diagnostics-${{ matrix.suite }}
+          path: src/Cropper.Blazor/TestResults/Selenium
+          if-no-files-found: ignore

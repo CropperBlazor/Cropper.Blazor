@@ -43,9 +43,9 @@ public class LayoutService
 
     public async Task ApplyUserPreferencesAsync()
     {
-        _userPreferences = await _userPreferencesService.LoadUserPreferences();
+        var loadedPreferences = await _userPreferencesService.LoadUserPreferences();
 
-        if (_userPreferences is null)
+        if (loadedPreferences is null)
         {
             _userPreferences = new()
             {
@@ -55,6 +55,7 @@ public class LayoutService
         }
         else
         {
+            _userPreferences = loadedPreferences;
             CurrentDarkLightMode = _userPreferences.DarkLightTheme;
             UpdateDarkModeState();
         }
@@ -114,6 +115,10 @@ public class LayoutService
         else if (webUri.AbsolutePath.Contains("/api"))
         {
             return BasePage.Api;
+        }
+        else if (webUri.AbsolutePath.Contains("/migration"))
+        {
+            return BasePage.Migration;
         }
         else if (webUri.AbsolutePath.Contains("/about"))
         {

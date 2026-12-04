@@ -1,15 +1,15 @@
-﻿@using Cropper.Blazor.Models;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="9" lg="9">
         <MudPaper Class="pa-2">
-            <div class="img-container">
+            <div class="dimensions-example-cropper-container">
                 <CropperComponent Class="big-img" @ref="CropperComponent"
                                   Src="images/Rivne2.jpg" Options="CropperOptions" />
             </div>
         </MudPaper>
     </MudItem>
-    <MudItem xs="12" sm="4" md="9" lg="3">
+    <MudItem xs="12" sm="4" md="3" lg="3">
         <MudPaper Class="pa-2">
             <MudNumericField Class="mb-2" @bind-Value="CropBoxWidth" Label="Width" Step=".2M" Variant="Variant.Text"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Format="N4" />
@@ -30,7 +30,6 @@
             Width = 400,
             Height = 400,
         },
-        ViewMode = ViewMode.Vm3
     };
 
     decimal _cropBoxWidth = 400;
@@ -74,8 +73,14 @@
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .dimensions-example-cropper-container {
+        height: 400px;
+        overflow: hidden;
         width: 100%;
     }
+
+        .dimensions-example-cropper-container cropper-canvas {
+            height: 400px;
+            width: 100%;
+        }
 </style>

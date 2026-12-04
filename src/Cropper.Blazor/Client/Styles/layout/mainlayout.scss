@@ -34,6 +34,7 @@
 }
 
 .docs-appbar {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
     z-index: calc(var(--mud-zindex-appbar) + 1);
 }
 
@@ -59,7 +60,7 @@
 
 .cropperblazor-docs,
 .cropperblazor-landingpage {
-    overflow: hidden;
+    overflow-x: clip;
 
     .docs-single-link .mud-nav-link {
         font-weight: 500 !important;
@@ -67,6 +68,8 @@
 }
 
 .landing-appbar {
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
     z-index: calc(var(--mud-zindex-appbar) + 1);
 }
 
@@ -83,7 +86,8 @@
 }
 
 .docs-text-dec {
-    text-decoration: underline dotted var(--mud-palette-primary);
+    text-decoration: underline dotted var(--mud-palette-lines-default);
+    text-underline-offset: 3px;
 }
 
 .docs-footer {
@@ -97,6 +101,34 @@
 @media (max-width: 960px) {
     :root {
         --mud-drawer-width-left: 300px !important;
+    }
+
+    .docs-sticky-info {
+        position: static;
+        top: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .cropperblazor-landingpage,
+    .cropperblazor-docs {
+        .mud-typography-h3 {
+            font-size: 1.75rem;
+            line-height: 1.25;
+            overflow-wrap: break-word;
+        }
+
+        .mud-typography-h4 {
+            font-size: 1.45rem;
+            line-height: 1.3;
+            overflow-wrap: break-word;
+        }
+
+        .mud-typography-h5 {
+            font-size: 1.2rem;
+            line-height: 1.35;
+            overflow-wrap: break-word;
+        }
     }
 }
 

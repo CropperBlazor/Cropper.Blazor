@@ -1,12 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
 	<PropertyGroup>
-		<TargetFrameworks>net10.0;net9.0;net8.0;net7.0;net6.0</TargetFrameworks>
+		<TargetFrameworks>net11.0;net10.0;net9.0;net8.0;net7.0;net6.0</TargetFrameworks>
 		<ImplicitUsings>disable</ImplicitUsings>
 		<Nullable>enable</Nullable>
+		<TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<Version>1.5.1</Version>
+		<Version>2.0.0</Version>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 		<PackageIcon>NuGet.png</PackageIcon>
 		<Company>Cropper.Blazor</Company>
@@ -25,6 +26,22 @@
 		<PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
 		<TreatWarningsAsErrors>false</TreatWarningsAsErrors>
 		<PackageReadmeFile>NuGet_README.md</PackageReadmeFile>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net11.0|AnyCPU'">
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0|AnyCPU'">
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net10.0|AnyCPU'">
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net10.0|AnyCPU'">
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net9.0|AnyCPU'">
@@ -78,17 +95,19 @@
 		<Content Remove="tsconfig.json" />
 		<Content Remove=".prettierrc" />
 		<Content Remove="eslint.config.cjs" />
-		<Content Remove="vitest.config.ts" />
-		<Content Remove="wwwroot\cropperJsInterop.min.js.map" />
-		<Content Remove="wwwroot\cropper.min.js.map" />
+		<Content Remove="wwwroot\*.js.map" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<WebpackInputs Include="**\*.ts" Exclude="wwwroot\**;node_modules\**; *.d.ts" />
+		<WebpackInputs Include="Cropper\**\*.ts" Exclude="Cropper\**\*.test.ts;Cropper\**\*.spec.ts;Cropper\**\*.d.ts" />
+		<WebpackInputs Include="package.json;webpack.config.js;tsconfig.json" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<TypeScriptCompile Remove="node_modules\**" />
+		<TypeScriptCompile Remove="**\*.test.ts" />
+		<TypeScriptCompile Remove="**\*.coverage.test.ts" />
+		<TypeScriptCompile Remove="**\*.spec.ts" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -97,49 +116,70 @@
 		<None Include="tsconfig.json" />
 		<None Include=".prettierrc" />
 		<None Include="eslint.config.cjs" />
-		<None Include="vitest.config.ts" />
+		<None Include="webpack.config.js" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<None Include="Cropper\**\*.ts" Exclude="Cropper\**\*.d.ts" />
+		<None Include="Cropper\**\*.d.ts" />
+		<None Include="wwwroot\*.js.map" />
+	</ItemGroup>
+
+	<Target Name="NpmBuildDebug" DependsOnTargets="EnsureNpmRestored">
+		<Exec Command="npm run build:debug" WorkingDirectory="$(ProjectDir)" />
+	</Target>
+
+	<Target Name="NpmBuildProduction" DependsOnTargets="EnsureNpmRestored">
+		<Exec Command="npm run build:production" WorkingDirectory="$(ProjectDir)" />
+	</Target>
+
+	<Target Name="NpmTest" DependsOnTargets="EnsureNpmRestored">
+		<Exec Command="npm test" WorkingDirectory="$(ProjectDir)" />
+	</Target>
+
+	<Target Name="NpmLint" DependsOnTargets="EnsureNpmRestored">
+		<Exec Command="npm run lint" WorkingDirectory="$(ProjectDir)" />
+	</Target>
+
 	<!--
-	Ensures npm dependencies are installed.
-	This target runs ONLY during the cross-targeting build (IsCrossTargetingBuild)
-	(i.e., once for the entire multi-TFM build).
+	Ensures npm dependencies are installed before webpack runs.
+	Runs once in the outer cross-targeting build (before DispatchToInnerBuilds)
+	or in a single-TFM build if node_modules is missing.
 	-->
-	<Target Name="EnsureNpmRestored" BeforeTargets="Build" Condition="'$(IsCrossTargetingBuild)' == 'true' AND ( !Exists('$(ProjectDir)node_modules') OR !Exists('$(ProjectDir)package-lock.json') )">
-		<!-- Informative message shown in build output -->
+	<Target Name="EnsureNpmRestored" BeforeTargets="DispatchToInnerBuilds" Condition="( !Exists('$(ProjectDir)node_modules') OR !Exists('$(ProjectDir)package-lock.json') )">
 		<Message Importance="high" Text="Restoring dependencies using 'npm'. This may take several minutes..." />
-
-		<!-- Installs npm dependencies -->
-		<Exec Command="npm install" />
-
-		<!-- Diagnostic message to verify build phase -->
+		<Exec Command="npm install --no-audit --no-fund" WorkingDirectory="$(ProjectDir)" />
 		<Message Importance="high" Text="EnsureNpmRestored ran with build phase: IsCrossTargetingBuild=$(IsCrossTargetingBuild), TargetFramework=$(TargetFramework)" />
 	</Target>
 
 	<!--
-	Runs webpack to produce JS assets.
-	Scheduled via BeforeTargets="Build", so MSBuild actually executes it.
-	Guarded by IsCrossTargetingBuild to ensure it runs ONLY ONCE
-	for multi-target builds.
+	Runs webpack to produce JS and .d.ts assets BEFORE DispatchToInnerBuilds so that
+	all inner TFM builds (net6.0..net11.0) discover the generated files in wwwroot/
+	during Microsoft.NET.Sdk.Razor static web asset evaluation and NuGet packing.
 	-->
-	<Target Name="RunWebpack" Condition="'$(IsCrossTargetingBuild)' == 'true'" BeforeTargets="Build" Outputs="wwwroot\Cropper.Blazor.js" Inputs="@(WebpackInputs)" DependsOnTargets="EnsureNpmRestored">
-		<!-- This package is only needed for local debugging and TypeScript compilation in Debug configuration -->
-		<ItemGroup Condition="'$(Configuration)' == 'Debug'">
-			<PackageReference Include="Microsoft.TypeScript.MSBuild" Version="5.9.3">
-				<PrivateAssets>all</PrivateAssets>
-				<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-			</PackageReference>
-		</ItemGroup>
-		<!-- Development build -->
-		<Exec Command="npm run build:debug" Condition="'$(Configuration)' == 'Debug'" />
+	<Target Name="RunWebpack"
+			Condition="'$(IsCrossTargetingBuild)' == 'true'"
+			BeforeTargets="DispatchToInnerBuilds"
+			Inputs="@(WebpackInputs)"
+			Outputs="wwwroot\cropper.min.js;wwwroot\cropperJsInterop.min.js;wwwroot\blob-helper.d.ts;wwwroot\cropperJsInterop.d.ts;wwwroot\cropper-url-image-helper.d.ts"
+			DependsOnTargets="EnsureNpmRestored">
+		<Exec Command="npm run build:debug" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' == 'Debug'" />
+		<Exec Command="npm run build:production" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' != 'Debug'" />
+	</Target>
 
-		<!-- Production build -->
-		<Exec Command="npm run build:production" Condition="'$(Configuration)' != 'Debug'" />
-
-		<!-- Marks generated JS files as content for packing/publishing -->
+	<!--
+	Fallback for single-TFM builds (e.g. ProjectReference builds from Client/examples
+	or `dotnet build -f net11.0`) when wwwroot/ assets have not been generated yet.
+	-->
+	<Target Name="RunWebpackSingleTarget"
+			Condition="'$(IsCrossTargetingBuild)' != 'true' AND (!Exists('$(ProjectDir)wwwroot\cropper.min.js') OR !Exists('$(ProjectDir)wwwroot\cropperJsInterop.min.js') OR !Exists('$(ProjectDir)wwwroot\blob-helper.d.ts') OR !Exists('$(ProjectDir)wwwroot\cropperJsInterop.d.ts') OR !Exists('$(ProjectDir)wwwroot\cropper-url-image-helper.d.ts'))"
+			BeforeTargets="ResolveStaticWebAssetsInputs;AssignTargetPaths;BeforeBuild"
+			DependsOnTargets="EnsureNpmRestored">
+		<Exec Command="npm run build:debug" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' == 'Debug'" />
+		<Exec Command="npm run build:production" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' != 'Debug'" />
 		<ItemGroup>
-			<Content Include="wwwroot\*.js" />
-			<Content Include="wwwroot\*.d.ts" />
+			<_GeneratedStaticWebAssets Include="wwwroot\*.js;wwwroot\*.d.ts" Exclude="@(Content)" />
+			<Content Include="@(_GeneratedStaticWebAssets)" />
 		</ItemGroup>
 	</Target>
 
@@ -180,15 +220,19 @@
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.23" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.34" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
-		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="9.0.12" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="9.0.23" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.2" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>

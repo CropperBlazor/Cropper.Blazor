@@ -36,3 +36,22 @@ packages/
 node_modules/
 coverage/
 package-lock.json
+
+# Auto-generated Docs, WebCompiler, Sitemap, and Webpack artifacts
+src/Cropper.Blazor/Client/Models/*.generated.cs
+src/Cropper.Blazor/Client/NewFilesToBuild.txt
+src/Cropper.Blazor/Client/Pages/**/Code/*ExampleCode.html
+src/Cropper.Blazor/Client/Styles/Cropper.Blazor.Client.css
+src/Cropper.Blazor/Client/Styles/Cropper.Blazor.Client.min.css
+src/Cropper.Blazor/Client/wwwroot/Cropper.Blazor.Client.css
+src/Cropper.Blazor/Client/wwwroot/Cropper.Blazor.Client.min.css
+src/Cropper.Blazor/Client/wwwroot/sitemap.xml
+src/Cropper.Blazor/Client/wwwroot/*.min.js
+src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.min.js
+src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.js.map
+src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.d.ts
+.playwright-mcp/
+
+# Local-only IDE and Spec-Kit specs (kept locally, not tracked in Git)
+.vscode/
+src/Cropper.Blazor/specs/

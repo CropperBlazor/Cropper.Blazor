@@ -1,0 +1,100 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+@using MudBlazor
+
+<MudButtonGroup Color="Color.Primary" Variant="Variant.Filled">
+    <MudTooltip Text="Import image with Zero-Copy Blob URL">
+        <InputFile @ref="inputFile" id="imageInput" data-testid="server-file-input" OnChange="InputFileChange" accept="image/*" hidden />
+        <MudIconButton HtmlTag="label" Icon="@Icons.Material.Filled.PhotoCamera" for="imageInput" title="Upload image file" />
+    </MudTooltip>
+    <MudTooltip Text="Import image via IBrowserFile Stream">
+        <InputFile id="streamedImageInput" data-testid="server-stream-file-input" OnChange="StreamedInputFileChange" accept="image/*" hidden />
+        <MudButton HtmlTag="label" for="streamedImageInput" Color="Color.Info" Variant="Variant.Filled">
+            Import Streamed
+        </MudButton>
+    </MudTooltip>
+    <MudTooltip Text="Zero-copy Object URL export">
+        <MudButton Color="Color.Secondary" Variant="Variant.Filled" data-testid="btn-crop-object-url"
+                   OnClick="@(() => GetCroppedCanvasDataURL(CreateExportOptions()))">
+            Get Cropped Canvas
+        </MudButton>
+    </MudTooltip>
+    <MudTooltip Text="Smart chunked binary streaming (auto 30 KB SignalR chunks)">
+        <MudButton Color="Color.Success" Variant="Variant.Filled" data-testid="btn-crop-smart-chunks"
+                   OnClick="@(() => GetCroppedCanvasSmartChunksAsync(CreateExportOptions(), null, "smart-chunks"))">
+            Get Cropped Chunks (Smart)
+        </MudButton>
+    </MudTooltip>
+    <MudTooltip Text="Chunked binary streaming with custom maximumReceiveChunkSize">
+        <MudButton Color="Color.Tertiary" Variant="Variant.Filled" data-testid="btn-crop-custom-chunks"
+                   OnClick="@(() => GetCroppedCanvasSmartChunksAsync(CreateExportOptions(), CustomChunkSize, "custom-chunks"))">
+            Get Cropped Chunks (Custom)
+        </MudButton>
+    </MudTooltip>
+    <MudTooltip Text="Stream selected file via readBlobInChunks (auto smart chunks, SHA-256 verified)">
+        <MudButton Color="Color.Dark" Variant="Variant.Filled" data-testid="btn-file-smart-chunks"
+                   OnClick="@(() => StreamSelectedFileInSmartChunksAsync(null, "file-smart-chunks"))">
+            Stream File Chunks (Smart)
+        </MudButton>
+    </MudTooltip>
+    <MudTooltip Text="Stream selected file via readBlobInChunks (custom chunk size, SHA-256 verified)">
+        <MudButton Color="Color.Warning" Variant="Variant.Filled" data-testid="btn-file-custom-chunks"
+                   OnClick="@(() => StreamSelectedFileInSmartChunksAsync(CustomChunkSize, "file-custom-chunks"))">
+            Stream File Chunks (Custom)
+        </MudButton>
+    </MudTooltip>
+</MudButtonGroup>
+
+<div class="demo-export-controls">
+    <label>Width: <input type="number" data-testid="crop-width" value="@CropWidth" @onchange="OnCropWidthChanged" class="demo-dimension-input" /></label>
+    <label>Height: <input type="number" data-testid="crop-height" value="@CropHeight" @onchange="OnCropHeightChanged" class="demo-dimension-input" /></label>
+    <label>Chunk (B): <input type="number" data-testid="crop-chunk-size" value="@CustomChunkSize" @onchange="OnCustomChunkSizeChanged" min="1024" step="1024" class="demo-chunk-size-input" /></label>
+    <label>Format:
+        <select data-testid="crop-format" value="@CropMimeType" @onchange="OnCropFormatChanged">
+            <option value="image/png">image/png</option>
+            <option value="image/jpeg">image/jpeg</option>
+            <option value="image/webp">image/webp</option>
+        </select>
+    </label>
+</div>
+
+<div data-testid="server-crop-status"
+     data-status="@OperationStatus"
+     data-mode="@OperationMode"
+     data-bytes="@LastTotalBytes"
+     data-chunks="@LastChunkCount"
+     data-max-chunk-bytes="@LastMaxChunkBytes"
+     data-elapsed-ms="@LastElapsedMs"
+     data-sha256="@LastSha256"
+     data-valid-header="@LastValidImageHeader.ToString().ToLowerInvariant()"
+     data-interactive="@IsInteractiveReady.ToString().ToLowerInvariant()"
+     data-cropper-ready="@IsCropperReady.ToString().ToLowerInvariant()"
+     data-src="@Src"
+     data-error="@LastError">
+    @OperationStatus | @OperationMode | @LastTotalBytes bytes | @LastChunkCount chunks (max @LastMaxChunkBytes B) | @LastElapsedMs ms
+</div>
+
+@if (!string.IsNullOrEmpty(LastCroppedPreviewSrc))
+{
+    <div class="demo-cropped-preview-wrap">
+        <img data-testid="server-cropped-preview" src="@LastCroppedPreviewSrc" alt="Cropped preview" class="demo-cropped-preview-img" />
+    </div>
+}
+
+<CropperComponent Class="cropper-container"
+                  ErrorLoadImageClass="cropper-error-load"
+                  @ref="cropperComponent"
+                  OnCropStartEvent="OnCropStartEvent"
+                  OnCropEndEvent="OnCropEndEvent"
+                  OnCropEvent="OnCropEvent"
+                  OnZoomEvent="OnZoomEvent"
+                  OnCropMoveEvent="OnCropMoveEvent"
+                  OnReadyEvent="OnCropReadyEvent"
+                  OnLoadImageEvent="OnLoadImageEvent"
+                  Src="@Src"
+                  InputAttributes="@InputAttributes"
+                  ErrorLoadImageSrc="@_errorLoadImageSrc"
+                  IsErrorLoadImage="@IsErrorLoadImage"
+                  OnErrorLoadImageEvent="OnErrorLoadImageEvent"
+                  Options="options" />
+

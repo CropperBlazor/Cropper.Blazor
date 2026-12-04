@@ -9,7 +9,7 @@ on:
 jobs:
   build-and-test:
     name: Build & Test
-    uses: CropperBlazor/Cropper.Blazor/.github/workflows/build-test-template.yml@dev
+    uses: ./.github/workflows/build-test-template.yml
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
@@ -29,22 +29,39 @@ jobs:
       packages: write
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Setup .NET 10
-        uses: actions/setup-dotnet@v5
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            10.0.x
+            11.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-lib-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/Cropper.Blazor.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-lib-
+            ${{ runner.os }}-nuget-
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
       - name: Restore dependencies
         run: dotnet restore
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
-      - name: Restore dotnet tool
-        run: dotnet tool restore
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Build
@@ -52,21 +69,18 @@ jobs:
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Pack package
-        run: dotnet pack -c Release
+        run: dotnet pack -c Release --no-build
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Verify file keys in Cropper.Blazor.staticwebassets.runtime.json
         run: |
           error_messages=""
-          for net_version in 6.0 7.0 8.0 9.0 10.0; do
+          for net_version in 6.0 7.0 8.0 9.0 10.0 11.0; do
             json_path="src/Cropper.Blazor/Cropper.Blazor/bin/Release/net$net_version/Cropper.Blazor.staticwebassets.runtime.json"
 
             if [ -f "$json_path" ]; then
               if ! jq -e '.Root.Children["cropperJsInterop.min.js"]' "$json_path" > /dev/null; then
                 error_messages+="For .NET $net_version: Key 'cropperJsInterop.min.js' does not exist.\n"
-              fi
-              if ! jq -e '.Root.Children["cropper.min.css"]' "$json_path" > /dev/null; then
-                error_messages+="For .NET $net_version: Key 'cropper.min.css' does not exist.\n"
               fi
               if ! jq -e '.Root.Children["cropper.min.js"]' "$json_path" > /dev/null; then
                 error_messages+="For .NET $net_version: Key 'cropper.min.js' does not exist.\n"
@@ -89,7 +103,49 @@ jobs:
             echo -e "$error_messages"
             exit 1
           else
-            echo "All keys exist for .NET 6, .NET 7, .NET 8, .NET 9 and .NET 10."
+            echo "All keys exist for .NET 6, .NET 7, .NET 8, .NET 9, .NET 10 and .NET 11."
+          fi
+
+      - name: Verify NuGet package contents
+        run: |
+          nupkg_path=$(find src/Cropper.Blazor/Cropper.Blazor/bin/Release -maxdepth 1 -name 'Cropper.Blazor.*.nupkg' | head -n 1)
+          if [ -z "$nupkg_path" ] || [ ! -f "$nupkg_path" ]; then
+            echo "NuGet package not found in bin/Release."
+            exit 1
+          fi
+
+          entries=$(unzip -Z1 "$nupkg_path")
+          required_entries=(
+            "staticwebassets/cropper.min.js"
+            "staticwebassets/cropperJsInterop.min.js"
+            "staticwebassets/blob-helper.d.ts"
+            "staticwebassets/cropperJsInterop.d.ts"
+            "staticwebassets/cropper-url-image-helper.d.ts"
+            "build/Microsoft.AspNetCore.StaticWebAssets.targets"
+            "lib/net6.0/Cropper.Blazor.dll"
+            "lib/net7.0/Cropper.Blazor.dll"
+            "lib/net8.0/Cropper.Blazor.dll"
+            "lib/net9.0/Cropper.Blazor.dll"
+            "lib/net10.0/Cropper.Blazor.dll"
+            "lib/net11.0/Cropper.Blazor.dll"
+          )
+
+          error_messages=""
+          for entry in "${required_entries[@]}"; do
+            if ! grep -qxF "$entry" <<< "$entries"; then
+              error_messages+="Missing expected NuGet entry: $entry\n"
+            fi
+          done
+
+          if grep -qE '^staticwebassets/.*\.map$' <<< "$entries"; then
+            error_messages+="Unexpected source map file found in NuGet staticwebassets/.\n"
+          fi
+
+          if [ -n "$error_messages" ]; then
+            echo -e "$error_messages"
+            exit 1
+          else
+            echo "Verified all expected staticwebassets and TFM assemblies in $nupkg_path."
           fi
 
       - name: Push to NuGet Gallery

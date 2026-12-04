@@ -1,0 +1,127 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="img-container">
+    <CropperComponent Class="big-img"
+                      Src="@Src"
+                      ErrorLoadImageSrc="@_errorLoadImageSrc"
+                      ErrorLoadImageClass="cropper-error-load center"
+                      IsAvailableInitCropper="@IsAvailableInitCropper"
+                      IsErrorLoadImage="@IsErrorLoadImage"
+                      OnErrorLoadImageEvent="OnErrorLoadImageEvent"
+                      @ref="CropperComponent"
+                      Options="CropperOptions" />
+</div>
+
+<InputFile @ref="ReplaceInputFile" id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" />
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    /* These styles are just needed for a nice button and don't relate to the cropper component */
+    #imageReplaceInput {
+        display: inline-block;
+        padding: 10px 20px;
+        background-color: #007bff;
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        text-align: center;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 12px;
+    }
+
+    .cropper-error-load {
+        max-height: inherit;
+        max-width: 100%;
+    }
+
+    .center {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+    }
+</style>
+
+@code {
+    private readonly string _errorLoadImageSrc = "not-found-image.jpg";
+    private readonly Options CropperOptions = new Options();
+    private bool IsErrorLoadImage { get; set; } = false;
+    private bool IsAvailableInitCropper { get; set; } = true;
+    private string Src = "images/Landscape-Color.jpg";
+    private CropperComponent? CropperComponent;
+    private InputFile? ReplaceInputFile;
+
+    public async Task ReplaceImageAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
+    {
+        IBrowserFile? imageFile = inputFileChangeEventArgs.File;
+
+        if (imageFile is null || CropperComponent is null)
+        {
+            return;
+        }
+
+        string oldSrc = Src;
+
+        try
+        {
+            if (IsErrorLoadImage)
+            {
+                // Previous cropper instance was destroyed after an error: create a new Object URL
+                // and let CropperComponent re-initialize via Src + IsAvailableInitCropper = true.
+                using ImageReceiver recoveryReceiver = ReplaceInputFile?.Element is ElementReference inputElement
+                    ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
+                    : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
+
+                Src = await recoveryReceiver.GetObjectUrlAsync();
+                IsAvailableInitCropper = true;
+                IsErrorLoadImage = false;
+                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+            }
+            else
+            {
+                IsAvailableInitCropper = false;
+
+                // Zero-copy background replacement via ImageReceiver (opt-in revokePreviousBlobUrl: true auto-revokes the old blob: URL in JS)
+                using ImageReceiver replaceReceiver = ReplaceInputFile?.Element is ElementReference inputElement
+                    ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement, revokePreviousBlobUrl: true)
+                    : await CropperComponent.ReplaceInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size, revokePreviousBlobUrl: true);
+
+                Src = await replaceReceiver.GetObjectUrlAsync();
+            }
+        }
+        catch (ImageProcessingException)
+        {
+            IsErrorLoadImage = true;
+        }
+    }
+
+    public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
+    {
+        IsErrorLoadImage = true;
+        CropperComponent?.Destroy();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+    }
+}
+

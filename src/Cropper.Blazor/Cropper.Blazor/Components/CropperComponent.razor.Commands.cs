@@ -1,9 +1,12 @@
-﻿using System;
+using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Components
@@ -11,7 +14,7 @@ namespace Cropper.Blazor.Components
     public partial class CropperComponent
     {
         /// <summary>
-        /// Initializes cropper. 
+        /// Initializes cropper.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         public void InitCropper(CancellationToken cancellationToken = default)
@@ -21,134 +24,38 @@ namespace Cropper.Blazor.Components
 
             if (cropperElementReference.HasValue)
             {
-                CropperJsIntertop!.InitCropperAsync(
+                cropperComponentBaseReference?.Dispose();
+                cropperComponentBaseReference = DotNetObjectReference.Create(cropperComponentBase);
+
+                _ = InitializeCropperAsync(
                     CropperComponentId,
                     cropperElementReference.Value,
-                    Options!,
-                    DotNetObjectReference.Create(cropperComponentBase),
+                    GetEffectiveOptions(),
+                    cropperComponentBaseReference,
                     cancellationToken);
 
                 OnLoadImageEvent?.Invoke();
             }
         }
 
-        /// <summary>
-        /// Change the drag mode.
-        /// </summary>
-        /// <param name="dragMode">The <see cref="DragMode"/> used to set new drag mode.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void SetDragMode(DragMode dragMode = DragMode.None, CancellationToken cancellationToken = default)
+        private async Task InitializeCropperAsync(
+            Guid cropperComponentId,
+            ElementReference cropperElementReference,
+            Options options,
+            DotNetObjectReference<ICropperComponentBase> cropperComponentBase,
+            CancellationToken cancellationToken)
         {
-            CropperJsIntertop!.SetDragModeAsync(CropperComponentId, dragMode, cancellationToken);
-        }
+            await CropperJsIntertop!.InitCropperAsync(
+                cropperComponentId,
+                cropperElementReference,
+                options,
+                cropperComponentBase,
+                cancellationToken);
 
-        /// <summary>
-        /// Zoom the canvas (image wrapper) with a relative ratio.
-        /// </summary>
-        /// <param name="ratio">
-        /// Zoom in: requires a positive number (ratio &gt; 0).
-        /// <br/>
-        /// Zoom out: requires a negative number (ratio &lt; 0).
-        /// </param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Zoom(decimal ratio, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.ZoomAsync(CropperComponentId, ratio, cancellationToken);
-        }
-
-        /// <summary>
-        /// Zoom the canvas (image wrapper) to an absolute ratio.
-        /// </summary>
-        /// <param name="ratio">Requires a positive number (ratio > 0)</param>
-        /// <param name="pivotX">The X coordinate of the center point for zooming, base on the top left corner of the cropper container.</param>
-        /// <param name="pivotY">The Y coordinate of the center point for zooming, base on the top left corner of the cropper container.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void ZoomTo(decimal ratio, decimal pivotX, decimal pivotY, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.ZoomToAsync(CropperComponentId, ratio, pivotX, pivotY, cancellationToken);
-        }
-
-        /// <summary>
-        /// Move the canvas (image wrapper) with relative offsets.
-        /// </summary>
-        /// <param name="offsetX">Moving size (px) in the horizontal direction.</param>
-        /// <param name="offsetY">Moving size (px) in the vertical direction. If not present, its default value is offsetX.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Move(decimal offsetX, decimal? offsetY, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.MoveAsync(CropperComponentId, offsetX, offsetY, cancellationToken);
-        }
-
-        /// <summary>
-        /// Move the canvas (image wrapper) to an absolute point.
-        /// </summary>
-        /// <param name="x">The left value of the canvas</param>
-        /// <param name="y">The top value of the canvas. If not present, its default value is x.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void MoveTo(decimal x, decimal? y, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.MoveToAsync(CropperComponentId, x, y, cancellationToken);
-        }
-
-        /// <summary>
-        /// Rotate the image to a relative degree.
-        /// </summary>
-        /// <param name="degree"> 
-        /// Rotate right: requires a positive number (degree &gt; 0).
-        /// <br/>
-        /// Rotate left: requires a negative number (degree &lt; 0).
-        /// </param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Rotate(decimal degree, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.RotateAsync(CropperComponentId, degree, cancellationToken);
-        }
-
-        /// <summary>
-        /// Scale the abscissa of the image.
-        /// </summary>
-        /// <param name="scaleX"> 
-        /// The scaling factor applies to the abscissa of the image.
-        /// <br/>
-        /// When equal to 1 (default value) it does nothing.
-        /// </param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void ScaleX(decimal scaleX, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.ScaleXAsync(CropperComponentId, scaleX, cancellationToken);
-        }
-
-        /// <summary>
-        /// Scale the ordinate of the image.
-        /// </summary>
-        /// <param name="scaleY">
-        /// The scaling factor to apply on the ordinate of the image.
-        /// <br/>
-        /// When equal to 1 (default value) it does nothing.
-        /// </param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void ScaleY(decimal scaleY, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.ScaleYAsync(CropperComponentId, scaleY, cancellationToken);
-        }
-
-        /// <summary>
-        /// Scale the image.
-        /// </summary>
-        /// <param name="scaleX"> 
-        /// The scaling factor applies to the abscissa of the image.
-        /// <br/>
-        /// When equal to 1 (default value) it does nothing.
-        /// </param>
-        /// <param name="scaleY">
-        /// The scaling factor to apply on the ordinate of the image.
-        /// <br/>
-        /// If not present, its default value is <paramref name="scaleX"/>.
-        /// </param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Scale(decimal scaleX, decimal scaleY, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.ScaleAsync(CropperComponentId, scaleX, scaleY, cancellationToken);
+            if (CropperState is not null)
+            {
+                await CropperState.NotifyCropperInitializedAsync(this);
+            }
         }
 
         /// <summary>
@@ -202,7 +109,7 @@ namespace Cropper.Blazor.Components
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         public void Destroy(CancellationToken cancellationToken = default)
         {
-            DestroyAsync(cancellationToken);
+            _ = DestroyAsync(cancellationToken);
         }
 
         private async ValueTask DestroyAsync(CancellationToken cancellationToken = default)
@@ -211,74 +118,125 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Change the aspect ratio of the crop box.
-        /// </summary>
-        /// <param name="aspectRatio">Requires a positive number.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void SetAspectRatio(decimal aspectRatio, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.SetAspectRatioAsync(CropperComponentId, aspectRatio, cancellationToken);
-        }
-
-        /// <summary>
-        /// Change the crop box position and size with new data.
-        /// </summary>
-        /// <param name="cropBoxDataOptions">The <see cref="SetCropBoxDataOptions"/> used to set new crop box data.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void SetCropBoxData(SetCropBoxDataOptions cropBoxDataOptions, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.SetCropBoxDataAsync(CropperComponentId, cropBoxDataOptions, cancellationToken);
-        }
-
-        /// <summary>
-        /// Change the cropped area position and size with new data (based on the original image).
-        /// </summary>
-        /// <param name="setDataOptions">The <see cref="SetDataOptions"/> used to set new data.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void SetData(SetDataOptions setDataOptions, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.SetDataAsync(CropperComponentId, setDataOptions, cancellationToken);
-        }
-
-        /// <summary>
-        /// Change the canvas (image wrapper) position and size with new data.
-        /// </summary>
-        /// <param name="setCanvasDataOptions">The <see cref="SetCanvasDataOptions"/> used to set new canvas data.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void SetCanvasData(SetCanvasDataOptions setCanvasDataOptions, CancellationToken cancellationToken = default)
-        {
-            CropperJsIntertop!.SetCanvasDataAsync(CropperComponentId, setCanvasDataOptions, cancellationToken);
-        }
-
-        /// <summary>
-        /// Replace the image's src and rebuild the cropper.
+        /// Replace the image's src in the active Cropper.js v2 instance.
         /// </summary>
         /// <param name="url">The new URL.</param>
-        /// <param name="hasSameSize">If the new image has the same size as the old one, then it will not rebuild the cropper and only update the URLs of all related images. This can be used for applying filters.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public async ValueTask ReplaceAsync(
             string url,
-            bool hasSameSize = true,
             CancellationToken cancellationToken = default)
         {
             Src = url;
-            await CropperJsIntertop!.ReplaceAsync(CropperComponentId, url, hasSameSize, cancellationToken);
+            await CropperJsIntertop!.ReplaceAsync(CropperComponentId, url, cancellationToken);
         }
 
         /// <summary>
-        /// Call this method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
-        /// <br/>
-        /// Obsolete — use <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync(string, CancellationToken)"/> 
-        /// for centralized JS interop handling.
+        /// Streams a replacement <see cref="IBrowserFile"/> in the background without blocking the UI thread,
+        /// replaces the cropper image in JavaScript, and delivers the created UTF-8 Object URL via <see cref="ImageReceiver"/>.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
         /// </summary>
-        /// <param name="url">A string representing an object URL.</param>
+        /// <param name="imageFile">The <see cref="IBrowserFile"/> to stream and replace into the active cropper.</param>
+        /// <param name="maxAllowedSize">The maximum number of bytes that can be supplied by the stream. Defaults to 500 KB.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        [Obsolete("⚠️ This method will be removed in future versions. Use IUrlImageInterop.RevokeObjectUrlAsync instead for proper JS interop management.")]
-        public async ValueTask RevokeObjectUrlAsync(string url, CancellationToken cancellationToken = default)
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
+        public async ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
+            IBrowserFile imageFile,
+            long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
         {
-            await CropperJsIntertop!.RevokeObjectUrlAsync(url, cancellationToken);
+            if (imageFile is null)
+            {
+                throw new ArgumentNullException(nameof(imageFile));
+            }
+
+            Stream jsImageStream = imageFile.OpenReadStream(maxAllowedSize, cancellationToken);
+
+            return await ReplaceInBackgroundAsync(
+                jsImageStream,
+                leaveOpen: false,
+                cancellationToken: cancellationToken,
+                maximumReceiveChunkSize: maximumReceiveChunkSize,
+                revokePreviousBlobUrl: revokePreviousBlobUrl);
+        }
+
+        /// <summary>
+        /// Streams a replacement <see cref="Stream"/> in the background without blocking the UI thread,
+        /// replaces the cropper image in JavaScript, and delivers the created UTF-8 Object URL via <see cref="ImageReceiver"/>.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
+        /// </summary>
+        /// <param name="imageStream">The readable <see cref="Stream"/> containing replacement image data.</param>
+        /// <param name="leaveOpen">If <c>false</c>, disposes <paramref name="imageStream"/> once JavaScript finishes reading it.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
+        public async ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
+            Stream imageStream,
+            bool leaveOpen = true,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
+        {
+            if (imageStream is null)
+            {
+                throw new ArgumentNullException(nameof(imageStream));
+            }
+
+            return await ImageReceiver.InvokeWithStreamReceiverAsync(
+                imageStream,
+                leaveOpen,
+                (dotnetImageStream, receiverReference) => CropperJsIntertop!.ReplaceImageInBackgroundAsync(
+                    CropperComponentId,
+                    dotnetImageStream,
+                    receiverReference,
+                    cancellationToken,
+                    maximumReceiveChunkSize,
+                    revokePreviousBlobUrl),
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Replaces the active cropper image directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
+        /// with zero byte copying across the .NET/JavaScript boundary, delivering the created UTF-8 Object URL via <see cref="ImageReceiver"/>.
+        /// Works identically across Blazor WebAssembly, Blazor Server, and Blazor Hybrid.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
+        /// </summary>
+        /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
+        public async ValueTask<ImageReceiver> ReplaceFromInputElementInBackgroundAsync(
+            ElementReference inputFileElement,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
+        {
+            if (fileIndex < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fileIndex), CropperErrorMessages.InvalidFileIndex);
+            }
+
+            return await ImageReceiver.InvokeWithReceiverAsync(
+                receiverReference => CropperJsIntertop!.ReplaceImageFromInputElementInBackgroundAsync(
+                    CropperComponentId,
+                    inputFileElement,
+                    receiverReference,
+                    fileIndex,
+                    cancellationToken,
+                    maximumReceiveChunkSize,
+                    revokePreviousBlobUrl),
+                cancellationToken);
         }
     }
 }

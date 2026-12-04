@@ -1,4 +1,5 @@
-﻿@using Cropper.Blazor.Extensions;
+﻿@using Cropper.Blazor.Exceptions;
+@using Cropper.Blazor.Extensions;
 @using Cropper.Blazor.Models;
 
 <div class="img-container">
@@ -8,11 +9,14 @@
                       Options="new Options()" />
 </div>
 
-<div class="button" @onclick="GetCroppedCanvasDataURLAsync">
+<div class="button" data-testid="basic-crop-btn" @onclick="GetCroppedCanvasDataInBackgroundAsync">
     Get cropped image
 </div>
 
-<img class="cropped-img-container" src="@croppedCanvasDataURL" />
+@if (!string.IsNullOrEmpty(croppedCanvasDataURL))
+{
+    <img class="cropped-img-container" data-testid="basic-crop-img" src="@croppedCanvasDataURL" alt="Cropped image" />
+}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -49,9 +53,9 @@
 
 @code {
     private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
+    private string? croppedCanvasDataURL;
 
-    public async Task GetCroppedCanvasDataURLAsync()
+    public async Task GetCroppedCanvasDataInBackgroundAsync()
     {
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
@@ -60,6 +64,18 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        croppedCanvasDataURL = await cropperComponent!.GetCroppedCanvasDataURLAsync(getCroppedCanvasOptions);
+        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
+
+        try
+        {
+            using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
+            byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+
+            croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+        }
+        catch (ImageProcessingException)
+        {
+            // Handle any image processing errors
+        }
     }
 }

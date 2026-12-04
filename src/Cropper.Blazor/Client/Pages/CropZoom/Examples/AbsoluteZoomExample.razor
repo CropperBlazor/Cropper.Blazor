@@ -1,4 +1,4 @@
-﻿@using Cropper.Blazor.Models;
+@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
 @using Cropper.Blazor.Events.ZoomEvent;
 @using Cropper.Blazor.Events.CropReadyEvent;
@@ -40,7 +40,6 @@
     private Options cropperOptions = new Options
     {
         AspectRatio = 1m,
-        ViewMode = ViewMode.Vm0
     };
 
     decimal _zoomRatio;
@@ -52,13 +51,17 @@
         await InvokeAsync(async () =>
         {
             ImageData imageData = await cropperComponent!.GetImageDataAsync();
-            decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
-            OldRatio = initZoomRatio;
+
+            if (imageData.NaturalWidth > 0)
+            {
+                decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+                OldRatio = initZoomRatio;
+            }
 
             ContainerData containerData = await cropperComponent!.GetContainerDataAsync();
-            // Zoom to 50% from the center of the container.
-            PivotX = containerData.Width / 2;
-            PivotY = containerData.Height / 2;
+            // Zoom to 50% from the center of the container without intermediate ZoomTo(0, ...) calls.
+            _pivotX = containerData.Width / 2;
+            _pivotY = containerData.Height / 2;
             ZoomRatio = 0.5m;
             StateHasChanged();
         });

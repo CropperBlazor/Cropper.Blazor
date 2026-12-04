@@ -1,4 +1,4 @@
-﻿@using Cropper.Blazor.Models;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
@@ -26,7 +26,6 @@
     private Options cropperOptions = new Options
     {
         AspectRatio = 1m,
-        ViewMode = ViewMode.Vm3
     };
 
     decimal _cropBoxWidth = 400;
@@ -37,8 +36,13 @@
         get => _cropBoxWidth;
         set
         {
+            if (value <= 0)
+            {
+                return;
+            }
+
             _cropBoxWidth = value;
-            cropperComponent!.SetAspectRatio(value / _cropBoxHeight);
+            cropperComponent?.SetAspectRatio(value / _cropBoxHeight);
             StateHasChanged();
         }
     }
@@ -48,8 +52,13 @@
         get => _cropBoxHeight;
         set
         {
+            if (value <= 0)
+            {
+                return;
+            }
+
             _cropBoxHeight = value;
-            cropperComponent!.SetAspectRatio(_cropBoxWidth / value);
+            cropperComponent?.SetAspectRatio(_cropBoxWidth / value);
             StateHasChanged();
         }
     }

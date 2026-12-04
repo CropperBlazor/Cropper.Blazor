@@ -25,24 +25,26 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   CONFIGURATION: ${{ inputs.configuration }}
 
 jobs:
-  build_and_test:
-    name: Build & Test
+  dotnet_unit_tests:
+    name: Build & Test (.NET 6–11)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Setup .NET 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v5.0.0
+      - name: Setup .NET 11, 10, 9, 8, 7, 6
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             6.0.x
@@ -50,35 +52,46 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
+            11.0.x
 
-      - name: Install WASM tools Workloads
-        run: |
-          dotnet workload install wasm-tools --ignore-failed-sources
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
 
-      - name: Restore dependencies
-        run: dotnet restore
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-node24-
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Restore unit test project
+        run: dotnet restore Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj
         working-directory: src/Cropper.Blazor
 
-      - name: Restore dotnet tool
-        run: dotnet tool restore
-        working-directory: src/Cropper.Blazor/Cropper.Blazor  
-        
-      - name: DotNet Build
-        run: dotnet build -c "$CONFIGURATION" --no-restore
+      - name: Build unit test project
+        run: dotnet build Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
         working-directory: src/Cropper.Blazor
 
-      - name: Test
-        run: dotnet test  --no-build --verbosity normal /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:ExcludeByAttribute='ExcludeFromCodeCoverage' /p:SkipAutoProps=true /p:Exclude="[*]Cropper.Blazor.Testing.*"
+      - name: Test (.NET 6–11 with coverage)
+        run: dotnet test -c "$CONFIGURATION" --no-build --nologo --verbosity minimal /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:ExcludeByAttribute='ExcludeFromCodeCoverage' /p:SkipAutoProps=true /p:Exclude="[*]Cropper.Blazor.Testing.*"
         working-directory: src/Cropper.Blazor/Cropper.Blazor.UnitTests
 
-      - name: Run JS/TS tests and generate coverage
-        if: ${{ inputs.run-js-tests == true }}
-        run: |
-          cd Cropper.Blazor
-          npm run coverage
-        working-directory: src/Cropper.Blazor
-
-      - name: Verify coverage files
+      - name: Verify DotNet coverage files
         working-directory: src/Cropper.Blazor
         run: |
           FILES=(
@@ -87,11 +100,8 @@ jobs:
             Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml
             Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml
             Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml
+            Cropper.Blazor.UnitTests/coverage.net11.0.cobertura.xml
           )
-
-          if [ "${{ inputs.run-js-tests }}" = "true" ]; then
-            FILES+=("Cropper.Blazor/coverage/cobertura-coverage.xml")
-          fi
 
           for file in "${FILES[@]}"; do
             if [ ! -f "$file" ]; then
@@ -103,22 +113,129 @@ jobs:
 
       - name: Upload DotNet coverage to Codecov
         if: ${{ inputs.publish-coverage == true }}
-        uses: codecov/codecov-action@v5.5.2
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net6.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net7.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml
+          files: src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net6.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net7.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net8.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net9.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net10.0.cobertura.xml,src/Cropper.Blazor/Cropper.Blazor.UnitTests/coverage.net11.0.cobertura.xml
           flags: DotNet
           fail_ci_if_error: true
           disable_search: true
           verbose: true
 
+  js_unit_tests:
+    name: Test (JS/TS Vitest & Coverage)
+    if: ${{ inputs.run-js-tests == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-node24-
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Install TypeScript test dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
+
+      - name: Run Vitest coverage suite
+        run: npm run coverage
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Run Vitest unit & stress suite
+        run: npm test
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Verify TypeScript coverage file
+        working-directory: src/Cropper.Blazor
+        run: |
+          if [ ! -f "Cropper.Blazor/coverage/cobertura-coverage.xml" ]; then
+            echo "❌ Coverage file missing: Cropper.Blazor/coverage/cobertura-coverage.xml"
+            exit 1
+          fi
+          echo "✅ Found Cropper.Blazor/coverage/cobertura-coverage.xml"
+
       - name: Upload TypeScript coverage to Codecov
-        if: ${{ inputs.publish-coverage == true && inputs.run-js-tests == true }}
-        uses: codecov/codecov-action@v5.5.2
+        if: ${{ inputs.publish-coverage == true }}
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: src/Cropper.Blazor/Cropper.Blazor/coverage/cobertura-coverage.xml
-          flags: TypeScript 
+          flags: TypeScript
           fail_ci_if_error: true
           disable_search: true
-          verbose: true    
+          verbose: true
+
+  client_and_tools_build:
+    name: Build Client, Server & Tooling (.NET 11)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-node24-
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Restore dotnet tool
+        run: dotnet tool restore
+        working-directory: src/Cropper.Blazor/Client
+
+      - name: Restore & build .NET 11 apps and test projects
+        working-directory: src/Cropper.Blazor
+        run: |
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.Sitemap.Generator/Cropper.Blazor.Sitemap.Generator.csproj -c "$CONFIGURATION" --nologo --verbosity minimal

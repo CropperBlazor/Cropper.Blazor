@@ -24,7 +24,8 @@ namespace Cropper.Blazor.Sitemap.Generator.Services
                 {
                     foreach (SitemapUrlAttribute sitemapAttribute in sitemapAttributes)
                     {
-                        if (!string.IsNullOrWhiteSpace(sitemapAttribute?.Url))
+                        if (!string.IsNullOrWhiteSpace(sitemapAttribute?.Url)
+                            && componentType.GetCustomAttributes<RouteAttribute>().Any(route => route.Template.Contains('{')))
                         {
                             // Create a sitemap entry for the component using the sitemap URL routes
                             AddSitemapEntry(
@@ -56,7 +57,9 @@ namespace Cropper.Blazor.Sitemap.Generator.Services
                 }
             }
 
-            return sitemapEntries;
+            return sitemapEntries
+                .OrderBy(entry => entry.Url, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         private void AddRouteSitemapEntry(
@@ -71,7 +74,7 @@ namespace Cropper.Blazor.Sitemap.Generator.Services
             foreach (RouteAttribute routeAttribute in routeAttributes)
             {
                 string url = routeAttribute!.Template;
-                if (!string.IsNullOrWhiteSpace(url))
+                if (!string.IsNullOrWhiteSpace(url) && !url.Contains('{'))
                 {
                     // Create a sitemap entry for the component using the current route
                     AddSitemapEntry(

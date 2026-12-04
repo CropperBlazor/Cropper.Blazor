@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Cropper.Blazor.Client.Models;
 using Cropper.Blazor.Client.Services;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -10,18 +11,18 @@ namespace Cropper.Blazor.Client.Components.Docs
     {
         private const char NumberSignSymbol = '#';
         private readonly Queue<DocsSectionLink> _bufferedSections = new();
-        public MudPageContentNavigation ContentNavigation { get; set; }
+        public MudPageContentNavigation? ContentNavigation { get; set; }
         private Stopwatch Stopwatch = Stopwatch.StartNew();
         private string? Anchor = null;
         private bool IsDisplayView;
         private string? ComponentName;
         [Inject] NavigationManager NavigationManager { get; set; } = null!;
         [Inject] private IRenderQueueService RenderQueue { get; set; } = null!;
-        [Parameter] public RenderFragment ChildContent { get; set; }
+        [Parameter] public RenderFragment? ChildContent { get; set; }
         [Parameter] public bool DisplayFooter { get; set; }
 
         private bool _contentDrawerOpen = true;
-        public event Action<Stopwatch> Rendered;
+        public event Action<Stopwatch>? Rendered;
         private readonly Dictionary<DocsPageSection, MudPageContentSection> _sectionMapper = [];
 
         private int _sectionCount;
@@ -99,7 +100,12 @@ namespace Cropper.Blazor.Client.Components.Docs
             return item.Title;
         }
 
-        internal async void AddSection(DocsSectionLink sectionLinkInfo, DocsPageSection section)
+        internal void AddSection(DocsSectionLink sectionLinkInfo, DocsPageSection section)
+        {
+            _ = AddSectionAsync(sectionLinkInfo, section);
+        }
+
+        private async Task AddSectionAsync(DocsSectionLink sectionLinkInfo, DocsPageSection section)
         {
             _bufferedSections.Enqueue(sectionLinkInfo);
 

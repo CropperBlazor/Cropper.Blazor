@@ -1,0 +1,99 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="img-container">
+    <CropperComponent Class="big-img"
+                      Src="images/budir-church-bu-akirkja-iceland.jpg"
+                      @ref="cropperComponent"
+                      Options="new Options()" />
+</div>
+
+<button type="button" class="button" data-testid="pull-receiver-crop-btn" @onclick="GetCroppedCanvasPullBasedAsync">
+    Get cropped image (pull-based receiver)
+</button>
+
+@if (!string.IsNullOrEmpty(croppedObjectUrl))
+{
+    <img class="cropped-img-container" data-testid="pull-receiver-crop-img" src="@croppedObjectUrl" alt="Pull-based receiver cropped preview" />
+}
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .cropped-img-container {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .button {
+        display: inline-block;
+        padding: 10px 20px;
+        margin-top: 8px;
+        background-color: #007bff;
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        text-align: center;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+    }
+</style>
+
+@code {
+    private CropperComponent? cropperComponent = null!;
+    private string? croppedObjectUrl;
+
+    public async Task GetCroppedCanvasPullBasedAsync()
+    {
+        GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
+        {
+            MaxHeight = 4096,
+            MaxWidth = 4096,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        string? previousUrl = croppedObjectUrl;
+
+        // Pull-based CroppedCanvasReceiver: await the cropped canvas directly without a callback.
+        using CroppedCanvasReceiver canvasReceiver = await cropperComponent!.GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions);
+
+        try
+        {
+            using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
+            using ImageReceiver urlReceiver = await cropperComponent!.GetCanvasObjectUrlInBackgroundAsync(
+                croppedCanvas,
+                "image/png",
+                1);
+
+            croppedObjectUrl = await urlReceiver.GetObjectUrlAsync();
+
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+        }
+        catch (ImageProcessingException)
+        {
+            // Handle any image processing errors
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
+    }
+}
+

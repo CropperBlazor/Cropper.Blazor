@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
@@ -13,7 +14,7 @@ namespace Cropper.Blazor.Services
     public partial class CropperJsInterop
     {
         /// <summary>
-        /// Initializes cropper. 
+        /// Initializes cropper.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="image">Reference to img html-DOM</param>
@@ -31,7 +32,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.initCropper",
+                CropperJsInteropMethods.InitCropper,
                 cancellationToken,
                 cropperComponentId,
                 image,
@@ -52,7 +53,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.clear",
+                CropperJsInteropMethods.Clear,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -70,7 +71,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.crop",
+                CropperJsInteropMethods.Crop,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -88,7 +89,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.destroy",
+                CropperJsInteropMethods.Destroy,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -106,7 +107,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.disable",
+                CropperJsInteropMethods.Disable,
                 cancellationToken,
                 cropperComponentId);
         }
@@ -124,81 +125,9 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.enable",
+                CropperJsInteropMethods.Enable,
                 cancellationToken,
                 cropperComponentId);
-        }
-
-        /// <summary>
-        /// Move the canvas with relative offsets.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="offsetX">The relative offset distance on the x-axis.</param>
-        /// <param name="offsetY">The relative offset distance on the y-axis.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask MoveAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal offsetX,
-            decimal? offsetY,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.move",
-                cancellationToken,
-                cropperComponentId,
-                offsetX,
-                offsetY);
-        }
-
-        /// <summary>
-        /// Move the canvas to an absolute point.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="x">The x-axis coordinate.</param>
-        /// <param name="y">The y-axis coordinate.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask MoveToAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal x,
-            decimal? y,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.moveTo",
-                cancellationToken,
-                cropperComponentId,
-                x,
-                y);
-        }
-
-        /// <summary>
-        /// Replace the image's src and rebuild the cropper.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="url">The new URL.</param>
-        /// <param name="hasSameSize">If the new image has the same size as the old one, then it will not rebuild the cropper and only update the URLs of all related images. This can be used for applying filters.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ReplaceAsync(
-            [NotNull] Guid cropperComponentId,
-            string url,
-            bool hasSameSize,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.replace",
-                cancellationToken,
-                cropperComponentId,
-                url,
-                hasSameSize);
         }
 
         /// <summary>
@@ -214,117 +143,9 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.reset",
+                CropperJsInteropMethods.Reset,
                 cancellationToken,
                 cropperComponentId);
-        }
-
-        /// <summary>
-        /// Rotate the canvas with a relative degree.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="degree">The rotate degree.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask RotateAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal degree,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.rotate",
-                cancellationToken,
-                cropperComponentId,
-                degree);
-        }
-
-        /// <summary>
-        /// Rotate the canvas to an absolute degree.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="degree">The rotate degree.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask RotateToAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal degree,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.rotateTo",
-                cancellationToken,
-                cropperComponentId,
-                degree);
-        }
-
-        /// <summary>
-        /// Scale the image.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="scaleX">The scale ratio on the x-axis.</param>
-        /// <param name="scaleY">The scale ratio on the y-axis.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ScaleAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal scaleX,
-            decimal scaleY,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.scale",
-                cancellationToken,
-                cropperComponentId,
-                scaleX,
-                scaleY);
-        }
-
-        /// <summary>
-        /// Scale the image on the x-axis.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="scaleX">The scale ratio on the x-axis.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ScaleXAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal scaleX,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.scaleX",
-                cancellationToken,
-                cropperComponentId,
-                scaleX);
-        }
-
-        /// <summary>
-        /// Scale the image on the y-axis.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="scaleY">The scale ratio on the y-axis.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ScaleYAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal scaleY,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.scaleY",
-                cancellationToken,
-                cropperComponentId,
-                scaleY);
         }
 
         /// <summary>
@@ -342,7 +163,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setAspectRatio",
+                CropperJsInteropMethods.SetAspectRatio,
                 cancellationToken,
                 cropperComponentId,
                 aspectRatio);
@@ -363,7 +184,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setCanvasData",
+                CropperJsInteropMethods.SetCanvasData,
                 cancellationToken,
                 cropperComponentId,
                 setCanvasDataOptions);
@@ -384,7 +205,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setCropBoxData",
+                CropperJsInteropMethods.SetCropBoxData,
                 cancellationToken,
                 cropperComponentId,
                 cropBoxDataOptions);
@@ -405,7 +226,7 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setData",
+                CropperJsInteropMethods.SetData,
                 cancellationToken,
                 cropperComponentId,
                 setDataOptions);
@@ -426,90 +247,10 @@ namespace Cropper.Blazor.Services
             await TryLoadModuleAsync(cancellationToken);
 
             await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setDragMode",
+                CropperJsInteropMethods.SetDragMode,
                 cancellationToken,
                 cropperComponentId,
                 dragMode.ToEnumString());
-        }
-
-        /// <summary>
-        /// Zoom the canvas with a relative ratio.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="ratio">The target ratio.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ZoomAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal ratio,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.zoom",
-                cancellationToken,
-                cropperComponentId,
-                ratio);
-        }
-
-        /// <summary>
-        /// Zoom the canvas to an absolute ratio.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="ratio">The target ratio.</param>
-        /// <param name="pivotX">The zoom pivot point X coordinate.</param>
-        /// <param name="pivotY">The zoom pivot point Y coordinate.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ZoomToAsync(
-            [NotNull] Guid cropperComponentId,
-            decimal ratio,
-            decimal pivotX,
-            decimal pivotY,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.zoomTo",
-                cancellationToken,
-                cropperComponentId,
-                ratio,
-                pivotX,
-                pivotY);
-        }
-
-        /// <summary>
-        /// Get the no conflict cropper class.
-        /// </summary>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask NoConflictAsync(CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.noConflict",
-                cancellationToken);
-        }
-
-        /// <summary>
-        /// Change the default options.
-        /// </summary>
-        /// <param name="options">The new default options.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask SetDefaultsAsync(
-            [NotNull] Options options,
-            CancellationToken cancellationToken = default)
-        {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
-                "cropper.setDefaults",
-                cancellationToken,
-                options);
         }
     }
 }
