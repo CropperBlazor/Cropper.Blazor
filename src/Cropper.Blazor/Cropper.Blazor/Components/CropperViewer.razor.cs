@@ -1,22 +1,32 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Cropper.Blazor.Extensions;
+using Cropper.Blazor.Models;
 using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.Components
 {
     /// <summary>
-    /// Renders a live Cropper.js v2 <c>&lt;cropper-viewer&gt;</c> preview synchronized with an active or indexed selection via <see cref="CropperState"/>.
+    /// Renders a live Cropper.js v2 <c>&lt;cropper-viewer&gt;</c> preview synchronized with an active or indexed selection via <see cref="CropperState"/>,
+    /// or as a standalone custom element bound to a CSS selector via <see cref="Selection"/>.
     /// </summary>
     public partial class CropperViewer : IAsyncDisposable, IDisposable
     {
-        [Inject] ICropperJsInterop CropperJsInterop { get; set; } = null!;
+        [Inject]
+        private ICropperJsInterop CropperJsInterop { get; set; } = null!;
 
-        private Guid? initializedCropperComponentId;
-        private int initializedCropperStateVersion = -1;
-        private int initializedActiveSelectionVersion = -1;
-        private int? initializedSelectionIndex;
+        private CropperState? SubscribedCropperState;
+        private Guid? InitializedCropperComponentId;
+        private int InitializedCropperStateVersion = -1;
+        private int InitializedActiveSelectionVersion = -1;
+        private int? InitializedSelectionIndex;
+        private CropperViewerResize? InitializedResize;
+        private bool? InitializedSlottable;
+        private string? InitializedThemeColor;
+        private bool? InitializedHidden;
+        private string? InitializedShadowRootMode;
 
         /// <summary>
         /// User class names, separated by space.
@@ -24,7 +34,7 @@ namespace Cropper.Blazor.Components
         [Parameter]
         public string Class { get; set; } = null!;
 
-        /// <summary> 
+        /// <summary>
         /// Captures all additional attributes passed to the component that do not match declared [Parameter] properties.
         /// These attributes can be applied ("splatted") onto a rendered HTML element using the Razor `@attributes` directive.
         /// You can pass standard Blazor event handlers (like `@onclick`, `@oninput`, etc.) in this dictionary as well.
@@ -52,23 +62,85 @@ namespace Cropper.Blazor.Components
         [Parameter]
         public int? SelectionIndex { get; set; }
 
+        /// <summary>
+        /// Controls how the <c>&lt;cropper-viewer&gt;</c> element resizes to match the selection aspect ratio.
+        /// </summary>
+        [Parameter]
+        public CropperViewerResize? Resize { get; set; }
+
+        /// <summary>
+        /// CSS selector targeting a <c>&lt;cropper-selection&gt;</c> element for standalone usage when <see cref="CropperState"/> is not supplied.
+        /// </summary>
+        [Parameter]
+        public string? Selection { get; set; }
+
+        /// <summary>
+        /// Enables or disables the default slot on the <c>&lt;cropper-viewer&gt;</c> element.
+        /// </summary>
+        [Parameter]
+        public bool? Slottable { get; set; }
+
+        /// <summary>
+        /// Sets the theme color of the <c>&lt;cropper-viewer&gt;</c> element.
+        /// </summary>
+        [Parameter]
+        public string? ThemeColor { get; set; }
+
+        /// <summary>
+        /// Hides the <c>&lt;cropper-viewer&gt;</c> element when set to <see langword="true"/>.
+        /// </summary>
+        [Parameter]
+        public bool? Hidden { get; set; }
+
+        /// <summary>
+        /// Sets the shadow root mode of the <c>&lt;cropper-viewer&gt;</c> element (for example <c>"open"</c> or <c>"closed"</c>).
+        /// </summary>
+        [Parameter]
+        public string? ShadowRootMode { get; set; }
+
         private ElementReference? CropperViewerReference;
 
-        /// <inheritdoc />
-        protected override Task OnParametersSetAsync()
-        {
-            if (CropperState is not null)
-            {
-                CropperState.CropperInitialized -= OnCropperInitializedAsync;
-                CropperState.CropperInitialized += OnCropperInitializedAsync;
-            }
+        private bool IsStandalone => CropperState is null && !string.IsNullOrWhiteSpace(Selection);
 
-            return Task.CompletedTask;
+        private string? ResizeAttribute => Resize?.ToEnumString();
+
+        private object? SlottableAttribute => Slottable.HasValue ? (Slottable.Value ? true : "false") : null;
+
+        /// <inheritdoc />
+        protected override void OnParametersSet()
+        {
+            if (!ReferenceEquals(SubscribedCropperState, CropperState))
+            {
+                if (SubscribedCropperState is not null)
+                {
+                    SubscribedCropperState.CropperInitialized -= OnCropperInitializedAsync;
+                }
+
+                SubscribedCropperState = CropperState;
+
+                if (SubscribedCropperState is not null)
+                {
+                    SubscribedCropperState.CropperInitialized += OnCropperInitializedAsync;
+                }
+
+                InitializedCropperComponentId = null;
+                InitializedCropperStateVersion = -1;
+            }
         }
 
         /// <inheritdoc />
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
+            if (IsStandalone)
+            {
+                if (firstRender && CropperJsInterop is not null)
+                {
+                    await SafeJsInterop.TryIgnoreDisconnectAsync(() => CropperJsInterop.TryLoadModuleAsync());
+                }
+
+                return;
+            }
+
             if (CropperState?.CropperComponent is not null)
             {
                 await OnCropperInitializedAsync(CropperState.CropperComponent);
@@ -80,39 +152,99 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Dispose()
         {
-            if (CropperState is not null)
+            if (SubscribedCropperState is not null)
             {
-                CropperState.CropperInitialized -= OnCropperInitializedAsync;
+                SubscribedCropperState.CropperInitialized -= OnCropperInitializedAsync;
+                SubscribedCropperState = null;
             }
+
+            GC.SuppressFinalize(this);
         }
 
         /// <summary>
         /// Asynchronously detaches this viewer from <see cref="CropperState"/> initialization notifications.
         /// </summary>
-        public async ValueTask DisposeAsync()
+        public ValueTask DisposeAsync()
         {
             Dispose();
-            await ValueTask.CompletedTask;
+            GC.SuppressFinalize(this);
+            return ValueTask.CompletedTask;
+        }
+
+        private bool HasViewerOptions =>
+            Resize.HasValue
+            || Slottable.HasValue
+            || !string.IsNullOrEmpty(ThemeColor)
+            || Hidden.HasValue
+            || !string.IsNullOrEmpty(ShadowRootMode);
+
+        private ViewerElementOptions? BuildViewerOptions()
+        {
+            if (!HasViewerOptions)
+            {
+                return null;
+            }
+
+            return new ViewerElementOptions
+            {
+                Resize = Resize,
+                Slottable = Slottable,
+                ThemeColor = ThemeColor,
+                Hidden = Hidden,
+                ShadowRootMode = ShadowRootMode
+            };
+        }
+
+        private bool ShouldReinitialize(CropperComponent cropperComponent)
+        {
+            return InitializedCropperComponentId != cropperComponent.CropperComponentId
+                || InitializedCropperStateVersion != CropperState?.Version
+                || InitializedActiveSelectionVersion != ActiveSelectionVersion
+                || InitializedSelectionIndex != SelectionIndex
+                || InitializedResize != Resize
+                || InitializedSlottable != Slottable
+                || !string.Equals(InitializedThemeColor, ThemeColor, StringComparison.Ordinal)
+                || InitializedHidden != Hidden
+                || !string.Equals(InitializedShadowRootMode, ShadowRootMode, StringComparison.Ordinal);
         }
 
         private async ValueTask OnCropperInitializedAsync(CropperComponent cropperComponent)
         {
-            if (CropperViewerReference.HasValue
-                && (initializedCropperComponentId != cropperComponent.CropperComponentId
-                    || initializedCropperStateVersion != CropperState?.Version
-                    || initializedActiveSelectionVersion != ActiveSelectionVersion
-                    || initializedSelectionIndex != SelectionIndex))
+            if (!CropperViewerReference.HasValue || !ShouldReinitialize(cropperComponent))
             {
-                await CropperJsInterop.InitializeViewerAsync(
-                    cropperComponent.CropperComponentId,
-                  CropperViewerReference.Value,
-                    selectionIndex: SelectionIndex);
-
-                initializedCropperComponentId = cropperComponent.CropperComponentId;
-                initializedCropperStateVersion = CropperState?.Version ?? initializedCropperStateVersion;
-                initializedActiveSelectionVersion = ActiveSelectionVersion;
-                initializedSelectionIndex = SelectionIndex;
+                return;
             }
+
+            await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
+            {
+                ViewerElementOptions? viewerOptions = BuildViewerOptions();
+
+                if (viewerOptions is null)
+                {
+                    await CropperJsInterop.InitializeViewerAsync(
+                        cropperComponent.CropperComponentId,
+                        CropperViewerReference.Value,
+                        selectionIndex: SelectionIndex);
+                }
+                else
+                {
+                    await CropperJsInterop.InitializeViewerAsync(
+                        cropperComponent.CropperComponentId,
+                        CropperViewerReference.Value,
+                        viewerOptions,
+                        selectionIndex: SelectionIndex);
+                }
+
+                InitializedCropperComponentId = cropperComponent.CropperComponentId;
+                InitializedCropperStateVersion = CropperState?.Version ?? InitializedCropperStateVersion;
+                InitializedActiveSelectionVersion = ActiveSelectionVersion;
+                InitializedSelectionIndex = SelectionIndex;
+                InitializedResize = Resize;
+                InitializedSlottable = Slottable;
+                InitializedThemeColor = ThemeColor;
+                InitializedHidden = Hidden;
+                InitializedShadowRootMode = ShadowRootMode;
+            });
         }
     }
 }

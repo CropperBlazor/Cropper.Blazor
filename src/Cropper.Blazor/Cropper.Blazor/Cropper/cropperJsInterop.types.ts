@@ -120,6 +120,14 @@ export type CropperRuntimeState = {
   zoomEventRatios: Record<CropperId, ZoomEventRatio>;
 };
 
+export type CropperViewerOptions = {
+  resize?: string | null;
+  slottable?: boolean | null;
+  themeColor?: string | null;
+  hidden?: boolean | null;
+  shadowRootMode?: string | null;
+};
+
 export type LimitedSelection = {
   x: number;
   y: number;

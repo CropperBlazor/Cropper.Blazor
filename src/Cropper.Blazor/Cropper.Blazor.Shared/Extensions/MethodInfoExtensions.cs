@@ -5,8 +5,27 @@ using System.Text;
 namespace Cropper.Blazor.Shared.Extensions
 {
     // Adaptation from : https://stackoverflow.com/questions/1312166/print-full-signature-of-a-method-from-a-methodinfo/1312321
-    public static partial class MethodInfoExtensions
+    public static class MethodInfoExtensions
     {
+        private static readonly Dictionary<string, string> ExternalTypeLinks = new(StringComparer.Ordinal)
+        {
+            ["CancellationToken"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken",
+            ["Stream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.stream",
+            ["Task"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task",
+            ["ValueTask"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask",
+            ["Func"] = "https://learn.microsoft.com/en-us/dotnet/api/system.func-2",
+            ["IAsyncEnumerable"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.iasyncenumerable-1",
+            ["Action"] = "https://learn.microsoft.com/en-us/dotnet/api/system.action-1",
+            ["IBrowserFile"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.forms.ibrowserfile",
+            ["ElementReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference",
+            ["DotNetStreamReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetstreamreference",
+            ["DotNetObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetobjectreference",
+            ["ErrorEventArgs"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web",
+            ["RenderFragment"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.renderfragment",
+            ["MemoryStream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream",
+            ["IJSObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference"
+        };
+
         /// <summary>
         /// Return the method signature as a string.
         /// </summary>
@@ -104,7 +123,7 @@ namespace Cropper.Blazor.Shared.Extensions
 
                     if (isStruct)
                     {
-                        stringBuilder.Append($" = default");
+                        stringBuilder.Append(" = default");
                     }
                     else
                     {
@@ -231,8 +250,10 @@ namespace Cropper.Blazor.Shared.Extensions
         /// Get full type name with full namespace names
         /// </summary>
         /// <param name="type">Type. May be generic or nullable</param>
+        /// <param name="isShowGenericPart">Whether to include generic type arguments.</param>
+        /// <param name="genericArgumentFormatter">Optional formatter for generic type arguments.</param>
         /// <returns>Full type name, fully qualified namespaces</returns>
-        public static string TypeName(this Type type, bool isShowGenericPart = true, Func<string, string>? GenericArgumentFormatter = null)
+        public static string TypeName(this Type type, bool isShowGenericPart = true, Func<string, string>? genericArgumentFormatter = null)
         {
             var first = true;
             var nullableType = Nullable.GetUnderlyingType(type);
@@ -251,7 +272,7 @@ namespace Cropper.Blazor.Shared.Extensions
 
             if (isShowGenericPart)
             {
-                stringBuilder.Append(GenericArgumentFormatter is not null ? "&lt;" : "<");
+                stringBuilder.Append(genericArgumentFormatter is not null ? "&lt;" : "<");
 
                 foreach (var t in type.GetGenericArguments())
                 {
@@ -262,9 +283,9 @@ namespace Cropper.Blazor.Shared.Extensions
 
                     string typeName = t.TypeName();
 
-                    if (GenericArgumentFormatter is not null)
+                    if (genericArgumentFormatter is not null)
                     {
-                        typeName = GenericArgumentFormatter(typeName);
+                        typeName = genericArgumentFormatter(typeName);
                     }
 
                     stringBuilder.Append(typeName);
@@ -272,7 +293,7 @@ namespace Cropper.Blazor.Shared.Extensions
                     first = false;
                 }
 
-                stringBuilder.Append(GenericArgumentFormatter is not null ? "&gt;" : ">");
+                stringBuilder.Append(genericArgumentFormatter is not null ? "&gt;" : ">");
             }
 
             // Return result
@@ -308,7 +329,7 @@ namespace Cropper.Blazor.Shared.Extensions
             if (callable == false)
             {
                 // Append return type
-                stringBuilder.Append(type.TypeName(GenericArgumentFormatter: CreateLink));
+                stringBuilder.Append(type.TypeName(genericArgumentFormatter: CreateLink));
                 stringBuilder.Append(' ');
             }
 
@@ -322,87 +343,35 @@ namespace Cropper.Blazor.Shared.Extensions
             {
                 return $"<code>{name}</code>";
             }
-            else if (name == "CancellationToken")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken\">{name}</a>";
-            }
-            else if (name == "Stream")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.io.stream\">{name}</a>";
-            }
-            else if (name == "Task")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task\">{name}</a>";
-            }
-            else if (name == "ValueTask")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask\">{name}</a>";
-            }
-            else if (name == "Func")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.func-2\">{name}</a>";
-            }
-            else if (name == "IAsyncEnumerable")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.iasyncenumerable-1\">{name}</a>";
-            }
-            else if (name == "Action")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.action-1\">{name}</a>";
-            }
-            else if (name == "IBrowserFile")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.forms.ibrowserfile\">{name}</a>";
-            }
-            else if (name == "ElementReference")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference\">{name}</a>";
-            }
-            else if (name == "DotNetStreamReference")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetstreamreference\">{name}</a>";
-            }
-            else if (name == "DotNetObjectReference")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetobjectreference\">{name}</a>";
-            }
-            else if (name == "ErrorEventArgs")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web\">{name}</a>";
-            }
-            else if (name == "RenderFragment")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.renderfragment\">{name}</a>";
-            }
-            else if (name == "MemoryStream")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream\">{name}</a>";
-            }
-            else if (name == "IJSObjectReference")
-            {
-                return $"<a target=\"_blank\" rel=\"noopener\" style=\"color: var(--mud-palette-primary); \" href=\"https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference\">{name}</a>";
-            }
-            else
-            {
-                // Split the input string by angle brackets '<' and '>'
-                string[] parts = name.Split('<', '>');
 
-                // Get the first word inside the angle brackets
-                if (parts.Length > 1)
-                {
-                    string? firstWord = parts[1].Trim();
-
-                    StringBuilder stringBuilder = new StringBuilder();
-                    stringBuilder.Append(CreateLink(parts.First()));
-                    stringBuilder.Append("<");
-                    stringBuilder.Append(CreateLink(firstWord));
-                    stringBuilder.Append(">");
-
-                    return stringBuilder.ToString();
-                }
+            if (ExternalTypeLinks.TryGetValue(name, out string? externalHref))
+            {
+                return FormatTypeLink(externalHref, name);
             }
 
-            return $"<a target=\"_blank\" style=\"color: var(--mud-palette-primary); \" href=\"api/{name}\">{name}</a>";
+            // Split the input string by angle brackets '<' and '>'
+            string[] parts = name.Split('<', '>');
+
+            // Get the first word inside the angle brackets
+            if (parts.Length > 1)
+            {
+                string firstWord = parts[1].Trim();
+
+                StringBuilder stringBuilder = new();
+                stringBuilder.Append(CreateLink(parts[0]));
+                stringBuilder.Append('<');
+                stringBuilder.Append(CreateLink(firstWord));
+                stringBuilder.Append('>');
+
+                return stringBuilder.ToString();
+            }
+
+            return FormatTypeLink($"api/{name}", name);
+        }
+
+        private static string FormatTypeLink(string href, string displayText)
+        {
+            return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{href}\">{displayText}</a>";
         }
     }
 }

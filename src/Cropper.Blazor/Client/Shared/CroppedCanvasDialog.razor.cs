@@ -31,6 +31,7 @@ namespace Cropper.Blazor.Client.Shared
         public async ValueTask DisposeAsync()
         {
             await UrlImageInterop.RevokeObjectUrlAsync(Src);
+            GC.SuppressFinalize(this);
         }
     }
 }

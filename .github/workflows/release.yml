@@ -1,6 +1,13 @@
 ---
 name: Deploy to NuGet
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 on:
   push:
     branches:
@@ -23,6 +30,7 @@ jobs:
   deploy-to-nuget:
     name: Deploy to NuGet
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: build-and-test
     permissions:
       contents: read
@@ -48,13 +56,18 @@ jobs:
             ${{ runner.os }}-nuget-lib-
             ${{ runner.os }}-nuget-
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Cache npm dependencies
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
+          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
           restore-keys: |
-            ${{ runner.os }}-npm-
+            ${{ runner.os }}-npm-node24-
 
       - name: Restore dependencies
         run: dotnet restore
@@ -149,12 +162,18 @@ jobs:
           fi
 
       - name: Push to NuGet Gallery
-        run: dotnet nuget push bin/Release/*.nupkg --source "https://api.nuget.org/v3/index.json" --api-key ${{secrets.NUGET_API_KEY}} --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push bin/Release/*.nupkg --source "https://api.nuget.org/v3/index.json" --api-key "$NUGET_API_KEY" --skip-duplicate
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Add NuGet repository source
-        run: dotnet nuget add source --username CropperBlazor --password ${{ secrets.GITHUB_TOKEN }} --store-password-in-clear-text --name github "https://nuget.pkg.github.com/CropperBlazor/index.json"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget add source --username CropperBlazor --password "$GITHUB_TOKEN" --store-password-in-clear-text --name github "https://nuget.pkg.github.com/CropperBlazor/index.json"
 
       - name: Publish NuGet package to GitHub packages
-        run: dotnet nuget push bin/Release/*.nupkg --api-key ${{ secrets.GITHUB_TOKEN }} --source "github" --skip-duplicate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet nuget push bin/Release/*.nupkg --api-key "$GITHUB_TOKEN" --source "github" --skip-duplicate
         working-directory: src/Cropper.Blazor/Cropper.Blazor

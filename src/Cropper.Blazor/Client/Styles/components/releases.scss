@@ -26,8 +26,8 @@
     gap: 1.25rem;
 }
 
-.releases-list ::deep .release-card,
-.releases-error-container ::deep .release-error-card {
+.releases-list .release-card,
+.releases-error-container .release-error-card {
     padding: 1.5rem;
     border-radius: var(--mud-default-borderradius);
 }
@@ -58,13 +58,13 @@
     margin-bottom: 0.5rem;
 }
 
-.release-version-row ::deep .release-version-title {
+.release-version-row .release-version-title {
     font-weight: 600;
     overflow-wrap: anywhere;
     line-height: 1.25;
 }
 
-.release-meta-sticky ::deep .release-date {
+.release-meta-sticky .release-date {
     margin-bottom: 0.75rem;
 }
 
@@ -76,7 +76,7 @@
     overflow-wrap: break-word;
 }
 
-.release-body-column ::deep .release-group-heading {
+.release-body-column .release-group-heading {
     margin: 1.25rem 0 0.75rem;
     font-size: 1.125rem;
     font-weight: 600;
@@ -84,7 +84,7 @@
     color: var(--mud-palette-text-primary);
 }
 
-.release-body-column ::deep .release-section-heading {
+.release-body-column .release-section-heading {
     margin: 1.25rem 0 0.625rem;
     padding-bottom: 0.375rem;
     border-bottom: 1px solid var(--mud-palette-lines-default);
@@ -94,64 +94,64 @@
     color: var(--mud-palette-text-primary);
 }
 
-.release-body-column ::deep > :first-child {
+.release-body-column > :first-child {
     margin-top: 0;
 }
 
-.release-body-column ::deep .release-list {
+.release-body-column .release-list {
     margin: 0.5rem 0 1rem;
     padding-left: 1.25rem;
     list-style-type: disc;
 }
 
-.release-body-column ::deep .release-list li {
+.release-body-column .release-list li {
     margin-bottom: 0.5rem;
     overflow-wrap: break-word;
 }
 
-.release-body-column ::deep .release-list li:last-child {
+.release-body-column .release-list li:last-child {
     margin-bottom: 0;
 }
 
-.release-body-column ::deep .release-paragraph {
+.release-body-column .release-paragraph {
     margin: 0 0 0.75rem;
     overflow-wrap: break-word;
 }
 
-.release-body-column ::deep .release-link {
+.release-body-column .release-link {
     color: var(--mud-palette-primary);
     text-decoration: none;
     overflow-wrap: anywhere;
 }
 
-.release-body-column ::deep .release-link:hover {
+.release-body-column .release-link:hover {
     text-decoration: underline;
 }
 
-.release-body-column ::deep .release-pr-link {
+.release-body-column .release-pr-link {
     color: var(--mud-palette-primary);
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
 }
 
-.release-body-column ::deep .release-pr-link:hover {
+.release-body-column .release-pr-link:hover {
     text-decoration: underline;
 }
 
-.release-body-column ::deep .release-mention {
+.release-body-column .release-mention {
     color: var(--mud-palette-text-primary);
     font-weight: 600;
     white-space: nowrap;
     text-decoration: none;
 }
 
-.release-body-column ::deep .release-mention:hover {
+.release-body-column .release-mention:hover {
     color: var(--mud-palette-primary);
     text-decoration: underline;
 }
 
-.release-body-column ::deep .release-inline-code {
+.release-body-column .release-inline-code {
     padding: 0.1em 0.35em;
     border-radius: 4px;
     background-color: var(--mud-palette-background-gray);
@@ -160,7 +160,7 @@
     overflow-wrap: anywhere;
 }
 
-.release-body-column ::deep .release-changelog-footer {
+.release-body-column .release-changelog-footer {
     margin-top: 1.25rem;
     padding-top: 0.875rem;
     border-top: 1px solid var(--mud-palette-lines-default);
@@ -172,7 +172,7 @@
     color: var(--mud-palette-text-secondary);
 }
 
-.release-body-column ::deep .release-changelog-link {
+.release-body-column .release-changelog-link {
     display: inline-block;
     padding: 0.125rem 0.5rem;
     border: 1px solid var(--mud-palette-primary);
@@ -186,7 +186,7 @@
     overflow-wrap: anywhere;
 }
 
-.release-body-column ::deep .release-changelog-link:hover {
+.release-body-column .release-changelog-link:hover {
     text-decoration: underline;
 }
 
@@ -207,8 +207,9 @@
 }
 
 @media (max-width: 600px) {
-    .releases-list ::deep .release-card,
-    .releases-error-container ::deep .release-error-card {
+    .releases-list .release-card,
+    .releases-error-container .release-error-card {
         padding: 1rem;
     }
 }
+

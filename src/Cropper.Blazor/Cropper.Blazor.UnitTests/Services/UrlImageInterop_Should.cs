@@ -133,6 +133,40 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_GetImageObjectUrlFromInputElementAsync()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            const string expectedUrl = "blob:https://localhost/input-file-object-url";
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.getImageFromInputElementInBackground", invocation =>
+                {
+                    if (invocation.Arguments.Count == 4
+                        && invocation.Arguments[0] is ElementReference
+                        && invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> receiverRef
+                        && invocation.Arguments[2] is int idx && idx == 0
+                        && invocation.Arguments[3] is null)
+                    {
+                        receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes(expectedUrl)).AsTask().GetAwaiter().GetResult();
+                        return true;
+                    }
+
+                    return false;
+                })
+                .SetVoidResult();
+
+            SetupCropperModule();
+
+            // act
+            string actualUrl = await _urlImageInterop.GetImageObjectUrlFromInputElementAsync(inputElement);
+
+            // assert
+            actualUrl.Should().Be(expectedUrl);
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageFromInputElementInBackground", 1);
+        }
+
+        [Fact]
         public async Task Throw_ArgumentOutOfRangeException_When_FileIndex_Is_Negative()
         {
             // arrange

@@ -81,7 +81,8 @@ namespace Cropper.Blazor.UnitTests.Models
             _options.CanvasOptions = new CanvasElementOptions
             {
                 Hidden = true,
-                ThemeColor = "#ff0000"
+                ThemeColor = "#ff0000",
+                ShadowRootMode = "open"
             };
             _options.ImageOptions = new ImageElementOptions
             {
@@ -92,20 +93,33 @@ namespace Cropper.Blazor.UnitTests.Models
                 MinInset = "10px",
                 MaxInset = "20%",
                 ZoomAroundCenter = true,
-                Alt = "Updated v2 alt"
+                Alt = "Updated v2 alt",
+                CrossOrigin = "anonymous",
+                Loading = "lazy",
+                Decoding = "async",
+                FetchPriority = "high",
+                ReferrerPolicy = "no-referrer",
+                SrcSet = "a.jpg 1x, b.jpg 2x",
+                Sizes = "100vw",
+                ThemeColor = "#123456",
+                ShadowRootMode = "open"
             };
             _options.ShadeOptions = new ShadeElementOptions
             {
-                BorderRadius = "16px"
+                BorderRadius = "16px",
+                ShadowRootMode = "open"
             };
             _options.SelectionOptions = new SelectionElementOptions
             {
+                Active = true,
                 BorderRadius = "50%",
                 Linked = true,
                 MinInset = "8px",
                 MaxInset = "15%",
                 ResizeAroundCenter = true,
-                ZoomAroundCenter = true
+                ZoomAroundCenter = true,
+                ThemeColor = "#654321",
+                ShadowRootMode = "open"
             };
             _options.GridOptions = new GridElementOptions
             {
@@ -114,24 +128,29 @@ namespace Cropper.Blazor.UnitTests.Models
                 Columns = 4,
                 Bordered = false,
                 Covered = false,
-                ThemeColor = "#00ff00"
+                ThemeColor = "#00ff00",
+                ShadowRootMode = "open"
             };
             _options.CrosshairOptions = new CrosshairElementOptions
             {
                 Hidden = true,
                 Centered = false,
-                ThemeColor = "#0000ff"
+                ThemeColor = "#0000ff",
+                ShadowRootMode = "open"
             };
             _options.MoveHandleOptions = new HandleElementOptions
             {
                 Hidden = true,
-                ThemeColor = "#ff00ff"
+                ThemeColor = "#ff00ff",
+                ShadowRootMode = "open"
             };
             _options.ResizeHandleOptions = new ResizeHandleElementOptions
             {
                 Hidden = true,
-                ThemeColor = "#00ffff"
+                ThemeColor = "#00ffff",
+                ShadowRootMode = "open"
             };
+            _options.Template = "<cropper-canvas><cropper-image></cropper-image></cropper-canvas>";
 
             // act
             string resultObj = JsonSerializer.Serialize(
@@ -142,6 +161,7 @@ namespace Cropper.Blazor.UnitTests.Models
             resultObj.Should().Contain("\"canvasOptions\":{");
             resultObj.Should().Contain("\"hidden\":true");
             resultObj.Should().Contain("\"themeColor\":\"#ff0000\"");
+            resultObj.Should().Contain("\"shadowRootMode\":\"open\"");
             resultObj.Should().Contain("\"imageOptions\":{");
             resultObj.Should().Contain("\"initialFit\":\"cover\"");
             resultObj.Should().Contain("\"minFit\":\"contain\"");
@@ -150,12 +170,22 @@ namespace Cropper.Blazor.UnitTests.Models
             resultObj.Should().Contain("\"maxInset\":\"20%\"");
             resultObj.Should().Contain("\"zoomAroundCenter\":true");
             resultObj.Should().Contain("\"alt\":\"Updated v2 alt\"");
+            resultObj.Should().Contain("\"crossOrigin\":\"anonymous\"");
+            resultObj.Should().Contain("\"loading\":\"lazy\"");
+            resultObj.Should().Contain("\"decoding\":\"async\"");
+            resultObj.Should().Contain("\"fetchPriority\":\"high\"");
+            resultObj.Should().Contain("\"referrerPolicy\":\"no-referrer\"");
+            resultObj.Should().Contain("\"srcSet\":\"a.jpg 1x, b.jpg 2x\"");
+            resultObj.Should().Contain("\"sizes\":\"100vw\"");
+            resultObj.Should().Contain("\"themeColor\":\"#123456\"");
             resultObj.Should().Contain("\"shadeOptions\":{");
             resultObj.Should().Contain("\"borderRadius\":\"16px\"");
             resultObj.Should().Contain("\"selectionOptions\":{");
+            resultObj.Should().Contain("\"active\":true");
             resultObj.Should().Contain("\"borderRadius\":\"50%\"");
             resultObj.Should().Contain("\"linked\":true");
             resultObj.Should().Contain("\"resizeAroundCenter\":true");
+            resultObj.Should().Contain("\"themeColor\":\"#654321\"");
             resultObj.Should().Contain("\"gridOptions\":{");
             resultObj.Should().Contain("\"rows\":5");
             resultObj.Should().Contain("\"columns\":4");
@@ -167,6 +197,33 @@ namespace Cropper.Blazor.UnitTests.Models
             resultObj.Should().Contain("\"themeColor\":\"#ff00ff\"");
             resultObj.Should().Contain("\"resizeHandleOptions\":{");
             resultObj.Should().Contain("\"themeColor\":\"#00ffff\"");
+            resultObj.Should().Contain("\"template\":\"");
+        }
+
+        [Fact]
+        public void Verify_Serialize_ViewerElementOptions()
+        {
+            // arrange
+            ViewerElementOptions viewerOptions = new()
+            {
+                Resize = CropperViewerResize.Horizontal,
+                Slottable = true,
+                ThemeColor = "#39f",
+                Hidden = true,
+                ShadowRootMode = "closed"
+            };
+
+            // act
+            string serialized = JsonSerializer.Serialize(
+                viewerOptions,
+                _internalJSRuntime.GetJsonSerializerOptions);
+
+            // assert
+            serialized.Should().Contain("\"resize\":\"horizontal\"");
+            serialized.Should().Contain("\"slottable\":true");
+            serialized.Should().Contain("\"themeColor\":\"#39f\"");
+            serialized.Should().Contain("\"hidden\":true");
+            serialized.Should().Contain("\"shadowRootMode\":\"closed\"");
         }
 
         public static IEnumerable<object[]> TestData_Setup_Options_Preview()

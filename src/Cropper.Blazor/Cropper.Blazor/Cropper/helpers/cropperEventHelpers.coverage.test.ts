@@ -74,6 +74,10 @@ describe("cropperEventHelpers coverage", () => {
 
       const defaultDrawOpts = getCropperSelectionCanvasOptions();
       expect(defaultDrawOpts.width).toBeUndefined();
+      expect(getCropperSelectionCanvasOptions(null)).toMatchObject({
+        width: undefined,
+        height: undefined,
+      });
       defaultDrawOpts.beforeDraw(
         ctx as unknown as CanvasRenderingContext2D,
         { width: 10, height: 10 } as HTMLCanvasElement,

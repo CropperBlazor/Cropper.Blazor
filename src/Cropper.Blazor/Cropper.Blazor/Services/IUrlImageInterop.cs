@@ -63,6 +63,22 @@ namespace Cropper.Blazor.Services
             int? maximumReceiveChunkSize = null);
 
         /// <summary>
+        /// Creates a browser Object URL directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
+        /// with zero byte copying across the .NET/JavaScript boundary and returns the created UTF-8 Object URL string.
+        /// Call <see cref="RevokeObjectUrlAsync"/> when the Object URL is no longer needed.
+        /// </summary>
+        /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
+        ValueTask<string> GetImageObjectUrlFromInputElementAsync(
+            ElementReference inputFileElement,
+            int fileIndex = 0,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
+
+        /// <summary>
         /// Releases a previously created browser Object URL (<c>blob:</c>) in a non-blocking, zero-copy manner.
         /// Performs a zero-interop fast-path no-op when <paramref name="url"/> is null, empty, or does not start with <c>blob:</c>,
         /// and safely ignores <see cref="Microsoft.JSInterop.JSDisconnectedException"/> during Blazor Server disposal.

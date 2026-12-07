@@ -8,13 +8,17 @@
 
 @* Give Cropper.js v2 <cropper-canvas> a responsive height so it fills the container across devices *@
 <style>
+    .basic-usage-example {
+        width: 100%;
+    }
+
     .basic-usage-example cropper-canvas {
         display: block;
         height: clamp(260px, 44vh, 420px);
         width: 100%;
     }
 
-    .big-img {
+    .basic-usage-example .big-img {
         max-height: 500px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;

@@ -5,11 +5,11 @@
     <div class="preview-example-cropper-container">
         <CropperComponent Class="cropper-example"
                           Src="cropperblazor.png"
-                          CropperState="cropperState"
-                          Options="options" />
+                          CropperState="_cropperState"
+                          Options="_options" />
     </div>
     <div class="preview-viewer-column">
-        <CropperViewer CropperState="cropperState"
+        <CropperViewer CropperState="_cropperState"
                        Class="cropper-viewer-box"
                        data-testid="preview-example-viewer" />
     </div>
@@ -17,10 +17,11 @@
 
 <style>
     .preview-example-grid {
+        align-items: start;
         display: grid;
         gap: 12px;
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-        align-items: start;
+        width: 100%;
     }
 
     .preview-example-cropper-container {
@@ -39,19 +40,39 @@
         width: 100%;
     }
 
-    .cropper-viewer-box {
+    .preview-viewer-column cropper-viewer {
         display: block;
         width: 100%;
-        height: 180px;
-        overflow: hidden;
+    }
+
+    .cropper-viewer-box {
+        aspect-ratio: 16 / 9;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
         border: 1px solid var(--mud-palette-lines-default);
         border-radius: 6px;
+        display: block;
+        height: auto;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    @@media (max-width: 640px) {
+        .preview-example-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 </style>
 
 @code {
-    private readonly CropperState cropperState = new();
-    private readonly Options options = new()
+    private readonly CropperState _cropperState = new();
+    private readonly Options _options = new()
     {
         SelectionOptions = new SelectionElementOptions
         {

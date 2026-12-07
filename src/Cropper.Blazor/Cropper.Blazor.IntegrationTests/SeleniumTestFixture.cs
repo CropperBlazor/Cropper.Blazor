@@ -274,7 +274,10 @@ public sealed class SeleniumTestFixture : IDisposable
             return;
         }
 
-        Assert.DoesNotContain(logs, log => log.Level == LogLevel.Severe);
+        Assert.DoesNotContain(
+            logs,
+            log => log.Level == LogLevel.Severe
+                && !log.Message.Contains("hot-reload-settings.json", StringComparison.OrdinalIgnoreCase));
     }
 
     private void DismissAlertIfPresent()

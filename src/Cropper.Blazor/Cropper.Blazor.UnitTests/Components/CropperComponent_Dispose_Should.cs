@@ -13,43 +13,6 @@ namespace Cropper.Blazor.UnitTests.Components
     public class CropperComponent_Dispose_Should : CropperComponentTestBase
     {
         [Fact]
-        public void Should_Dispose_CropperComponent_After_Render()
-        {
-            // arrange
-            CancellationToken cancellationToken = new();
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
-            cropperComponent.Instance.Dispose();
-
-            // assert
-            Guid cropperComponentId = GetCropperId(cropperComponent);
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
-            _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Once());
-            _mockCropperJsInterop.VerifyNoOtherCalls();
-        }
-
-        [Fact]
-        public void Should_Dispose_CropperComponent_When_BlazorServer_And_Prerender()
-        {
-            // arrange
-            CancellationToken cancellationToken = new();
-            _mockCropperJsInterop.Setup(c => c.IsBlazorServer).Returns(true);
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
-            SetIsRendered(cropperComponent, false);
-            cropperComponent.Instance.Dispose();
-
-            // assert
-            _mockCropperJsInterop.Verify(c => c.IsBlazorServer, Times.Once());
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
-            _mockCropperJsInterop.VerifyNoOtherCalls();
-        }
-
-        [Fact]
         public async Task Should_DisposeAsync_CropperComponent_After_Render()
         {
             // arrange
@@ -63,6 +26,24 @@ namespace Cropper.Blazor.UnitTests.Components
             Guid cropperComponentId = GetCropperId(cropperComponent);
             _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
             _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
+            _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Once());
+            _mockCropperJsInterop.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public async Task Should_DisposeAsync_Be_Idempotent()
+        {
+            // arrange
+            CancellationToken cancellationToken = new();
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
+            Guid cropperComponentId = GetCropperId(cropperComponent);
+
+            // act
+            await cropperComponent.Instance.DisposeAsync();
+            await cropperComponent.Instance.DisposeAsync();
+
+            // assert
+            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
             _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Once());
             _mockCropperJsInterop.VerifyNoOtherCalls();
         }
@@ -87,22 +68,55 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
-        public async Task DisposeAsync_Should_Ignore_JSDisconnectedException_And_TaskCanceledException()
+        public async Task DisposeAsync_Should_Ignore_JSDisconnectedException_TaskCanceledException_And_ObjectDisposedException()
         {
             // arrange
             _mockCropperJsInterop
                 .SetupSequence(c => c.DestroyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"))
-                .ThrowsAsync(new TaskCanceledException("Circuit canceled"));
+                .ThrowsAsync(new TaskCanceledException("Circuit canceled"))
+                .ThrowsAsync(new ObjectDisposedException("Cropper"));
+
+            IRenderedComponent<CropperComponent> disconnectedComponent = RenderCropper();
+            IRenderedComponent<CropperComponent> canceledComponent = RenderCropper();
+            IRenderedComponent<CropperComponent> disposedComponent = RenderCropper();
+
+            // act & assert
+            Func<Task> actDisconnected = async () => await disconnectedComponent.Instance.DisposeAsync();
+            Func<Task> actCanceled = async () => await canceledComponent.Instance.DisposeAsync();
+            Func<Task> actDisposed = async () => await disposedComponent.Instance.DisposeAsync();
+
+            await actDisconnected.Should().NotThrowAsync();
+            await actCanceled.Should().NotThrowAsync();
+            await actDisposed.Should().NotThrowAsync();
+        }
+
+        [Fact]
+        public async Task InitCropperAsync_Should_Ignore_Teardown_Exceptions()
+        {
+            // arrange
+            _mockCropperJsInterop
+                .SetupSequence(c => c.InitCropperAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Microsoft.AspNetCore.Components.ElementReference>(),
+                    It.IsAny<Cropper.Blazor.Models.Options>(),
+                    It.IsAny<DotNetObjectReference<Cropper.Blazor.Base.ICropperComponentBase>>(),
+                    It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"))
+                .ThrowsAsync(new TaskCanceledException("Circuit canceled"))
+                .ThrowsAsync(new ObjectDisposedException("Cropper"));
 
             IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
 
             // act & assert
-            Func<Task> actDisconnected = async () => await cropperComponent.Instance.DisposeAsync();
-            Func<Task> actCanceled = async () => await cropperComponent.Instance.DisposeAsync();
+            Func<Task> actInit = async () =>
+            {
+                await cropperComponent.Instance.InitCropperAsync();
+                await cropperComponent.Instance.InitCropperAsync();
+                await cropperComponent.Instance.InitCropperAsync();
+            };
 
-            await actDisconnected.Should().NotThrowAsync();
-            await actCanceled.Should().NotThrowAsync();
+            await actInit.Should().NotThrowAsync();
         }
     }
 }

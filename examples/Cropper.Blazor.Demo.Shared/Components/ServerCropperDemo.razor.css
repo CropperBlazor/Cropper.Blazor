@@ -1,3 +1,17 @@
+.demo-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+}
+
+.demo-toolbar-group {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .demo-export-controls {
     align-items: center;
     display: flex;
@@ -14,8 +28,89 @@
     width: 110px;
 }
 
+.demo-status-card {
+    background-color: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 6px;
+    margin: 8px 0;
+    padding: 10px 12px;
+}
+
+.demo-status-header {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.demo-status-badge {
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 2px 8px;
+}
+
+.demo-status-ready {
+    background-color: var(--mud-palette-action-default-hover);
+    color: var(--mud-palette-text-primary);
+}
+
+.demo-status-working {
+    background-color: var(--mud-palette-info);
+    color: var(--mud-palette-info-text);
+}
+
+.demo-status-success,
+.demo-status-verified {
+    background-color: var(--mud-palette-success);
+    color: var(--mud-palette-success-text);
+}
+
+.demo-status-error {
+    color: var(--mud-palette-error);
+    margin-top: 6px;
+}
+
+.demo-status-badge.demo-status-error {
+    background-color: var(--mud-palette-error);
+    color: var(--mud-palette-error-text);
+    margin-top: 0;
+}
+
+.demo-status-mode {
+    font-weight: 600;
+}
+
+.demo-status-meta {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.875rem;
+}
+
+.demo-status-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 0.875rem;
+}
+
+.demo-status-hash {
+    font-size: 0.8125rem;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+}
+
+.demo-cropped-preview-panel {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 8px 0;
+}
+
 .demo-cropped-preview-wrap {
-    background-color: #f4f4f5;
+    background-color: var(--mud-palette-background-gray);
     background-image:
         linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
         linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
@@ -26,12 +121,11 @@
     border: 1px solid var(--mud-palette-lines-default);
     border-radius: 6px;
     display: inline-block;
-    margin: 8px 0;
     padding: 0.5rem;
 }
 
 .demo-cropped-preview-img {
-    border: 1px solid #ccc;
+    border: 1px solid var(--mud-palette-lines-default);
     max-height: 240px;
     max-width: 320px;
 }
@@ -49,4 +143,3 @@
     min-height: 360px;
     width: 100%;
 }
-

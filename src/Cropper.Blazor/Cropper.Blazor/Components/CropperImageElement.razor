@@ -1,18 +1,6 @@
 @namespace Cropper.Blazor.Components
-@inherits ComponentBase
+@inherits CropperDeclarativeElementBase
 @code {
-    /// <summary>
-    /// Provides access to the parent cropper component.
-    /// </summary>
-    [CascadingParameter]
-    public CropperComponent? CropperComponent { get; set; }
-
-    /// <summary>
-    /// Hide the image element.
-    /// </summary>
-    [Parameter]
-    public bool? Hidden { get; set; }
-
     /// <summary>
     /// Enable image rotation.
     /// </summary>
@@ -36,6 +24,12 @@
     /// </summary>
     [Parameter]
     public bool? Translatable { get; set; }
+
+    /// <summary>
+    /// Set the legacy initial center sizing mode (<c>initial-center-size</c>). Prefer <see cref="InitialFit"/>.
+    /// </summary>
+    [Parameter]
+    public string? InitialCenterSize { get; set; }
 
     /// <summary>
     /// Set how the image is initially fitted inside the canvas.
@@ -80,21 +74,63 @@
     public string? Alt { get; set; }
 
     /// <summary>
-    /// Enable the default slot for the image element.
+    /// Set the CORS setting for the image element (for example <c>"anonymous"</c> or <c>"use-credentials"</c>).
     /// </summary>
     [Parameter]
-    public bool? Slottable { get; set; }
+    public string? CrossOrigin { get; set; }
+
+    /// <summary>
+    /// Set the loading mode for the image element (for example <c>"eager"</c> or <c>"lazy"</c>).
+    /// </summary>
+    [Parameter]
+    public string? Loading { get; set; }
+
+    /// <summary>
+    /// Set the decoding hint for the image element (for example <c>"sync"</c>, <c>"async"</c>, or <c>"auto"</c>).
+    /// </summary>
+    [Parameter]
+    public string? Decoding { get; set; }
+
+    /// <summary>
+    /// Set the element timing identifier for performance monitoring.
+    /// </summary>
+    [Parameter]
+    public string? ElementTiming { get; set; }
+
+    /// <summary>
+    /// Set the fetch priority hint for the image element (for example <c>"high"</c>, <c>"low"</c>, or <c>"auto"</c>).
+    /// </summary>
+    [Parameter]
+    public string? FetchPriority { get; set; }
+
+    /// <summary>
+    /// Set the referrer policy for fetching the image element.
+    /// </summary>
+    [Parameter]
+    public string? ReferrerPolicy { get; set; }
+
+    /// <summary>
+    /// Set the responsive image candidate URLs (<c>srcset</c>) for the image element.
+    /// </summary>
+    [Parameter]
+    public string? SrcSet { get; set; }
+
+    /// <summary>
+    /// Set the responsive image source sizes (<c>sizes</c>) for the image element.
+    /// </summary>
+    [Parameter]
+    public string? Sizes { get; set; }
 
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        CropperComponent?.SetImageElementOptions(new Models.ImageElementOptions
+        Models.ImageElementOptions options = new()
         {
-            Hidden = Hidden,
             Rotatable = Rotatable,
             Scalable = Scalable,
             Skewable = Skewable,
             Translatable = Translatable,
+            InitialCenterSize = InitialCenterSize,
             InitialFit = InitialFit,
             MaxFit = MaxFit,
             MinFit = MinFit,
@@ -102,7 +138,17 @@
             MinInset = MinInset,
             ZoomAroundCenter = ZoomAroundCenter,
             Alt = Alt,
-            Slottable = Slottable
-        });
+            CrossOrigin = CrossOrigin,
+            Loading = Loading,
+            Decoding = Decoding,
+            ElementTiming = ElementTiming,
+            FetchPriority = FetchPriority,
+            ReferrerPolicy = ReferrerPolicy,
+            SrcSet = SrcSet,
+            Sizes = Sizes
+        };
+
+        ApplyBaseOptions(options);
+        CropperComponent?.SetImageElementOptions(options);
     }
 }

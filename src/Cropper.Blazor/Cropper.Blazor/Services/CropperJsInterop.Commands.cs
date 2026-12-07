@@ -233,6 +233,27 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
+        /// Change the active action on the Cropper.js v2 canvas element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="action">The new <see cref="CropperAction"/>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public async ValueTask SetActionAsync(
+            [NotNull] Guid cropperComponentId,
+            CropperAction action,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                CropperJsInteropMethods.SetAction,
+                cancellationToken,
+                cropperComponentId,
+                action.ToEnumString());
+        }
+
+        /// <summary>
         /// Change the drag mode.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -251,6 +272,72 @@ namespace Cropper.Blazor.Services
                 cancellationToken,
                 cropperComponentId,
                 dragMode.ToEnumString());
+        }
+
+        /// <summary>
+        /// Change the position and/or size of the Cropper.js v2 shade element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The x-axis coordinate.</param>
+        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="width">The optional shade width.</param>
+        /// <param name="height">The optional shade height.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public async ValueTask ChangeShadeAsync(
+            [NotNull] Guid cropperComponentId,
+            decimal x,
+            decimal y,
+            decimal? width = null,
+            decimal? height = null,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                CropperJsInteropMethods.ChangeShade,
+                cancellationToken,
+                cropperComponentId,
+                x,
+                y,
+                width,
+                height);
+        }
+
+        /// <summary>
+        /// Reset the Cropper.js v2 shade element to its initial position and size.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public async ValueTask ResetShadeAsync(
+            [NotNull] Guid cropperComponentId,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                CropperJsInteropMethods.ResetShade,
+                cancellationToken,
+                cropperComponentId);
+        }
+
+        /// <summary>
+        /// Refresh the position and size of the Cropper.js v2 shade element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public async ValueTask RenderShadeAsync(
+            [NotNull] Guid cropperComponentId,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                CropperJsInteropMethods.RenderShade,
+                cancellationToken,
+                cropperComponentId);
         }
     }
 }

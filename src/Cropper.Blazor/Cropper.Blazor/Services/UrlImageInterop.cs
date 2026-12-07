@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Constants;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.ModuleOptions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -17,7 +18,7 @@ namespace Cropper.Blazor.Services
     /// Supports non-blocking creation of browser Object URLs via <see cref="ImageReceiver"/>
     /// (zero-copy from HTML file inputs or chunked streaming from streams) and revoking Object URLs when no longer needed.
     /// </summary>
-    public class UrlImageInterop : BaseJsInterop, IUrlImageInterop
+    public sealed class UrlImageInterop : BaseJsInterop, IUrlImageInterop
     {
         /// <summary>
         /// Implementation of the constructor.
@@ -41,7 +42,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
-        public async ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
+        public ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
             IBrowserFile imageFile,
             long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
             CancellationToken cancellationToken = default,
@@ -54,7 +55,7 @@ namespace Cropper.Blazor.Services
 
             Stream jsImageStream = imageFile.OpenReadStream(maxAllowedSize, cancellationToken);
 
-            return await GetImageUsingStreamingInBackgroundAsync(
+            return GetImageUsingStreamingInBackgroundAsync(
                 jsImageStream,
                 leaveOpen: false,
                 cancellationToken: cancellationToken,
@@ -134,6 +135,31 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
+        /// Creates a browser Object URL directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
+        /// with zero byte copying across the .NET/JavaScript boundary and returns the created UTF-8 Object URL string.
+        /// Call <see cref="RevokeObjectUrlAsync"/> when the Object URL is no longer needed.
+        /// </summary>
+        /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
+        public async ValueTask<string> GetImageObjectUrlFromInputElementAsync(
+            ElementReference inputFileElement,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
+        {
+            using ImageReceiver receiver = await GetImageFromInputElementInBackgroundAsync(
+                inputFileElement,
+                fileIndex,
+                cancellationToken,
+                maximumReceiveChunkSize);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
+        }
+
+        /// <summary>
         /// Releases a previously created browser Object URL (<c>blob:</c>) in a non-blocking, zero-copy manner.
         /// Performs a zero-interop fast-path no-op when <paramref name="url"/> is null, empty, or does not start with <c>blob:</c>,
         /// and safely ignores circuit teardown exceptions during Blazor Server disposal.
@@ -150,7 +176,7 @@ namespace Cropper.Blazor.Services
                 return;
             }
 
-            try
+            await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
             {
                 await TryLoadModuleAsync(cancellationToken);
 
@@ -158,16 +184,7 @@ namespace Cropper.Blazor.Services
                     CropperJsInteropMethods.RevokeObjectUrl,
                     cancellationToken,
                     url);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
+            });
         }
 
         /// <summary>
@@ -188,7 +205,7 @@ namespace Cropper.Blazor.Services
                 return;
             }
 
-            try
+            await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
             {
                 await TryLoadModuleAsync(cancellationToken);
 
@@ -196,16 +213,7 @@ namespace Cropper.Blazor.Services
                     CropperJsInteropMethods.RevokeObjectUrlFromElement,
                     cancellationToken,
                     element);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
+            });
         }
     }
 }

@@ -66,6 +66,30 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
+        /// Get a canvas element reference drawn from the full Cropper.js v2 canvas in background via <see cref="CroppedCanvasReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="getCroppedCanvasOptions">The optional config options.</param>
+        /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        public async ValueTask GetCanvasInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            GetCroppedCanvasOptions? getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
+            CancellationToken cancellationToken = default)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime!.InvokeVoidAsync(
+                CropperJsInteropMethods.GetCanvasInBackground,
+                cancellationToken,
+                cropperComponentId,
+                getCroppedCanvasOptions,
+                croppedCanvasReceiverReference);
+        }
+
+        /// <summary>
         /// Get a canvas drawn the cropped image in background.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>

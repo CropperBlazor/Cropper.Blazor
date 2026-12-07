@@ -1,0 +1,159 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="elements-example-container" data-testid="elements-declarative-cropper">
+    <div class="elements-cropper-host">
+        <CropperComponent Class="elements-cropper-img"
+                          Src="images/Mushrooms.jpg"
+                          @ref="CropperComponentRef"
+                          Options="_options">
+            <CropperCanvasElement Background="true"
+                                  ScaleStep="0.1m"
+                                  ThemeColor="#39f" />
+            <CropperImageElement Rotatable="true"
+                                 Scalable="true"
+                                 Skewable="true"
+                                 Translatable="true"
+                                 InitialFit="CropperImageFit.Contain" />
+            <CropperShadeElement ThemeColor="rgba(0, 0, 0, 0.55)"
+                                 BorderRadius="12px" />
+            <CropperHandleElement Target="CropperHandleElementTarget.Plain"
+                                  Action="CropperAction.Select"
+                                  Plain="true" />
+            <CropperSelectionElement InitialCoverage="0.65m"
+                                     Movable="true"
+                                     Resizable="true"
+                                     Outlined="true"
+                                     Keyboard="true"
+                                     BorderRadius="12px" />
+            <CropperGridElement Rows="4"
+                                Columns="4"
+                                Bordered="true"
+                                Covered="true" />
+            <CropperCrosshairElement Centered="true" />
+            <CropperHandleElement Target="CropperHandleElementTarget.Move"
+                                  Action="CropperAction.Move" />
+            <CropperResizeHandleElement />
+        </CropperComponent>
+    </div>
+
+    <div class="elements-btn-row">
+        <button type="button"
+                class="elements-btn"
+                data-testid="elements-shade-change-btn"
+                @onclick="ChangeShade">
+            Change Shade Cutout (40, 40, 220 × 160)
+        </button>
+
+        <button type="button"
+                class="elements-btn elements-btn-secondary"
+                data-testid="elements-shade-reset-btn"
+                @onclick="ResetShade">
+            Reset Shade
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="elements-status-box">
+            @StatusMessage
+        </div>
+    }
+</div>
+
+<style>
+    .elements-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .elements-cropper-host {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .elements-cropper-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .elements-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .elements-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .elements-btn:hover {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .elements-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        border-color: var(--mud-palette-lines-default);
+    }
+
+    .elements-btn-secondary:hover {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .elements-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+    }
+
+    @@media (max-width: 640px) {
+        .elements-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private readonly Options _options = new();
+    private CropperComponent? CropperComponentRef;
+    private string? StatusMessage;
+
+    private async Task ChangeShade()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.ChangeShadeAsync(40, 40, 220, 160);
+        }
+
+        StatusMessage = "Updated shade cutout to x=40, y=40, width=220, height=160.";
+    }
+
+    private async Task ResetShade()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.ResetShadeAsync();
+        }
+
+        StatusMessage = "Reset shade cutout to match the selection.";
+    }
+}
+

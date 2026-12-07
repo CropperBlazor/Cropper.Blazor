@@ -5,6 +5,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -30,6 +33,7 @@ jobs:
       contents: read
     name: ESLint & TypeScript Linting
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -75,6 +79,13 @@ jobs:
     name: Web Linting (Stylelint, HTMLHint, JSCPD, JSON)
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      STYLELINT_VERSION: '18.2.0'
+      STYLELINT_CONFIG_STANDARD_VERSION: '41.1.0'
+      STYLELINT_CONFIG_STANDARD_SCSS_VERSION: '18.0.0'
+      HTMLHINT_VERSION: '1.9.2'
+      JSCPD_VERSION: '5.4.3'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -90,24 +101,28 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-web-linters-${{ hashFiles('.github/linters/.stylelintrc.json', '.github/linters/.htmlhintrc', '.github/linters/.jscpd.json') }}
+          key: ${{ runner.os }}-npm-web-linters-sl${{ env.STYLELINT_VERSION }}-std${{ env.STYLELINT_CONFIG_STANDARD_VERSION }}-scss${{ env.STYLELINT_CONFIG_STANDARD_SCSS_VERSION }}-hh${{ env.HTMLHINT_VERSION }}-jscpd${{ env.JSCPD_VERSION }}-${{ hashFiles('.github/linters/.stylelintrc.json', '.github/linters/.htmlhintrc', '.github/linters/.jscpd.json') }}
           restore-keys: |
+            ${{ runner.os }}-npm-web-linters-sl${{ env.STYLELINT_VERSION }}-std${{ env.STYLELINT_CONFIG_STANDARD_VERSION }}-scss${{ env.STYLELINT_CONFIG_STANDARD_SCSS_VERSION }}-hh${{ env.HTMLHINT_VERSION }}-jscpd${{ env.JSCPD_VERSION }}-
             ${{ runner.os }}-npm-web-linters-
 
       - name: Run Stylelint (CSS & SCSS)
         run: >
-          npx --yes -p stylelint -p stylelint-config-standard -p stylelint-config-standard-scss --
-          node .github/linters/run-stylelint.cjs
+          npx --yes
+          -p "stylelint@$STYLELINT_VERSION"
+          -p "stylelint-config-standard@$STYLELINT_CONFIG_STANDARD_VERSION"
+          -p "stylelint-config-standard-scss@$STYLELINT_CONFIG_STANDARD_SCSS_VERSION"
+          -- node .github/linters/run-stylelint.cjs
 
       - name: Run HTMLHint
         run: >
-          npx --yes htmlhint
+          npx --yes "htmlhint@$HTMLHINT_VERSION"
           --config .github/linters/.htmlhintrc
           "src/Cropper.Blazor/Client/wwwroot/*.html"
 
       - name: Run JSCPD (Copy-Paste Detector)
         run: >
-          npx --yes jscpd
+          npx --yes "jscpd@$JSCPD_VERSION"
           --config .github/linters/.jscpd.json
           src/Cropper.Blazor/Cropper.Blazor
 
@@ -120,6 +135,9 @@ jobs:
     name: .NET & EditorConfig Linting
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EDITORCONFIG_CHECKER_VERSION: '7.0.0'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -149,8 +167,9 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-editorconfig-checker-${{ hashFiles('.editorconfig') }}
+          key: ${{ runner.os }}-npm-editorconfig-checker-v${{ env.EDITORCONFIG_CHECKER_VERSION }}-${{ hashFiles('.editorconfig') }}
           restore-keys: |
+            ${{ runner.os }}-npm-editorconfig-checker-v${{ env.EDITORCONFIG_CHECKER_VERSION }}-
             ${{ runner.os }}-npm-editorconfig-checker-
 
       - name: Restore solution
@@ -167,7 +186,7 @@ jobs:
 
       - name: Run EditorConfig Checker (non-C# files)
         run: >
-          npx --yes editorconfig-checker
+          npx --yes "editorconfig-checker@$EDITORCONFIG_CHECKER_VERSION"
           -exclude '(^|/|\\)(\.vs|\.idea|node_modules|bin|obj|TestResults|Reports|coverage|examples|\.git)(/|\\)|\.cs$|\.min\.(js|css)$|\.generated\.cs$|Cropper\.Blazor\.Client\.css$|package-lock\.json$'
 
   actions-and-yaml-linting:
@@ -176,6 +195,11 @@ jobs:
     name: Workflows & YAML Linting (actionlint, yamllint, zizmor)
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: '1.7.12'
+      YAMLLINT_VERSION: '1.38.0'
+      ZIZMOR_VERSION: '1.33.1'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -193,15 +217,16 @@ jobs:
           path: |
             ~/.cache/pip
             ~/.local/workflow-linters
-          key: ${{ runner.os }}-workflow-linters-v1-${{ hashFiles('.github/linters/.yaml-lint.yml', '.github/linters/.zizmor.yaml') }}
+          key: ${{ runner.os }}-workflow-linters-al${{ env.ACTIONLINT_VERSION }}-yl${{ env.YAMLLINT_VERSION }}-zm${{ env.ZIZMOR_VERSION }}-${{ hashFiles('.github/linters/.yaml-lint.yml', '.github/linters/.zizmor.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-workflow-linters-v1-
+            ${{ runner.os }}-workflow-linters-al${{ env.ACTIONLINT_VERSION }}-yl${{ env.YAMLLINT_VERSION }}-zm${{ env.ZIZMOR_VERSION }}-
 
       - name: Run actionlint
         run: |
           mkdir -p ~/.local/workflow-linters
           if [ ! -x ~/.local/workflow-linters/actionlint ]; then
-            bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) latest ~/.local/workflow-linters
+            curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+              | tar -xz -C ~/.local/workflow-linters actionlint
           fi
           ~/.local/workflow-linters/actionlint
 
@@ -209,7 +234,9 @@ jobs:
         run: |
           if [ ! -x ~/.local/workflow-linters/venv/bin/yamllint ] || [ ! -x ~/.local/workflow-linters/venv/bin/zizmor ]; then
             python -m venv ~/.local/workflow-linters/venv
-            ~/.local/workflow-linters/venv/bin/pip install --quiet yamllint zizmor
+            ~/.local/workflow-linters/venv/bin/pip install --quiet \
+              "yamllint==${YAMLLINT_VERSION}" \
+              "zizmor==${ZIZMOR_VERSION}"
           fi
           ~/.local/workflow-linters/venv/bin/yamllint -c .github/linters/.yaml-lint.yml .github/workflows/
           ~/.local/workflow-linters/venv/bin/zizmor --offline --config .github/linters/.zizmor.yaml .github/workflows/
@@ -220,6 +247,7 @@ jobs:
     name: Security Linting (Gitleaks)
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -250,6 +278,9 @@ jobs:
     name: Security Linting (Checkov)
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECKOV_VERSION: '3.4.14'
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -267,14 +298,14 @@ jobs:
           path: |
             ~/.cache/pip
             ~/.local/checkov-venv
-          key: ${{ runner.os }}-checkov-v1-${{ hashFiles('.github/linters/.checkov.yaml') }}
+          key: ${{ runner.os }}-checkov-v${{ env.CHECKOV_VERSION }}-${{ hashFiles('.github/linters/.checkov.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-checkov-v1-
+            ${{ runner.os }}-checkov-v${{ env.CHECKOV_VERSION }}-
 
       - name: Run Checkov
         run: |
           if [ ! -x ~/.local/checkov-venv/bin/checkov ]; then
             python -m venv ~/.local/checkov-venv
-            ~/.local/checkov-venv/bin/pip install --quiet checkov
+            ~/.local/checkov-venv/bin/pip install --quiet "checkov==${CHECKOV_VERSION}"
           fi
           ~/.local/checkov-venv/bin/checkov -d .github/workflows --config-file .github/linters/.checkov.yaml

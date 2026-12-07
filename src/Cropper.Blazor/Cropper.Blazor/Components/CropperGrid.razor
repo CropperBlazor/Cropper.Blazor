@@ -1,5 +1,15 @@
 @inherits CropperElementBase
 
-<cropper-grid class="@Class" @attributes="Attributes">
+<cropper-grid @ref="ElementReference"
+              class="@Class"
+              hidden="@Hidden"
+              shadow-root-mode="@ShadowRootMode"
+              slottable="@FormatBooleanAttribute(Slottable)"
+              theme-color="@ThemeColor"
+              bordered="@FormatBooleanAttribute(Bordered)"
+              columns="@FormatDecimalAttribute(Columns)"
+              covered="@FormatBooleanAttribute(Covered)"
+              rows="@FormatDecimalAttribute(Rows)"
+              @attributes="Attributes">
     @ChildContent
 </cropper-grid>

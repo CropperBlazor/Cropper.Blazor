@@ -14,7 +14,7 @@
                       IsErrorLoadImage="@IsErrorLoadImage"
                       OnErrorLoadImageEvent="OnErrorLoadImageEvent"
                       @ref="CropperComponent"
-                      Options="CropperOptions" />
+                      Options="_cropperOptions" />
 </div>
 
 <InputFile @ref="ReplaceInputFile" id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" />
@@ -34,17 +34,19 @@
 
     /* These styles are just needed for a nice button and don't relate to the cropper component */
     #imageReplaceInput {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
+        background-color: var(--mud-palette-primary);
         border: none;
         border-radius: 5px;
+        box-sizing: border-box;
+        color: var(--mud-palette-primary-text, #fff);
+        cursor: pointer;
+        display: inline-block;
+        font-size: 16px;
+        margin-top: 12px;
+        max-width: 100%;
+        padding: 10px 20px;
         text-align: center;
         text-decoration: none;
-        font-size: 16px;
-        cursor: pointer;
-        margin-top: 12px;
     }
 
     .cropper-error-load {
@@ -61,7 +63,7 @@
 
 @code {
     private readonly string _errorLoadImageSrc = "not-found-image.jpg";
-    private readonly Options CropperOptions = new Options();
+    private readonly Options _cropperOptions = new Options();
     private bool IsErrorLoadImage { get; set; } = false;
     private bool IsAvailableInitCropper { get; set; } = true;
     private string Src = "images/Landscape-Color.jpg";
@@ -115,13 +117,21 @@
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
     {
         IsErrorLoadImage = true;
-        CropperComponent?.Destroy();
-        StateHasChanged();
+        _ = InvokeAsync(async () =>
+        {
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.DestroyAsync();
+            }
+
+            StateHasChanged();
+        });
     }
 
     public async ValueTask DisposeAsync()
     {
         await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        GC.SuppressFinalize(this);
     }
 }
 

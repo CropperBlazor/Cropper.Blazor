@@ -1,24 +1,6 @@
 @namespace Cropper.Blazor.Components
-@inherits ComponentBase
+@inherits CropperDeclarativeElementBase
 @code {
-    /// <summary>
-    /// Provides access to the parent cropper component.
-    /// </summary>
-    [CascadingParameter]
-    public CropperComponent? CropperComponent { get; set; }
-
-    /// <summary>
-    /// Hide the shade element.
-    /// </summary>
-    [Parameter]
-    public bool? Hidden { get; set; }
-
-    /// <summary>
-    /// Set the shade theme color.
-    /// </summary>
-    [Parameter]
-    public string? ThemeColor { get; set; }
-
     /// <summary>
     /// The x-axis coordinate of the shade.
     /// </summary>
@@ -49,25 +31,19 @@
     [Parameter]
     public string? BorderRadius { get; set; }
 
-    /// <summary>
-    /// Enable the default slot for the shade element.
-    /// </summary>
-    [Parameter]
-    public bool? Slottable { get; set; }
-
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        CropperComponent?.SetShadeElementOptions(new Models.ShadeElementOptions
+        Models.ShadeElementOptions options = new()
         {
-            Hidden = Hidden,
-            ThemeColor = ThemeColor,
             X = X,
             Y = Y,
             Width = Width,
             Height = Height,
-            BorderRadius = BorderRadius,
-            Slottable = Slottable
-        });
+            BorderRadius = BorderRadius
+        };
+
+        ApplyBaseOptions(options);
+        CropperComponent?.SetShadeElementOptions(options);
     }
 }

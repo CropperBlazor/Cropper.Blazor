@@ -25,5 +25,6 @@ src = await streamReceiver.GetObjectUrlAsync();
 public async ValueTask DisposeAsync()
 {
     await UrlImageInterop.RevokeObjectUrlAsync(src);
+    GC.SuppressFinalize(this);
 }
 

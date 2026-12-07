@@ -57,7 +57,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             await cropperComponent.InvokeAsync(async () =>
             {
-                cropperComponent.Instance.InitCropper();
+                await cropperComponent.Instance.InitCropperAsync();
 
                 _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
                     cropperComponentId,

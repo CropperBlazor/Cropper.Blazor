@@ -6,8 +6,4 @@
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
-	<ItemGroup>
-		<PackageReference Include="MudBlazor" Version="9.14.0" />
-	</ItemGroup>
-
 </Project>

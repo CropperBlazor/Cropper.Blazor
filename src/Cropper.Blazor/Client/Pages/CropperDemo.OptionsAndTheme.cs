@@ -6,29 +6,32 @@ namespace Cropper.Blazor.Client.Pages
 {
     public partial class CropperDemo
     {
-        public void OptionsChecked(string property, bool? newValue)
+        public async Task OptionsChecked(string property, bool? newValue)
         {
             Type type = Options.GetType();
             PropertyInfo? propertyInfo = type!.GetProperty(property);
             if (propertyInfo != null)
             {
                 propertyInfo.SetValue(Options, newValue, null);
-                CropperComponent?.Destroy();
-                CropperComponent?.InitCropper();
+                if (CropperComponent is not null)
+                {
+                    await CropperComponent.DestroyAsync();
+                    await CropperComponent.InitCropperAsync();
+                }
             }
         }
 
-        private void OptionsChecked((string Property, bool? Value) option)
+        private Task OptionsChecked((string Property, bool? Value) option)
         {
-            OptionsChecked(option.Property, option.Value);
+            return OptionsChecked(option.Property, option.Value);
         }
 
         private void ScheduleReinitializeCropper(int debounceMilliseconds = 120)
         {
-            _reinitializeDebounceCts?.Cancel();
-            _reinitializeDebounceCts?.Dispose();
-            _reinitializeDebounceCts = new CancellationTokenSource();
-            _ = DebounceReinitializeAsync(debounceMilliseconds, _reinitializeDebounceCts.Token);
+            ReinitializeDebounceCts?.Cancel();
+            ReinitializeDebounceCts?.Dispose();
+            ReinitializeDebounceCts = new CancellationTokenSource();
+            _ = DebounceReinitializeAsync(debounceMilliseconds, ReinitializeDebounceCts.Token);
         }
 
         private async Task DebounceReinitializeAsync(int debounceMilliseconds, CancellationToken token)
@@ -540,7 +543,7 @@ namespace Cropper.Blazor.Client.Pages
             ResizeHandleThemeColor = "#3399ff";
             ResizeHandleThemeAlpha = 0.5m;
             Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
-            SelectionLimits.Clear();
+            _selectionLimits.Clear();
             SelectionItems = [];
             MinimumSelectionCount = 0;
             MaximumSelectionCount = 5;

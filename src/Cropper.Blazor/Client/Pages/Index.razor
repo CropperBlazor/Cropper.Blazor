@@ -74,9 +74,9 @@
             <div class="landing-install-bar">
                 <span class="landing-install-prompt" aria-hidden="true">$</span>
                 <code class="landing-install-code">@InstallPackageCommand</code>
-                <MudTooltip Text="@(_installCommandCopied ? "Copied!" : "Copy NuGet command")">
-                    <MudIconButton Icon="@(_installCommandCopied ? Icons.Material.Filled.Check : Icons.Material.Filled.ContentCopy)"
-                                   Color="@(_installCommandCopied ? Color.Success : Color.Primary)"
+                <MudTooltip Text="@(InstallCommandCopied ? "Copied!" : "Copy NuGet command")">
+                    <MudIconButton Icon="@(InstallCommandCopied ? Icons.Material.Filled.Check : Icons.Material.Filled.ContentCopy)"
+                                   Color="@(InstallCommandCopied ? Color.Success : Color.Primary)"
                                    Size="Size.Small"
                                    OnClick="CopyInstallCommandAsync"
                                    aria-label="Copy dotnet add package Cropper.Blazor command" />
@@ -258,6 +258,7 @@
                     <SectionContent Codes="@(
                                                 new CodeFile[] {
                                                     new CodeFile("Add Service", typeof(InstallServicesManual)),
+                                                    new CodeFile("Use app BaseUri (IIS subdirectories)", typeof(InstallServicesOverrideBaseUri)),
                                                     new CodeFile("Override internal path", typeof(InstallServicesOverrideInternal)),
                                                     new CodeFile("Override full global path", typeof(InstallServicesOverrideGlobal))
                                                 })" />

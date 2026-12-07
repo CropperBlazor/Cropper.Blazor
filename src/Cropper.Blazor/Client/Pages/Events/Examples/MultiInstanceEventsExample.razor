@@ -1,0 +1,314 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropEndEvent
+@using Cropper.Blazor.Events.CropEvent
+@using Cropper.Blazor.Events.CropMoveEvent
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Events.CropStartEvent
+@using Cropper.Blazor.Events.ZoomEvent
+@using Cropper.Blazor.Models
+
+<div class="ev-example-container">
+    <div class="ev-grid">
+        <div class="ev-panel">
+            <div class="ev-panel-header">
+                <strong>Cropper A</strong>
+                <span>@InstanceAId</span>
+            </div>
+
+            <div class="ev-cropper-host" data-testid="ev-cropper-a">
+                <CropperComponent Class="ev-cropper-img"
+                                  Src="images/Mushrooms.jpg"
+                                  @ref="CropperA"
+                                  Options="_optionsA"
+                                  OnLoadImageEvent="OnLoadImageA"
+                                  OnReadyEvent="OnReadyA"
+                                  OnCropStartEvent="OnCropStartA"
+                                  OnCropMoveEvent="OnCropMoveA"
+                                  OnCropEndEvent="OnCropEndA"
+                                  OnCropEvent="OnCropA"
+                                  OnZoomEvent="OnZoomA" />
+            </div>
+
+            <div class="ev-btn-row">
+                <button type="button"
+                        class="ev-btn"
+                        data-testid="ev-action-a-btn"
+                        @onclick="TriggerActionA">
+                    Rotate &amp; Zoom A
+                </button>
+                <button type="button"
+                        class="ev-btn ev-btn-secondary"
+                        @onclick="ClearLogA">
+                    Clear Log A
+                </button>
+            </div>
+
+            <div class="ev-log" data-testid="ev-log-a">
+                @if (_logA.Count == 0)
+                {
+                    <div class="ev-log-empty">Waiting for Cropper A events...</div>
+                }
+                else
+                {
+                    @foreach (string entry in _logA)
+                    {
+                        <div class="ev-log-entry">@entry</div>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="ev-panel">
+            <div class="ev-panel-header">
+                <strong>Cropper B</strong>
+                <span>@InstanceBId</span>
+            </div>
+
+            <div class="ev-cropper-host" data-testid="ev-cropper-b">
+                <CropperComponent Class="ev-cropper-img"
+                                  Src="images/Odesa.jpg"
+                                  @ref="CropperB"
+                                  Options="_optionsB"
+                                  OnLoadImageEvent="OnLoadImageB"
+                                  OnReadyEvent="OnReadyB"
+                                  OnCropStartEvent="OnCropStartB"
+                                  OnCropMoveEvent="OnCropMoveB"
+                                  OnCropEndEvent="OnCropEndB"
+                                  OnCropEvent="OnCropB"
+                                  OnZoomEvent="OnZoomB" />
+            </div>
+
+            <div class="ev-btn-row">
+                <button type="button"
+                        class="ev-btn"
+                        data-testid="ev-action-b-btn"
+                        @onclick="TriggerActionB">
+                    Rotate &amp; Zoom B
+                </button>
+                <button type="button"
+                        class="ev-btn ev-btn-secondary"
+                        @onclick="ClearLogB">
+                    Clear Log B
+                </button>
+            </div>
+
+            <div class="ev-log" data-testid="ev-log-b">
+                @if (_logB.Count == 0)
+                {
+                    <div class="ev-log-empty">Waiting for Cropper B events...</div>
+                }
+                else
+                {
+                    @foreach (string entry in _logB)
+                    {
+                        <div class="ev-log-entry">@entry</div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .ev-example-container {
+        width: 100%;
+    }
+
+    .ev-grid {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .ev-panel {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+        padding: 12px;
+    }
+
+    .ev-panel-header {
+        align-items: center;
+        color: var(--mud-palette-text-secondary);
+        display: flex;
+        font-size: 0.875rem;
+        justify-content: space-between;
+    }
+
+    .ev-panel-header strong {
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ev-cropper-host {
+        height: 280px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .ev-cropper-host cropper-canvas {
+        height: 280px;
+        width: 100%;
+    }
+
+    .ev-cropper-img {
+        max-height: 280px;
+        max-width: 100%;
+    }
+
+    .ev-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .ev-btn {
+        align-items: center;
+        background-color: var(--mud-palette-primary);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--mud-palette-primary-text);
+        cursor: pointer;
+        display: inline-flex;
+        font-size: 0.875rem;
+        font-weight: 500;
+        justify-content: center;
+        padding: 8px 14px;
+        transition: background-color 0.15s ease;
+    }
+
+    .ev-btn:hover {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .ev-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        border-color: var(--mud-palette-lines-default);
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ev-btn-secondary:hover {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .ev-log {
+        background-color: var(--mud-palette-background-gray);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        font-family: monospace;
+        font-size: 0.8125rem;
+        gap: 4px;
+        height: 180px;
+        overflow-y: auto;
+        padding: 10px;
+    }
+
+    .ev-log-empty {
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .ev-log-entry {
+        color: var(--mud-palette-text-primary);
+        overflow-wrap: anywhere;
+    }
+
+    @@media (max-width: 640px) {
+        .ev-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .ev-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private const string InstanceAId = "cropper-a";
+    private const string InstanceBId = "cropper-b";
+    private const int MaxLogEntries = 20;
+
+    private readonly Options _optionsA = new()
+    {
+        CorrelationId = InstanceAId,
+        SelectionOptions = new SelectionElementOptions
+        {
+            InitialCoverage = 0.6m,
+            Outlined = true
+        }
+    };
+
+    private readonly Options _optionsB = new()
+    {
+        CorrelationId = InstanceBId,
+        SelectionOptions = new SelectionElementOptions
+        {
+            InitialCoverage = 0.6m,
+            Outlined = true
+        }
+    };
+
+    private readonly List<string> _logA = new();
+    private readonly List<string> _logB = new();
+    private CropperComponent? CropperA;
+    private CropperComponent? CropperB;
+
+    private async Task TriggerActionA()
+    {
+        if (CropperA is not null)
+        {
+            await CropperA.RotateAsync(15);
+            await CropperA.ZoomAsync(0.1m);
+        }
+    }
+
+    private async Task TriggerActionB()
+    {
+        if (CropperB is not null)
+        {
+            await CropperB.RotateAsync(-15);
+            await CropperB.ZoomAsync(0.1m);
+        }
+    }
+
+    private void ClearLogA() => _logA.Clear();
+
+    private void ClearLogB() => _logB.Clear();
+
+    private void OnLoadImageA() => AppendLog(_logA, InstanceAId, "load", CropperA?.CropperComponentId.ToString());
+    private void OnReadyA(JSEventData<CropReadyEvent> e) => AppendLog(_logA, InstanceAId, "ready", e.CorrelationId);
+    private void OnCropStartA(JSEventData<CropStartEvent> e) => AppendLog(_logA, InstanceAId, "cropstart", e.CorrelationId);
+    private void OnCropMoveA(JSEventData<CropMoveEvent> e) => AppendLog(_logA, InstanceAId, "cropmove", e.CorrelationId);
+    private void OnCropEndA(JSEventData<CropEndEvent> e) => AppendLog(_logA, InstanceAId, "cropend", e.CorrelationId);
+    private void OnCropA(JSEventData<CropEvent> e) => AppendLog(_logA, InstanceAId, "crop", e.CorrelationId);
+    private void OnZoomA(JSEventData<ZoomEvent> e) => AppendLog(_logA, InstanceAId, "zoom", e.CorrelationId);
+
+    private void OnLoadImageB() => AppendLog(_logB, InstanceBId, "load", CropperB?.CropperComponentId.ToString());
+    private void OnReadyB(JSEventData<CropReadyEvent> e) => AppendLog(_logB, InstanceBId, "ready", e.CorrelationId);
+    private void OnCropStartB(JSEventData<CropStartEvent> e) => AppendLog(_logB, InstanceBId, "cropstart", e.CorrelationId);
+    private void OnCropMoveB(JSEventData<CropMoveEvent> e) => AppendLog(_logB, InstanceBId, "cropmove", e.CorrelationId);
+    private void OnCropEndB(JSEventData<CropEndEvent> e) => AppendLog(_logB, InstanceBId, "cropend", e.CorrelationId);
+    private void OnCropB(JSEventData<CropEvent> e) => AppendLog(_logB, InstanceBId, "crop", e.CorrelationId);
+    private void OnZoomB(JSEventData<ZoomEvent> e) => AppendLog(_logB, InstanceBId, "zoom", e.CorrelationId);
+
+    private void AppendLog(List<string> targetLog, string instanceLabel, string eventName, string? correlationId)
+    {
+        string idSegment = string.IsNullOrWhiteSpace(correlationId) ? instanceLabel : correlationId;
+        targetLog.Insert(0, $"[{instanceLabel}] {eventName} (correlationId: {idSegment})");
+
+        if (targetLog.Count > MaxLogEntries)
+        {
+            targetLog.RemoveRange(MaxLogEntries, targetLog.Count - MaxLogEntries);
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+}
+

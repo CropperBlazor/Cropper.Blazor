@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Extensions;
 using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Models
@@ -7,8 +9,10 @@ namespace Cropper.Blazor.Models
     /// <summary>
     /// Provides the metadata of Cropped Canvas.
     /// </summary>
-    public class CroppedCanvas : IDisposable, IAsyncDisposable
+    public sealed class CroppedCanvas : IDisposable, IAsyncDisposable
     {
+        private int DisposedState;
+
         /// <summary>
         /// Represents a reference to a JavaScript Cropped Canvas object.
         /// </summary>
@@ -28,7 +32,16 @@ namespace Cropper.Blazor.Models
         /// </summary>
         public void Dispose()
         {
-            JSRuntimeObjectRef?.DisposeAsync();
+            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
+            {
+                return;
+            }
+
+            if (JSRuntimeObjectRef is not null)
+            {
+                _ = ObserveDisposeAsync(JSRuntimeObjectRef);
+            }
+
             GC.SuppressFinalize(this);
         }
 
@@ -38,12 +51,29 @@ namespace Cropper.Blazor.Models
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous disposal operation.</returns>
         public async ValueTask DisposeAsync()
         {
+            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
+            {
+                return;
+            }
+
             if (JSRuntimeObjectRef is not null)
             {
-                await JSRuntimeObjectRef.DisposeAsync();
+                await SafeJsInterop.TryIgnoreDisconnectAsync(() => JSRuntimeObjectRef.DisposeAsync());
             }
 
             GC.SuppressFinalize(this);
+        }
+
+        private static async Task ObserveDisposeAsync(IJSObjectReference jsObjectReference)
+        {
+            try
+            {
+                await SafeJsInterop.TryIgnoreDisconnectAsync(() => jsObjectReference.DisposeAsync());
+            }
+            catch (Exception)
+            {
+                // Suppress unobserved task exceptions on synchronous fire-and-forget disposal.
+            }
         }
     }
 }

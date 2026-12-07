@@ -3,17 +3,44 @@ using System.Text.Json.Serialization;
 namespace Cropper.Blazor.Models
 {
     /// <summary>
-    /// Contains options for the Cropper.js v2 <c>cropper-canvas</c> element.
+    /// Provides shared options common to Cropper.js v2 custom elements.
     /// </summary>
-    public class CanvasElementOptions
+    public abstract class CropperElementOptionsBase
     {
         /// <summary>
-        /// Hide the canvas element.
+        /// Hide the element.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("hidden")]
         public bool? Hidden { get; set; }
 
+        /// <summary>
+        /// Set the element theme color.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("themeColor")]
+        public string? ThemeColor { get; set; }
+
+        /// <summary>
+        /// Set the shadow root mode for the element (for example <c>"open"</c> or <c>"closed"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("shadowRootMode")]
+        public string? ShadowRootMode { get; set; }
+
+        /// <summary>
+        /// Enable the default slot for the element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("slottable")]
+        public bool? Slottable { get; set; }
+    }
+
+    /// <summary>
+    /// Contains options for the Cropper.js v2 <c>cropper-canvas</c> element.
+    /// </summary>
+    public class CanvasElementOptions : CropperElementOptionsBase
+    {
         /// <summary>
         /// Show the canvas background.
         /// </summary>
@@ -34,34 +61,13 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("scaleStep")]
         public decimal? ScaleStep { get; set; }
-
-        /// <summary>
-        /// Set the canvas theme color.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("themeColor")]
-        public string? ThemeColor { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the canvas element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
     }
 
     /// <summary>
     /// Contains options for the Cropper.js v2 <c>cropper-image</c> element.
     /// </summary>
-    public class ImageElementOptions
+    public class ImageElementOptions : CropperElementOptionsBase
     {
-        /// <summary>
-        /// Hide the image element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
         /// <summary>
         /// Enable image rotation.
         /// </summary>
@@ -89,6 +95,13 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("translatable")]
         public bool? Translatable { get; set; }
+
+        /// <summary>
+        /// Set the legacy initial center sizing mode (<c>initial-center-size</c>). Prefer <see cref="InitialFit"/>.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("initialCenterSize")]
+        public string? InitialCenterSize { get; set; }
 
         /// <summary>
         /// Set how the image is initially fitted inside the canvas.
@@ -140,32 +153,67 @@ namespace Cropper.Blazor.Models
         public string? Alt { get; set; }
 
         /// <summary>
-        /// Enable the default slot for the image element.
+        /// Set the CORS setting for the image element (for example <c>"anonymous"</c> or <c>"use-credentials"</c>).
         /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("crossOrigin")]
+        public string? CrossOrigin { get; set; }
+
+        /// <summary>
+        /// Set the loading mode for the image element (for example <c>"eager"</c> or <c>"lazy"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("loading")]
+        public string? Loading { get; set; }
+
+        /// <summary>
+        /// Set the decoding hint for the image element (for example <c>"sync"</c>, <c>"async"</c>, or <c>"auto"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("decoding")]
+        public string? Decoding { get; set; }
+
+        /// <summary>
+        /// Set the element timing identifier for performance monitoring.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("elementtiming")]
+        public string? ElementTiming { get; set; }
+
+        /// <summary>
+        /// Set the fetch priority hint for the image element (for example <c>"high"</c>, <c>"low"</c>, or <c>"auto"</c>).
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("fetchPriority")]
+        public string? FetchPriority { get; set; }
+
+        /// <summary>
+        /// Set the referrer policy for fetching the image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("referrerPolicy")]
+        public string? ReferrerPolicy { get; set; }
+
+        /// <summary>
+        /// Set the responsive image candidate URLs (<c>srcset</c>) for the image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("srcSet")]
+        public string? SrcSet { get; set; }
+
+        /// <summary>
+        /// Set the responsive image source sizes (<c>sizes</c>) for the image element.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("sizes")]
+        public string? Sizes { get; set; }
     }
 
     /// <summary>
     /// Contains options for the Cropper.js v2 <c>cropper-shade</c> element.
     /// </summary>
-    public class ShadeElementOptions
+    public class ShadeElementOptions : CropperElementOptionsBase
     {
-        /// <summary>
-        /// Hide the shade element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
-        /// <summary>
-        /// Set the shade theme color.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("themeColor")]
-        public string? ThemeColor { get; set; }
-
         /// <summary>
         /// The x-axis coordinate of the shade.
         /// </summary>
@@ -200,27 +248,13 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("borderRadius")]
         public string? BorderRadius { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the shade element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
     }
 
     /// <summary>
     /// Contains options for a Cropper.js v2 <c>cropper-handle</c> element.
     /// </summary>
-    public class HandleElementOptions
+    public class HandleElementOptions : CropperElementOptionsBase
     {
-        /// <summary>
-        /// Hide the handle element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
         /// <summary>
         /// Set the Cropper.js action performed by the handle.
         /// </summary>
@@ -234,34 +268,13 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("plain")]
         public bool? Plain { get; set; }
-
-        /// <summary>
-        /// Set the handle theme color.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("themeColor")]
-        public string? ThemeColor { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the handle element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
     }
 
     /// <summary>
     /// Contains options for the Cropper.js v2 <c>cropper-selection</c> element.
     /// </summary>
-    public class SelectionElementOptions
+    public class SelectionElementOptions : CropperElementOptionsBase
     {
-        /// <summary>
-        /// Hide the selection element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
         /// <summary>
         /// The x-axis coordinate of the selection.
         /// </summary>
@@ -403,32 +416,25 @@ namespace Cropper.Blazor.Models
         public bool? Outlined { get; set; }
 
         /// <summary>
+        /// Mark the selection element as active.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("active")]
+        public bool? Active { get; set; }
+
+        /// <summary>
         /// Enable precise selection changes.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("precise")]
         public bool? Precise { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the selection element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
     }
 
     /// <summary>
     /// Contains options for the Cropper.js v2 <c>cropper-grid</c> element.
     /// </summary>
-    public class GridElementOptions
+    public class GridElementOptions : CropperElementOptionsBase
     {
-        /// <summary>
-        /// Hide the grid element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
         /// <summary>
         /// Set the grid row count.
         /// </summary>
@@ -456,80 +462,38 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("covered")]
         public bool? Covered { get; set; }
-
-        /// <summary>
-        /// Set the grid theme color.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("themeColor")]
-        public string? ThemeColor { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the grid element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
     }
 
     /// <summary>
     /// Contains options for the Cropper.js v2 <c>cropper-crosshair</c> element.
     /// </summary>
-    public class CrosshairElementOptions
+    public class CrosshairElementOptions : CropperElementOptionsBase
     {
-        /// <summary>
-        /// Hide the crosshair element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
         /// <summary>
         /// Center the crosshair element.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("centered")]
         public bool? Centered { get; set; }
-
-        /// <summary>
-        /// Set the crosshair theme color.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("themeColor")]
-        public string? ThemeColor { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the crosshair element.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
     }
 
     /// <summary>
     /// Contains options for the Cropper.js v2 resize handle elements.
     /// </summary>
-    public class ResizeHandleElementOptions
+    public class ResizeHandleElementOptions : CropperElementOptionsBase
+    {
+    }
+
+    /// <summary>
+    /// Contains options for the Cropper.js v2 <c>cropper-viewer</c> element.
+    /// </summary>
+    public class ViewerElementOptions : CropperElementOptionsBase
     {
         /// <summary>
-        /// Hide the resize handle elements.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("hidden")]
-        public bool? Hidden { get; set; }
-
-        /// <summary>
-        /// Set the resize handle theme color.
+        /// Set how the viewer element automatically resizes to match the selection aspect ratio.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("themeColor")]
-        public string? ThemeColor { get; set; }
-
-        /// <summary>
-        /// Enable the default slot for the resize handle elements.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        [JsonPropertyName("slottable")]
-        public bool? Slottable { get; set; }
+        [JsonPropertyName("resize")]
+        public CropperViewerResize? Resize { get; set; }
     }
 }

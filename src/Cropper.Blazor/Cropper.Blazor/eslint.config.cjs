@@ -34,6 +34,53 @@ module.exports = defineConfig([
                 { argsIgnorePattern: '^_' },
             ],
             '@typescript-eslint/no-explicit-any': 'error',
+            '@typescript-eslint/naming-convention': [
+                'error',
+                {
+                    selector: 'default',
+                    format: ['camelCase'],
+                    leadingUnderscore: 'allow',
+                },
+                {
+                    selector: 'import',
+                    format: ['camelCase', 'PascalCase', 'UPPER_CASE'],
+                },
+                {
+                    selector: 'variable',
+                    format: ['camelCase', 'UPPER_CASE', 'PascalCase'],
+                    leadingUnderscore: 'allow',
+                },
+                {
+                    selector: 'parameter',
+                    format: ['camelCase'],
+                    leadingUnderscore: 'allow',
+                },
+                {
+                    selector: 'typeLike',
+                    format: ['PascalCase'],
+                },
+                {
+                    selector: 'enumMember',
+                    format: ['PascalCase', 'UPPER_CASE'],
+                },
+                {
+                    selector: 'method',
+                    format: ['camelCase'],
+                    filter: {
+                        regex: '^\\$',
+                        match: false,
+                    },
+                },
+                {
+                    selector: [
+                        'objectLiteralProperty',
+                        'objectLiteralMethod',
+                        'typeProperty',
+                        'typeMethod',
+                    ],
+                    format: null,
+                },
+            ],
             complexity: ['error', 15],
             'max-depth': ['error', 4],
             eqeqeq: ['error', 'smart'],

@@ -1,16 +1,16 @@
-@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.ZoomEvent;
 @using Cropper.Blazor.Events.CropReadyEvent;
+@using Cropper.Blazor.Events.ZoomEvent;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
             <div class="img-container">
                 <CropperComponent Class="big-img"
-                                  @ref="cropperComponent"
+                                  @ref="CropperComponentRef"
                                   Src="images/dolphin.jpg"
-                                  Options="cropperOptions"
+                                  Options="_cropperOptions"
                                   OnZoomEvent="OnZoomEvent"
                                   OnReadyEvent="OnCropReadyEvent" />
             </div>
@@ -38,32 +38,32 @@
 @code {
     [Inject] private IJSRuntime? JSRuntime { get; set; }
 
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef = null!;
 
     // Setting up initial dimensions of crop area
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         AspectRatio = 1m,
     };
 
-    private decimal? minZoomRatio = null;
-    private decimal? maxZoomRatio = null;
+    private decimal? MinZoomRatioValue = null;
+    private decimal? MaxZoomRatioValue = null;
 
     private decimal? MinZoomRatio
     {
-        get => minZoomRatio;
+        get => MinZoomRatioValue;
         set
         {
-            minZoomRatio = value;
+            MinZoomRatioValue = value;
             InvokeAsync(ApplyZoomRulesForCropperAsync);
         }
     }
     private decimal? MaxZoomRatio
     {
-        get => maxZoomRatio;
+        get => MaxZoomRatioValue;
         set
         {
-            maxZoomRatio = value;
+            MaxZoomRatioValue = value;
             InvokeAsync(ApplyZoomRulesForCropperAsync);
         }
     }
@@ -89,7 +89,7 @@
     {
         _ = InvokeAsync(async () =>
         {
-            ImageData imageData = await cropperComponent!.GetImageDataAsync();
+            ImageData imageData = await CropperComponentRef!.GetImageDataAsync();
 
             if (imageData.NaturalWidth > 0)
             {
@@ -102,13 +102,13 @@
 
     public async Task ApplyZoomRulesForCropperAsync()
     {
-        if (cropperComponent is null)
+        if (CropperComponentRef is null)
         {
             return;
         }
 
-        ImageData currentImageData = await cropperComponent.GetImageDataAsync();
-        ContainerData containerData = await cropperComponent.GetContainerDataAsync();
+        ImageData currentImageData = await CropperComponentRef.GetImageDataAsync();
+        ContainerData containerData = await CropperComponentRef.GetContainerDataAsync();
 
         if (currentImageData.NaturalWidth > 0)
         {
@@ -116,17 +116,17 @@
 
             if ((MinZoomRatio is not null) && (MinZoomRatio > currentZoomRatio))
             {
-                cropperComponent.ZoomTo((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
+                await CropperComponentRef.ZoomToAsync((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
             }
             else if ((MaxZoomRatio is not null) && (currentZoomRatio > MaxZoomRatio))
             {
-                cropperComponent.ZoomTo((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
+                await CropperComponentRef.ZoomToAsync((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
             }
         }
 
         try
         {
-            await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", cropperComponent.CropperComponentId, MinZoomRatio, MaxZoomRatio);
+            await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponentRef.CropperComponentId, MinZoomRatio, MaxZoomRatio);
         }
         catch (JSException)
         {

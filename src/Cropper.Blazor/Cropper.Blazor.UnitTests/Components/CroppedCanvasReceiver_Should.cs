@@ -149,7 +149,7 @@ namespace Cropper.Blazor.UnitTests.Components
             Exception ex = exceptionType == typeof(JSDisconnectedException)
                 ? new JSDisconnectedException("disconnected")
                 : new ObjectDisposedException("jsRef");
-            mockJsRef.Setup(r => r.DisposeAsync()).Returns(ValueTask.FromException(ex));
+            mockJsRef.Setup(r => r.DisposeAsync()).ThrowsAsync(ex);
 
             using CroppedCanvasReceiver receiver = new();
             receiver.Cancel();

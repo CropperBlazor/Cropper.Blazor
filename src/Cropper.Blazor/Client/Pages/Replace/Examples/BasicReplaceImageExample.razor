@@ -5,7 +5,7 @@
                       Src="@Src"
                       IsAvailableInitCropper="@IsAvailableInitCropper"
                       @ref="CropperComponent"
-                      Options="CropperOptions" />
+                      Options="_cropperOptions" />
 </div>
 
 <div class="replace-actions">
@@ -39,20 +39,22 @@
 
     /* These styles are just needed for a nice button and don't relate to the cropper component */
     .button {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
+        background-color: var(--mud-palette-primary);
         border: none;
         border-radius: 5px;
+        color: var(--mud-palette-primary-text, #fff);
+        cursor: pointer;
+        display: inline-block;
+        font-size: 16px;
+        padding: 10px 20px;
         text-align: center;
         text-decoration: none;
-        font-size: 16px;
-        cursor: pointer;
     }
 
     .button-secondary {
-        background-color: #495057;
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        color: var(--mud-palette-text-primary);
     }
 </style>
 
@@ -60,7 +62,7 @@
     private const string OriginalImageSrc = "images/Landscape-Color.jpg";
     private const string ReplacementImageSrc = "images/raspberry.jpg";
 
-    private readonly Options CropperOptions = new Options();
+    private readonly Options _cropperOptions = new Options();
     private CropperComponent? CropperComponent;
     private string Src = OriginalImageSrc;
     private bool IsAvailableInitCropper = true;
@@ -90,7 +92,7 @@
 
         await ReplaceImageAsync();
         // Optional v2 equivalent of resetting when switching to an image with different dimensions.
-        CropperComponent.Reset();
+        await CropperComponent.ResetAsync();
     }
 }
 

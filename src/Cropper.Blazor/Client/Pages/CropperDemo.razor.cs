@@ -18,7 +18,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using MudBlazor;
-using MudBlazor.Services;
 using ErrorEventArgs = Microsoft.AspNetCore.Components.Web.ErrorEventArgs;
 
 namespace Cropper.Blazor.Client.Pages
@@ -29,9 +28,9 @@ namespace Cropper.Blazor.Client.Pages
             typeof(Options).GetProperties().Where(p => p.PropertyType == typeof(bool?)).ToArray();
 
         public CropperComponent? CropperComponent = null!;
-        private InputFile? _importInputFile;
-        private InputFile? _replaceInputFile;
-        private CancellationTokenSource? _reinitializeDebounceCts;
+        private InputFile? ImportInputFile;
+        private InputFile? ReplaceInputFile;
+        private CancellationTokenSource? ReinitializeDebounceCts;
         private readonly string _errorLoadImageSrc = "not-found-image.jpg";
         private CropperDemoLiveSelection? LiveSelection = null!;
         private CropperFace CropperFace = CropperFace.Default;
@@ -40,7 +39,7 @@ namespace Cropper.Blazor.Client.Pages
         private GetSetCropperData? GetSetCropperData = null!;
         private bool IsFreeAspectRatioEnabled;
         private Options Options = null!;
-        private bool _isSelectionClearing;
+        private bool IsSelectionClearing;
         private int ActiveSelectionVersion { get; set; }
         private string CanvasThemeColor { get; set; } = "#3399ff";
         private string ShadeThemeColor { get; set; } = "#000000";
@@ -61,7 +60,7 @@ namespace Cropper.Blazor.Client.Pages
         private string AdvancedFigureColor { get; set; } = "#3399ff";
         private string AdvancedFigureBackgroundColor { get; set; } = "#3399ff";
         private decimal AdvancedFigureBackgroundAlpha { get; set; } = 0.18m;
-        private readonly Dictionary<int, CropperDemoSelectionLimitSettings> SelectionLimits = [];
+        private readonly Dictionary<int, CropperDemoSelectionLimitSettings> _selectionLimits = [];
         private int MinimumSelectionCount { get; set; }
         private int MaximumSelectionCount { get; set; } = 5;
         private double CroppedImageQuality { get; set; } = 0.92;
@@ -104,12 +103,11 @@ namespace Cropper.Blazor.Client.Pages
         private IReadOnlyList<CropperSelectionData> SelectionItems { get; set; } = [];
         private bool IsAdvancedSelectionFiguresEnabled => Options?.SelectionMultiple == true;
         private string Src = "https://fengyuanchen.github.io/cropperjs/v2/picture.jpg";
-        private readonly IReadOnlyList<string> RelatedImageSources = new[]
+        private readonly IReadOnlyList<string> _relatedImageSources = new[]
         {
             "https://fengyuanchen.github.io/cropperjs/v2/picture.jpg",
             "https://fengyuanchen.github.io/cropperjs/images/picture.jpg"
         };
-        private Breakpoint Start;
 
         public Dictionary<string, object> InputAttributes { get; set; } =
             new Dictionary<string, object>()
@@ -120,7 +118,6 @@ namespace Cropper.Blazor.Client.Pages
                 { "alt", "Cropper.Blazor demo image" }
             };
 
-        [Inject] private IBrowserViewportService BrowserViewportService { get; set; } = null!;
         private bool IsAvailableInitCropper { get; set; } = true;
         private bool IsErrorLoadImage { get; set; } = false;
         [Inject] private IJSRuntime? JSRuntime { get; set; }
@@ -175,7 +172,10 @@ namespace Cropper.Blazor.Client.Pages
             Options.AspectRatio = 1.7777777777777777m;
             await ApplyViewModeAsync();
             await GetSetCropperData!.ResetSettingsAsync();
-            CropperComponent?.Reset();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ResetAsync();
+            }
         }
 
         private async Task CenterContain()
@@ -188,10 +188,12 @@ namespace Cropper.Blazor.Client.Pages
             await CenterFitAsync(CropperImageFit.Cover);
         }
 
-        private Task CenterFitAsync(CropperImageFit fit)
+        private async Task CenterFitAsync(CropperImageFit fit)
         {
-            CropperComponent?.Center(fit.ToEnumString()!);
-            return Task.CompletedTask;
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.CenterAsync(fit.ToEnumString()!);
+            }
         }
 
         public async ValueTask<CanvasData> GetCanvasDataAsync()
@@ -259,7 +261,7 @@ namespace Cropper.Blazor.Client.Pages
             {
                 string oldSrc = Src;
 
-                using ImageReceiver imageReceiver = _importInputFile?.Element is ElementReference inputElement
+                using ImageReceiver imageReceiver = ImportInputFile?.Element is ElementReference inputElement
                     ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
                     : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, imageFile.Size);
 
@@ -271,7 +273,11 @@ namespace Cropper.Blazor.Client.Pages
                     IsAvailableInitCropper = true;
                     IsErrorLoadImage = false;
 
-                    CropperComponent?.Destroy();
+                    if (CropperComponent is not null)
+                    {
+                        await CropperComponent.DestroyAsync();
+                    }
+
                     await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
                 }
                 catch (ImageProcessingException ex)
@@ -285,9 +291,12 @@ namespace Cropper.Blazor.Client.Pages
             }
         }
 
-        public void MoveTo(decimal x, decimal? y)
+        public async Task MoveTo(decimal x, decimal? y)
         {
-            CropperComponent?.MoveTo(x, y);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.MoveToAsync(x, y);
+            }
         }
 
         public void OnCropEndEvent(JSEventData<CropEndEvent> cropEndJSEvent)
@@ -305,9 +314,9 @@ namespace Cropper.Blazor.Client.Pages
                 decimal width = Math.Round(cropJSEvent.Detail.Width ?? 0);
                 decimal height = Math.Round(cropJSEvent.Detail.Height ?? 0);
 
-                if (_isSelectionClearing || (width == 0 && height == 0))
+                if (IsSelectionClearing || (width == 0 && height == 0))
                 {
-                    _isSelectionClearing = width != 0 || height != 0;
+                    IsSelectionClearing = width != 0 || height != 0;
                     LiveSelection?.ClearCropData();
                 }
                 else
@@ -344,11 +353,11 @@ namespace Cropper.Blazor.Client.Pages
                             return;
                         }
 
-                        CropperComponent!.SetCropBoxData(new SetCropBoxDataOptions
+                        _ = InvokeAsync(() => CropperComponent!.SetCropBoxDataAsync(new SetCropBoxDataOptions
                         {
                             Width = nWidth,
                             Height = nHeight
-                        });
+                        }).AsTask());
                     }
                 }
             }
@@ -400,8 +409,11 @@ namespace Cropper.Blazor.Client.Pages
         public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
         {
             IsErrorLoadImage = true;
-            Destroy();
-            StateHasChanged();
+            _ = InvokeAsync(async () =>
+            {
+                await Destroy();
+                StateHasChanged();
+            });
         }
 
         public void OnLoadImageEvent()
@@ -422,8 +434,6 @@ namespace Cropper.Blazor.Client.Pages
 
             if (imageFile is not null && CropperComponent is not null)
             {
-                string oldSrc = Src;
-
                 if (IsErrorLoadImage)
                 {
                     IsAvailableInitCropper = true;
@@ -434,7 +444,7 @@ namespace Cropper.Blazor.Client.Pages
                     IsAvailableInitCropper = false;
                 }
 
-                using ImageReceiver imageReceiver = _replaceInputFile?.Element is ElementReference inputElement
+                using ImageReceiver imageReceiver = ReplaceInputFile?.Element is ElementReference inputElement
                     ? await CropperComponent.ReplaceFromInputElementInBackgroundAsync(inputElement, revokePreviousBlobUrl: true)
                     : await CropperComponent.ReplaceInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size, revokePreviousBlobUrl: true);
 
@@ -453,32 +463,44 @@ namespace Cropper.Blazor.Client.Pages
             }
         }
 
-        public void Scale(decimal? scaleX, decimal? scaleY)
+        public async Task Scale(decimal? scaleX, decimal? scaleY)
         {
-            CropperComponent?.Scale(scaleX ?? 0, scaleY ?? 0);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ScaleAsync(scaleX ?? 0, scaleY ?? 0);
+            }
         }
 
-        public void SetAspectRatio(decimal aspectRatio)
+        public async Task SetAspectRatio(decimal aspectRatio)
         {
             Options.AspectRatio = aspectRatio;
             IsFreeAspectRatioEnabled = aspectRatio == 0m;
-            CropperComponent?.SetAspectRatio(aspectRatio);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.SetAspectRatioAsync(aspectRatio);
+            }
         }
 
-        public void SetCanvasData(SetCanvasDataOptions setCanvasDataOptions)
+        public async Task SetCanvasData(SetCanvasDataOptions setCanvasDataOptions)
         {
-            CropperComponent?.SetCanvasData(setCanvasDataOptions);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.SetCanvasDataAsync(setCanvasDataOptions);
+            }
         }
 
-        public void SetCropBoxData(SetCropBoxDataOptions cropBoxDataOptions)
+        public async Task SetCropBoxData(SetCropBoxDataOptions cropBoxDataOptions)
         {
-            CropperComponent?.SetCropBoxData(cropBoxDataOptions);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.SetCropBoxDataAsync(cropBoxDataOptions);
+            }
         }
 
-        public void SetCropperFace(CropperFace cropperFace)
+        public Task SetCropperFace(CropperFace cropperFace)
         {
             CropperFace = cropperFace;
-            _ = JSRuntime.TryInvokeVoidAsync("cropper.setSelectionShape", CropperComponent!.CropperComponentId, GetCropperFaceValue(cropperFace));
+            return JSRuntime.TryInvokeVoidAsync("cropper.setSelectionShape", CropperComponent!.CropperComponentId, GetCropperFaceValue(cropperFace)).AsTask();
         }
 
         private static string GetCropperFaceValue(CropperFace cropperFace) => cropperFace switch
@@ -490,9 +512,12 @@ namespace Cropper.Blazor.Client.Pages
             _ => "default"
         };
 
-        public void SetData(SetDataOptions setDataOptions)
+        public async Task SetData(SetDataOptions setDataOptions)
         {
-            CropperComponent?.SetData(setDataOptions);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.SetDataAsync(setDataOptions);
+            }
         }
 
         public async Task SetViewMode(CropperViewMode viewMode)
@@ -506,30 +531,19 @@ namespace Cropper.Blazor.Client.Pages
             return JSRuntime.TryInvokeVoidAsync("window.cropperViewMode.attach", CropperContainer, (int)ViewMode).AsTask();
         }
 
-        public void ZoomTo(decimal ratio, decimal pivotX, decimal pivotY)
+        public async Task ZoomTo(decimal ratio, decimal pivotX, decimal pivotY)
         {
-            CropperComponent?.ZoomTo(ratio, pivotX, pivotY);
-        }
-
-        protected override async Task OnAfterRenderAsync(bool firstRender)
-        {
-            if (firstRender)
+            if (CropperComponent is not null)
             {
-                await BrowserViewportService.SubscribeAsync(this, fireImmediately: true);
-
-                StateHasChanged();
+                await CropperComponent.ZoomToAsync(ratio, pivotX, pivotY);
             }
-
-            await base.OnAfterRenderAsync(firstRender);
         }
 
         public async ValueTask DisposeAsync()
         {
-            _reinitializeDebounceCts?.Cancel();
-            _reinitializeDebounceCts?.Dispose();
-            _reinitializeDebounceCts = null;
-
-            await BrowserViewportService.UnsubscribeAsync(this);
+            ReinitializeDebounceCts?.Cancel();
+            ReinitializeDebounceCts?.Dispose();
+            ReinitializeDebounceCts = null;
 
             try
             {
@@ -543,24 +557,8 @@ namespace Cropper.Blazor.Client.Pages
             catch (JSDisconnectedException)
             {
             }
-        }
 
-        Guid IBrowserViewportObserver.Id { get; } = Guid.NewGuid();
-
-        ResizeOptions IBrowserViewportObserver.ResizeOptions { get; } = new()
-        {
-            ReportRate = 250,
-            NotifyOnBreakpointOnly = true
-        };
-
-        Task IBrowserViewportObserver.NotifyBrowserViewportChangeAsync(BrowserViewportEventArgs browserViewportEventArgs)
-        {
-            if (browserViewportEventArgs.IsImmediate)
-            {
-                Start = browserViewportEventArgs.Breakpoint;
-            }
-
-            return InvokeAsync(StateHasChanged);
+            GC.SuppressFinalize(this);
         }
 
         protected override void OnInitialized()
@@ -571,85 +569,140 @@ namespace Cropper.Blazor.Client.Pages
             };
         }
 
-        private void Clear()
+        private async Task Clear()
         {
-            CropperComponent?.Clear();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ClearAsync();
+            }
         }
 
-        private void Crop()
+        private async Task Crop()
         {
-            CropperComponent?.Crop();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.CropAsync();
+            }
         }
 
-        private void Destroy()
+        private async Task Destroy()
         {
-            CropperComponent?.Destroy();
-            UrlImageInterop.RevokeObjectUrlAsync(Src);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.DestroyAsync();
+            }
+
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
         }
 
-        private void Disable()
+        private async Task Disable()
         {
-            CropperComponent?.Disable();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.DisableAsync();
+            }
         }
 
-        private void Enable()
+        private async Task Enable()
         {
-            CropperComponent?.Enable();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.EnableAsync();
+            }
         }
 
-        private void Move(decimal offsetX, decimal? offsetY)
+        private async Task Move(decimal offsetX, decimal? offsetY)
         {
-            CropperComponent?.Move(offsetX, offsetY);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.MoveAsync(offsetX, offsetY);
+            }
         }
 
-        private void Reset()
+        private async Task Reset()
         {
-            _ = GetSetCropperData?.ResetSettingsAsync();
-            SelectionLimits.Clear();
+            if (GetSetCropperData is not null)
+            {
+                await GetSetCropperData.ResetSettingsAsync();
+            }
+
+            _selectionLimits.Clear();
             SelectionItems = [];
-            CropperComponent?.Reset();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ResetAsync();
+            }
         }
 
-        private void ResetCropperSelection()
+        private async Task ResetCropperSelection()
         {
-            CropperComponent?.Reset();
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ResetAsync();
+            }
+        }
+
+        private async Task ReinitializeCropperAsync()
+        {
+            Options.SelectionMaximumCount = MaximumSelectionCount;
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.DestroyAsync();
+                await CropperComponent.InitCropperAsync();
+            }
         }
 
         private void ReinitializeCropper()
         {
-            Options.SelectionMaximumCount = MaximumSelectionCount;
-            CropperComponent?.Destroy();
-            CropperComponent?.InitCropper();
+            _ = InvokeAsync(ReinitializeCropperAsync);
         }
 
-        private void Rotate(decimal degree)
+        private async Task Rotate(decimal degree)
         {
-            CropperComponent?.Rotate(degree);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.RotateAsync(degree);
+            }
         }
 
-        private void ScaleX(decimal? scaleX)
+        private async Task ScaleX(decimal? scaleX)
         {
-            CropperComponent?.ScaleX(scaleX ?? 0);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ScaleXAsync(scaleX ?? 0);
+            }
         }
 
-        private void ScaleY(decimal? scaleY)
+        private async Task ScaleY(decimal? scaleY)
         {
-            CropperComponent?.ScaleY(scaleY ?? 0);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ScaleYAsync(scaleY ?? 0);
+            }
         }
 
-        private void SetCropDragMode()
+        private async Task SetCropDragMode()
         {
-            CropperComponent?.SetDragMode(DragMode.Crop);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.SetDragModeAsync(DragMode.Crop);
+            }
         }
 
-        private void SetMoveDragMode()
+        private async Task SetMoveDragMode()
         {
-            CropperComponent?.SetDragMode(DragMode.Move);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.SetDragModeAsync(DragMode.Move);
+            }
         }
 
-        private void Zoom(decimal ratio)
+        private async Task Zoom(decimal ratio)
         {
-            CropperComponent?.Zoom(ratio);
+            if (CropperComponent is not null)
+            {
+                await CropperComponent.ZoomAsync(ratio);
+            }
         }
     }
 }

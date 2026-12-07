@@ -47,6 +47,22 @@ namespace Cropper.Blazor.Services
             int? selectionIndex = null);
 
         /// <summary>
+        /// Initializes a viewer for an existing cropper component with custom <c>&lt;cropper-viewer&gt;</c> options.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="viewerElement">Reference to the viewer host element.</param>
+        /// <param name="viewerOptions">Optional attributes to apply to the underlying <c>&lt;cropper-viewer&gt;</c> element.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask InitializeViewerAsync(
+            Guid cropperComponentId,
+            [NotNull] ElementReference viewerElement,
+            ViewerElementOptions? viewerOptions,
+            CancellationToken cancellationToken = default,
+            int? selectionIndex = null);
+
+        /// <summary>
         /// Clear the crop box.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -189,6 +205,114 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Center the image within the cropper canvas using a typed <see cref="CropperImageFit"/> sizing mode.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="size">The center sizing mode.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask CenterAsync(
+            Guid cropperComponentId,
+            CropperImageFit size,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Skew the image by relative angles.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The skew angle in radians along the x-axis.</param>
+        /// <param name="y">The optional skew angle in radians along the y-axis.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SkewAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal? y = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Translate the image by relative offsets.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The relative translation distance on the x-axis.</param>
+        /// <param name="y">The optional relative translation distance on the y-axis.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask TranslateAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal? y = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Multiply the current image transformation matrix by a 2D affine transformation matrix.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="a">Horizontal scaling (m11).</param>
+        /// <param name="b">Vertical skewing (m12).</param>
+        /// <param name="c">Horizontal skewing (m21).</param>
+        /// <param name="d">Vertical scaling (m22).</param>
+        /// <param name="e">Horizontal translation (dx).</param>
+        /// <param name="f">Vertical translation (dy).</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask TransformAsync(
+            Guid cropperComponentId,
+            decimal a,
+            decimal b,
+            decimal c,
+            decimal d,
+            decimal e,
+            decimal f,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Replace the current image transformation matrix with a 6-element 2D affine matrix <c>[a, b, c, d, e, f]</c>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="matrix">The 6-element transformation matrix.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetTransformAsync(
+            Guid cropperComponentId,
+            decimal[] matrix,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Get the current 6-element 2D affine transformation matrix <c>[a, b, c, d, e, f]</c> of the image.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{TResult}"/> containing the 6-element transformation matrix.</returns>
+        ValueTask<decimal[]> GetTransformAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Reset the image transformation matrix to its initial state.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ResetTransformAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Set minimum and maximum zoom ratio bounds for the image.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="minRatio">The optional minimum allowed zoom ratio.</param>
+        /// <param name="maxRatio">The optional maximum allowed zoom ratio.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetZoomLimitsAsync(
+            Guid cropperComponentId,
+            decimal? minRatio = null,
+            decimal? maxRatio = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Reset the cropper selection to its initial state.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -219,6 +343,30 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Refresh the position and size of the active Cropper.js v2 selection element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask RenderSelectionAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Move the cropper selection by relative offsets.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The relative offset distance on the x-axis.</param>
+        /// <param name="y">The optional relative offset distance on the y-axis.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask MoveSelectionAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal? y = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Move the cropper selection to an absolute point.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -230,6 +378,40 @@ namespace Cropper.Blazor.Services
             Guid cropperComponentId,
             decimal x,
             decimal y,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Resize the active cropper selection using a Cropper.js v2 resize action.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="action">The resize action (for example <see cref="CropperAction.ResizeNorthEast"/>).</param>
+        /// <param name="offsetX">The optional horizontal resize offset.</param>
+        /// <param name="offsetY">The optional vertical resize offset.</param>
+        /// <param name="aspectRatio">The optional aspect ratio for this resize operation.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ResizeSelectionAsync(
+            Guid cropperComponentId,
+            CropperAction action,
+            decimal? offsetX = null,
+            decimal? offsetY = null,
+            decimal? aspectRatio = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Zoom the active cropper selection by a relative scale factor.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="scale">The relative zoom factor.</param>
+        /// <param name="x">The optional zoom center x-axis coordinate.</param>
+        /// <param name="y">The optional zoom center y-axis coordinate.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ZoomSelectionAsync(
+            Guid cropperComponentId,
+            decimal scale,
+            decimal? x = null,
+            decimal? y = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -302,6 +484,18 @@ namespace Cropper.Blazor.Services
             decimal width,
             decimal height,
             decimal? aspectRatio = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Set the figure/shape attribute on the active cropper selection.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="shape">The selection figure (for example <c>"default"</c>, <c>"circle"</c>, <c>"pentagon"</c>).</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetSelectionShapeAsync(
+            Guid cropperComponentId,
+            string shape,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -406,11 +600,15 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="degree">The rotate degree.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="x">The optional horizontal rotation origin coordinate. Defaults to the center of the image when <see langword="null"/>.</param>
+        /// <param name="y">The optional vertical rotation origin coordinate. Defaults to the center of the image when <see langword="null"/>.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask RotateAsync(
             Guid cropperComponentId,
             decimal degree,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            decimal? x = null,
+            decimal? y = null);
 
         /// <summary>
         /// Rotate the canvas to an absolute degree.
@@ -499,6 +697,18 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Change the active action on the Cropper.js v2 canvas element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="action">The new <see cref="CropperAction"/>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetActionAsync(
+            Guid cropperComponentId,
+            CropperAction action,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Change the drag mode.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
@@ -511,16 +721,58 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Change the position and/or size of the Cropper.js v2 shade element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="x">The x-axis coordinate.</param>
+        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="width">The optional shade width.</param>
+        /// <param name="height">The optional shade height.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ChangeShadeAsync(
+            Guid cropperComponentId,
+            decimal x,
+            decimal y,
+            decimal? width = null,
+            decimal? height = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Reset the Cropper.js v2 shade element to its initial position and size.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ResetShadeAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Refresh the position and size of the Cropper.js v2 shade element.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask RenderShadeAsync(
+            Guid cropperComponentId,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Zoom the canvas with a relative ratio.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="ratio">The target ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="x">The optional horizontal zoom origin coordinate. Defaults to the center of the image when <see langword="null"/>.</param>
+        /// <param name="y">The optional vertical zoom origin coordinate. Defaults to the center of the image when <see langword="null"/>.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask ZoomAsync(
             Guid cropperComponentId,
             decimal ratio,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            decimal? x = null,
+            decimal? y = null);
 
         /// <summary>
         /// Zoom the canvas to an absolute ratio.
@@ -707,6 +959,20 @@ namespace Cropper.Blazor.Services
             string type,
             float number,
             int? maximumReceiveChunkSize,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Get a canvas element reference drawn from the full Cropper.js v2 canvas in background via <see cref="CroppedCanvasReceiver"/>.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="getCroppedCanvasOptions">The optional config options.</param>
+        /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask GetCanvasInBackgroundAsync(
+            [NotNull] Guid cropperComponentId,
+            GetCroppedCanvasOptions? getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default);
 
         /// <summary>

@@ -1,5 +1,33 @@
 @inherits CropperElementBase
 
-<cropper-selection class="@Class" @attributes="Attributes">
+<cropper-selection @ref="ElementReference"
+                   class="@Class"
+                   hidden="@Hidden"
+                   shadow-root-mode="@ShadowRootMode"
+                   slottable="@FormatBooleanAttribute(Slottable)"
+                   theme-color="@ThemeColor"
+                   active="@FormatBooleanAttribute(Active)"
+                   aspect-ratio="@FormatDecimalAttribute(AspectRatio)"
+                   border-radius="@BorderRadius"
+                   dynamic="@FormatBooleanAttribute(Dynamic)"
+                   height="@FormatDecimalAttribute(Height)"
+                   initial-aspect-ratio="@FormatDecimalAttribute(InitialAspectRatio)"
+                   initial-coverage="@FormatDecimalAttribute(InitialCoverage)"
+                   keyboard="@FormatBooleanAttribute(Keyboard)"
+                   linked="@FormatBooleanAttribute(Linked)"
+                   max-inset="@MaxInset"
+                   min-inset="@MinInset"
+                   movable="@FormatBooleanAttribute(Movable)"
+                   multiple="@FormatBooleanAttribute(Multiple)"
+                   outlined="@FormatBooleanAttribute(Outlined)"
+                   precise="@FormatBooleanAttribute(Precise)"
+                   resizable="@FormatBooleanAttribute(Resizable)"
+                   resize-around-center="@FormatBooleanAttribute(ResizeAroundCenter)"
+                   width="@FormatDecimalAttribute(Width)"
+                   x="@FormatDecimalAttribute(X)"
+                   y="@FormatDecimalAttribute(Y)"
+                   zoom-around-center="@FormatBooleanAttribute(ZoomAroundCenter)"
+                   zoomable="@FormatBooleanAttribute(Zoomable)"
+                   @attributes="Attributes">
     @ChildContent
 </cropper-selection>

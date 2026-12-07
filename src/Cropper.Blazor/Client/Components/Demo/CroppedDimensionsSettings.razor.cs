@@ -5,90 +5,85 @@ namespace Cropper.Blazor.Client.Components.Demo
 {
     public partial class CroppedDimensionsSettings
     {
-        private decimal? minimumWidth = null;
-        private decimal? maximumWidth = null;
-        private decimal? minimumHeight = null;
-        private decimal? maximumHeight = null;
+        private decimal? MinimumWidthValue = null;
+        private decimal? MaximumWidthValue = null;
+        private decimal? MinimumHeightValue = null;
+        private decimal? MaximumHeightValue = null;
 
         [CascadingParameter(Name = "ResetCropperAction"), Required]
-        public Action ResetCropperAction { get; set; } = null!;
+        public Func<Task> ResetCropperAction { get; set; } = null!;
 
-        public decimal? MinimumWidth
+        public decimal? MinimumWidth => MinimumWidthValue;
+
+        public decimal? MaximumWidth => MaximumWidthValue;
+
+        public decimal? MinimumHeight => MinimumHeightValue;
+
+        public decimal? MaximumHeight => MaximumHeightValue;
+
+        public Task SetMinimumWidthAsync(decimal? value)
         {
-            get => minimumWidth;
-            set
+            MinimumWidthValue = value is < 0 ? 0 : value;
+            if (MinimumWidthValue is not null && MaximumWidthValue is not null && MinimumWidthValue > MaximumWidthValue)
             {
-                minimumWidth = value is < 0 ? 0 : value;
-                if (minimumWidth is not null && maximumWidth is not null && minimumWidth > maximumWidth)
-                {
-                    maximumWidth = minimumWidth;
-                }
-
-                ResetCropperAction.Invoke();
+                MaximumWidthValue = MinimumWidthValue;
             }
+
+            return InvokeResetCropperAsync();
         }
 
-        public decimal? MaximumWidth
+        public Task SetMaximumWidthAsync(decimal? value)
         {
-            get => maximumWidth;
-            set
+            MaximumWidthValue = value is < 0 ? 0 : value;
+            if (MaximumWidthValue is not null && MinimumWidthValue is not null && MaximumWidthValue < MinimumWidthValue)
             {
-                maximumWidth = value is < 0 ? 0 : value;
-                if (maximumWidth is not null && minimumWidth is not null && maximumWidth < minimumWidth)
-                {
-                    minimumWidth = maximumWidth;
-                }
-
-                ResetCropperAction.Invoke();
+                MinimumWidthValue = MaximumWidthValue;
             }
+
+            return InvokeResetCropperAsync();
         }
 
-        public decimal? MinimumHeight
+        public Task SetMinimumHeightAsync(decimal? value)
         {
-            get => minimumHeight;
-            set
+            MinimumHeightValue = value is < 0 ? 0 : value;
+            if (MinimumHeightValue is not null && MaximumHeightValue is not null && MinimumHeightValue > MaximumHeightValue)
             {
-                minimumHeight = value is < 0 ? 0 : value;
-                if (minimumHeight is not null && maximumHeight is not null && minimumHeight > maximumHeight)
-                {
-                    maximumHeight = minimumHeight;
-                }
-
-                ResetCropperAction.Invoke();
+                MaximumHeightValue = MinimumHeightValue;
             }
+
+            return InvokeResetCropperAsync();
         }
 
-        public decimal? MaximumHeight
+        public Task SetMaximumHeightAsync(decimal? value)
         {
-            get => maximumHeight;
-            set
+            MaximumHeightValue = value is < 0 ? 0 : value;
+            if (MaximumHeightValue is not null && MinimumHeightValue is not null && MaximumHeightValue < MinimumHeightValue)
             {
-                maximumHeight = value is < 0 ? 0 : value;
-                if (maximumHeight is not null && minimumHeight is not null && maximumHeight < minimumHeight)
-                {
-                    minimumHeight = maximumHeight;
-                }
-
-                ResetCropperAction.Invoke();
+                MinimumHeightValue = MaximumHeightValue;
             }
+
+            return InvokeResetCropperAsync();
         }
 
-        public void ApplyLimits(decimal? minWidth, decimal? maxWidth, decimal? minHeight, decimal? maxHeight)
+        public async Task ApplyLimitsAsync(decimal? minWidth, decimal? maxWidth, decimal? minHeight, decimal? maxHeight)
         {
-            minimumWidth = minWidth is < 0 ? 0 : minWidth;
-            maximumWidth = maxWidth is < 0 ? 0 : maxWidth;
-            minimumHeight = minHeight is < 0 ? 0 : minHeight;
-            maximumHeight = maxHeight is < 0 ? 0 : maxHeight;
-            ResetCropperAction.Invoke();
+            MinimumWidthValue = minWidth is < 0 ? 0 : minWidth;
+            MaximumWidthValue = maxWidth is < 0 ? 0 : maxWidth;
+            MinimumHeightValue = minHeight is < 0 ? 0 : minHeight;
+            MaximumHeightValue = maxHeight is < 0 ? 0 : maxHeight;
+            await InvokeResetCropperAsync();
             StateHasChanged();
         }
 
+        private Task InvokeResetCropperAsync() =>
+            ResetCropperAction is not null ? ResetCropperAction.Invoke() : Task.CompletedTask;
+
         public void Reset()
         {
-            minimumWidth = null;
-            maximumWidth = null;
-            minimumHeight = null;
-            maximumHeight = null;
+            MinimumWidthValue = null;
+            MaximumWidthValue = null;
+            MinimumHeightValue = null;
+            MaximumHeightValue = null;
 
             StateHasChanged();
         }

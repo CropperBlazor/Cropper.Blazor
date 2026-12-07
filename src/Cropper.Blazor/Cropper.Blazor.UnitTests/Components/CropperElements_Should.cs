@@ -1,8 +1,16 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Bunit;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Models;
+using Cropper.Blazor.Services;
 using Cropper.Blazor.Testing;
+using FluentAssertions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using Moq;
 using Xunit;
 
 #if NET8_0_OR_GREATER
@@ -74,9 +82,160 @@ namespace Cropper.Blazor.UnitTests.Components
             component.MarkupMatches("<cropper-canvas><cropper-selection><cropper-grid></cropper-grid></cropper-selection></cropper-canvas>");
         }
 
+        [Fact]
+        public void AutoLoad_Module_And_Expose_ElementReference_On_Standalone_Elements()
+        {
+            // arrange
+            TestContext contextWithDi = new();
+
+            try
+            {
+                Mock<ICropperJsInterop> mockInterop = new();
+                contextWithDi.Services.AddSingleton(mockInterop.Object);
+
+                // act
+                IRenderedComponent<CropperCanvas> canvas = contextWithDi.GetIRenderedComponent<CropperCanvas>(p => p
+                    .Add(c => c.Background, true)
+                    .Add(c => c.Disabled, false)
+                    .Add(c => c.ScaleStep, 0.25m)
+                    .Add(c => c.Slottable, false)
+                    .Add(c => c.ThemeColor, "#39f")
+                    .Add(c => c.ShadowRootMode, "open")
+                    .Add(c => c.Hidden, true));
+
+                // assert
+                canvas.MarkupMatches(
+                    "<cropper-canvas hidden shadow-root-mode=\"open\" slottable=\"false\" theme-color=\"#39f\" background disabled=\"false\" scale-step=\"0.25\"></cropper-canvas>");
+                canvas.Instance.ElementReference.Id.Should().NotBeNullOrEmpty();
+                mockInterop.Verify(c => c.TryLoadModuleAsync(It.IsAny<CancellationToken>()), Times.Once());
+            }
+            finally
+            {
+                contextWithDi.DisposeTestContext();
+            }
+        }
+
+        [Fact]
+        public void Render_Strongly_Typed_Attributes_For_All_Cropper_V2_Elements()
+        {
+            // act
+            IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>(p => p
+                .Add(i => i.Src, "photo.jpg")
+                .Add(i => i.Alt, "Photo")
+                .Add(i => i.CrossOrigin, "anonymous")
+                .Add(i => i.Decoding, "async")
+                .Add(i => i.ElementTiming, "hero")
+                .Add(i => i.FetchPriority, "high")
+                .Add(i => i.Loading, "lazy")
+                .Add(i => i.ReferrerPolicy, "no-referrer")
+                .Add(i => i.Sizes, "100vw")
+                .Add(i => i.SrcSet, "a.jpg 1x, b.jpg 2x")
+                .Add(i => i.InitialCenterSize, "contain")
+                .Add(i => i.InitialFit, CropperImageFit.Cover)
+                .Add(i => i.MaxFit, CropperImageFit.Fill)
+                .Add(i => i.MinFit, CropperImageFit.ScaleDown)
+                .Add(i => i.MaxInset, "20px")
+                .Add(i => i.MinInset, "0")
+                .Add(i => i.Rotatable, true)
+                .Add(i => i.Scalable, true)
+                .Add(i => i.Skewable, false)
+                .Add(i => i.Translatable, true)
+                .Add(i => i.ZoomAroundCenter, true));
+
+            IRenderedComponent<CropperShade> shade = _testContext.GetIRenderedComponent<CropperShade>(p => p
+                .Add(s => s.X, 10m)
+                .Add(s => s.Y, 20m)
+                .Add(s => s.Width, 100m)
+                .Add(s => s.Height, 80m)
+                .Add(s => s.BorderRadius, "50%"));
+
+            IRenderedComponent<CropperHandle> handle = _testContext.GetIRenderedComponent<CropperHandle>(p => p
+                .Add(h => h.Action, CropperAction.ResizeNorthEast)
+                .Add(h => h.Plain, true));
+
+            IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>(p => p
+                .Add(s => s.Active, true)
+                .Add(s => s.AspectRatio, 1.5m)
+                .Add(s => s.BorderRadius, "12px")
+                .Add(s => s.Dynamic, true)
+                .Add(s => s.Height, 120m)
+                .Add(s => s.InitialAspectRatio, 1.5m)
+                .Add(s => s.InitialCoverage, 0.8m)
+                .Add(s => s.Keyboard, true)
+                .Add(s => s.Linked, true)
+                .Add(s => s.MaxInset, "10%")
+                .Add(s => s.MinInset, "4px")
+                .Add(s => s.Movable, true)
+                .Add(s => s.Multiple, true)
+                .Add(s => s.Outlined, true)
+                .Add(s => s.Precise, true)
+                .Add(s => s.Resizable, true)
+                .Add(s => s.ResizeAroundCenter, true)
+                .Add(s => s.Width, 180m)
+                .Add(s => s.X, 5m)
+                .Add(s => s.Y, 15m)
+                .Add(s => s.ZoomAroundCenter, true)
+                .Add(s => s.Zoomable, true));
+
+            IRenderedComponent<CropperGrid> grid = _testContext.GetIRenderedComponent<CropperGrid>(p => p
+                .Add(g => g.Bordered, true)
+                .Add(g => g.Columns, 4m)
+                .Add(g => g.Covered, true)
+                .Add(g => g.Rows, 3m));
+
+            IRenderedComponent<CropperCrosshair> crosshair = _testContext.GetIRenderedComponent<CropperCrosshair>(p => p
+                .Add(c => c.Centered, true));
+
+            // assert
+            image.MarkupMatches(
+                "<cropper-image src=\"photo.jpg\" alt=\"Photo\" crossorigin=\"anonymous\" decoding=\"async\" elementtiming=\"hero\" fetchpriority=\"high\" loading=\"lazy\" referrerpolicy=\"no-referrer\" sizes=\"100vw\" srcset=\"a.jpg 1x, b.jpg 2x\" initial-center-size=\"contain\" initial-fit=\"cover\" max-fit=\"fill\" max-inset=\"20px\" min-fit=\"scale-down\" min-inset=\"0\" rotatable scalable skewable=\"false\" translatable zoom-around-center></cropper-image>");
+            shade.MarkupMatches(
+                "<cropper-shade x=\"10\" y=\"20\" width=\"100\" height=\"80\" border-radius=\"50%\"></cropper-shade>");
+            handle.MarkupMatches(
+                "<cropper-handle action=\"ne-resize\" plain></cropper-handle>");
+            selection.MarkupMatches(
+                "<cropper-selection active aspect-ratio=\"1.5\" border-radius=\"12px\" dynamic height=\"120\" initial-aspect-ratio=\"1.5\" initial-coverage=\"0.8\" keyboard linked max-inset=\"10%\" min-inset=\"4px\" movable multiple outlined precise resizable resize-around-center width=\"180\" x=\"5\" y=\"15\" zoom-around-center zoomable></cropper-selection>");
+            grid.MarkupMatches(
+                "<cropper-grid bordered columns=\"4\" covered rows=\"3\"></cropper-grid>");
+            crosshair.MarkupMatches(
+                "<cropper-crosshair centered></cropper-crosshair>");
+        }
+
+        [Fact]
+        public void Ignore_Teardown_Exceptions_During_AutoLoad()
+        {
+            // arrange
+            TestContext contextWithDi = new();
+
+            try
+            {
+                Mock<ICropperJsInterop> mockInterop = new();
+                mockInterop
+                    .SetupSequence(c => c.TryLoadModuleAsync(It.IsAny<CancellationToken>()))
+                    .ThrowsAsync(new JSDisconnectedException("Disconnected"))
+                    .ThrowsAsync(new TaskCanceledException("Canceled"))
+                    .ThrowsAsync(new ObjectDisposedException("Interop"));
+                contextWithDi.Services.AddSingleton(mockInterop.Object);
+
+                // act & assert
+                Action act1 = () => contextWithDi.GetIRenderedComponent<CropperCanvas>();
+                Action act2 = () => contextWithDi.GetIRenderedComponent<CropperCanvas>();
+                Action act3 = () => contextWithDi.GetIRenderedComponent<CropperCanvas>();
+
+                act1.Should().NotThrow();
+                act2.Should().NotThrow();
+                act3.Should().NotThrow();
+            }
+            finally
+            {
+                contextWithDi.DisposeTestContext();
+            }
+        }
+
         public void Dispose()
         {
             _testContext.DisposeTestContext();
+            GC.SuppressFinalize(this);
         }
 
         private void AssertCustomElement<TComponent>(string elementName)

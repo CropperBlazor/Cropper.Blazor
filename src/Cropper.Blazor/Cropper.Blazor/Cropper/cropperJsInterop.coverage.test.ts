@@ -296,6 +296,8 @@ describe("cropperJsInterop coverage", () => {
       cropper.resetSelection("id");
       cropper.centerSelection("id");
       cropper.clearSelection("id");
+      expect(cropper.renderSelection("id")).toBe(instance.selection);
+      expect(instance.selection.$render).toHaveBeenCalledTimes(1);
       cropper.moveSelectionTo("id", 5, 6);
       cropper.changeSelection("id", 1, 2, 10, 20, 2);
       expect(instance.selection.aspectRatio).toBe(2);
@@ -330,6 +332,10 @@ describe("cropperJsInterop coverage", () => {
       expect(instance.selection.getAttribute("data-cropper-face")).toBe("pentagon");
 
       cropper.rotate("id", 45);
+      cropper.rotate("id", 15, 100, 200);
+      expect(instance.image.$rotate).toHaveBeenLastCalledWith("15deg", 100, 200);
+      cropper.zoom("id", 0.1, 50, 60);
+      expect(instance.image.$zoom).toHaveBeenLastCalledWith(expect.any(Number), 50, 60);
       cropper.rotateTo("id", 90);
       instance.image.$setTransform(0, 0, 0, 0, 0, 0);
       cropper.rotateTo("id", 180);
@@ -364,6 +370,13 @@ describe("cropperJsInterop coverage", () => {
       cropper.setDragMode("id", "move");
       cropper.setDragMode("id", "select");
       cropper.setDragMode("id", "invalid");
+
+      const shade = instance.canvas.querySelector("cropper-shade") as MockCropperShade;
+      shade.$render = vi.fn();
+      cropper.renderShade("id");
+      expect(shade.$render).toHaveBeenCalledTimes(1);
+      shade.remove();
+      cropper.renderShade("id");
 
       expect(instance.canvas.disabled).toBe(false);
     });
@@ -1051,6 +1064,139 @@ describe("cropperJsInterop coverage", () => {
       cropper.destroy("id");
       cropper.destroy("id");
       expect(idInstance.destroy).toHaveBeenCalled();
+    });
+
+    it("supports v2.3.1 canvas/image/selection/shade/viewer commands, custom template, and options.data", async () => {
+      vi.useFakeTimers();
+      const cropper = await createDecorator();
+
+      // Custom template & options.data JSON property
+      const customTemplate =
+        "<cropper-canvas><cropper-image></cropper-image><cropper-shade></cropper-shade><cropper-selection></cropper-selection></cropper-canvas>";
+      cropper.initCropper("v231", createAttachedImageElement(), {
+        template: customTemplate,
+        data: { x: 12, y: 18, width: 100, height: 80 },
+      } as any);
+      const instance = latestInstance();
+      expect(instance.template).toBe(customTemplate);
+      expect(instance.selection.$change).toHaveBeenCalledWith(12, 18, 100, 80, Number.NaN, true);
+
+      // Canvas setAction, shade change/reset (with and without shade element)
+      cropper.setAction("v231", "rotate");
+      expect(instance.canvas.$setAction).toHaveBeenCalledWith("rotate");
+
+      const shade = instance.canvas.querySelector("cropper-shade") as MockCropperShade;
+      shade.$change = vi.fn();
+      shade.$reset = vi.fn();
+      cropper.changeShade("v231", 5, 10, 80, 60);
+      cropper.changeShade("v231", 5, 10, null, null);
+      cropper.resetShade("v231");
+      expect(shade.$change).toHaveBeenCalledWith(5, 10, 80, 60);
+      expect(shade.$change).toHaveBeenCalledWith(5, 10, undefined, undefined);
+      expect(shade.$reset).toHaveBeenCalledTimes(1);
+
+      shade.remove();
+      cropper.changeShade("v231", 1, 2);
+      cropper.resetShade("v231");
+
+      // Full canvas background export
+      const canvasReceiver = createMockCanvasReceiver();
+      await cropper.getCanvasInBackground("v231", { width: 200 }, canvasReceiver);
+      await vi.runAllTimersAsync();
+      expect(instance.canvas.$toCanvas).toHaveBeenCalled();
+      expect(canvasReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+        "ReceiveCanvasReference",
+        expect.anything(),
+      );
+
+      // Image skew, translate, transform, setTransform, getTransform, resetTransform
+      cropper.skew("v231", 0.1);
+      cropper.skew("v231", 0.1, 0.2);
+      cropper.translate("v231", 15);
+      cropper.translate("v231", 15, 25);
+      cropper.transform("v231", 1, 0, 0, 1, 10, 20);
+      cropper.setTransform("v231", [2, 0, 0, 2, 5, 6]);
+      expect(cropper.getTransform("v231")).toEqual([2, 0, 0, 2, 5, 6]);
+      cropper.resetTransform("v231");
+      expect(instance.image.$skew).toHaveBeenCalledWith(0.1);
+      expect(instance.image.$skew).toHaveBeenCalledWith(0.1, 0.2);
+      expect(instance.image.$translate).toHaveBeenCalledWith(15);
+      expect(instance.image.$translate).toHaveBeenCalledWith(15, 25);
+      expect(instance.image.$transform).toHaveBeenCalledWith(1, 0, 0, 1, 10, 20);
+      expect(instance.image.$setTransform).toHaveBeenCalledWith([2, 0, 0, 2, 5, 6]);
+      expect(instance.image.$resetTransform).toHaveBeenCalled();
+
+      // Selection move, resize, zoom
+      cropper.moveSelection("v231", 5);
+      cropper.moveSelection("v231", 5, 10);
+      cropper.resizeSelection("v231", "ne-resize", 20, -10, 1.5);
+      cropper.resizeSelection("v231", "se-resize", null, null, null);
+      cropper.zoomSelection("v231", 0.2, 50, 60);
+      cropper.zoomSelection("v231", -0.1, null, null);
+      expect(instance.selection.$move).toHaveBeenCalledWith(5);
+      expect(instance.selection.$move).toHaveBeenCalledWith(5, 10);
+      expect(instance.selection.$resize).toHaveBeenCalledWith("ne-resize", 20, -10, 1.5);
+      expect(instance.selection.$resize).toHaveBeenCalledWith(
+        "se-resize",
+        undefined,
+        undefined,
+        undefined,
+      );
+      expect(instance.selection.$zoom).toHaveBeenCalledWith(0.2, 50, 60);
+      expect(instance.selection.$zoom).toHaveBeenCalledWith(-0.1, undefined, undefined);
+
+      // Viewer options (resize, slottable, themeColor, hidden, shadowRootMode + re-creation on shadowRootMode change)
+      const viewerHost = document.createElement("div");
+      viewerHost.id = "v231-viewer";
+      document.body.appendChild(viewerHost);
+      cropper.initializeViewer("v231", viewerHost, 0, {
+        resize: "both",
+        slottable: true,
+        themeColor: "#ff0000",
+        hidden: true,
+        shadowRootMode: "open",
+      });
+      const firstViewer = viewerHost.firstElementChild as MockCropperViewer;
+      expect(firstViewer.getAttribute("resize")).toBe("both");
+      expect(firstViewer.getAttribute("slottable")).toBe("true");
+      expect(firstViewer.getAttribute("theme-color")).toBe("#ff0000");
+      expect(firstViewer.hasAttribute("hidden")).toBe(true);
+      expect(firstViewer.getAttribute("shadow-root-mode")).toBe("open");
+
+      firstViewer.$render = vi.fn();
+      cropper.initializeViewer("v231", null, 0, "v231-viewer", {
+        hidden: false,
+      });
+      expect(firstViewer.hasAttribute("hidden")).toBe(false);
+      expect(firstViewer.$render).toHaveBeenCalledTimes(1);
+
+      // Changing shadowRootMode forces recreating <cropper-viewer>
+      cropper.initializeViewer("v231", viewerHost, 0, {
+        shadowRootMode: "closed",
+      });
+      const recreatedViewer = viewerHost.firstElementChild as MockCropperViewer;
+      expect(recreatedViewer).not.toBe(firstViewer);
+      expect(recreatedViewer.getAttribute("shadow-root-mode")).toBe("closed");
+
+      cropper.destroy("v231");
+    });
+
+    it("ignores stale $ready callback when instance is destroyed before ready resolves", async () => {
+      const cropper = await createDecorator();
+      cropper.initCropper("stale-ready", createAttachedImageElement(), {} as any);
+      const instance = latestInstance();
+      let readyCallback: (() => void) | undefined;
+      instance.image.$ready = vi.fn((callback: () => void) => {
+        readyCallback = callback;
+      });
+
+      const dotNetRef = createMockCropperComponentReceiver();
+      (cropper as any).registerEvents("stale-ready", dotNetRef, "stale-ready");
+
+      cropper.destroy("stale-ready");
+      readyCallback?.();
+
+      expect(dotNetRef.invokeMethodAsync).not.toHaveBeenCalled();
     });
   });
 });

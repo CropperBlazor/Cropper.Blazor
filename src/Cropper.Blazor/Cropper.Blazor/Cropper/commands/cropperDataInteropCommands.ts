@@ -72,6 +72,12 @@ export class CropperDataInteropCommands {
     };
   }
 
+  async getCanvas(id: CropperId, options?: LegacyCroppedCanvasOptions) {
+    const { canvas } = this.getParts(id);
+
+    return canvas.$toCanvas(this.getSelectionCanvasOptions(options));
+  }
+
   async getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
     const { image, selection } = this.getParts(id);
 

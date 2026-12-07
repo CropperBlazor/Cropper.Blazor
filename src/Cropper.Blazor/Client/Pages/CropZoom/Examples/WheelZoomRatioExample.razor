@@ -1,22 +1,22 @@
-@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
 @using Cropper.Blazor.Events.ZoomEvent;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
             <div class="img-container">
                 <CropperComponent Class="big-img"
-                                  @ref="cropperComponent"
+                                  @ref="CropperComponentRef"
                                   Src="images/Odesa.jpg"
-                                  Options="cropperOptions"
+                                  Options="_cropperOptions"
                                   OnZoomEvent="OnZoomEvent" />
             </div>
         </MudPaper>
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="WheelZoomRatio" Label="Wheel Zoom Ratio"
+            <MudNumericField Class="mb-2" T="decimal?" Value="_cropperOptions.WheelZoomRatio" ValueChanged="OnWheelZoomRatioChangedAsync" Label="Wheel Zoom Ratio"
                              Format="N4" Variant="Variant.Text" Step=".05M" Min="0" />
             <MudNumericField Class="mb-2" @bind-Value="OldRatio" Label="Old Ratio" Format="N4"
                              Variant="Variant.Text" HideSpinButtons="true" ReadOnly="true" />
@@ -27,10 +27,10 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef = null!;
 
     // Setting up initial dimensions of crop area
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         AspectRatio = 1m,
         WheelZoomRatio = 0.1m,
@@ -40,20 +40,19 @@
 
     private decimal? CurrentRatio { get; set; }
 
-    private decimal? WheelZoomRatio
+    private async Task OnWheelZoomRatioChangedAsync(decimal? value)
     {
-        get => cropperOptions.WheelZoomRatio;
-        set
+        _cropperOptions.WheelZoomRatio = value;
+        if (CropperComponentRef is not null)
         {
-            cropperOptions.WheelZoomRatio = value;
-            cropperComponent?.Destroy();
-            cropperComponent?.InitCropper();
+            await CropperComponentRef.DestroyAsync();
+            await CropperComponentRef.InitCropperAsync();
         }
     }
 
-    public async void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
+    public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
     {
-        await InvokeAsync(() =>
+        _ = InvokeAsync(() =>
         {
             if (zoomJSEvent.Detail is not null)
             {

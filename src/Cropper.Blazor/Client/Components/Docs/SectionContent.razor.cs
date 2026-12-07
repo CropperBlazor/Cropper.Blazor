@@ -7,7 +7,7 @@ using MudBlazor.Utilities;
 
 namespace Cropper.Blazor.Client.Components.Docs;
 
-public partial class SectionContent : IBrowserViewportObserver
+public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 {
     [Inject] protected IJsApiService? JsApiService { get; set; }
     [Inject] IBrowserViewportService BreakpointService { get; set; } = null!;
@@ -182,5 +182,9 @@ public partial class SectionContent : IBrowserViewportObserver
         await InvokeAsync(StateHasChanged);
     }
 
-    public async ValueTask DisposeAsync() => await BreakpointService.UnsubscribeAsync(this);
+    public async ValueTask DisposeAsync()
+    {
+        await BreakpointService.UnsubscribeAsync(this);
+        GC.SuppressFinalize(this);
+    }
 }

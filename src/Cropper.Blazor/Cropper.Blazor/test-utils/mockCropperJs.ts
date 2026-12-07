@@ -5,6 +5,11 @@ export interface MockCropperCanvas extends HTMLElement {
   action?: string;
   disabled?: boolean;
   $setAction: Mock<(action: string) => void>;
+  $toCanvas: Mock<
+    (options?: {
+      beforeDraw?: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
+    }) => Promise<HTMLCanvasElement>
+  >;
 }
 
 export interface MockCropperImage extends HTMLElement {
@@ -22,11 +27,16 @@ export interface MockCropperImage extends HTMLElement {
   $move: Mock<(x: number, y?: number) => MockCropperImage>;
   $moveTo: Mock<(x: number, y?: number) => MockCropperImage>;
   $resetTransform: Mock<() => void>;
-  $rotate: Mock<(angle: number | string) => MockCropperImage>;
+  $rotate: Mock<(angle: number | string, x?: number, y?: number) => MockCropperImage>;
   $getTransform: Mock<() => number[]>;
   $setTransform: Mock<(...next: number[] | [number[]]) => MockCropperImage>;
   $scale: Mock<(x: number, y?: number) => MockCropperImage>;
-  $zoom: Mock<(ratio: number) => MockCropperImage>;
+  $skew: Mock<(x: number | string, y?: number | string) => MockCropperImage>;
+  $translate: Mock<(x: number, y?: number) => MockCropperImage>;
+  $transform: Mock<
+    (a: number, b: number, c: number, d: number, e: number, f: number) => MockCropperImage
+  >;
+  $zoom: Mock<(ratio: number, x?: number, y?: number) => MockCropperImage>;
   $ready: Mock<(callback: () => void) => void>;
 }
 
@@ -56,9 +66,20 @@ export interface MockCropperSelection extends HTMLElement {
     ) => MockCropperSelection
   >;
   $clear: Mock<() => void>;
+  $render: Mock<() => MockCropperSelection>;
   $reset: Mock<() => MockCropperSelection>;
   $center: Mock<() => MockCropperSelection>;
+  $move: Mock<(x: number, y?: number) => MockCropperSelection>;
   $moveTo: Mock<(x: number, y: number) => MockCropperSelection>;
+  $resize: Mock<
+    (
+      action: string,
+      offsetX?: number,
+      offsetY?: number,
+      aspectRatio?: number,
+    ) => MockCropperSelection
+  >;
+  $zoom: Mock<(scale: number, x?: number, y?: number) => MockCropperSelection>;
   $toCanvas: Mock<
     (options?: {
       beforeDraw?: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
@@ -68,7 +89,9 @@ export interface MockCropperSelection extends HTMLElement {
 
 export interface MockCropperShade extends HTMLElement {
   borderRadius?: string;
-  $change?: Mock<(x: number, y: number, width: number, height: number) => void>;
+  $change?: Mock<(x: number, y: number, width?: number, height?: number) => void>;
+  $reset?: Mock<() => void>;
+  $render?: Mock<() => void>;
 }
 
 export interface MockCropperViewer extends HTMLElement {
@@ -118,6 +141,22 @@ export function patchCanvas(element: HTMLElement): MockCropperCanvas {
   canvas.$setAction = vi.fn((action: string) => {
     canvas.action = action;
   });
+  canvas.$toCanvas = vi.fn(
+    async (options?: {
+      beforeDraw?: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
+    }) => {
+      const output = createMockCanvas();
+      options?.beforeDraw?.(
+        {
+          fillRect: vi.fn(),
+          fillStyle: "",
+          imageSmoothingEnabled: false,
+        } as unknown as CanvasRenderingContext2D,
+        output,
+      );
+      return output;
+    },
+  );
   assignElementRect(canvas, { left: 10, top: 20, width: 300, height: 200 });
   return canvas;
 }
@@ -153,6 +192,16 @@ export function patchImage(element: HTMLElement): MockCropperImage {
   image.$scale = vi.fn((x: number, y?: number) => {
     transform[0] = x;
     transform[3] = y ?? x;
+    return image;
+  });
+  image.$skew = vi.fn(() => image);
+  image.$translate = vi.fn((x: number, y?: number) => {
+    transform[4] += x;
+    transform[5] += y ?? 0;
+    return image;
+  });
+  image.$transform = vi.fn((a: number, b: number, c: number, d: number, e: number, f: number) => {
+    transform = [a, b, c, d, e, f];
     return image;
   });
   image.$zoom = vi.fn((ratio: number) => {
@@ -192,6 +241,7 @@ export function patchSelection(element: HTMLElement): MockCropperSelection {
     selection.height = 0;
     selection.hidden = true;
   });
+  selection.$render = vi.fn(() => selection);
   selection.$reset = vi.fn(() => {
     selection.hidden = false;
     selection.width = 160;
@@ -199,11 +249,18 @@ export function patchSelection(element: HTMLElement): MockCropperSelection {
     return selection;
   });
   selection.$center = vi.fn(() => selection);
+  selection.$move = vi.fn((x: number, y?: number) => {
+    selection.x += x;
+    selection.y += y ?? x;
+    return selection;
+  });
   selection.$moveTo = vi.fn((x: number, y: number) => {
     selection.x = x;
     selection.y = y;
     return selection;
   });
+  selection.$resize = vi.fn(() => selection);
+  selection.$zoom = vi.fn(() => selection);
   selection.$toCanvas = vi.fn(
     async (options?: {
       beforeDraw?: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;

@@ -98,88 +98,85 @@
 
 .mud-codeblock {
     height: 100%;
-    padding: 24px;
     overflow: visible;
+    padding: 24px;
 
     & pre {
-        height: 100%;
         color: var(--mud-palette-text-primary);
-        padding: 0;
-        font-size: 1em;
-        font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
-        -webkit-font-smoothing: subpixel-antialiased;
         direction: ltr;
+        font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+        font-size: 1em;
+        height: 100%;
+        padding: 0;
+        -webkit-font-smoothing: subpixel-antialiased;
     }
 
     & .css {
         & .property {
-            color: hsl(76deg 21% 52%);
+            color: color-mix(in srgb, var(--mud-palette-tertiary) 42%, var(--mud-palette-text-primary));
         }
 
         & .comment {
-            color: #57a64a;
+            color: color-mix(in srgb, var(--mud-palette-success) 44%, var(--mud-palette-text-primary));
         }
     }
 
     & .csharp {
         & .at-sign {
-            color: #8323d8;
+            color: color-mix(in srgb, var(--mud-palette-secondary) 65%, var(--mud-palette-text-primary));
         }
 
         & .keyword {
-            color: var(--mud-palette-primary);
+            color: color-mix(in srgb, var(--mud-palette-primary) 52%, var(--mud-palette-text-primary));
         }
 
         & .string {
-            color: #e68c32;
+            color: color-mix(in srgb, var(--mud-palette-warning) 42%, var(--mud-palette-text-primary));
         }
 
         & .function {
-            color: #ff9800;
+            color: color-mix(in srgb, var(--mud-palette-warning) 43%, var(--mud-palette-text-primary));
         }
 
         & .class {
-            color: #1ec8a5;
+            color: color-mix(in srgb, var(--mud-palette-tertiary) 42%, var(--mud-palette-text-primary));
         }
 
         & .local-var {
-            color: #2196f3;
+            color: color-mix(in srgb, var(--mud-palette-info) 56%, var(--mud-palette-text-primary));
         }
 
         & .interface {
-            color: #ff4081;
+            color: color-mix(in srgb, var(--mud-palette-secondary) 62%, var(--mud-palette-text-primary));
         }
 
         & .number {
-            color: #b0d7a3;
+            color: color-mix(in srgb, var(--mud-palette-success) 44%, var(--mud-palette-text-primary));
         }
 
         & .enum {
-            color: #b4eb8f;
+            color: color-mix(in srgb, var(--mud-palette-success) 42%, var(--mud-palette-text-primary));
         }
 
         & .comment {
-            color: #57a64a;
+            color: color-mix(in srgb, var(--mud-palette-success) 44%, var(--mud-palette-text-primary));
         }
 
         & .html-element-name {
-            color: #4b39c6;
+            color: color-mix(in srgb, var(--mud-palette-info) 56%, var(--mud-palette-text-primary));
         }
 
         & .html-attribute-name {
-            color: #6b1cb3;
+            color: color-mix(in srgb, var(--mud-palette-secondary) 65%, var(--mud-palette-text-primary));
         }
 
         & .html-attribute-value {
-            color: #b81d55;
+            color: color-mix(in srgb, var(--mud-palette-error) 62%, var(--mud-palette-text-primary));
         }
 
-        & .html-operator {
-            color: #595959;
-        }
-
-        & .quot {
-            color: #595959;
+        & .html-operator,
+        .quot {
+            color: var(--mud-palette-text-secondary);
         }
     }
 
@@ -190,64 +187,64 @@
     & .html,
     .codearea {
         mark {
-            font-weight: 600;
-            color: var(--mud-palette-primary);
             background-color: var(--mud-palette-action-default-hover);
             border-radius: 2px;
-            padding: 1px 3px;
+            color: var(--mud-palette-primary);
+            font-weight: 600;
             margin: 0 0 0 2px;
+            padding: 1px 3px;
             user-select: all;
         }
 
         & .html-tag-delimiter {
-            color: #595959;
+            color: var(--mud-palette-text-secondary);
         }
 
         & .html-element-name {
-            color: #069;
+            color: color-mix(in srgb, var(--mud-palette-info) 56%, var(--mud-palette-text-primary));
             font-weight: 600;
         }
 
         & .html-attribute-name {
-            color: #6b1cb3;
+            color: color-mix(in srgb, var(--mud-palette-secondary) 65%, var(--mud-palette-text-primary));
         }
 
         & .html-operator,
         .quot {
-            color: #595959;
+            color: var(--mud-palette-text-secondary);
         }
 
         & .html-attribute-value {
-            color: #b81d55;
+            color: color-mix(in srgb, var(--mud-palette-error) 62%, var(--mud-palette-text-primary));
         }
 
         & .html-link {
-            color: #b81d55;
+            color: color-mix(in srgb, var(--mud-palette-error) 62%, var(--mud-palette-text-primary));
             text-decoration: underline;
         }
 
         & .enum {
-            color: #146c2e;
-            background-color: var(--mud-palette-gray-light);
+            background-color: color-mix(in srgb, var(--mud-palette-text-primary) 7%, transparent);
+            color: color-mix(in srgb, var(--mud-palette-success) 42%, var(--mud-palette-text-primary));
         }
 
         & .enum-value,
         .sharp-variable {
+            background-color: color-mix(in srgb, var(--mud-palette-text-primary) 7%, transparent);
             color: var(--mud-palette-text-primary);
-            background-color: var(--mud-palette-gray-light);
         }
 
         & .keyword {
-            color: #0b57d0;
-            background-color: var(--mud-palette-gray-light);
+            background-color: color-mix(in srgb, var(--mud-palette-text-primary) 7%, transparent);
+            color: color-mix(in srgb, var(--mud-palette-primary) 52%, var(--mud-palette-text-primary));
         }
 
         & .at-sign {
-            color: #6b1cb3;
+            color: color-mix(in srgb, var(--mud-palette-secondary) 65%, var(--mud-palette-text-primary));
         }
 
         & .comment {
-            color: #2e6b24;
+            color: color-mix(in srgb, var(--mud-palette-success) 44%, var(--mud-palette-text-primary));
         }
     }
 }

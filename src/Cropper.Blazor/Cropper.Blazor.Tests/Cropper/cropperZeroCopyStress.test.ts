@@ -119,7 +119,10 @@ describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
     const mockCanvas = createMockCanvas({ blob: new Blob([new Uint8Array([1, 2, 3])]) });
 
     const exportsHelper = new CropperBackgroundExports(
-      { getCroppedCanvas: vi.fn(async () => mockCanvas) },
+      {
+        getCanvas: vi.fn(async () => mockCanvas),
+        getCroppedCanvas: vi.fn(async () => mockCanvas),
+      },
       {
         selectionToCanvas: vi.fn(async () => mockCanvas),
         selectionToCanvasByIndex: vi.fn(async () => mockCanvas),

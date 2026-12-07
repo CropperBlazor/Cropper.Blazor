@@ -30,7 +30,11 @@ namespace Cropper.Blazor.Client.Services
             new() {Title = "Zooming", Href = "examples/zooming"},
             new() {Title = "Cropping", Href = "examples/cropping"},
             new() {Title = "Replacing", Href = "examples/replacing"},
-            new() {Title = "Rebuild cropper", Href = "examples/rebuild"}
+            new() {Title = "Rebuild cropper", Href = "examples/rebuild"},
+            new() {Title = "Elements", Href = "examples/elements"},
+            new() {Title = "Multi-Selection", Href = "examples/multiselection"},
+            new() {Title = "Transforms & Commands", Href = "examples/transforms"},
+            new() {Title = "Events & Multi-Instance", Href = "examples/events"}
         };
 
         public IEnumerable<DocsLink> DocsLinkApi => Api ??= new List<DocsLink>

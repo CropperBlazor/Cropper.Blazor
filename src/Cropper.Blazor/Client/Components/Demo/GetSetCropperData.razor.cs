@@ -11,11 +11,11 @@ namespace Cropper.Blazor.Client.Components.Demo
         public EventCallback EnableFreeAspectRatio { get; set; }
 
         [Parameter, Required]
-        public Action<SetCropBoxDataOptions> SetCropBoxDataOptions { get; set; } = null!;
+        public Func<SetCropBoxDataOptions, Task> SetCropBoxDataOptions { get; set; } = null!;
         [Parameter, Required]
-        public Action<SetDataOptions> SetDataOptions { get; set; } = null!;
+        public Func<SetDataOptions, Task> SetDataOptions { get; set; } = null!;
         [Parameter, Required]
-        public Action<SetCanvasDataOptions> SetCanvasDataOptions { get; set; } = null!;
+        public Func<SetCanvasDataOptions, Task> SetCanvasDataOptions { get; set; } = null!;
         [Parameter, Required]
         public Func<ValueTask<CropBoxData>> GetCropBoxData { get; set; } = null!;
         [Parameter, Required]
@@ -70,19 +70,19 @@ namespace Cropper.Blazor.Client.Components.Demo
             await ZoomRatioSettings.ResetAsync();
         }
 
-        public void SetCropBoxData(SetCropBoxDataOptions cropBoxDataOptions)
+        public Task SetCropBoxData(SetCropBoxDataOptions cropBoxDataOptions)
         {
-            SetCropBoxDataOptions.Invoke(cropBoxDataOptions);
+            return SetCropBoxDataOptions.Invoke(cropBoxDataOptions);
         }
 
-        public void SetData(SetDataOptions setDataOptions)
+        public Task SetData(SetDataOptions setDataOptions)
         {
-            SetDataOptions.Invoke(setDataOptions);
+            return SetDataOptions.Invoke(setDataOptions);
         }
 
-        public void SetCanvasData(SetCanvasDataOptions setCanvasDataOptions)
+        public Task SetCanvasData(SetCanvasDataOptions setCanvasDataOptions)
         {
-            SetCanvasDataOptions.Invoke(setCanvasDataOptions);
+            return SetCanvasDataOptions.Invoke(setCanvasDataOptions);
         }
 
         public async Task GetCropBoxDataAsync()

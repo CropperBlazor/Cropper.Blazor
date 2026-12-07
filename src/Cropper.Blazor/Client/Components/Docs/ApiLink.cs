@@ -12,13 +12,13 @@ namespace Cropper.Blazor.Client.Components.Docs
 {
     public static class ApiLink
     {
-        private static readonly Dictionary<Type, string> _specialCaseComponents =
+        private static readonly Dictionary<Type, string> SpecialCaseComponents =
             new()
             {
                 [typeof(CropperComponent)] = "cropper-component"
             };
 
-        private static readonly HashSet<Type> _linkedTypes =
+        private static readonly HashSet<Type> LinkedTypes =
         [
             typeof(Options),
             typeof(CanvasElementOptions),
@@ -60,7 +60,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private static string GetComponentName(Type type)
         {
-            if (!_specialCaseComponents.TryGetValue(type, out string? component))
+            if (!SpecialCaseComponents.TryGetValue(type, out string? component))
             {
                 component = new string(type.ToString().Replace("Cropper.Blazor", "").TakeWhile(c => c != '`').ToArray())
                     .ToLowerInvariant();
@@ -104,7 +104,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         public static string GetContextType(this Type type)
         {
-            if (_linkedTypes.Contains(type))
+            if (LinkedTypes.Contains(type))
             {
                 return type.Name.CreateLink();
             }

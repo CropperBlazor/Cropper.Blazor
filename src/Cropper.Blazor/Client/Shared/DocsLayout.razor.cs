@@ -10,8 +10,8 @@ public partial class DocsLayout : LayoutComponentBase
     [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
     private NavMenu? NavMenuRef;
-    private bool _drawerOpen = true;
-    private bool _topMenuOpen = false;
+    private bool DrawerOpen = true;
+    private bool TopMenuOpen = false;
 
     protected override void OnInitialized()
     {
@@ -26,17 +26,17 @@ public partial class DocsLayout : LayoutComponentBase
 
     private void ToggleDrawer()
     {
-        _drawerOpen = !_drawerOpen;
+        DrawerOpen = !DrawerOpen;
     }
 
     private void OpenTopMenu()
     {
-        _topMenuOpen = true;
+        TopMenuOpen = true;
     }
 
     private void OnDrawerOpenChanged(bool value)
     {
-        _topMenuOpen = false;
-        _drawerOpen = value;
+        TopMenuOpen = false;
+        DrawerOpen = value;
     }
 }

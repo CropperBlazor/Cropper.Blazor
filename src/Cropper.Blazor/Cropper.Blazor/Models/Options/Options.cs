@@ -91,7 +91,7 @@ namespace Cropper.Blazor.Models
             MinCropBoxHeight = 0;
         }
 
-        private object? preview = null;
+        private object? PreviewValue = null;
 
         /// <summary>
         /// Define the fixed aspect ratio of the crop box.
@@ -124,7 +124,7 @@ namespace Cropper.Blazor.Models
         [JsonPropertyName("preview")]
         public object? Preview
         {
-            get => preview;
+            get => PreviewValue;
             set
             {
                 if (value is ElementReference elementReference)
@@ -134,13 +134,13 @@ namespace Cropper.Blazor.Models
                         throw new ArgumentException("'Preview' must not contain an empty Reference element.");
                     }
 
-                    preview = value;
+                    PreviewValue = value;
                 }
                 else if (value is string classValue)
                 {
                     if (!string.IsNullOrWhiteSpace(classValue))
                     {
-                        preview = value;
+                        PreviewValue = value;
                     }
                     else
                     {
@@ -156,7 +156,7 @@ namespace Cropper.Blazor.Models
 
                     if (listElementReferences.Any())
                     {
-                        preview = value;
+                        PreviewValue = value;
                     }
                     else
                     {
@@ -165,7 +165,7 @@ namespace Cropper.Blazor.Models
                 }
                 else if (value is null)
                 {
-                    preview = value;
+                    PreviewValue = value;
                 }
                 else
                 {
@@ -806,11 +806,21 @@ namespace Cropper.Blazor.Models
         public string? ResizeHandleThemeColor { get; set; }
 
         /// <summary>
+        /// Set a custom HTML template string for the Cropper.js v2 instance.
+        /// When specified, this template is used instead of the auto-generated Cropper.js v2 element template.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("template")]
+        public string? Template { get; set; }
+
+        /// <summary>
         /// A Correlation ID is a unique identifier that is added to the very first interaction (incoming request)
         /// to identify the context and is passed to all components that are involved in the transaction flow
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         [JsonPropertyName("correlationId")]
         public string? CorrelationId { get; set; } = "Cropper.Blazor";
+
+        internal Options Clone() => (Options)MemberwiseClone();
     }
 }

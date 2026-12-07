@@ -21,11 +21,11 @@ namespace Cropper.Blazor.Client.Components.Docs
         [Parameter] public RenderFragment? ChildContent { get; set; }
         [Parameter] public bool DisplayFooter { get; set; }
 
-        private bool _contentDrawerOpen = true;
+        private bool ContentDrawerOpen = true;
         public event Action<Stopwatch>? Rendered;
         private readonly Dictionary<DocsPageSection, MudPageContentSection> _sectionMapper = [];
 
-        private int _sectionCount;
+        private int CurrentSectionCount;
 
         public int SectionCount
         {
@@ -33,7 +33,7 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 lock (this)
                 {
-                    return _sectionCount;
+                    return CurrentSectionCount;
                 }
             }
         }
@@ -42,7 +42,7 @@ namespace Cropper.Blazor.Client.Components.Docs
         {
             lock (this)
             {
-                return _sectionCount++;
+                return CurrentSectionCount++;
             }
         }
 
@@ -61,7 +61,7 @@ namespace Cropper.Blazor.Client.Components.Docs
         protected override void OnParametersSet()
         {
             Stopwatch = Stopwatch.StartNew();
-            _sectionCount = 0;
+            CurrentSectionCount = 0;
 
             /*for after this release is done*/
             IsDisplayView = false;

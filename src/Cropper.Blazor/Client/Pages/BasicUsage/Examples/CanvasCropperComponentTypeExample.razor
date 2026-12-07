@@ -1,56 +1,58 @@
 ﻿@using Cropper.Blazor.Models
 
 <div class="cropper-canvas-container">
-    <CropperComponent @ref="cropperComponent"
+    <CropperComponent @ref="CropperComponentRef"
                       IsErrorLoadImage="@IsErrorLoadImage"
                       ErrorLoadImageSrc="images/error300px.png"
                       ErrorLoadImageClass="error-image"
                       CropperComponentType="CropperComponentType.Canvas"
                       InputAttributes="@InputAttributes"
-                      Options="options" />
+                      Options="CropperOptions" />
 </div>
 
 @if (!IsErrorLoadImage)
 {
-    <div class="button" @onclick="SetError">
+    <button type="button" class="button" @onclick="SetError">
         Set Error
-    </div>
+    </button>
 }
 
 <style>
     .cropper-canvas-container {
-        max-height: 300px;
-        width: 100%;
-        /* These styles below are just needed for a nice button and don't related with cropper component */
+        align-items: center;
         display: flex;
         justify-content: center;
-        align-items: center;
+        max-height: 300px;
+        overflow: hidden;
+        width: 100%;
     }
 
     .error-image {
         filter: grayscale(100%);
+        height: auto;
+        max-width: 100%;
     }
 
-    /* These styles are just needed for a nice button and don't related with cropper component */
+    /* These styles are just needed for a nice button and don't relate with cropper component */
     .button {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
+        background-color: var(--mud-palette-primary);
         border: none;
         border-radius: 5px;
+        color: var(--mud-palette-primary-text, #fff);
+        cursor: pointer;
+        display: inline-block;
+        font-size: 16px;
+        padding: 10px 20px;
         text-align: center;
         text-decoration: none;
-        font-size: 16px;
-        cursor: pointer;
     }
 </style>
 
 @code {
     [Inject] private IJSRuntime? JSRuntime { get; set; }
 
-    private CropperComponent? cropperComponent = null!;
-    private Options options = new();
+    private CropperComponent? CropperComponentRef = null!;
+    private Options CropperOptions = new();
     private bool IsErrorLoadImage { get; set; } = false;
 
     public Dictionary<string, object> InputAttributes { get; set; } = new Dictionary<string, object>
@@ -60,7 +62,7 @@
 
     protected override void OnInitialized()
     {
-        options = new Options
+        CropperOptions = new Options
         {
 
         };
@@ -76,7 +78,7 @@
             // loading) is also your responsibility in this case.
             // This approach is ideal when you’re building a drawing, painting, or image editing
             // tool where you need full control over the canvas content.
-            ElementReference? canvasElementReference = cropperComponent!.GetCropperElementReference();
+            ElementReference? canvasElementReference = CropperComponentRef!.GetCropperElementReference();
 
             // Example: Fill the canvas with random colors using JavaScript
             try
@@ -96,17 +98,17 @@
             }
 
             // Initialize the cropper component after the canvas is ready
-            cropperComponent.InitCropper();
+            await CropperComponentRef.InitCropperAsync();
         }
 
         await base.OnAfterRenderAsync(firstRender);
     }
 
-    public void SetError()
+    public async Task SetError()
     {
         // You can use 'ErrorLoadImageContent' instead of 'ErrorLoadImageSrc', 'ErrorLoadImageClass'
         // parameters in cropper component to set up custom error image content
         IsErrorLoadImage = true;
-        cropperComponent!.Destroy();
+        await CropperComponentRef!.DestroyAsync();
     }
 }

@@ -19,7 +19,13 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(getCanvasAction("crop")).toBe(ACTION_SELECT);
       expect(getCanvasAction(ACTION_SELECT)).toBe(ACTION_SELECT);
       expect(getCanvasAction(ACTION_MOVE)).toBe(ACTION_MOVE);
+      expect(getCanvasAction("rotate")).toBe("rotate");
+      expect(getCanvasAction("scale")).toBe("scale");
+      expect(getCanvasAction("transform")).toBe("transform");
+      expect(getCanvasAction("ne-resize")).toBe("ne-resize");
+      expect(getCanvasAction("none")).toBe(ACTION_NONE);
       expect(getCanvasAction("other")).toBe(ACTION_NONE);
+      expect(getCanvasAction(null)).toBe(ACTION_NONE);
 
       expect(getSelectionMoveAction(ACTION_NONE)).toBe(ACTION_NONE);
       expect(getSelectionMoveAction(ACTION_MOVE)).toBe(ACTION_MOVE);
@@ -73,6 +79,7 @@ describe("cropperTemplateBuilder coverage", () => {
           disabled: true,
           scaleStep: 0.2,
           themeColor: "#111",
+          shadowRootMode: "open",
           slottable: true,
         },
         imageOptions: {
@@ -81,6 +88,7 @@ describe("cropperTemplateBuilder coverage", () => {
           scalable: false,
           skewable: false,
           translatable: false,
+          initialCenterSize: "contain",
           initialFit: "contain",
           maxFit: "cover",
           minFit: "contain",
@@ -88,6 +96,16 @@ describe("cropperTemplateBuilder coverage", () => {
           minInset: "0",
           zoomAroundCenter: true,
           alt: "img",
+          crossOrigin: "anonymous",
+          loading: "lazy",
+          decoding: "async",
+          elementtiming: "hero-img",
+          fetchPriority: "high",
+          referrerPolicy: "no-referrer",
+          srcSet: "a.jpg 1x, b.jpg 2x",
+          sizes: "100vw",
+          themeColor: "#123",
+          shadowRootMode: "open",
           slottable: true,
         },
         shadeOptions: {
@@ -98,16 +116,19 @@ describe("cropperTemplateBuilder coverage", () => {
           height: 4,
           borderRadius: "5px",
           themeColor: "#222",
+          shadowRootMode: "open",
           slottable: true,
         },
         handleOptions: {
-          action: "move",
+          action: "rotate",
           hidden: true,
           plain: false,
           themeColor: "#333",
+          shadowRootMode: "open",
           slottable: true,
         },
         selectionOptions: {
+          active: true,
           hidden: true,
           x: 1,
           y: 2,
@@ -130,6 +151,8 @@ describe("cropperTemplateBuilder coverage", () => {
           keyboard: true,
           outlined: true,
           precise: true,
+          themeColor: "#abc",
+          shadowRootMode: "open",
           slottable: true,
         },
         gridOptions: {
@@ -139,16 +162,44 @@ describe("cropperTemplateBuilder coverage", () => {
           bordered: false,
           covered: false,
           themeColor: "#444",
+          shadowRootMode: "open",
           slottable: true,
         },
-        crosshairOptions: { hidden: true, centered: false, themeColor: "#555", slottable: true },
-        moveHandleOptions: { action: "none", hidden: true, themeColor: "#666", slottable: true },
-        resizeHandleOptions: { hidden: true, themeColor: "#777", slottable: true },
+        crosshairOptions: {
+          hidden: true,
+          centered: false,
+          themeColor: "#555",
+          shadowRootMode: "open",
+          slottable: true,
+        },
+        moveHandleOptions: {
+          action: "none",
+          hidden: true,
+          themeColor: "#666",
+          shadowRootMode: "open",
+          slottable: true,
+        },
+        resizeHandleOptions: {
+          hidden: true,
+          themeColor: "#777",
+          shadowRootMode: "open",
+          slottable: true,
+        },
       } as any);
 
       expect(minimalTpl).not.toContain("<cropper-shade");
       expect(minimalTpl).not.toContain("<cropper-grid");
       expect(minimalTpl).not.toContain("<cropper-crosshair");
+      expect(minimalTpl).toContain('crossorigin="anonymous"');
+      expect(minimalTpl).toContain('loading="lazy"');
+      expect(minimalTpl).toContain('decoding="async"');
+      expect(minimalTpl).toContain('fetchpriority="high"');
+      expect(minimalTpl).toContain('referrerpolicy="no-referrer"');
+      expect(minimalTpl).toContain('srcset="a.jpg 1x, b.jpg 2x"');
+      expect(minimalTpl).toContain('sizes="100vw"');
+      expect(minimalTpl).toContain('shadow-root-mode="open"');
+      expect(minimalTpl).toContain('action="rotate"');
+      expect(minimalTpl).toContain("active");
     });
   });
 });

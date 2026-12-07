@@ -1,1 +1,16 @@
-﻿<div @ref="@CropperViewerReference" class="@Class" @attributes="@InputAttributes" />
+@if (IsStandalone)
+{
+    <cropper-viewer @ref="CropperViewerReference"
+                    class="@Class"
+                    selection="@Selection"
+                    resize="@ResizeAttribute"
+                    slottable="@SlottableAttribute"
+                    theme-color="@ThemeColor"
+                    hidden="@Hidden"
+                    shadow-root-mode="@ShadowRootMode"
+                    @attributes="@InputAttributes" />
+}
+else
+{
+    <div @ref="@CropperViewerReference" class="@Class" @attributes="@InputAttributes" />
+}

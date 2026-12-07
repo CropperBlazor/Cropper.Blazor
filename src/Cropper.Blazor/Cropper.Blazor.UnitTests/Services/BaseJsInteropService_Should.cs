@@ -7,6 +7,7 @@ using Cropper.Blazor.Testing;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Moq;
 using Xunit;
 
 namespace Cropper.Blazor.UnitTests.Services
@@ -38,6 +39,164 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             result.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task TryLoadModuleAsync_Should_Coalesce_Concurrent_Imports()
+        {
+            // arrange
+            TaskCompletionSource<IJSObjectReference> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            int importCalls = 0;
+            Mock<IJSObjectReference> mockModule = new();
+            Mock<IJSRuntime> mockJsRuntime = new();
+            mockJsRuntime
+                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Returns(() =>
+                {
+                    Interlocked.Increment(ref importCalls);
+                    return new ValueTask<IJSObjectReference>(tcs.Task);
+                });
+
+            await using TestBaseJsInterop service = new(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
+
+            // act
+            Task firstLoad = service.TryLoadModuleAsync();
+            Task secondLoad = service.TryLoadModuleAsync();
+            tcs.SetResult(mockModule.Object);
+            await Task.WhenAll(firstLoad, secondLoad);
+
+            // assert
+            importCalls.Should().Be(1);
+        }
+
+        [Fact]
+        public async Task TryLoadModuleAsync_Should_Retry_After_Previous_Failure()
+        {
+            // arrange
+            int importCalls = 0;
+            Mock<IJSObjectReference> mockModule = new();
+            Mock<IJSRuntime> mockJsRuntime = new();
+            mockJsRuntime
+                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Returns(() =>
+                {
+                    int attempt = Interlocked.Increment(ref importCalls);
+                    if (attempt == 1)
+                    {
+                        return ValueTask.FromException<IJSObjectReference>(new JSException("Transient import error"));
+                    }
+
+                    return ValueTask.FromResult(mockModule.Object);
+                });
+
+            await using TestBaseJsInterop service = new(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
+
+            // act
+            Func<Task> failedAttempt = async () => await service.TryLoadModuleAsync();
+            await failedAttempt.Should().ThrowAsync<JSException>();
+            await service.TryLoadModuleAsync();
+
+            // assert
+            importCalls.Should().Be(2);
+        }
+
+        [Fact]
+        public async Task TryLoadModuleAsync_Should_Cancel_Single_Waiter_Without_Poisoning_Shared_Load()
+        {
+            // arrange
+            TaskCompletionSource<IJSObjectReference> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Mock<IJSObjectReference> mockModule = new();
+            Mock<IJSRuntime> mockJsRuntime = new();
+            mockJsRuntime
+                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Returns(() => new ValueTask<IJSObjectReference>(tcs.Task));
+
+            await using TestBaseJsInterop service = new(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
+            using CancellationTokenSource cts = new();
+
+            // act
+            Task canceledWaiter = service.TryLoadModuleAsync(cts.Token);
+            Task healthyWaiter = service.TryLoadModuleAsync();
+
+            cts.Cancel();
+            Func<Task> awaitCanceled = async () => await canceledWaiter;
+            await awaitCanceled.Should().ThrowAsync<OperationCanceledException>();
+
+            tcs.SetResult(mockModule.Object);
+            await healthyWaiter;
+
+            // assert
+            mockJsRuntime.Verify(
+                r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task DisposeAsync_Should_Ignore_Teardown_Exceptions()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockDisconnectedModule = new();
+            mockDisconnectedModule.Setup(m => m.DisposeAsync()).ThrowsAsync(new JSDisconnectedException("Circuit disconnected"));
+
+            Mock<IJSObjectReference> mockCanceledModule = new();
+            mockCanceledModule.Setup(m => m.DisposeAsync()).ThrowsAsync(new TaskCanceledException("Canceled"));
+
+            Mock<IJSObjectReference> mockDisposedModule = new();
+            mockDisposedModule.Setup(m => m.DisposeAsync()).ThrowsAsync(new ObjectDisposedException("Module"));
+
+            TestBaseJsInterop disconnectedService = CreateServiceWithModule(mockDisconnectedModule.Object);
+            TestBaseJsInterop canceledService = CreateServiceWithModule(mockCanceledModule.Object);
+            TestBaseJsInterop disposedService = CreateServiceWithModule(mockDisposedModule.Object);
+
+            // act & assert
+            await disconnectedService.TryLoadModuleAsync();
+            await canceledService.TryLoadModuleAsync();
+            await disposedService.TryLoadModuleAsync();
+
+            Func<Task> actDisconnected = async () => await disconnectedService.DisposeAsync();
+            Func<Task> actCanceled = async () => await canceledService.DisposeAsync();
+            Func<Task> actDisposed = async () => await disposedService.DisposeAsync();
+
+            await actDisconnected.Should().NotThrowAsync();
+            await actCanceled.Should().NotThrowAsync();
+            await actDisposed.Should().NotThrowAsync();
+        }
+
+        [Fact]
+        public async Task DisposeAsync_Should_Dispose_Late_Arriving_Module_When_Disposed_During_InFlight_Import()
+        {
+            // arrange
+            TaskCompletionSource<IJSObjectReference> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Mock<IJSObjectReference> mockModule = new();
+            mockModule.Setup(m => m.DisposeAsync()).Returns(ValueTask.CompletedTask);
+
+            Mock<IJSRuntime> mockJsRuntime = new();
+            mockJsRuntime
+                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Returns(() => new ValueTask<IJSObjectReference>(tcs.Task));
+
+            TestBaseJsInterop service = new(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
+
+            // act
+            Task inFlightLoad = service.TryLoadModuleAsync();
+            await service.DisposeAsync();
+            await service.DisposeAsync();
+
+            tcs.SetResult(mockModule.Object);
+            await inFlightLoad;
+
+            // assert
+            mockModule.Verify(m => m.DisposeAsync(), Times.Once());
+        }
+
+        private TestBaseJsInterop CreateServiceWithModule(IJSObjectReference module)
+        {
+            Mock<IJSRuntime> mockJsRuntime = new();
+            mockJsRuntime
+                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .ReturnsAsync(module);
+
+            return new TestBaseJsInterop(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
         }
 
         private sealed class TestBaseJsInterop : BaseJsInterop

@@ -14,7 +14,7 @@ function parseWorkflowStructure(content, filePath) {
     errors.push(`${relPath}: missing '---' document-start marker.`);
   }
 
-  if (content.includes('\n') && !content.includes('\r\n')) {
+  if (/(?<!\r)\n/.test(content)) {
     errors.push(`${relPath}: expected CRLF line endings per .yaml-lint.yml.`);
   }
 
@@ -130,13 +130,13 @@ function parseWorkflowStructure(content, filePath) {
         continue;
       }
 
-      if (/\$\{\{\s*(github\.event\.|needs\.|matrix\.)/.test(value)) {
+      if (/\$\{\{\s*(inputs\.|github\.event\.|needs\.|matrix\.)/.test(value)) {
         errors.push(`${relPath}:${lineNo}: avoid interpolating dynamic expressions directly in 'run:'; pass via 'env:' instead.`);
       }
       continue;
     }
 
-    if (inRunBlock && /\$\{\{\s*(github\.event\.|needs\.|matrix\.)/.test(raw)) {
+    if (inRunBlock && /\$\{\{\s*(inputs\.|github\.event\.|needs\.|matrix\.)/.test(raw)) {
       errors.push(`${relPath}:${lineNo}: avoid interpolating dynamic expressions directly in 'run:' block; pass via 'env:' instead.`);
     }
   }

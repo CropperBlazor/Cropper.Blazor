@@ -16,7 +16,7 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://docs.microsoft.com/aspnet/" target="_blank">About</a>
+            <a href="https://docs.microsoft.com/aspnet/" target="_blank" rel="noopener noreferrer">About</a>
         </div>
 
         <article class="content px-4">
@@ -27,8 +27,8 @@
 
 @code {
 #if NET8_0_OR_GREATER
-    private const bool RequiresExplicitPopoverProvider = true;
+    private static readonly bool RequiresExplicitPopoverProvider = true;
 #else
-    private const bool RequiresExplicitPopoverProvider = false;
+    private static readonly bool RequiresExplicitPopoverProvider = false;
 #endif
 }

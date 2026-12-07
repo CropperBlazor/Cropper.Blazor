@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject IRenderQueueService RenderQueue
 
-@if (_showContent || RenderImmediately)
+@if (ShowContent || RenderImmediately)
 {
     @ChildContent
 }
@@ -22,8 +22,8 @@ else
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool RenderImmediately { get; set; }
 
-    private bool _showContent = false;
-    private bool _disposed = false;
+    private bool ShowContent = false;
+    private bool DisposedState = false;
     public event Action<QueuedContent>? Rendered;
     public event Action<QueuedContent>? Disposed;
 
@@ -37,9 +37,9 @@ else
     protected override void OnAfterRender(bool firstRender)
     {
         base.OnAfterRender(firstRender);
-        if (_disposed)
+        if (DisposedState)
             return;
-        if (_showContent && Rendered != null)
+        if (ShowContent && Rendered != null)
         {
             Rendered?.Invoke(this);
             Rendered = null;
@@ -48,21 +48,22 @@ else
 
     public void Render()
     {
-        if (_disposed)
+        if (DisposedState)
             return;
-        _showContent = true;
+        ShowContent = true;
         InvokeAsync(StateHasChanged);
     }
 
-    public bool IsDisposed => _disposed;
-    public bool IsRendered => _showContent;
+    public bool IsDisposed => DisposedState;
+    public bool IsRendered => ShowContent;
 
     public void Dispose()
     {
-        _disposed = true;
+        DisposedState = true;
         Rendered = null;
-        if (!_showContent)
+        if (!ShowContent)
             Disposed?.Invoke(this);
         Disposed = null;
+        GC.SuppressFinalize(this);
     }
 }

@@ -1,5 +1,4 @@
 @page "/demo"
-@implements IBrowserViewportObserver
 @layout LandingLayout
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 0.9)]
 
@@ -17,8 +16,8 @@
            Keywords="@(new[] { "demo", "cropper studio", "Cropper.js v2", "Blazor" })" />
 
 @* Hidden file inputs for non-blocking zero-copy background ImageReceiver upload & replace *@
-<InputFile @ref="_importInputFile" id="imageInput" OnChange="InputFileChangeAsync" accept="image/*" hidden />
-<InputFile @ref="_replaceInputFile" id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" hidden />
+<InputFile @ref="ImportInputFile" id="imageInput" OnChange="InputFileChangeAsync" accept="image/*" hidden />
+<InputFile @ref="ReplaceInputFile" id="imageReplaceInput" OnChange="ReplaceImageAsync" accept="image/*" hidden />
 
 <div class="studio-page-root">
     @* ===================================================================== *@
@@ -364,7 +363,7 @@
                     <CropperDemoLiveSelection @ref="LiveSelection"
                                               CropperState="CropperState"
                                               ActiveSelectionVersion="ActiveSelectionVersion"
-                                              RelatedImageSources="RelatedImageSources"
+                                              RelatedImageSources="_relatedImageSources"
                                               RelatedImageSelected="ReplaceImageFromRelatedSectionAsync" />
 
                     <MudPaper Class="pa-3 mt-3 studio-subcard" Outlined="true">
@@ -631,7 +630,7 @@
                             Apply common dimension, zoom, and free aspect-ratio constraints in 1 click, or open the docked Limits tab for fine-tuning.
                         </MudText>
                         <div class="d-flex flex-wrap gap-2" data-testid="limits-dialog-presets">
-                            <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="ApplyLimitsAvatarPreset" data-testid="preset-limits-avatar">Avatar (128–512px)</MudButton>
+                            <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="ApplyLimitsAvatarPresetAsync" data-testid="preset-limits-avatar">Avatar (128–512px)</MudButton>
                             <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="ApplyLimitsZoomLockPresetAsync" data-testid="preset-limits-zoom-lock">Zoom Lock (0.5x–2.0x)</MudButton>
                             <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="ApplyLimitsFreeRatioRangePresetAsync" data-testid="preset-limits-free-ratio">Free Ratio (0.5–2.0)</MudButton>
                             <MudButton Color="Color.Default" Variant="Variant.Outlined" OnClick="ApplyLimitsClearPresetAsync" data-testid="preset-limits-clear">Clear Limits</MudButton>

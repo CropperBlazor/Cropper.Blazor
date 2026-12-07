@@ -10,18 +10,18 @@ namespace Cropper.Blazor.Client.Components.Demo
 {
     public partial class ZoomRatioSettings
     {
-        private decimal? minZoomRatio = null;
-        private decimal? maxZoomRatio = null;
+        private decimal? MinZoomRatioValue = null;
+        private decimal? MaxZoomRatioValue = null;
 
         private decimal? MinZoomRatio
         {
-            get => minZoomRatio;
+            get => MinZoomRatioValue;
             set
             {
-                minZoomRatio = value is <= 0 ? 0.01m : value;
-                if (minZoomRatio is not null && maxZoomRatio is not null && minZoomRatio > maxZoomRatio)
+                MinZoomRatioValue = value is <= 0 ? 0.01m : value;
+                if (MinZoomRatioValue is not null && MaxZoomRatioValue is not null && MinZoomRatioValue > MaxZoomRatioValue)
                 {
-                    maxZoomRatio = minZoomRatio;
+                    MaxZoomRatioValue = MinZoomRatioValue;
                 }
 
                 InvokeAsync(ApplyZoomRulesForCropperAsync);
@@ -30,13 +30,13 @@ namespace Cropper.Blazor.Client.Components.Demo
 
         private decimal? MaxZoomRatio
         {
-            get => maxZoomRatio;
+            get => MaxZoomRatioValue;
             set
             {
-                maxZoomRatio = value is <= 0 ? 0.01m : value;
-                if (maxZoomRatio is not null && minZoomRatio is not null && maxZoomRatio < minZoomRatio)
+                MaxZoomRatioValue = value is <= 0 ? 0.01m : value;
+                if (MaxZoomRatioValue is not null && MinZoomRatioValue is not null && MaxZoomRatioValue < MinZoomRatioValue)
                 {
-                    minZoomRatio = maxZoomRatio;
+                    MinZoomRatioValue = MaxZoomRatioValue;
                 }
 
                 InvokeAsync(ApplyZoomRulesForCropperAsync);
@@ -69,16 +69,16 @@ namespace Cropper.Blazor.Client.Components.Demo
 
         public async Task ApplyLimitsAsync(decimal? min, decimal? max)
         {
-            minZoomRatio = min is <= 0 ? 0.01m : min;
-            maxZoomRatio = max is <= 0 ? 0.01m : max;
+            MinZoomRatioValue = min is <= 0 ? 0.01m : min;
+            MaxZoomRatioValue = max is <= 0 ? 0.01m : max;
             await ApplyZoomRulesForCropperAsync();
             StateHasChanged();
         }
 
         public async Task ResetAsync()
         {
-            minZoomRatio = null;
-            maxZoomRatio = null;
+            MinZoomRatioValue = null;
+            MaxZoomRatioValue = null;
             OldRatio = null;
             CurrentRatio = null;
 
@@ -110,12 +110,12 @@ namespace Cropper.Blazor.Client.Components.Demo
             if (MinZoomRatio is not null && MinZoomRatio > currentZoomRatio)
             {
                 ContainerData containerData = await CropperComponent.GetContainerDataAsync();
-                CropperComponent.ZoomTo((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
+                await CropperComponent.ZoomToAsync((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
             }
             else if (MaxZoomRatio is not null && currentZoomRatio > MaxZoomRatio)
             {
                 ContainerData containerData = await CropperComponent.GetContainerDataAsync();
-                CropperComponent.ZoomTo((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
+                await CropperComponent.ZoomToAsync((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
             }
         }
 

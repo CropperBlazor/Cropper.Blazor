@@ -1,31 +1,31 @@
-@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
 @using Cropper.Blazor.Events.CropEvent;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
             <div class="dimensions-example-cropper-container" data-testid="dimensions-min-max-example">
                 <CropperComponent Class="big-img"
-                                  @ref="cropperComponent"
+                                  @ref="CropperComponentRef"
                                   Src="images/dolphin.jpg"
-                                  Options="CropperOptions"
+                                  Options="_cropperOptions"
                                   OnCropEvent="OnCropEvent" />
             </div>
         </MudPaper>
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            @if (currentCropperData != null)
+            @if (CurrentCropperData != null)
             {
                 // Current crop box data
-                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="currentCropperData.X" Step=".2M" Label="X" Variant="Variant.Text" data-testid="dimensions-current-x"
+                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="CurrentCropperData.X" Step=".2M" Label="X" Variant="Variant.Text" data-testid="dimensions-current-x"
                                  Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Margin="Margin.Dense" Format="N4" />
-                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="currentCropperData.Y" Label="Y" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-y"
+                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="CurrentCropperData.Y" Label="Y" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-y"
                                  Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Margin="Margin.Dense" Format="N4" />
-                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="currentCropperData.Width" Label="Width" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-width"
+                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="CurrentCropperData.Width" Label="Width" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-width"
                                  Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Margin="Margin.Dense" Format="N4" />
-                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="currentCropperData.Height" Label="Height" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-height"
+                <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="CurrentCropperData.Height" Label="Height" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-height"
                                  Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Margin="Margin.Dense" Format="N4" />
             }
         </MudPaper>
@@ -33,21 +33,21 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-    private CropperData currentCropperData = null!;
+    private CropperComponent? CropperComponentRef = null!;
+    private CropperData CurrentCropperData = null!;
 
     // Minimum and maximum cropped dimensions settings
-    private static decimal minCroppedWidth = 320;
-    private static decimal minCroppedHeight = 160;
-    private static decimal maxCroppedWidth = 480;
-    private static decimal maxCroppedHeight = 320;
+    private const decimal MinCroppedWidth = 320;
+    private const decimal MinCroppedHeight = 160;
+    private const decimal MaxCroppedWidth = 480;
+    private const decimal MaxCroppedHeight = 320;
 
-    private Options CropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         SetDataOptions = new SetDataOptions
         {
-            Width = (minCroppedWidth + maxCroppedWidth) / 2,
-            Height = (minCroppedHeight + maxCroppedHeight) / 2
+            Width = (MinCroppedWidth + MaxCroppedWidth) / 2,
+            Height = (MinCroppedHeight + MaxCroppedHeight) / 2
         },
     };
 
@@ -61,12 +61,12 @@
         CropperData cropperData = cropJSEvent.Detail;
         decimal width = Math.Round(cropperData.Width ?? 0);
         decimal height = Math.Round(cropperData.Height ?? 0);
-        decimal nextWidth = Math.Max(minCroppedWidth, Math.Min(maxCroppedWidth, width));
-        decimal nextHeight = Math.Max(minCroppedHeight, Math.Min(maxCroppedHeight, height));
+        decimal nextWidth = Math.Max(MinCroppedWidth, Math.Min(MaxCroppedWidth, width));
+        decimal nextHeight = Math.Max(MinCroppedHeight, Math.Min(MaxCroppedHeight, height));
 
         if (Math.Abs(nextWidth - width) > 0.5m || Math.Abs(nextHeight - height) > 0.5m)
         {
-            currentCropperData = new CropperData
+            CurrentCropperData = new CropperData
             {
                 X = cropperData.X,
                 Y = cropperData.Y,
@@ -77,17 +77,20 @@
                 ScaleY = cropperData.ScaleY
             };
 
-            cropperComponent?.SetData(new SetDataOptions
+            if (CropperComponentRef is not null)
             {
-                X = cropperData.X,
-                Y = cropperData.Y,
-                Width = nextWidth,
-                Height = nextHeight
-            });
+                _ = InvokeAsync(() => CropperComponentRef.SetDataAsync(new SetDataOptions
+                {
+                    X = cropperData.X,
+                    Y = cropperData.Y,
+                    Width = nextWidth,
+                    Height = nextHeight
+                }).AsTask());
+            }
         }
         else
         {
-            currentCropperData = cropperData;
+            CurrentCropperData = cropperData;
         }
 
         StateHasChanged();

@@ -15,7 +15,7 @@ namespace Cropper.Blazor.Client.Pages
         {
             (width, height) = ClampSelectionDimensions(width, height);
 
-            CropperComponent!.ChangeSelection(0, 0, width, height);
+            await CropperComponent!.ChangeSelectionAsync(0, 0, width, height);
             UpdateCurrentAspectRatio(width, height);
         }
 
@@ -27,16 +27,16 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeCropper();
             await Task.Delay(150);
 
-            CropperComponent!.ChangeSelectionByIndex(0, 24, 24, 120, 90);
-            CropperComponent.SetSelectionShapeByIndex(0, GetCropperFaceValue(CropperFace.Circle));
+            await CropperComponent!.ChangeSelectionByIndexAsync(0, 24, 24, 120, 90);
+            await CropperComponent.SetSelectionShapeByIndexAsync(0, GetCropperFaceValue(CropperFace.Circle));
 
             await CreateSelectionOnCanvasAsync(168, 40, 110, 110);
-            CropperComponent.ChangeSelectionByIndex(1, 168, 40, 110, 110);
-            CropperComponent.SetSelectionShapeByIndex(1, GetCropperFaceValue(CropperFace.Pentagon));
+            await CropperComponent.ChangeSelectionByIndexAsync(1, 168, 40, 110, 110);
+            await CropperComponent.SetSelectionShapeByIndexAsync(1, GetCropperFaceValue(CropperFace.Pentagon));
 
             await CreateSelectionOnCanvasAsync(300, 48, 130, 80);
-            CropperComponent.ChangeSelectionByIndex(2, 300, 48, 130, 80);
-            CropperComponent.SetSelectionShapeByIndex(2, GetCropperFaceValue(CropperFace.Arrow));
+            await CropperComponent.ChangeSelectionByIndexAsync(2, 300, 48, 130, 80);
+            await CropperComponent.SetSelectionShapeByIndexAsync(2, GetCropperFaceValue(CropperFace.Arrow));
             await RefreshSelectionItemsAsync();
         }
 
@@ -105,7 +105,7 @@ namespace Cropper.Blazor.Client.Pages
                 return;
             }
 
-            CropperComponent!.RemoveSelectionByIndex(selectionIndex);
+            await CropperComponent!.RemoveSelectionByIndexAsync(selectionIndex);
             await Task.Delay(50);
             ActiveSelectionVersion++;
             await CropperState.NotifyCropperInitializedAsync(CropperComponent!);
@@ -140,7 +140,7 @@ namespace Cropper.Blazor.Client.Pages
 
             for (int selectionIndex = selectionCount - 1; selectionIndex >= MaximumSelectionCount; selectionIndex--)
             {
-                CropperComponent.RemoveSelectionByIndex(selectionIndex);
+                await CropperComponent.RemoveSelectionByIndexAsync(selectionIndex);
             }
 
             await Task.Delay(50);
@@ -173,8 +173,8 @@ namespace Cropper.Blazor.Client.Pages
 
             (decimal limitedWidth, decimal limitedHeight) = ClampSelectionDimensions(selectionIndex, width, height);
 
-            CropperComponent.ChangeSelectionByIndex(selectionIndex, x, y, limitedWidth, limitedHeight, GetSelectionAspectRatio(selectionIndex, cropperFace));
-            CropperComponent.SetSelectionShapeByIndex(selectionIndex, GetCropperFaceValue(cropperFace));
+            await CropperComponent.ChangeSelectionByIndexAsync(selectionIndex, x, y, limitedWidth, limitedHeight, GetSelectionAspectRatio(selectionIndex, cropperFace));
+            await CropperComponent.SetSelectionShapeByIndexAsync(selectionIndex, GetCropperFaceValue(cropperFace));
             await RefreshSelectionItemsAsync();
         }
 
@@ -253,7 +253,7 @@ namespace Cropper.Blazor.Client.Pages
 
             (decimal width, decimal height) = ClampSelectionDimensions(selectionIndex, selection.Width, selection.Height, selection.AspectRatio);
 
-            CropperComponent!.ChangeSelectionByIndex(
+            await CropperComponent!.ChangeSelectionByIndexAsync(
                 selectionIndex,
                 Math.Max(0, selection.X + offsetX),
                 Math.Max(0, selection.Y + offsetY),
@@ -281,7 +281,7 @@ namespace Cropper.Blazor.Client.Pages
 
             (width, height) = ClampSelectionDimensions(selectionIndex, width, height, selection.AspectRatio);
 
-            CropperComponent!.ChangeSelectionByIndex(
+            await CropperComponent!.ChangeSelectionByIndexAsync(
                 selectionIndex,
                 selection.X,
                 selection.Y,
@@ -300,7 +300,7 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task SetSelectionCardFigureAsync(int selectionIndex, string? shape)
         {
-            CropperComponent!.SetSelectionShapeByIndex(selectionIndex, shape ?? GetCropperFaceValue(CropperFace.Default));
+            await CropperComponent!.SetSelectionShapeByIndexAsync(selectionIndex, shape ?? GetCropperFaceValue(CropperFace.Default));
             ActiveSelectionVersion++;
             await RefreshSelectionItemsAsync();
         }
@@ -312,10 +312,10 @@ namespace Cropper.Blazor.Client.Pages
 
         private CropperDemoSelectionLimitSettings GetSelectionLimits(int selectionIndex)
         {
-            if (!SelectionLimits.TryGetValue(selectionIndex, out CropperDemoSelectionLimitSettings? limits))
+            if (!_selectionLimits.TryGetValue(selectionIndex, out CropperDemoSelectionLimitSettings? limits))
             {
                 limits = new CropperDemoSelectionLimitSettings();
-                SelectionLimits[selectionIndex] = limits;
+                _selectionLimits[selectionIndex] = limits;
             }
 
             return limits;
@@ -377,14 +377,14 @@ namespace Cropper.Blazor.Client.Pages
             (decimal width, decimal height) = ClampSelectionDimensions(selectionIndex, selection.Width, selection.Height, selection.AspectRatio);
             decimal? aspectRatio = GetSelectionConstrainedAspectRatio(selectionIndex, selection.AspectRatio);
 
-            CropperComponent!.ChangeSelectionByIndex(selectionIndex, selection.X, selection.Y, width, height, aspectRatio);
+            await CropperComponent!.ChangeSelectionByIndexAsync(selectionIndex, selection.X, selection.Y, width, height, aspectRatio);
             ActiveSelectionVersion++;
             await RefreshSelectionItemsAsync();
         }
 
         private async Task CreateSelectionOnCanvasAsync(decimal x, decimal y, decimal width, decimal height)
         {
-            CropperComponent!.CreateSelection(x, y, width, height);
+            await CropperComponent!.CreateSelectionAsync(x, y, width, height);
             ActiveSelectionVersion++;
             await Task.Delay(50);
         }
@@ -481,19 +481,19 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task CenterSelectionAsync()
         {
-            CropperComponent!.CenterSelection();
+            await CropperComponent!.CenterSelectionAsync();
         }
 
         private async Task ClearSelectionAsync()
         {
-            _isSelectionClearing = true;
+            IsSelectionClearing = true;
             LiveSelection?.ClearCropData();
-            CropperComponent!.ClearSelection();
+            await CropperComponent!.ClearSelectionAsync();
         }
 
         private async Task MoveSelectionToOriginAsync()
         {
-            CropperComponent!.MoveSelectionTo(0, 0);
+            await CropperComponent!.MoveSelectionToAsync(0, 0);
         }
 
         private async Task RefreshCurrentCropperAsync()
@@ -503,7 +503,7 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task ResetSelectionAsync()
         {
-            CropperComponent!.ResetSelection();
+            await CropperComponent!.ResetSelectionAsync();
         }
     }
 }

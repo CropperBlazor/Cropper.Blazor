@@ -1,22 +1,22 @@
-@using Cropper.Blazor.Models;
-@using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.CropMoveEvent;
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropMoveEvent
+@using Cropper.Blazor.Models
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
-            <div class="img-container">
-                <CropperComponent Class="big-img" @ref="cropperComponent" Src="images/Odesa.jpg"
-                                  Options="cropperOptions" OnCropMoveEvent="OnCropMoveEvent" />
+            <div class="min-max-aspect-ratio-container">
+                <CropperComponent Class="big-img" @ref="CropperComponentRef" Src="images/Odesa.jpg"
+                                  Options="_cropperOptions" OnCropMoveEvent="OnCropMoveEvent" />
             </div>
         </MudPaper>
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="minAspectRatio" Label="Min aspect ratio"
+            <MudNumericField Class="mb-2" @bind-Value="MinAspectRatio" Label="Min aspect ratio"
                              ReadOnly="true" HideSpinButtons="true">
             </MudNumericField>
-            <MudNumericField Class="mb-2" @bind-Value="maxAspectRatio" Label="Max aspect ratio"
+            <MudNumericField Class="mb-2" @bind-Value="MaxAspectRatio" Label="Max aspect ratio"
                              ReadOnly="true" HideSpinButtons="true">
             </MudNumericField>
             <div class="d-flex gap-x-6 align-end mb-2">
@@ -31,63 +31,90 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef = null!;
 
     // Minimum and maximum aspect ratio settings
-    private static decimal? minAspectRatio = 1;
-    private static decimal? maxAspectRatio = 2;
+    private static decimal? MinAspectRatio = 1;
+    private static decimal? MaxAspectRatio = 2;
 
     public decimal CurrentAspectRatio { get; set; } = 1;
 
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         InitialAspectRatio = (decimal)1,
         AspectRatio = 0,
     };
 
-    public async void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveJSEvent)
+    public void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveJSEvent)
     {
-        CropBoxData cropBoxData = await cropperComponent!.GetCropBoxDataAsync();
+        _ = InvokeAsync(HandleCropMoveAsync);
+    }
 
-        if (cropBoxData.Height != 0)
+    private async Task HandleCropMoveAsync()
+    {
+        if (CropperComponentRef is null)
         {
-            CurrentAspectRatio = cropBoxData.Width / cropBoxData.Height;
+            return;
+        }
 
-            if (minAspectRatio is not null || maxAspectRatio is not null)
+        try
+        {
+            CropBoxData cropBoxData = await CropperComponentRef.GetCropBoxDataAsync();
+
+            if (cropBoxData.Height != 0)
             {
-                if (CurrentAspectRatio < minAspectRatio)
+                CurrentAspectRatio = cropBoxData.Width / cropBoxData.Height;
+
+                if (MinAspectRatio is not null || MaxAspectRatio is not null)
                 {
-                    cropperComponent!.SetCropBoxData(new SetCropBoxDataOptions
+                    if (CurrentAspectRatio < MinAspectRatio)
+                    {
+                        await CropperComponentRef.SetCropBoxDataAsync(new SetCropBoxDataOptions
                         {
-                            Width = cropBoxData.Height * minAspectRatio
+                            Width = cropBoxData.Height * MinAspectRatio
                         });
-                }
-                else if (CurrentAspectRatio > maxAspectRatio)
-                {
-                    cropperComponent!.SetCropBoxData(new SetCropBoxDataOptions
+                    }
+                    else if (CurrentAspectRatio > MaxAspectRatio)
+                    {
+                        await CropperComponentRef.SetCropBoxDataAsync(new SetCropBoxDataOptions
                         {
-                            Width = cropBoxData.Height * maxAspectRatio
+                            Width = cropBoxData.Height * MaxAspectRatio
                         });
+                    }
                 }
             }
+            else
+            {
+                CurrentAspectRatio = 0;
+            }
+
+            StateHasChanged();
         }
-        else
+        catch (JSException)
         {
-            CurrentAspectRatio = 0;
         }
-        StateHasChanged();
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 }
 
 <style>
-    .big-img {
+    .min-max-aspect-ratio-container {
         max-height: 400px;
-        /* This rule is very important, please don't ignore this */
         max-width: 100%;
+        width: 100%;
     }
 
-    .img-container {
+    .min-max-aspect-ratio-container .big-img {
         max-height: 400px;
+        /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 </style>

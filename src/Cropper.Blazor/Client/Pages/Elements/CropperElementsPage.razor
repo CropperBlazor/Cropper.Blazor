@@ -1,0 +1,158 @@
+@page "/examples/elements"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.Elements.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Elements - Cropper.Blazor"
+           Overview="Configure all 8 Cropper.js v2 custom elements in Blazor using declarative child components inside CropperComponent, standalone first-class Blazor Web Component wrappers, or custom HTML templates."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Elements",
+                "Cropper.js v2 custom elements",
+                "CropperCanvas",
+                "CropperImage",
+                "CropperSelection",
+                "CropperShade",
+                "CropperHandle",
+                "CropperGrid",
+                "CropperCrosshair",
+                "CropperViewer",
+                "Options.Template"
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Cropper.js v2 Elements"
+                    SubTitle="Compose all 8 Cropper.js v2 Web Components declaratively inside CropperComponent, as standalone Blazor element wrappers, or through a custom HTML template." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="All 8 Cropper.js v2 Elements">
+                <Description>
+                    Cropper.Blazor v2 exposes every Cropper.js v2 custom element in two complementary styles:
+                    <b>declarative child option components</b> nested inside <CodeInline>&lt;CropperComponent&gt;</CodeInline>,
+                    and <b>standalone Blazor custom element wrappers</b> you can compose directly in Razor markup.
+
+                    <MudSimpleTable Outlined="true" Dense="true" Hover="true" Class="mt-4">
+                        <thead>
+                            <tr>
+                                <th>HTML Custom Element</th>
+                                <th>Standalone Component</th>
+                                <th>Declarative Child Component</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-canvas&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperCanvas">CropperCanvas</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperCanvasElement">CropperCanvasElement</MudLink></td>
+                                <td>Root interactive stage handling pointer/wheel input, background grid, and theme color.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-image&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperImage">CropperImage</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperImageElement">CropperImageElement</MudLink></td>
+                                <td>Transformable source image supporting fit modes, rotation, scaling, skewing, and translation.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-selection&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperSelection">CropperSelection</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperSelectionElement">CropperSelectionElement</MudLink></td>
+                                <td>Movable, resizable crop region with aspect ratio, coverage, keyboard, border radius, and multi-selection support.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-shade&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperShade">CropperShade</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperShadeElement">CropperShadeElement</MudLink></td>
+                                <td>Dimmed overlay framing the active selection cutout, programmable with <CodeInline>ChangeShade</CodeInline> / <CodeInline>ResetShade</CodeInline>.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-handle&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperHandle">CropperHandle</MudLink></td>
+                                <td>
+                                    <MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperHandleElement">CropperHandleElement</MudLink> /
+                                    <MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperResizeHandleElement">CropperResizeHandleElement</MudLink>
+                                </td>
+                                <td>Interactive pointer handles for select, move, and directional resize actions.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-grid&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperGrid">CropperGrid</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperGridElement">CropperGridElement</MudLink></td>
+                                <td>Configurable row/column alignment grid overlay inside a selection.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-crosshair&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperCrosshair">CropperCrosshair</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperCrosshairElement">CropperCrosshairElement</MudLink></td>
+                                <td>Center reticle indicator displayed inside the active selection.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-viewer&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperViewer">CropperViewer</MudLink></td>
+                                <td><span class="mud-text-secondary">Bound via <CodeInline>CropperState</CodeInline> or <CodeInline>Selection</CodeInline></span></td>
+                                <td>Live Shadow DOM preview synchronized with an active, indexed, or selector-targeted selection.</td>
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+                </Description>
+            </SectionHeader>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Declarative Child Option Components inside CropperComponent">
+                <Description>
+                    Nest declarative <CodeInline>*Element</CodeInline> components inside <CodeInline>&lt;CropperComponent&gt;</CodeInline>
+                    to configure canvas, image, shade, handles, selection, grid, crosshair, and resize handles without building a large
+                    <CodeInline>Options</CodeInline> object in C#. Use <CodeInline>ChangeShade</CodeInline> and <CodeInline>ResetShade</CodeInline>
+                    to update the shade cutout dynamically at runtime.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(DeclarativeElementsExample)">
+                <DeclarativeElementsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Standalone Custom Element Composition">
+                <Description>
+                    Compose <CodeInline>&lt;CropperCanvas&gt;</CodeInline>, <CodeInline>&lt;CropperImage&gt;</CodeInline>,
+                    <CodeInline>&lt;CropperShade&gt;</CodeInline>, <CodeInline>&lt;CropperHandle&gt;</CodeInline>,
+                    <CodeInline>&lt;CropperSelection&gt;</CodeInline>, <CodeInline>&lt;CropperGrid&gt;</CodeInline>,
+                    <CodeInline>&lt;CropperCrosshair&gt;</CodeInline>, and <CodeInline>&lt;CropperViewer&gt;</CodeInline>
+                    directly in Razor without <CodeInline>&lt;CropperComponent&gt;</CodeInline>.
+                    Each wrapper automatically loads the Cropper.js v2 custom element bundle and binds <CodeInline>Selection="#standalone-selection"</CodeInline>
+                    with live <CodeInline>CropperViewerResize</CodeInline> switching.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(StandaloneElementsExample)">
+                <StandaloneElementsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Custom HTML Template via Options.Template">
+                <Description>
+                    When you need complete control over the generated Cropper.js v2 DOM tree while keeping
+                    <CodeInline>&lt;CropperComponent&gt;</CodeInline>'s C# commands, events, and background export pipelines,
+                    supply a custom HTML markup string through <CodeInline>Options.Template</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(CustomTemplateExample)">
+                <CustomTemplateExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+
+@code {
+    private static readonly Dictionary<string, object> ExternalLinkAttributes = new()
+    {
+        { "rel", "noopener noreferrer" }
+    };
+}
+

@@ -1,17 +1,34 @@
-﻿using System.Reflection;
+using System.Collections.Concurrent;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml;
 
 namespace Cropper.Blazor.Shared.Extensions
 {
-    public static class XmlDocumentationExtension
+    public static partial class XmlDocumentationExtension
     {
-        public static IEnumerable<PropertyInfo> GetPropertyInfosWithAttribute<AttributeType>(this Type type)
-            where AttributeType : Attribute
+        private static readonly object AssemblyLoadLock = new();
+        private static readonly HashSet<Assembly> LoadedAssemblies = new();
+        private static readonly ConcurrentDictionary<string, string> LoadedXmlDocumentation = new(StringComparer.Ordinal);
+
+        [GeneratedRegex("`.*")]
+        private static partial Regex GenericBacktickSuffixRegex();
+
+        [GeneratedRegex(@"`\d+")]
+        private static partial Regex GenericArityRegex();
+
+        [GeneratedRegex(@"\[.*\]")]
+        private static partial Regex BracketedSuffixRegex();
+
+        [GeneratedRegex(@"<param name=""([^""]*)"">.*?</param>")]
+        private static partial Regex ParamElementRegex();
+
+        public static IEnumerable<PropertyInfo> GetPropertyInfosWithAttribute<TAttribute>(this Type type)
+            where TAttribute : Attribute
         {
             foreach (var propertyInfo in GetPropertyInfos(type))
             {
-                if (propertyInfo.GetCustomAttributes(typeof(AttributeType), true).Length > 0)
+                if (propertyInfo.GetCustomAttributes(typeof(TAttribute), true).Length > 0)
                 {
                     yield return propertyInfo;
                 }
@@ -45,21 +62,24 @@ namespace Cropper.Blazor.Shared.Extensions
         {
             var genericParameters = new Queue<Type>();
             foreach (var x in type.GetGenericArguments())
+            {
                 genericParameters.Enqueue(x);
+            }
+
             return ConvertToCsharpSource(type);
 
-            string ConvertToCsharpSource(Type type)
+            string ConvertToCsharpSource(Type currentType)
             {
-                _ = type ?? throw new ArgumentNullException(nameof(type));
-                var result = type.IsNested && type.DeclaringType is not null
-                    ? ConvertToCsharpSource(type.DeclaringType) + "."
-                    : ""; //: type.Namespace + ".";
-                result += Regex.Replace(type.Name, "`.*", string.Empty);
-                if (type.IsGenericType)
+                _ = currentType ?? throw new ArgumentNullException(nameof(currentType));
+                var result = currentType.IsNested && currentType.DeclaringType is not null
+                    ? ConvertToCsharpSource(currentType.DeclaringType) + "."
+                    : "";
+                result += GenericBacktickSuffixRegex().Replace(currentType.Name, string.Empty);
+                if (currentType.IsGenericType)
                 {
                     result += "<";
                     var firstIteration = true;
-                    foreach (var generic in type.GetGenericArguments())
+                    foreach (var _ in currentType.GetGenericArguments())
                     {
                         if (genericParameters.Count <= 0)
                         {
@@ -82,36 +102,34 @@ namespace Cropper.Blazor.Shared.Extensions
 
         #region XML Code Documentation
 
-        public static HashSet<Assembly> LoadedAssemblies = new();
-        public static Dictionary<string, string> LoadedXmlDocumentation = new();
-
         public static void LoadXmlDocumentation(Assembly assembly)
         {
-            string xmlFilePath;
+            lock (AssemblyLoadLock)
+            {
+                if (LoadedAssemblies.Contains(assembly))
+                {
+                    return;
+                }
 
-            if (LoadedAssemblies.Contains(assembly))
-            {
-                return;
-            }
+                string xmlFilePath;
+                var directoryPath = assembly.GetDirectoryPath();
+                if (!string.IsNullOrEmpty(directoryPath))
+                {
+                    xmlFilePath = Path.Combine(directoryPath, assembly.GetName().Name + ".xml");
+                }
+                else
+                {
+                    xmlFilePath = assembly.GetName().Name + ".xml";
+                }
 
-            var directoryPath = assembly.GetDirectoryPath();
-            if (!string.IsNullOrEmpty(directoryPath))
-            {
-                xmlFilePath = Path.Combine(directoryPath, assembly.GetName().Name + ".xml");
-            }
-            else
-            {
-                xmlFilePath = assembly.GetName().Name + ".xml";
-            }
+                if (File.Exists(xmlFilePath))
+                {
+                    using var streamReader = new StreamReader(xmlFilePath);
+                    LoadXmlDocumentation(streamReader);
+                }
 
-            if (File.Exists(xmlFilePath))
-            {
-                using var streamReader = new StreamReader(xmlFilePath);
-                LoadXmlDocumentation(streamReader);
+                LoadedAssemblies.Add(assembly);
             }
-            // currently marking assembly as loaded even if the XML file was not found
-            // may want to adjust in future, but I think this is good for now
-            LoadedAssemblies.Add(assembly);
         }
 
         /// <summary>Loads the XML code documentation into memory so it can be accessed by extension methods on reflection types.</summary>
@@ -131,10 +149,10 @@ namespace Cropper.Blazor.Shared.Extensions
             {
                 if (xmlReader.NodeType == XmlNodeType.Element && xmlReader.Name == "member")
                 {
-                    var raw_name = xmlReader["name"];
-                    if (!string.IsNullOrEmpty(raw_name))
+                    var rawName = xmlReader["name"];
+                    if (!string.IsNullOrEmpty(rawName))
                     {
-                        LoadedXmlDocumentation[raw_name] = xmlReader.ReadInnerXml();
+                        LoadedXmlDocumentation[rawName] = xmlReader.ReadInnerXml();
                     }
                 }
             }
@@ -143,8 +161,11 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <summary>Clears the currently loaded XML documentation.</summary>
         public static void ClearXmlDocumentation()
         {
-            LoadedAssemblies.Clear();
-            LoadedXmlDocumentation.Clear();
+            lock (AssemblyLoadLock)
+            {
+                LoadedAssemblies.Clear();
+                LoadedXmlDocumentation.Clear();
+            }
         }
 
         /// <summary>Gets the XML documentation on a type.</summary>
@@ -161,6 +182,7 @@ namespace Cropper.Blazor.Shared.Extensions
 
         /// <summary>Gets the XML documentation on a method.</summary>
         /// <param name="methodInfo">The method to get the XML documentation of.</param>
+        /// <param name="isProperty">Whether the method represents a property accessor.</param>
         /// <returns>The XML documentation on the method.</returns>
         /// <remarks>The XML documentation must be loaded into memory for this function to work.</remarks>
         public static string? GetDocumentation(this MethodInfo methodInfo, bool isProperty = false)
@@ -197,7 +219,7 @@ namespace Cropper.Blazor.Shared.Extensions
                 string.Empty;
             var parametersString =
                 parameterInfos.Length > 0 ?
-                "(" + string.Join(",", methodInfo.GetParameters().Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))).Replace("MudBlazor.Docs.Models.T", "`0") + ")" :
+                "(" + string.Join(",", parameterInfos.Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))) + ")" :
                 string.Empty;
 
             var key =
@@ -244,7 +266,7 @@ namespace Cropper.Blazor.Shared.Extensions
             var memberNameString = "#ctor";
             var parametersString =
                 parameterInfos.Length > 0 ?
-                "(" + string.Join(",", constructorInfo.GetParameters().Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))) + ")" :
+                "(" + string.Join(",", parameterInfos.Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))) + ")" :
                 string.Empty;
 
             var key =
@@ -296,13 +318,8 @@ namespace Cropper.Blazor.Shared.Extensions
                 }
                 else
                 {
-                    // Hopefully this will never hit. At the time of writing
-                    // this code, type.HasElementType is only true if the type
-                    // is a pointer, array, or by reference.
-                    throw new Exception(nameof(GetXmlDocumentationFormattedString) +
-                        " encountered an unhandled element type. " +
-                        "Please submit this issue to the Towel GitHub repository. " +
-                        "https://github.com/ZacharyPatten/Towel/issues/new/choose");
+                    throw new NotSupportedException(
+                        $"{nameof(GetXmlDocumentationFormattedString)} encountered an unhandled element type '{type.FullName}'.");
                 }
             }
             else
@@ -316,8 +333,8 @@ namespace Cropper.Blazor.Shared.Extensions
                     : type.Namespace + ".";
 
                 string typeNameString = isMethodParameter
-                    ? typeNameString = Regex.Replace(type.Name, @"`\d+", string.Empty)
-                    : typeNameString = type.Name;
+                    ? GenericArityRegex().Replace(type.Name, string.Empty)
+                    : type.Name;
 
                 var genericArgumentsString = type.IsGenericType && isMethodParameter
                     ? "{" + string.Join(",",
@@ -400,8 +417,8 @@ namespace Cropper.Blazor.Shared.Extensions
 
         public static string XmlDocumentationKeyHelper(string? typeFullNameString, string? memberNameString)
         {
-            var key = Regex.Replace(typeFullNameString ?? string.Empty, @"\[.*\]", string.Empty).Replace('+', '.');
-            if (!(memberNameString is null))
+            var key = BracketedSuffixRegex().Replace(typeFullNameString ?? string.Empty, string.Empty).Replace('+', '.');
+            if (memberNameString is not null)
             {
                 key += "." + memberNameString;
             }
@@ -440,21 +457,12 @@ namespace Cropper.Blazor.Shared.Extensions
             }
             else if (memberInfo.MemberType.HasFlag(MemberTypes.Custom))
             {
-                // This represents a custom type that is not part of
-                // the standard .NET languages as far as I'm aware.
-                // This will never be supported so return null.
                 return null;
             }
             else
             {
-                // Hopefully this will never hit. At the time of writing
-                // this code, I am only aware of the following Member types:
-                // FieldInfo, PropertyInfo, EventInfo, ConstructorInfo,
-                // MethodInfo, and Type.
-                throw new Exception(nameof(GetDocumentation) +
-                    " encountered an unhandled type [" + memberInfo.GetType().FullName + "]. " +
-                    "Please submit this issue to the Towel GitHub repository. " +
-                    "https://github.com/ZacharyPatten/Towel/issues/new/choose");
+                throw new NotSupportedException(
+                    $"{nameof(GetDocumentation)} encountered an unhandled member type '{memberInfo.GetType().FullName}'.");
             }
         }
 
@@ -464,17 +472,14 @@ namespace Cropper.Blazor.Shared.Extensions
         public static string? GetDocumentation(this ParameterInfo parameterInfo)
         {
             var memberDocumentation = parameterInfo.Member.GetDocumentation();
-            if (!(memberDocumentation is null))
+            if (memberDocumentation is not null && !string.IsNullOrEmpty(parameterInfo.Name))
             {
-                var regexPattern =
-                    Regex.Escape(@"<param name=" + "\"" + parameterInfo.Name + "\"" + @">") +
-                    ".*?" +
-                    Regex.Escape(@"</param>");
-
-                var match = Regex.Match(memberDocumentation, regexPattern);
-                if (match.Success)
+                foreach (Match match in ParamElementRegex().Matches(memberDocumentation))
                 {
-                    return match.Value;
+                    if (string.Equals(match.Groups[1].Value, parameterInfo.Name, StringComparison.Ordinal))
+                    {
+                        return match.Value;
+                    }
                 }
             }
             return null;

@@ -7,8 +7,8 @@ namespace Cropper.Blazor.Client.Services;
 public class LayoutService
 {
     private readonly IUserPreferencesService _userPreferencesService;
-    private UserPreferences.UserPreferences _userPreferences = null!;
-    private bool _systemDarkMode;
+    private UserPreferences.UserPreferences UserPreferences = null!;
+    private bool SystemDarkMode;
     public event EventHandler MajorUpdateOccured = null!;
 
     public DarkLightMode CurrentDarkLightMode { get; private set; }
@@ -30,14 +30,14 @@ public class LayoutService
     {
         if (systemMode.HasValue)
         {
-            _systemDarkMode = systemMode.Value;
+            SystemDarkMode = systemMode.Value;
         }
 
         IsDarkMode = CurrentDarkLightMode switch
         {
             DarkLightMode.Dark => true,
             DarkLightMode.Light => false,
-            _ => _systemDarkMode,
+            _ => SystemDarkMode,
         };
     }
 
@@ -47,16 +47,16 @@ public class LayoutService
 
         if (loadedPreferences is null)
         {
-            _userPreferences = new()
+            UserPreferences = new()
             {
                 DarkLightTheme = DarkLightMode.System,
             };
-            await _userPreferencesService.SaveUserPreferences(_userPreferences);
+            await _userPreferencesService.SaveUserPreferences(UserPreferences);
         }
         else
         {
-            _userPreferences = loadedPreferences;
-            CurrentDarkLightMode = _userPreferences.DarkLightTheme;
+            UserPreferences = loadedPreferences;
+            CurrentDarkLightMode = UserPreferences.DarkLightTheme;
             UpdateDarkModeState();
         }
     }
@@ -67,7 +67,7 @@ public class LayoutService
     /// <param name="isSystemDarkMode"><c>true</c> if the system is in dark mode, otherwise <c>false</c>.</param>
     public Task OnSystemModeChangedAsync(bool isSystemDarkMode)
     {
-        _systemDarkMode = isSystemDarkMode;
+        SystemDarkMode = isSystemDarkMode;
         UpdateDarkModeState();
         OnMajorUpdateOccurred();
         return Task.CompletedTask;
@@ -89,8 +89,8 @@ public class LayoutService
         ObserveSystemThemeChange = CurrentDarkLightMode == DarkLightMode.System;
         UpdateDarkModeState();
 
-        _userPreferences.DarkLightTheme = CurrentDarkLightMode;
-        await _userPreferencesService.SaveUserPreferences(_userPreferences);
+        UserPreferences.DarkLightTheme = CurrentDarkLightMode;
+        await _userPreferencesService.SaveUserPreferences(UserPreferences);
         OnMajorUpdateOccurred();
     }
 

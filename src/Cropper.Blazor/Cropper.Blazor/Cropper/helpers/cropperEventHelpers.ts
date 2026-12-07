@@ -181,26 +181,30 @@ function resolveCanvasDimensions(
 }
 
 export function getCropperSelectionCanvasOptions(
-  options: LegacyCroppedCanvasOptions = {},
+  options?: LegacyCroppedCanvasOptions | null,
   source?: CropperCanvasDimensionSource,
 ) {
-  const { width, height } = resolveCanvasDimensions(options, source);
+  const safeOptions = options ?? {};
+  const { width, height } = resolveCanvasDimensions(safeOptions, source);
 
   return {
     width,
     height,
     beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-      if (options.fillColor) {
-        context.fillStyle = options.fillColor;
+      if (safeOptions.fillColor) {
+        context.fillStyle = safeOptions.fillColor;
         context.fillRect(0, 0, canvas.width, canvas.height);
       }
 
-      if (options.imageSmoothingEnabled !== undefined && options.imageSmoothingEnabled !== null) {
-        context.imageSmoothingEnabled = options.imageSmoothingEnabled;
+      if (
+        safeOptions.imageSmoothingEnabled !== undefined &&
+        safeOptions.imageSmoothingEnabled !== null
+      ) {
+        context.imageSmoothingEnabled = safeOptions.imageSmoothingEnabled;
       }
 
-      if (options.imageSmoothingQuality) {
-        context.imageSmoothingQuality = options.imageSmoothingQuality;
+      if (safeOptions.imageSmoothingQuality) {
+        context.imageSmoothingQuality = safeOptions.imageSmoothingQuality;
       }
     },
   };

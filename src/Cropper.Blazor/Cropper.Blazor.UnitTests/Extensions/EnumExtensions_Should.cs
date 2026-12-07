@@ -31,9 +31,24 @@ namespace Cropper.Blazor.UnitTests.Extensions
         {
             // act
             var actualValue = enumValue.ToEnumString();
+            var cachedValue = enumValue.ToEnumString();
 
             // assert
             actualValue.Should().Be(expectedString);
+            cachedValue.Should().Be(expectedString);
+        }
+
+        [Fact]
+        public void ToEnumString_Should_Return_Null_For_Undefined_Enum_Value()
+        {
+            // arrange
+            TestEnum undefinedValue = (TestEnum)999;
+
+            // act
+            string? actualValue = undefinedValue.ToEnumString();
+
+            // assert
+            actualValue.Should().BeNull();
         }
 
         public static IEnumerable<object[]> TestData_ToEnumString()

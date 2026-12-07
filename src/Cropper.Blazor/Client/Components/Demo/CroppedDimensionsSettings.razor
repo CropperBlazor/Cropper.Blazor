@@ -11,19 +11,19 @@
     </MudCardHeader>
     <MudCardContent Class="mud-height-full pt-3">
         <div class="dimensions-inputs-grid">
-            <MudNumericField T="decimal?" @bind-Value="MinimumHeight" Label="Minimum height" Min="0" Max="MaximumHeight" data-testid="dimensions-min-height"
+            <MudNumericField T="decimal?" Value="MinimumHeight" ValueChanged="SetMinimumHeightAsync" Label="Minimum height" Min="0" Max="MaximumHeight" data-testid="dimensions-min-height"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary">
             </MudNumericField>
-            <MudNumericField T="decimal?" @bind-Value="MinimumWidth" Label="Minimum width" Min="0" Max="MaximumWidth" data-testid="dimensions-min-width"
+            <MudNumericField T="decimal?" Value="MinimumWidth" ValueChanged="SetMinimumWidthAsync" Label="Minimum width" Min="0" Max="MaximumWidth" data-testid="dimensions-min-width"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary">
             </MudNumericField>
-            <MudNumericField T="decimal?" @bind-Value="MaximumHeight" Label="Maximum height" Min="MinimumHeight ?? 0" data-testid="dimensions-max-height"
+            <MudNumericField T="decimal?" Value="MaximumHeight" ValueChanged="SetMaximumHeightAsync" Label="Maximum height" Min="MinimumHeight ?? 0" data-testid="dimensions-max-height"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary">
             </MudNumericField>
-            <MudNumericField T="decimal?" @bind-Value="MaximumWidth" Label="Maximum width" Min="MinimumWidth ?? 0" data-testid="dimensions-max-width"
+            <MudNumericField T="decimal?" Value="MaximumWidth" ValueChanged="SetMaximumWidthAsync" Label="Maximum width" Min="MinimumWidth ?? 0" data-testid="dimensions-max-width"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary">
             </MudNumericField>

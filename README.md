@@ -80,7 +80,13 @@ Optional: customize the `cropperJsInterop.min.js` module path if hosting static 
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.ModuleOptions;
 
-// Override internal relative module path
+// Resolve relative to NavigationManager.BaseUri (recommended for IIS virtual subdirectories)
+builder.Services.AddCropper(new CropperJsInteropOptions
+{
+    IsActiveBaseUri = true
+});
+
+// Or override internal relative module path from root origin
 builder.Services.AddCropper(new CropperJsInteropOptions
 {
     DefaultInternalPathToCropperModule = "<YourPath>/_content/Cropper.Blazor/cropperJsInterop.min.js"
@@ -178,7 +184,11 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
         using ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
         imageSrc = await receiver.GetObjectUrlAsync();
 
-        cropperComponent?.Destroy();
+        if (cropperComponent is not null)
+        {
+            await cropperComponent.DestroyAsync();
+        }
+
         await UrlImageInterop.RevokeObjectUrlAsync(previousSrc);
     }
 

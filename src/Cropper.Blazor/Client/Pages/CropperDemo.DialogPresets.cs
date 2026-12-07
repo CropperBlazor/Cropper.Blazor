@@ -275,12 +275,12 @@ namespace Cropper.Blazor.Client.Pages
             int count = await CropperComponent.GetSelectionCountAsync();
             for (int index = count - 1; index >= 0; index--)
             {
-                CropperComponent.RemoveSelectionByIndex(index);
+                await CropperComponent.RemoveSelectionByIndexAsync(index);
             }
 
-            CropperComponent.ClearSelection();
+            await CropperComponent.ClearSelectionAsync();
             await Task.Delay(50);
-            _isSelectionClearing = true;
+            IsSelectionClearing = true;
             LiveSelection?.ClearCropData();
             await RefreshSelectionItemsAsync();
         }
@@ -289,10 +289,9 @@ namespace Cropper.Blazor.Client.Pages
         // Limits & Data Presets
         // =====================================================================
 
-        private void ApplyLimitsAvatarPreset()
-        {
-            GetSetCropperData?.CroppedDimensionsSettings?.ApplyLimits(128, 512, 128, 512);
-        }
+        private Task ApplyLimitsAvatarPresetAsync() =>
+            GetSetCropperData?.CroppedDimensionsSettings?.ApplyLimitsAsync(128, 512, 128, 512)
+            ?? Task.CompletedTask;
 
         private async Task ApplyLimitsZoomLockPresetAsync()
         {
@@ -304,7 +303,7 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task ApplyLimitsFreeRatioRangePresetAsync()
         {
-            SetAspectRatio(0m);
+            await SetAspectRatio(0m);
             if (GetSetCropperData?.AspectRatioSettings is not null)
             {
                 await GetSetCropperData.AspectRatioSettings.ApplyRangeAsync(0.5m, 2.0m);

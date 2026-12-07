@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
 using Cropper.Blazor.Constants;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -17,105 +18,117 @@ namespace Cropper.Blazor.Components
         /// Initializes cropper.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void InitCropper(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask InitCropperAsync(CancellationToken cancellationToken = default)
         {
             ICropperComponentBase cropperComponentBase = this;
             ElementReference? cropperElementReference = GetCropperElementReference();
 
-            if (cropperElementReference.HasValue)
+            if (!cropperElementReference.HasValue)
             {
-                cropperComponentBaseReference?.Dispose();
-                cropperComponentBaseReference = DotNetObjectReference.Create(cropperComponentBase);
-
-                _ = InitializeCropperAsync(
-                    CropperComponentId,
-                    cropperElementReference.Value,
-                    GetEffectiveOptions(),
-                    cropperComponentBaseReference,
-                    cancellationToken);
-
-                OnLoadImageEvent?.Invoke();
+                return ValueTask.CompletedTask;
             }
+
+            CropperComponentBaseReference?.Dispose();
+            CropperComponentBaseReference = DotNetObjectReference.Create(cropperComponentBase);
+
+            ValueTask initializeTask = InitializeCropperAsync(
+                CropperComponentId,
+                cropperElementReference.Value,
+                GetEffectiveOptions(),
+                CropperComponentBaseReference,
+                cancellationToken);
+
+            OnLoadImageEvent?.Invoke();
+
+            return initializeTask;
         }
 
-        private async Task InitializeCropperAsync(
+        private ValueTask InitializeCropperAsync(
             Guid cropperComponentId,
             ElementReference cropperElementReference,
             Options options,
             DotNetObjectReference<ICropperComponentBase> cropperComponentBase,
             CancellationToken cancellationToken)
         {
-            await CropperJsIntertop!.InitCropperAsync(
-                cropperComponentId,
-                cropperElementReference,
-                options,
-                cropperComponentBase,
-                cancellationToken);
-
-            if (CropperState is not null)
+            return SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
             {
-                await CropperState.NotifyCropperInitializedAsync(this);
-            }
+                await CropperJsIntertop!.InitCropperAsync(
+                    cropperComponentId,
+                    cropperElementReference,
+                    options,
+                    cropperComponentBase,
+                    cancellationToken);
+
+                if (CropperState is not null)
+                {
+                    await CropperState.NotifyCropperInitializedAsync(this);
+                }
+            });
         }
 
         /// <summary>
         /// Show the crop box manually.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Crop(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask CropAsync(CancellationToken cancellationToken = default)
         {
-            CropperJsIntertop!.CropAsync(CropperComponentId, cancellationToken);
+            return CropperJsIntertop!.CropAsync(CropperComponentId, cancellationToken);
         }
 
         /// <summary>
         /// Clear the crop box.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Clear(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask ClearAsync(CancellationToken cancellationToken = default)
         {
-            CropperJsIntertop!.ClearAsync(CropperComponentId, cancellationToken);
+            return CropperJsIntertop!.ClearAsync(CropperComponentId, cancellationToken);
         }
 
         /// <summary>
         /// Enable (unfreeze) the cropper.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Enable(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask EnableAsync(CancellationToken cancellationToken = default)
         {
-            CropperJsIntertop!.EnableAsync(CropperComponentId, cancellationToken);
+            return CropperJsIntertop!.EnableAsync(CropperComponentId, cancellationToken);
         }
 
         /// <summary>
         /// Disable (freeze) the cropper.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Disable(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask DisableAsync(CancellationToken cancellationToken = default)
         {
-            CropperJsIntertop!.DisableAsync(CropperComponentId, cancellationToken);
+            return CropperJsIntertop!.DisableAsync(CropperComponentId, cancellationToken);
         }
 
         /// <summary>
         /// Reset the image and crop box to its initial states.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Reset(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask ResetAsync(CancellationToken cancellationToken = default)
         {
-            CropperJsIntertop!.ResetAsync(CropperComponentId, cancellationToken);
+            return CropperJsIntertop!.ResetAsync(CropperComponentId, cancellationToken);
         }
 
         /// <summary>
         /// Destroy the cropper and remove the instance from the image.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        public void Destroy(CancellationToken cancellationToken = default)
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask DestroyAsync(CancellationToken cancellationToken = default)
         {
-            _ = DestroyAsync(cancellationToken);
+            return CropperJsIntertop!.DestroyAsync(CropperComponentId, cancellationToken);
         }
 
-        private async ValueTask DestroyAsync(CancellationToken cancellationToken = default)
-        {
-            await CropperJsIntertop!.DestroyAsync(CropperComponentId, cancellationToken);
-        }
+        private ValueTask DestroySafelyAsync(CancellationToken cancellationToken = default) =>
+            SafeJsInterop.TryIgnoreDisconnectAsync(() => DestroyAsync(cancellationToken));
 
         /// <summary>
         /// Replace the image's src in the active Cropper.js v2 instance.
@@ -143,7 +156,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
-        public async ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
+        public ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
             IBrowserFile imageFile,
             long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
             CancellationToken cancellationToken = default,
@@ -157,7 +170,7 @@ namespace Cropper.Blazor.Components
 
             Stream jsImageStream = imageFile.OpenReadStream(maxAllowedSize, cancellationToken);
 
-            return await ReplaceInBackgroundAsync(
+            return ReplaceInBackgroundAsync(
                 jsImageStream,
                 leaveOpen: false,
                 cancellationToken: cancellationToken,
@@ -177,7 +190,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
-        public async ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
+        public ValueTask<ImageReceiver> ReplaceInBackgroundAsync(
             Stream imageStream,
             bool leaveOpen = true,
             CancellationToken cancellationToken = default,
@@ -189,7 +202,7 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentNullException(nameof(imageStream));
             }
 
-            return await ImageReceiver.InvokeWithStreamReceiverAsync(
+            return ImageReceiver.InvokeWithStreamReceiverAsync(
                 imageStream,
                 leaveOpen,
                 (dotnetImageStream, receiverReference) => CropperJsIntertop!.ReplaceImageInBackgroundAsync(
@@ -215,7 +228,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
-        public async ValueTask<ImageReceiver> ReplaceFromInputElementInBackgroundAsync(
+        public ValueTask<ImageReceiver> ReplaceFromInputElementInBackgroundAsync(
             ElementReference inputFileElement,
             int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
@@ -227,7 +240,7 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentOutOfRangeException(nameof(fileIndex), CropperErrorMessages.InvalidFileIndex);
             }
 
-            return await ImageReceiver.InvokeWithReceiverAsync(
+            return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsIntertop!.ReplaceImageFromInputElementInBackgroundAsync(
                     CropperComponentId,
                     inputFileElement,
@@ -237,6 +250,36 @@ namespace Cropper.Blazor.Components
                     maximumReceiveChunkSize,
                     revokePreviousBlobUrl),
                 cancellationToken);
+        }
+
+        /// <summary>
+        /// Replaces the active cropper image directly from a selected file on an HTML <c>&lt;input type="file"&gt;</c> element
+        /// with zero byte copying across the .NET/JavaScript boundary and returns the created UTF-8 Object URL string.
+        /// Works identically across Blazor WebAssembly, Blazor Server, and Blazor Hybrid.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
+        /// </summary>
+        /// <param name="inputFileElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
+        public async ValueTask<string> ReplaceFromInputElementAsync(
+            ElementReference inputFileElement,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
+        {
+            using ImageReceiver receiver = await ReplaceFromInputElementInBackgroundAsync(
+                inputFileElement,
+                fileIndex,
+                cancellationToken,
+                maximumReceiveChunkSize,
+                revokePreviousBlobUrl);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
         }
     }
 }

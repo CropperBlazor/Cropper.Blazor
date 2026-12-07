@@ -1,94 +1,310 @@
-﻿@using Cropper.Blazor.Extensions;
-@using Cropper.Blazor.Models;
-@using Cropper.Blazor.Exceptions;
+﻿@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
 
-<div class="img-container">
-    <CropperComponent Class="big-img"
-                      Src="images/budir-church-bu-akirkja-iceland.jpg"
-                      @ref="cropperComponent"
-                      Options="new Options()" />
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
+    </div>
+
+    <div class="crop-stream-controls">
+        <label class="crop-field">
+            <span class="crop-field-label">Streaming API</span>
+            <select class="crop-select" @bind="StreamingMode" disabled="@IsStreaming">
+                <option value="copyto">ImageReceiver.CopyToAsync(stream, ct)</option>
+                <option value="asyncenum">await foreach (GetImageStreamAsync(ct))</option>
+            </select>
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">maximumReceiveChunkSize</span>
+            <select class="crop-select" @bind="ChunkBudgetPreset" disabled="@IsStreaming">
+                <option value="auto">Auto (null — 30 KB Server / Native WASM)</option>
+                <option value="16384">16 KB (16,384 B)</option>
+                <option value="30720">30 KB (30,720 B SignalR safe)</option>
+                <option value="131072">128 KB (131,072 B)</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="streaming-crop-btn"
+                disabled="@IsStreaming"
+                @onclick="StreamCroppedImageAsync">
+            @(IsStreaming ? "Streaming chunks..." : "Stream cropped image")
+        </button>
+
+        <button type="button"
+                class="crop-btn crop-btn-danger"
+                data-testid="streaming-cancel-btn"
+                disabled="@(!IsStreaming)"
+                @onclick="CancelStreaming">
+            Cancel transfer
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box" data-testid="streaming-crop-summary">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(PreviewObjectUrl))
+    {
+        <img class="crop-preview-img"
+             data-testid="streaming-crop-img"
+             src="@PreviewObjectUrl"
+             alt="Streamed cropped image preview" />
+    }
 </div>
-
-<div class="button" data-testid="streaming-crop-btn" @onclick="GetCroppedCanvasDataInBackgroundAsync">
-    Stream cropped image via CopyToAsync
-</div>
-
-@if (streamedByteCount > 0)
-{
-    <p class="mt-2" data-testid="streaming-crop-summary">Streamed @streamedByteCount bytes incrementally via <code>ImageReceiver.CopyToAsync</code>.</p>
-}
-
-@if (!string.IsNullOrEmpty(croppedCanvasDataURL))
-{
-    <img class="cropped-img-container" data-testid="streaming-crop-img" src="@croppedCanvasDataURL" alt="Streamed cropped image" />
-}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .big-img {
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
         max-height: 400px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .crop-stream-controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px;
         width: 100%;
     }
 
-    /* Means that the cropped image will take up 100% of the width of its containing element */
-    .cropped-img-container {
+    .crop-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .crop-field-label {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .crop-select {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+    }
+
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         width: 100%;
     }
 
-    /* These styles are just needed for a nice button and don't related with cropper component */
-    .button {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 5px;
-        text-align: center;
-        text-decoration: none;
-        font-size: 16px;
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
         cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-btn-danger {
+        background-color: var(--mud-palette-error);
+        color: var(--mud-palette-error-text);
+    }
+
+    .crop-btn-danger:hover:not(:disabled) {
+        background-color: var(--mud-palette-error-darken);
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
     }
 </style>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-    private string? croppedCanvasDataURL;
-    private long streamedByteCount;
+    private CropperComponent? CropperComponentRef;
+    private CancellationTokenSource? StreamingCts;
+    private string StreamingMode = "copyto";
+    private string ChunkBudgetPreset = "auto";
+    private string? PreviewObjectUrl;
+    private string? StatusMessage;
+    private bool IsStreaming;
 
-    public async Task GetCroppedCanvasDataInBackgroundAsync()
+    public async Task StreamCroppedImageAsync()
     {
-        GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        StreamingCts?.Cancel();
+        StreamingCts?.Dispose();
+        StreamingCts = new CancellationTokenSource();
+        CancellationToken ct = StreamingCts.Token;
+
+        IsStreaming = true;
+        StatusMessage = "Streaming binary chunks from browser...";
+
+        int? maximumReceiveChunkSize = int.TryParse(ChunkBudgetPreset, out int parsedBudget)
+            ? parsedBudget
+            : null;
+
+        GetCroppedCanvasOptions options = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
             MaxWidth = 4096,
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        // Pass an explicit SignalR/interop chunk budget when desired (or omit to auto-fit 30 KB on Blazor Server).
-        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
-            getCroppedCanvasOptions,
-            type: "image/png",
-            number: 1,
-            maximumReceiveChunkSize: 30 * 1024);
-
         try
         {
-            // Stream chunks incrementally into any destination Stream (FileStream, HTTP body, HashAlgorithm, or MemoryStream)
-            // without intermediate LOH re-allocation churn on large 100 MB+ payloads.
+            // Omit maximumReceiveChunkSize (null) to auto-apply 30 KB SignalR smart chunking on Blazor Server or native chunks on WASM.
+            using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
+                options,
+                type: "image/png",
+                number: 1,
+                maximumReceiveChunkSize: maximumReceiveChunkSize,
+                cancellationToken: ct);
+
             using MemoryStream destination = new MemoryStream();
-            await imageReceiver.CopyToAsync(destination);
-            streamedByteCount = destination.Length;
-            croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(destination.ToArray());
+            long streamedBytes = 0;
+            int chunkCount = 0;
+
+            if (StreamingMode == "copyto")
+            {
+                streamedBytes = await imageReceiver.CopyToAsync(destination, ct);
+            }
+            else
+            {
+                await foreach (byte[] chunk in imageReceiver.GetImageStreamAsync(ct))
+                {
+                    await destination.WriteAsync(chunk, ct);
+                    streamedBytes += chunk.Length;
+                    chunkCount++;
+                }
+
+                if (imageReceiver.ImageProcessingException is not null)
+                {
+                    throw imageReceiver.ImageProcessingException;
+                }
+            }
+
+            // Render a zero-copy blob: preview directly from the streamed binary buffer (no Base64 conversion).
+            destination.Position = 0;
+            string? previousUrl = PreviewObjectUrl;
+            using ImageReceiver previewReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+                destination,
+                leaveOpen: true,
+                cancellationToken: ct);
+
+            PreviewObjectUrl = await previewReceiver.GetObjectUrlAsync(ct);
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+
+            string budgetLabel = maximumReceiveChunkSize is null
+                ? "Auto (null)"
+                : $"{maximumReceiveChunkSize:N0} B";
+
+            StatusMessage = StreamingMode == "copyto"
+                ? $"Streamed {streamedBytes:N0} bytes via ImageReceiver.CopyToAsync (chunk budget: {budgetLabel}) and rendered via zero-copy Object URL."
+                : $"Streamed {streamedBytes:N0} bytes across {chunkCount} chunk(s) via GetImageStreamAsync (chunk budget: {budgetLabel}) and rendered via zero-copy Object URL.";
         }
-        catch (ImageProcessingException)
+        catch (OperationCanceledException)
         {
-            // Handle any image processing errors
+            StatusMessage = "Transfer canceled end-to-end (browser stream reader aborted).";
         }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Image streaming failed: {ex.Message}";
+        }
+        finally
+        {
+            IsStreaming = false;
+        }
+    }
+
+    public void CancelStreaming()
+    {
+        StreamingCts?.Cancel();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        StreamingCts?.Cancel();
+        StreamingCts?.Dispose();
+        StreamingCts = null;
+        await UrlImageInterop.RevokeObjectUrlAsync(PreviewObjectUrl);
+        GC.SuppressFinalize(this);
     }
 }

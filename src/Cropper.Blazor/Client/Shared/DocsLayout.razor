@@ -7,10 +7,10 @@
     <MudAppBar Class="docs-appbar" Elevation="0">
         <Appbar DrawerToggleCallback="ToggleDrawer" />
     </MudAppBar>
-    <MudDrawer Open="@_drawerOpen" OpenChanged="OnDrawerOpenChanged" ClipMode="DrawerClipMode.Docked" Elevation="0" Breakpoint="Breakpoint.Lg">
+    <MudDrawer Open="@DrawerOpen" OpenChanged="OnDrawerOpenChanged" ClipMode="DrawerClipMode.Docked" Elevation="0" Breakpoint="Breakpoint.Lg">
         <MudHidden Breakpoint="Breakpoint.MdAndUp">
             <MudToolBar Class="docs-gray-bg">
-                @if (_topMenuOpen == false)
+                @if (TopMenuOpen == false)
                 {
                     <MudIconButton Icon="@Icons.Material.Rounded.ArrowBack" Color="Color.Inherit" OnClick="@((e) => OpenTopMenu())" aria-label="Open main navigation menu" />
                 }
@@ -22,7 +22,7 @@
                 <AppbarButtons />
             </MudToolBar>
 
-            @if (_topMenuOpen == true)
+            @if (TopMenuOpen == true)
             {
                 <MudNavMenu Color="Color.Primary" Margin="Margin.Dense" Rounded="true" Class="pa-2">
                     <MudNavLink Href="" Icon="@Icons.Material.Filled.Start" Match="NavLinkMatch.All">Getting Started</MudNavLink>
@@ -39,7 +39,7 @@
             @{
                 BasePage docsBasePage = LayoutService.GetDocsBasePage(NavigationManager.Uri);
             }
-            @if (!_topMenuOpen && (docsBasePage == BasePage.Examples || docsBasePage == BasePage.Api || docsBasePage == BasePage.Releases || docsBasePage == BasePage.Migration))
+            @if (!TopMenuOpen && (docsBasePage == BasePage.Examples || docsBasePage == BasePage.Api || docsBasePage == BasePage.Releases || docsBasePage == BasePage.Migration))
             {
                 <NavMenu @ref="@NavMenuRef" />
             }

@@ -2,8 +2,8 @@
 	<div class="html">
 		<pre>
 <span class="html-tag-delimiter">&lt;</span><span class="html-element-name">script</span><span class="html-tag-delimiter">&gt;</span>
-	window.getPolygonImageInBackground = (sourceCanvas, path, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
-		setTimeout(() => {
+	window.getPolygonImageObjectUrlInBackground = (sourceCanvas, path, dotNetImageReceiverRef, maximumReceiveChunkSize) =&gt; {
+		setTimeout(() =&gt; {
 			try {
 				const createdCanvas = document.createElement('canvas')
 				const contextCanvas = createdCanvas.getContext('2d')
@@ -30,13 +30,19 @@
 				contextCanvas.closePath()
 				contextCanvas.fill()
 
-				// Convert to blob and stream in chunks
-				createdCanvas.toBlob(async (blob) => {
+				// Encode to Blob and deliver only a zero-copy blob: Object URL in 1 round-trip
+				createdCanvas.toBlob(async (blob) =&gt; {
 					try {
 						if (!(blob instanceof Blob)) {
 							throw new TypeError('Failed to create image Blob from canvas.')
 						}
-						await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
+
+						const objectUrl = URL.createObjectURL(blob)
+						await window.cropperUrlImageHelper.sendTextToImageReceiver(
+							objectUrl,
+							dotNetImageReceiverRef,
+							maximumReceiveChunkSize
+						)
 					} catch (error) {
 						const message = error instanceof Error ? error.message : String(error)
 						await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)

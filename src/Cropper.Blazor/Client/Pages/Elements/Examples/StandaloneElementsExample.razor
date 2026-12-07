@@ -1,0 +1,152 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="standalone-example-container" data-testid="elements-standalone-canvas">
+    <div class="standalone-layout">
+        <div class="standalone-canvas-column">
+            <CropperCanvas Class="standalone-cropper-canvas" Background="true">
+                <CropperImage Src="images/Mushrooms.jpg"
+                              Alt="Standalone elements demo"
+                              Rotatable="true"
+                              Scalable="true"
+                              Translatable="true" />
+                <CropperShade Hidden="true" />
+                <CropperHandle Action="CropperAction.Select" Plain="true" />
+                <CropperSelection id="standalone-selection"
+                                  InitialCoverage="0.6m"
+                                  Movable="true"
+                                  Resizable="true"
+                                  Outlined="true">
+                    <CropperGrid Rows="3"
+                                 Columns="3"
+                                 Covered="true"
+                                 Bordered="true" />
+                    <CropperCrosshair Centered="true" />
+                    <CropperHandle Action="CropperAction.Move" />
+                    <CropperHandle Action="CropperAction.ResizeNorthEast" />
+                    <CropperHandle Action="CropperAction.ResizeNorthWest" />
+                    <CropperHandle Action="CropperAction.ResizeSouthEast" />
+                    <CropperHandle Action="CropperAction.ResizeSouthWest" />
+                </CropperSelection>
+            </CropperCanvas>
+        </div>
+
+        <div class="standalone-viewer-column">
+            <div class="standalone-control-group">
+                <label class="standalone-label" for="standalone-viewer-resize">
+                    CropperViewer Resize Mode
+                </label>
+                <select id="standalone-viewer-resize"
+                        class="standalone-select"
+                        data-testid="elements-viewer-resize-select"
+                        @bind="ViewerResize">
+                    <option value="@CropperViewerResize.Both">Both</option>
+                    <option value="@CropperViewerResize.Horizontal">Horizontal</option>
+                    <option value="@CropperViewerResize.Vertical">Vertical</option>
+                    <option value="@CropperViewerResize.None">None</option>
+                </select>
+            </div>
+
+            <div class="standalone-viewer-frame">
+                <CropperViewer Selection="#standalone-selection"
+                               Resize="@ViewerResize"
+                               Class="standalone-cropper-viewer" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .standalone-example-container {
+        width: 100%;
+    }
+
+    .standalone-layout {
+        align-items: start;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        width: 100%;
+    }
+
+    .standalone-canvas-column,
+    .standalone-viewer-column {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .standalone-cropper-canvas {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: block;
+        height: 360px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .standalone-control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .standalone-label {
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .standalone-select {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-primary);
+        font-size: 0.9375rem;
+        padding: 8px 12px;
+        width: 100%;
+    }
+
+    .standalone-viewer-frame {
+        align-items: center;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        min-height: 180px;
+        overflow: hidden;
+        padding: 12px;
+        width: 100%;
+    }
+
+    .standalone-cropper-viewer {
+        display: block;
+        max-height: 220px;
+        width: 100%;
+    }
+
+    @@media (max-width: 640px) {
+        .standalone-layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .standalone-cropper-canvas {
+            height: 280px;
+        }
+    }
+</style>
+
+@code {
+    private CropperViewerResize ViewerResize = CropperViewerResize.Both;
+}
+

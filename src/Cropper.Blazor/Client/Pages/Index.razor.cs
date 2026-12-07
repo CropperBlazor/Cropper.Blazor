@@ -24,14 +24,14 @@ namespace Cropper.Blazor.Client.Pages
                 { "height", "200" }
             };
 
-        private bool _installCommandCopied;
+        private bool InstallCommandCopied;
 
         private async Task CopyInstallCommandAsync()
         {
             try
             {
                 await JsRuntime.InvokeVoidAsync("navigator.clipboard.writeText", InstallPackageCommand);
-                _installCommandCopied = true;
+                InstallCommandCopied = true;
                 Snackbar.Add("Copied install command to clipboard.", Severity.Success);
             }
             catch (JSException)

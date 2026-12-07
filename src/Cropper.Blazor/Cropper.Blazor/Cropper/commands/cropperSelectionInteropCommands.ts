@@ -59,12 +59,53 @@ export class CropperSelectionInteropCommands {
     selection.$clear();
   }
 
+  renderSelection(id: CropperId) {
+    const { selection } = this.getParts(id);
+
+    return selection.$render();
+  }
+
+  moveSelection(id: CropperId, x: number, y?: NullableNumber) {
+    const { selection } = this.getParts(id);
+
+    this.ensureVisibleSelection(selection);
+
+    return y === undefined || y === null ? selection.$move(x) : selection.$move(x, y);
+  }
+
   moveSelectionTo(id: CropperId, x: number, y: number) {
     const { selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);
 
     return selection.$moveTo(x, y);
+  }
+
+  resizeSelection(
+    id: CropperId,
+    action: string,
+    offsetX?: NullableNumber,
+    offsetY?: NullableNumber,
+    aspectRatio?: NullableNumber,
+  ) {
+    const { selection } = this.getParts(id);
+
+    this.ensureVisibleSelection(selection);
+
+    return selection.$resize(
+      action,
+      offsetX ?? undefined,
+      offsetY ?? undefined,
+      aspectRatio ?? undefined,
+    );
+  }
+
+  zoomSelection(id: CropperId, scale: number, x?: NullableNumber, y?: NullableNumber) {
+    const { selection } = this.getParts(id);
+
+    this.ensureVisibleSelection(selection);
+
+    return selection.$zoom(scale, x ?? undefined, y ?? undefined);
   }
 
   changeSelection(

@@ -95,8 +95,10 @@ export function applyCropperOptions(
     selection.style.minHeight = `${options.minCropBoxHeight}px`;
   }
 
-  if (options.setDataOptions) {
-    callbacks.setData(id, options.setDataOptions);
+  const initialData = options.data ?? options.setDataOptions;
+
+  if (initialData) {
+    callbacks.setData(id, initialData);
   }
 
   for (const element of getPreviewElements(options.preview)) {
@@ -173,6 +175,14 @@ function applyImageOptions(
     minFit: pickOption(opts.minFit, options.imageMinFit),
     maxInset: pickOption(opts.maxInset, options.imageMaxInset),
     minInset: pickOption(opts.minInset, options.imageMinInset),
+    crossorigin: opts.crossOrigin,
+    loading: opts.loading,
+    decoding: opts.decoding,
+    fetchpriority: opts.fetchPriority,
+    referrerpolicy: opts.referrerPolicy,
+    srcset: opts.srcSet,
+    sizes: opts.sizes,
+    themeColor: opts.themeColor,
     slottable: opts.slottable,
   });
 
@@ -196,6 +206,7 @@ function applySelectionGeometryOptions(
     NaN,
   );
   applyOptionalElementOptions(selection, {
+    active: opts.active,
     x: opts.x,
     y: opts.y,
     width: opts.width,
@@ -203,6 +214,7 @@ function applySelectionGeometryOptions(
     borderRadius: pickOption(opts.borderRadius, options.selectionBorderRadius),
     maxInset: pickOption(opts.maxInset, options.selectionMaxInset),
     minInset: pickOption(opts.minInset, options.selectionMinInset),
+    themeColor: opts.themeColor,
     slottable: opts.slottable,
   });
 }

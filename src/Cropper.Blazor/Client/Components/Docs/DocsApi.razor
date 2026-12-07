@@ -1,13 +1,7 @@
-﻿@using System.Reflection;
-@using Cropper.Blazor.Client.Components.Docs
-@using System.Text.RegularExpressions
-@using System.Web
-@using Cropper.Blazor.Client.Extensions;
-@using Cropper.Blazor.Client.Models;
-@using Microsoft.Extensions.DependencyInjection
-@using System.Globalization
-@using MudBlazor;
-@using Cropper.Blazor.Shared.Extensions;
+﻿@using System.Web
+@using Cropper.Blazor.Client.Extensions
+@using Cropper.Blazor.Client.Models
+@using Cropper.Blazor.Shared.Extensions
 
 <DocsPage @ref="DocsPage" @key="CompInstance">
     <DocsPageHeader Title="Cropper Component API" TitleTypo="@Typo.h4" />
@@ -25,7 +19,7 @@
                         <ul class="my-2">
                             <li style="list-style-type: none;">
                                 <MudTooltip Text="@pageInfo.Desc" Placement="Placement.Top">
-                                    <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener" } })"
+                                    <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener noreferrer" } })"
                                              Target="_blank"
                                              Href="@pageInfo.Href">
                                         <CodeInline>@Type.GetTypeDisplayName()</CodeInline>
@@ -87,7 +81,7 @@
                             <HeaderContent>
                                 <MudTh>Name</MudTh>
                                 <MudTh>Type</MudTh>
-                                <MudTd>Default</MudTd>
+                                <MudTh>Default</MudTh>
                                 @if (isShowPropertiesDescription == true)
                                 {
                                     <MudTh>Description</MudTh>
@@ -118,7 +112,7 @@
                                     }
                                 </MudTd>
                                 <MudTd Class="docs-content-api-cell" DataLabel="Type">
-                                    <div style="display: inline-flex; flex-direction: row; align-items: center; white-space: nowrap;">
+                                    <div class="docs-api-type-info">
                                         <DocsTypeInfo Type="@context.Type" />
                                         @if (context.IsTwoWay)
                                         {
@@ -143,20 +137,11 @@
                                 </MudTd>
                                 @if (isShowPropertiesDescription == true)
                                 {
-                                    <MudHidden Invert="true" Breakpoint="Breakpoint.SmAndDown">
-                                        <MudTd Class="docs-content-api-cell docs-content-api-description" Style="text-align: end !important;" DataLabel="Description">
-                                            <div>
-                                                @(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Description, "summary"))))
-                                            </div>
-                                        </MudTd>
-                                    </MudHidden>
-                                    <MudHidden Invert="true" Breakpoint="Breakpoint.MdAndUp">
-                                        <MudTd Class="docs-content-api-cell docs-content-api-description" DataLabel="Description">
-                                            <div>
-                                                @(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Description, "summary"))))
-                                            </div>
-                                        </MudTd>
-                                    </MudHidden>
+                                    <MudTd Class="docs-content-api-cell docs-content-api-description" DataLabel="Description">
+                                        <div>
+                                            @(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Description, "summary"))))
+                                        </div>
+                                    </MudTd>
                                 }
                             </RowTemplate>
                             <GroupFooterTemplate></GroupFooterTemplate>
@@ -200,10 +185,10 @@
                 <DocsPageSection>
                     <SectionHeader Title="Methods" />
                     <SectionContent Class="docs-content-api" Outlined="false">
-                        <MudTable CurrentPageChanged="OnPageChanged" Items="@methods" FixedHeader="true" FixedFooter="false" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm">
+                        <MudTable CurrentPageChanged="OnPageChanged" Items="@methods" FixedHeader="true" FixedFooter="false" Elevation="0" Class="ma-0 mud-width-full docs-api-methods-table" Breakpoint="@Breakpoint.Sm">
                             <HeaderContent>
                                 <MudTh Class="docs-content-api-max-width">Name</MudTh>
-                                <MudTd Class="docs-content-api-max-width">Parameters</MudTd>
+                                <MudTh Class="docs-content-api-max-width">Parameters</MudTh>
                                 <MudTh Class="docs-content-api-max-width">Return</MudTh>
                                 <MudTh Class="docs-content-api-max-width">Description</MudTh>
                             </HeaderContent>
@@ -215,35 +200,33 @@
                                             <CodeInline>
                                                 @if (context.IsJsInvokable)
                                                 {
-                                                    <div style="color: var(--mud-palette-info);">
+                                                    <div class="docs-api-info-note">
                                                         Internally invokable from JS
                                                     </div>
                                                 }
-                                                <div style="color: var(--mud-palette-warning);">@context.WarningSignatureMessage</div>
+                                                <div class="docs-api-warning-note">@context.WarningSignatureMessage</div>
                                                 @context.Signature
                                             </CodeInline>
-
                                         }
                                         else
                                         {
                                             <CodeInline>
                                                 @if (context.IsJsInvokable)
                                                 {
-                                                    <div style="color: var(--mud-palette-info);">
+                                                    <div class="docs-api-info-note">
                                                         Internally invokable from JS
                                                     </div>
                                                 }
                                                 @context.Signature
                                             </CodeInline>
                                         }
-
                                     </MudTd>
-                                    <MudTd Class="docs-content-api-cell docs-content-api-max-width align-start" Style="word-wrap: break-word;" DataLabel="Parameters">
+                                    <MudTd Class="docs-content-api-cell docs-content-api-max-width align-start" DataLabel="Parameters">
                                         @if (context.Parameters != null)
                                         {
                                             foreach (var parameterInfo in context.Parameters)
                                             {
-                                                <div class="docs-content-api-sm-max-width">
+                                                <div class="docs-api-param-item">
                                                     <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name ?? string.Empty)}"))</div>
                                                 </div>
                                             }
@@ -255,7 +238,7 @@
                                         }
                                         @if (!string.IsNullOrEmpty(methodReturn))
                                         {
-                                            <div class="docs-content-api-sm-max-width">@(new MarkupString($"{methodReturn}"))</div>
+                                            <div>@(new MarkupString($"{methodReturn}"))</div>
                                         }
                                         else
                                         {
@@ -263,7 +246,7 @@
                                         }
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-api-desc-sm-max-width" DataLabel="Description">
-                                        <div style="max-width: 400px; word-break: break-word; white-space: break-spaces;" class="docs-content-api-sm-max-width">@(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Documentation, "summary"))))</div>
+                                        <div class="docs-api-mobile-description">@(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Documentation, "summary"))))</div>
                                     </MudTd>
                                 </MudHidden>
                                 <MudHidden Invert="true" Breakpoint="Breakpoint.MdAndUp">
@@ -272,32 +255,31 @@
                                         @if (context.IsJsInvokable)
                                         {
                                             <CodeInline>
-                                                <div style="color: var(--mud-palette-info); font-weight: 600;">
+                                                <div class="docs-api-info-note">
                                                     Internally invokable from JS
                                                 </div>
                                             </CodeInline>
                                         }
                                         @if (!string.IsNullOrWhiteSpace(context.WarningSignatureMessage))
                                         {
-                                            <MudChip Style="height: auto; padding: 8px; margin-top: 8px;"
+                                            <MudChip Class="docs-api-warning-chip"
                                                      T="string"
                                                      Variant="Variant.Outlined"
                                                      Color="Color.Warning"
                                                      Size="Size.Small">
-                                                <div style="white-space: normal; word-break: break-word;">
+                                                <div class="docs-api-warning-chip-text">
                                                     @context.WarningSignatureMessage
                                                 </div>
                                             </MudChip>
                                         }
                                     </MudTd>
-                                    <MudTd Class="docs-content-api-cell docs-content-api-max-width" Style="word-wrap: break-word;" DataLabel="Parameters">
+                                    <MudTd Class="docs-content-api-cell docs-content-api-max-width" DataLabel="Parameters">
                                         @if (context.Parameters != null)
                                         {
                                             foreach (var parameterInfo in context.Parameters)
                                             {
-                                                <div class="docs-row-flex">
+                                                <div class="docs-row-flex docs-api-param-item">
                                                     <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name ?? string.Empty)}"))</div>
-                                                    <div style="height: 10px;"></div>
                                                 </div>
                                             }
                                         }

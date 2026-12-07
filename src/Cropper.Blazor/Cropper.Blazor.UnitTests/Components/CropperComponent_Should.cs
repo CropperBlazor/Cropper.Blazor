@@ -307,10 +307,10 @@ namespace Cropper.Blazor.UnitTests.Components
 
             await cropperComponent.InvokeAsync(async () =>
             {
-                cropperComponent.Instance.Clear();
+                await cropperComponent.Instance.ClearAsync();
                 _mockCropperJsInterop.Verify(c => c.ClearAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Crop();
+                await cropperComponent.Instance.CropAsync();
                 _mockCropperJsInterop.Verify(c => c.CropAsync(cropperComponentId, cancellationToken), Times.Once());
 
                 cropperComponent.Instance.CropperIsCroped(cropEvent);
@@ -328,13 +328,13 @@ namespace Cropper.Blazor.UnitTests.Components
                 cropperComponent.Instance.CropperIsZoomed(zoomEvent);
                 countCallsOnZoomEventHandler.Should().Be(1);
 
-                cropperComponent.Instance.Destroy();
+                await cropperComponent.Instance.DestroyAsync();
                 _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Disable();
+                await cropperComponent.Instance.DisableAsync();
                 _mockCropperJsInterop.Verify(c => c.DisableAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Enable();
+                await cropperComponent.Instance.EnableAsync();
                 _mockCropperJsInterop.Verify(c => c.EnableAsync(cropperComponentId, cancellationToken), Times.Once());
 
                 CanvasData canvasData = await cropperComponent.Instance.GetCanvasDataAsync();
@@ -437,71 +437,71 @@ namespace Cropper.Blazor.UnitTests.Components
                 cropperComponent.Instance.IsReady(cropReadyEvent);
                 countCallsOnCropReadyEventHandler.Should().Be(1);
 
-                cropperComponent.Instance.Move(offsetX, offsetY);
+                await cropperComponent.Instance.MoveAsync(offsetX, offsetY);
                 _mockCropperJsInterop.Verify(c => c.MoveAsync(cropperComponentId, offsetX, offsetY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.MoveTo(x, y);
+                await cropperComponent.Instance.MoveToAsync(x, y);
                 _mockCropperJsInterop.Verify(c => c.MoveToAsync(cropperComponentId, x, y, cancellationToken), Times.Once());
 
                 cropperComponent.Instance.OnErrorLoadImage(errorEventArgs);
                 countCallsOnErrorLoadImageHandler.Should().Be(2);
 
-                cropperComponent.Instance.Reset();
+                await cropperComponent.Instance.ResetAsync();
                 _mockCropperJsInterop.Verify(c => c.ResetAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Rotate(degree);
-                _mockCropperJsInterop.Verify(c => c.RotateAsync(cropperComponentId, degree, cancellationToken), Times.Once());
+                await cropperComponent.Instance.RotateAsync(degree);
+                _mockCropperJsInterop.Verify(c => c.RotateAsync(cropperComponentId, degree, cancellationToken, null, null), Times.Once());
 
-                cropperComponent.Instance.Scale(scaleX, scaleY);
+                await cropperComponent.Instance.ScaleAsync(scaleX, scaleY);
                 _mockCropperJsInterop.Verify(c => c.ScaleAsync(cropperComponentId, scaleX, scaleY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.ScaleX(scaleX);
+                await cropperComponent.Instance.ScaleXAsync(scaleX);
                 _mockCropperJsInterop.Verify(c => c.ScaleXAsync(cropperComponentId, scaleX, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.ScaleY(scaleY);
+                await cropperComponent.Instance.ScaleYAsync(scaleY);
                 _mockCropperJsInterop.Verify(c => c.ScaleYAsync(cropperComponentId, scaleY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetAspectRatio(aspectRatio);
+                await cropperComponent.Instance.SetAspectRatioAsync(aspectRatio);
                 _mockCropperJsInterop.Verify(c => c.SetAspectRatioAsync(cropperComponentId, aspectRatio, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetCanvasData(setCanvasDataOptions);
+                await cropperComponent.Instance.SetCanvasDataAsync(setCanvasDataOptions);
                 _mockCropperJsInterop.Verify(c => c.SetCanvasDataAsync(cropperComponentId, setCanvasDataOptions, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetCropBoxData(setCropBoxDataOptions);
+                await cropperComponent.Instance.SetCropBoxDataAsync(setCropBoxDataOptions);
                 _mockCropperJsInterop.Verify(c => c.SetCropBoxDataAsync(cropperComponentId, setCropBoxDataOptions, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetData(setDataOptions);
+                await cropperComponent.Instance.SetDataAsync(setDataOptions);
                 _mockCropperJsInterop.Verify(c => c.SetDataAsync(cropperComponentId, setDataOptions, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetDragMode(dragMode);
+                await cropperComponent.Instance.SetDragModeAsync(dragMode);
                 _mockCropperJsInterop.Verify(c => c.SetDragModeAsync(cropperComponentId, dragMode, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.CreateSelection(x, y ?? 0, scaleX, scaleY);
+                await cropperComponent.Instance.CreateSelectionAsync(x, y ?? 0, scaleX, scaleY);
                 _mockCropperJsInterop.Verify(c => c.CreateSelectionAsync(cropperComponentId, x, y ?? 0, scaleX, scaleY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.ChangeSelectionByIndex(selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio);
+                await cropperComponent.Instance.ChangeSelectionByIndexAsync(selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio);
                 _mockCropperJsInterop.Verify(c => c.ChangeSelectionByIndexAsync(cropperComponentId, selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio, cancellationToken), Times.Once());
 
                 string selectionShape = "circle";
-                cropperComponent.Instance.SetSelectionShapeByIndex(selectionIndex, selectionShape);
+                await cropperComponent.Instance.SetSelectionShapeByIndexAsync(selectionIndex, selectionShape);
                 _mockCropperJsInterop.Verify(c => c.SetSelectionShapeByIndexAsync(cropperComponentId, selectionIndex, selectionShape, cancellationToken), Times.Once());
 
                 await cropperComponent.Instance.GetSelectionCountAsync();
                 _mockCropperJsInterop.Verify(c => c.GetSelectionCountAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Zoom(ratio);
-                _mockCropperJsInterop.Verify(c => c.ZoomAsync(cropperComponentId, ratio, cancellationToken), Times.Once());
+                await cropperComponent.Instance.ZoomAsync(ratio);
+                _mockCropperJsInterop.Verify(c => c.ZoomAsync(cropperComponentId, ratio, cancellationToken, null, null), Times.Once());
 
-                cropperComponent.Instance.ZoomTo(ratio, pivotX, pivotY);
+                await cropperComponent.Instance.ZoomToAsync(ratio, pivotX, pivotY);
                 _mockCropperJsInterop.Verify(c => c.ZoomToAsync(cropperComponentId, ratio, pivotX, pivotY, cancellationToken), Times.Once());
 
                 await cropperComponent.Instance.DisposeAsync();
                 _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
                 _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(2));
 
-                cropperComponent.Instance.Dispose();
+                await cropperComponent.Instance.DisposeAsync();
                 _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
-                _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(3));
+                _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(2));
             });
         }
     }

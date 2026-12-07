@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Events.CropEndEvent;
 using Cropper.Blazor.Events.CropEvent;
@@ -69,16 +70,15 @@ namespace Cropper.Blazor.Components
         ///     <para>If successful, outputs a <see cref="ProgressEventArgs"/> which is </para>
         ///     <para>generated from the data.</para>
         /// </param>
-        private void OnLoadImage(ProgressEventArgs progressEventArgs)
+        private Task OnLoadImageAsync(ProgressEventArgs progressEventArgs)
         {
             if (IsAvailableInitCropper)
             {
-                InitCropper();
+                return InitCropperAsync().AsTask();
             }
-            else
-            {
-                OnLoadImageEvent?.Invoke();
-            }
+
+            OnLoadImageEvent?.Invoke();
+            return Task.CompletedTask;
         }
 
         /// <summary>

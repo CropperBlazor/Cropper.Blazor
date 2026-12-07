@@ -17,7 +17,7 @@ namespace Cropper.Blazor.Client.Pages
         public ISnackbar Snackbar { get; set; } = null!;
 
         private GitHubReleases[] GitHubReleases = [];
-        private CancellationTokenSource? _cancellationTokenSource;
+        private CancellationTokenSource? CancellationTokenSource;
         private bool? HasGitHubReleasesRequestError = null;
 
         [GeneratedRegex(@"^(?<hashes>#{1,4})\s+(?<text>.+)$")]
@@ -52,13 +52,13 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task GetReleasesAsync()
         {
-            _cancellationTokenSource?.Cancel();
-            _cancellationTokenSource?.Dispose();
-            _cancellationTokenSource = new CancellationTokenSource();
+            CancellationTokenSource?.Cancel();
+            CancellationTokenSource?.Dispose();
+            CancellationTokenSource = new CancellationTokenSource();
 
             try
             {
-                GitHubReleases = await GitHubApiClient.GetReleasesAsync(_cancellationTokenSource.Token);
+                GitHubReleases = await GitHubApiClient.GetReleasesAsync(CancellationTokenSource.Token);
                 HasGitHubReleasesRequestError = false;
             }
             catch (OperationCanceledException)
@@ -74,9 +74,9 @@ namespace Cropper.Blazor.Client.Pages
 
         public void Dispose()
         {
-            _cancellationTokenSource?.Cancel();
-            _cancellationTokenSource?.Dispose();
-            _cancellationTokenSource = null;
+            CancellationTokenSource?.Cancel();
+            CancellationTokenSource?.Dispose();
+            CancellationTokenSource = null;
             GC.SuppressFinalize(this);
         }
 

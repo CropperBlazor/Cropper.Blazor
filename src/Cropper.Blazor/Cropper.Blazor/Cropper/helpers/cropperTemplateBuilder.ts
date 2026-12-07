@@ -8,17 +8,18 @@ import {
   DEFAULT_INITIAL_COVERAGE,
   DEFAULT_SCALE_STEP,
   RESIZE_HANDLE_DIRECTIONS,
+  VALID_CROPPER_ACTIONS,
 } from "../constants/cropperInteropConstants";
 import type { CropperBlazor as DataOptionsTypes } from "../types/data/cropper-extended-options";
 import type { NullableNumber } from "../cropperJsInterop.types";
 
 export function getCanvasAction(action: string | null | undefined) {
-  if (action === CROPPER_DEFAULTS.LEGACY_CROP_ACTION || action === ACTION_SELECT) {
+  if (action === CROPPER_DEFAULTS.LEGACY_CROP_ACTION) {
     return ACTION_SELECT;
   }
 
-  if (action === ACTION_MOVE) {
-    return ACTION_MOVE;
+  if (action && VALID_CROPPER_ACTIONS.has(action)) {
+    return action;
   }
 
   return ACTION_NONE;
@@ -76,6 +77,10 @@ export function resizeHandleAttributes(
         options.resizeHandleThemeColor ??
         CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
     ),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE,
+      options.resizeHandleOptions?.shadowRootMode,
+    ),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.resizeHandleOptions?.slottable ?? false),
   ]
     .filter(Boolean)
@@ -122,6 +127,7 @@ function buildCanvasAttributes(options: DataOptionsTypes.Data.CropperExtendedOpt
     ),
     `${CROPPER_ATTRIBUTES.SCALE_STEP}="${pickValue(opts.scaleStep, options.wheelZoomRatio, DEFAULT_SCALE_STEP)}"`,
     stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.canvasThemeColor),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
   ]);
 }
@@ -149,17 +155,36 @@ function buildImageTransformAttributes(
   ];
 }
 
+function buildImageNativeAttributes(
+  opts: DataOptionsTypes.Data.CropperExtendedOptions["imageOptions"],
+): string[] {
+  return [
+    stringAttribute(CROPPER_ATTRIBUTES.CROSSORIGIN, opts?.crossOrigin),
+    stringAttribute(CROPPER_ATTRIBUTES.LOADING, opts?.loading),
+    stringAttribute(CROPPER_ATTRIBUTES.DECODING, opts?.decoding),
+    stringAttribute(CROPPER_ATTRIBUTES.ELEMENT_TIMING, opts?.elementtiming),
+    stringAttribute(CROPPER_ATTRIBUTES.FETCHPRIORITY, opts?.fetchPriority),
+    stringAttribute(CROPPER_ATTRIBUTES.REFERRERPOLICY, opts?.referrerPolicy),
+    stringAttribute(CROPPER_ATTRIBUTES.SRCSET, opts?.srcSet),
+    stringAttribute(CROPPER_ATTRIBUTES.SIZES, opts?.sizes),
+    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts?.themeColor),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+  ];
+}
+
 function buildImageAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.imageOptions;
   return joinAttributes([
     ...buildImageTransformAttributes(options),
+    stringAttribute(CROPPER_ATTRIBUTES.INITIAL_CENTER_SIZE, opts?.initialCenterSize),
     stringAttribute(CROPPER_ATTRIBUTES.INITIAL_FIT, opts?.initialFit ?? options.imageInitialFit),
     stringAttribute(CROPPER_ATTRIBUTES.MAX_FIT, opts?.maxFit ?? options.imageMaxFit),
     stringAttribute(CROPPER_ATTRIBUTES.MIN_FIT, opts?.minFit ?? options.imageMinFit),
     stringAttribute(CROPPER_ATTRIBUTES.MAX_INSET, opts?.maxInset ?? options.imageMaxInset),
     stringAttribute(CROPPER_ATTRIBUTES.MIN_INSET, opts?.minInset ?? options.imageMinInset),
     stringAttribute(CROPPER_ATTRIBUTES.ALT, opts?.alt ?? options.imageAlt),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+    ...buildImageNativeAttributes(opts),
   ]);
 }
 
@@ -176,21 +201,29 @@ function buildShadeAttributes(options: DataOptionsTypes.Data.CropperExtendedOpti
       opts?.borderRadius ?? options.shadeBorderRadius,
     ),
     stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts?.themeColor ?? options.shadeThemeColor),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
   ]);
 }
 
 function buildHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
-  const opts = options.handleOptions;
+  const opts = options.handleOptions ?? {};
+  const action = getCanvasAction(opts.action ?? options.handleAction ?? options.dragMode);
+  const themeColor = pickValue(
+    opts.themeColor,
+    options.handleThemeColor,
+    CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
+  );
   return joinAttributes([
-    `${CROPPER_ATTRIBUTES.ACTION}="${getCanvasAction(opts?.action ?? options.handleAction ?? options.dragMode)}"`,
-    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.handleHidden ?? false),
-    booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, opts?.plain ?? options.handlePlain ?? true),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.THEME_COLOR,
-      opts?.themeColor ?? options.handleThemeColor ?? CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
+    `${CROPPER_ATTRIBUTES.ACTION}="${action}"`,
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.HIDDEN,
+      pickValue(opts.hidden, options.handleHidden, false),
     ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
+    booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, pickValue(opts.plain, options.handlePlain, true)),
+    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, themeColor),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
   ]);
 }
 
@@ -284,10 +317,13 @@ function buildSelectionFlagAttributes(
       CROPPER_ATTRIBUTES.OUTLINED,
       pickValue(opts.outlined, options.outlined, false),
     ),
+    booleanAttribute(CROPPER_ATTRIBUTES.ACTIVE, opts.active ?? false),
     booleanAttribute(
       CROPPER_ATTRIBUTES.PRECISE,
       pickValue(opts.precise, options.selectionPrecise, false),
     ),
+    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
   ];
 }
@@ -317,6 +353,7 @@ function buildGridAttributes(options: DataOptionsTypes.Data.CropperExtendedOptio
       pickValue(opts.covered, options.gridCovered, true),
     ),
     stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.gridThemeColor),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
   ]);
 }
@@ -333,6 +370,7 @@ function buildCrosshairAttributes(options: DataOptionsTypes.Data.CropperExtended
       CROPPER_ATTRIBUTES.THEME_COLOR,
       opts?.themeColor ?? options.crosshairThemeColor,
     ),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
   ]);
 }
@@ -346,6 +384,7 @@ function buildMoveHandleAttributes(options: DataOptionsTypes.Data.CropperExtende
       CROPPER_ATTRIBUTES.THEME_COLOR,
       opts?.themeColor ?? options.moveHandleThemeColor ?? CROPPER_DEFAULTS.MOVE_HANDLE_THEME_COLOR,
     ),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
   ]);
 }

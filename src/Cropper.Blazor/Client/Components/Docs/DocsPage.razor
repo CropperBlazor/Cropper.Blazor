@@ -22,7 +22,7 @@
                 </MudToolBar>
             </MudContainer>
     }
-    <MudDrawer Class="docs-page-content-navigation-drawer" @bind-Open="_contentDrawerOpen" Breakpoint="Breakpoint.Lg" Anchor="MudBlazor.Anchor.End" ClipMode="DrawerClipMode.Always" Elevation="0" Color="Color.Transparent">
+    <MudDrawer Class="docs-page-content-navigation-drawer" @bind-Open="ContentDrawerOpen" Breakpoint="Breakpoint.Lg" Anchor="MudBlazor.Anchor.End" ClipMode="DrawerClipMode.Always" Elevation="0" Color="Color.Transparent">
         @if (IsDisplayView)
         {
             <MudText Typo="Typo.subtitle1" Class="title" GutterBottom="true">

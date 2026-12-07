@@ -24,22 +24,34 @@ export namespace CropperBlazor.Data {
     disabled?: boolean | null;
     hidden?: boolean | null;
     scaleStep?: number | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;
   };
 
   type ImageElementOptions = {
     alt?: string | null;
+    crossOrigin?: string | null;
+    decoding?: string | null;
+    elementtiming?: string | null;
+    fetchPriority?: string | null;
     hidden?: boolean | null;
+    initialCenterSize?: string | null;
     initialFit?: CropperImageFit | null;
+    loading?: string | null;
     maxFit?: CropperImageFit | null;
     maxInset?: string | null;
     minFit?: CropperImageFit | null;
     minInset?: string | null;
+    referrerPolicy?: string | null;
     rotatable?: boolean | null;
     scalable?: boolean | null;
+    shadowRootMode?: string | null;
+    sizes?: string | null;
     skewable?: boolean | null;
     slottable?: boolean | null;
+    srcSet?: string | null;
+    themeColor?: string | null;
     translatable?: boolean | null;
     zoomAroundCenter?: boolean | null;
   };
@@ -48,6 +60,7 @@ export namespace CropperBlazor.Data {
     borderRadius?: string | null;
     height?: number | null;
     hidden?: boolean | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;
     width?: number | null;
@@ -59,11 +72,13 @@ export namespace CropperBlazor.Data {
     action?: CropperAction | null;
     hidden?: boolean | null;
     plain?: boolean | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;
   };
 
   type SelectionElementOptions = {
+    active?: boolean | null;
     aspectRatio?: number | null;
     borderRadius?: string | null;
     dynamic?: boolean | null;
@@ -81,7 +96,9 @@ export namespace CropperBlazor.Data {
     precise?: boolean | null;
     resizable?: boolean | null;
     resizeAroundCenter?: boolean | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
+    themeColor?: string | null;
     width?: number | null;
     x?: number | null;
     y?: number | null;
@@ -95,6 +112,7 @@ export namespace CropperBlazor.Data {
     covered?: boolean | null;
     hidden?: boolean | null;
     rows?: number | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;
   };
@@ -102,12 +120,14 @@ export namespace CropperBlazor.Data {
   type CrosshairElementOptions = {
     centered?: boolean | null;
     hidden?: boolean | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;
   };
 
   type ResizeHandleElementOptions = {
     hidden?: boolean | null;
+    shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;
   };
@@ -192,6 +212,15 @@ export namespace CropperBlazor.Data {
     zoomOnTouch?: boolean | null;
     zoomOnWheel?: boolean | null;
     zoomable?: boolean | null;
+    data?: {
+      x?: number | null;
+      y?: number | null;
+      width?: number | null;
+      height?: number | null;
+      rotate?: number | null;
+      scaleX?: number | null;
+      scaleY?: number | null;
+    } | null;
     setDataOptions?: {
       x?: number | null;
       y?: number | null;

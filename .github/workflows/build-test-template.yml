@@ -33,6 +33,7 @@ jobs:
   dotnet_unit_tests:
     name: Build & Test (.NET 6–11)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
@@ -126,6 +127,7 @@ jobs:
     name: Test (JS/TS Vitest & Coverage)
     if: ${{ inputs.run-js-tests == true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
@@ -188,6 +190,7 @@ jobs:
   client_and_tools_build:
     name: Build Client, Server & Tooling (.NET 11)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
 
@@ -232,10 +235,14 @@ jobs:
         run: dotnet tool restore
         working-directory: src/Cropper.Blazor/Client
 
-      - name: Restore & build .NET 11 apps and test projects
+      - name: Restore solution
+        run: dotnet restore Cropper.Blazor.sln
+        working-directory: src/Cropper.Blazor
+
+      - name: Build .NET 11 apps and test projects
         working-directory: src/Cropper.Blazor
         run: |
-          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
-          dotnet build Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
-          dotnet build Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
-          dotnet build Cropper.Blazor.Sitemap.Generator/Cropper.Blazor.Sitemap.Generator.csproj -c "$CONFIGURATION" --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
+          dotnet build Cropper.Blazor.Sitemap.Generator/Cropper.Blazor.Sitemap.Generator.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal

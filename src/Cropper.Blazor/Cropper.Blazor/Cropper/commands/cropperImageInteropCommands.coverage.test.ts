@@ -52,4 +52,52 @@ describe("CropperImageInteropCommands coverage", () => {
     await vi.runAllTimersAsync();
     expect(objectUrls.revokeObjectURL).toHaveBeenCalledWith("BLOB:http://localhost/old-2");
   });
+
+  it("forwards optional pivot coordinates on rotate and zoom", () => {
+    const rotateSpy = vi.fn();
+    const zoomSpy = vi.fn();
+    const dispatchEvent = vi.fn();
+    const dispatchZoomEvent = vi.fn();
+    const commands = new CropperImageInteropCommands(
+      () =>
+        ({
+          canvas: {},
+          image: { $rotate: rotateSpy, $zoom: zoomSpy },
+          selection: { dispatchEvent },
+        }) as any,
+      () => undefined,
+      vi.fn(),
+      () => 1,
+      (_id, ratio) => ratio,
+      dispatchZoomEvent,
+      () => new Event("change"),
+    );
+
+    commands.rotate("id", 45);
+    expect(rotateSpy).toHaveBeenLastCalledWith("45deg");
+
+    commands.rotate("id", 45, 100, 200);
+    expect(rotateSpy).toHaveBeenLastCalledWith("45deg", 100, 200);
+
+    commands.rotate("id", 30, 100, null);
+    expect(rotateSpy).toHaveBeenLastCalledWith("30deg", 100, undefined);
+
+    commands.rotate("id", 15, null, 200);
+    expect(rotateSpy).toHaveBeenLastCalledWith("15deg", undefined, 200);
+
+    commands.zoom("id", 0.25);
+    expect(zoomSpy).toHaveBeenLastCalledWith(0.25);
+
+    commands.zoom("id", 0.25, 80, 90);
+    expect(zoomSpy).toHaveBeenLastCalledWith(0.25, 80, 90);
+
+    commands.zoom("id", 0.25, 80, null);
+    expect(zoomSpy).toHaveBeenLastCalledWith(0.25, 80, undefined);
+
+    commands.zoom("id", 0.25, null, 90);
+    expect(zoomSpy).toHaveBeenLastCalledWith(0.25, undefined, 90);
+
+    expect(dispatchEvent).toHaveBeenCalledTimes(4);
+    expect(dispatchZoomEvent).toHaveBeenCalledTimes(4);
+  });
 });

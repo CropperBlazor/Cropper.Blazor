@@ -39,11 +39,32 @@
     [Parameter]
     public bool RevokeOnDispose { get; set; }
 
+    private int DisposedState;
+
     public async ValueTask DisposeAsync()
     {
-        if (RevokeOnDispose)
+        if (Interlocked.Exchange(ref DisposedState, 1) != 0)
         {
-            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+            return;
         }
+
+        if (RevokeOnDispose && !string.IsNullOrEmpty(Src))
+        {
+            try
+            {
+                await UrlImageInterop.RevokeObjectUrlAsync(Src);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        GC.SuppressFinalize(this);
     }
 }

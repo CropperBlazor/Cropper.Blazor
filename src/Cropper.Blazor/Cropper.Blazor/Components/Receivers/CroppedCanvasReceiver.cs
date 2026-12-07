@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
 using Cropper.Blazor.Exceptions;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.JSInterop;
 
@@ -13,17 +14,17 @@ namespace Cropper.Blazor.Components
     /// Supports both pull-based consumption via <see cref="GetCroppedCanvasAsync"/> and callback-based delivery,
     /// with end-to-end cancellation and leak-free disposal of late-arriving JS canvas references.
     /// </summary>
-    public class CroppedCanvasReceiver : IDisposable
+    public sealed class CroppedCanvasReceiver : IDisposable
     {
         private readonly Func<CroppedCanvas, CancellationToken, Task>? _onReceive;
         private readonly Func<ImageProcessingException, Task>? _onError;
         private readonly CancellationToken _cancellationToken;
         private readonly TaskCompletionSource<CroppedCanvas> _canvasCompletionSource =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private CancellationTokenRegistration _cancellationRegistration;
-        private Action? _onCompleted;
-        private int _isCanceled;
-        private int _isDisposed;
+        private CancellationTokenRegistration CancellationRegistration;
+        private Action? OnCompleted;
+        private int CanceledState;
+        private int DisposedState;
 
         /// <summary>
         /// Provides the metadata of Cropped Canvas.
@@ -38,7 +39,7 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Gets a value indicating whether the receiver has been canceled or disposed.
         /// </summary>
-        public bool IsCanceled => Volatile.Read(ref _isCanceled) != 0;
+        public bool IsCanceled => Volatile.Read(ref CanceledState) != 0;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CroppedCanvasReceiver"/> class for pull-based consumption
@@ -78,11 +79,11 @@ namespace Cropper.Blazor.Components
             _onReceive = onReceive;
             _onError = onError;
             _cancellationToken = cancellationToken;
-            _onCompleted = onCompleted;
+            OnCompleted = onCompleted;
 
             if (cancellationToken.CanBeCanceled)
             {
-                _cancellationRegistration = cancellationToken.Register(static state => ((CroppedCanvasReceiver)state!).Cancel(), this);
+                CancellationRegistration = cancellationToken.Register(static state => ((CroppedCanvasReceiver)state!).Cancel(), this);
             }
         }
 
@@ -98,16 +99,7 @@ namespace Cropper.Blazor.Components
         {
             if (IsCanceled)
             {
-                try
-                {
-                    await jsRuntimeObjectRef.DisposeAsync();
-                }
-                catch (JSDisconnectedException)
-                {
-                }
-                catch (ObjectDisposedException)
-                {
-                }
+                await SafeJsInterop.TryIgnoreDisconnectAsync(() => jsRuntimeObjectRef.DisposeAsync());
 
                 Complete();
                 return;
@@ -180,7 +172,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Cancel()
         {
-            if (Interlocked.Exchange(ref _isCanceled, 1) == 0)
+            if (Interlocked.Exchange(ref CanceledState, 1) == 0)
             {
                 _canvasCompletionSource.TrySetCanceled(_cancellationToken);
             }
@@ -193,7 +185,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _isDisposed, 1) == 0)
+            if (Interlocked.Exchange(ref DisposedState, 1) == 0)
             {
                 Cancel();
                 GC.SuppressFinalize(this);
@@ -202,8 +194,8 @@ namespace Cropper.Blazor.Components
 
         internal void Complete()
         {
-            _cancellationRegistration.Dispose();
-            Interlocked.Exchange(ref _onCompleted, null)?.Invoke();
+            CancellationRegistration.Dispose();
+            Interlocked.Exchange(ref OnCompleted, null)?.Invoke();
         }
     }
 }

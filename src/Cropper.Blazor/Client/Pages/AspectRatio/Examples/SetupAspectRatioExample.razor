@@ -1,12 +1,12 @@
 @using Cropper.Blazor.Models;
 
 <div class="aspect-ratio-example-cropper-container">
-    <CropperComponent Class="big-img" Options="cropperOptions"
+    <CropperComponent Class="big-img" Options="_cropperOptions"
                       Src="images/dolphin.jpg" />
 </div>
 
 @code {
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         AspectRatio = (decimal)16 / 9,
     };
@@ -23,6 +23,7 @@
         height: 400px;
         max-width: 800px;
         overflow: hidden;
+        width: 100%;
     }
 
         .aspect-ratio-example-cropper-container cropper-canvas {

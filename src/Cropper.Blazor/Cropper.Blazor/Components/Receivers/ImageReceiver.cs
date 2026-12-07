@@ -17,15 +17,14 @@ namespace Cropper.Blazor.Components
     /// supporting bounded backpressure, end-to-end cancellation, non-blocking chunked transfer,
     /// error handling, and leak-free disposal.
     /// </summary>
-    public class ImageReceiver : IDisposable
+    public sealed class ImageReceiver : IDisposable
     {
         private readonly Channel<byte[]> _channel;
         private readonly CancellationTokenSource _disposeCts = new();
-        private CancellationTokenRegistration _cancellationRegistration;
-        private Action? _onCompleted;
-        private int _isCanceled;
-        private int _isDisposed;
-        private ImageProcessingException? imageProcessingException;
+        private CancellationTokenRegistration CancellationRegistration;
+        private Action? OnCompleted;
+        private int CanceledState;
+        private int DisposedState;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ImageReceiver"/> class with the default bounded channel capacity.
@@ -68,11 +67,11 @@ namespace Cropper.Blazor.Components
                     SingleReader = true,
                     FullMode = BoundedChannelFullMode.Wait
                 });
-            _onCompleted = onCompleted;
+            OnCompleted = onCompleted;
 
             if (cancellationToken.CanBeCanceled)
             {
-                _cancellationRegistration = cancellationToken.Register(static state => ((ImageReceiver)state!).Cancel(), this);
+                CancellationRegistration = cancellationToken.Register(static state => ((ImageReceiver)state!).Cancel(), this);
             }
         }
 
@@ -138,12 +137,12 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Gets the exception that occurred during image processing.
         /// </summary>
-        public ImageProcessingException? ImageProcessingException { get => imageProcessingException; }
+        public ImageProcessingException? ImageProcessingException { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether the receiver has been canceled or disposed.
         /// </summary>
-        public bool IsCanceled => Volatile.Read(ref _isCanceled) != 0;
+        public bool IsCanceled => Volatile.Read(ref CanceledState) != 0;
 
         /// <summary>
         /// Handles an image processing error invoked from JavaScript.
@@ -153,7 +152,7 @@ namespace Cropper.Blazor.Components
         [JSInvokable(CropperReceiverInvokableMethods.HandleImageProcessingError)]
         public void HandleImageProcessingError(string errorMessage)
         {
-            imageProcessingException = new(errorMessage);
+            ImageProcessingException = new(errorMessage);
             CompleteImageTransfer();
         }
 
@@ -185,6 +184,10 @@ namespace Cropper.Blazor.Components
                     return false;
                 }
                 catch (ChannelClosedException)
+                {
+                    return false;
+                }
+                catch (ObjectDisposedException)
                 {
                     return false;
                 }
@@ -226,7 +229,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Cancel()
         {
-            if (Interlocked.Exchange(ref _isCanceled, 1) == 0)
+            if (Interlocked.Exchange(ref CanceledState, 1) == 0)
             {
                 try
                 {
@@ -395,7 +398,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _isDisposed, 1) == 0)
+            if (Interlocked.Exchange(ref DisposedState, 1) == 0)
             {
                 Cancel();
                 _disposeCts.Dispose();
@@ -420,8 +423,8 @@ namespace Cropper.Blazor.Components
 
         private void ReleaseInteropResources()
         {
-            _cancellationRegistration.Dispose();
-            Interlocked.Exchange(ref _onCompleted, null)?.Invoke();
+            CancellationRegistration.Dispose();
+            Interlocked.Exchange(ref OnCompleted, null)?.Invoke();
         }
     }
 }

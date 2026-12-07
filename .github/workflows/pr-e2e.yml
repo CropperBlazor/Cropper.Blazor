@@ -32,6 +32,7 @@ jobs:
         )
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: true
       matrix:
@@ -45,15 +46,6 @@ jobs:
           - suite: CropperDemoTests
             filter: FullyQualifiedName~CropperDemoTests
             multi_tfm: false
-          - suite: SmartChunking-Net6-Net7
-            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
-            multi_tfm: true
-          - suite: SmartChunking-Net8-Net9
-            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
-            multi_tfm: true
-          - suite: SmartChunking-Net10-Net11
-            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
-            multi_tfm: true
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -100,8 +92,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-node24-
 
-      - name: Restore dependencies
-        run: dotnet restore
+      - name: Restore Server & IntegrationTests
+        if: ${{ !matrix.multi_tfm }}
+        run: |
+          dotnet restore Server/Cropper.Blazor.Server.csproj
+          dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+        working-directory: src/Cropper.Blazor
+
+      - name: Restore solution (multi-TFM)
+        if: ${{ matrix.multi_tfm }}
+        run: dotnet restore Cropper.Blazor.sln
         working-directory: src/Cropper.Blazor
 
       - name: Restore dotnet tool

@@ -2,7 +2,7 @@
 @using Cropper.Blazor.Models;
 @using Cropper.Blazor.Shared.Extensions;
 
-@if (_nonnullableType.IsEnum)
+@if (NonnullableType.IsEnum)
 {
     @if (IsDeniedTooltipContent(Type.GetTypeDisplayName()))
     {
@@ -21,9 +21,9 @@
             <TooltipContent>
                 enumeration type
                 <MudText Align="Align.Left" Typo="Typo.body2">
-                    @foreach (var name in Enum.GetNames(_nonnullableType))
+                    @foreach (var name in Enum.GetNames(NonnullableType))
                     {
-                        @(_nonnullableType.Name + "." + name)
+                        @(NonnullableType.Name + "." + name)
 
                         <br />
                     }
@@ -49,11 +49,11 @@ else
 @code {
     [Parameter] public Type Type { get; set; } = typeof(object);
 
-    private Type _nonnullableType = typeof(object);
+    private Type NonnullableType = typeof(object);
 
     protected override void OnInitialized()
     {
-        _nonnullableType = Nullable.GetUnderlyingType(Type) ?? Type;
+        NonnullableType = Nullable.GetUnderlyingType(Type) ?? Type;
     }
 
     private string ShowType()

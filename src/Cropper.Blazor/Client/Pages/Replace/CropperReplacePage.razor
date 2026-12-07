@@ -35,7 +35,7 @@
                             <CodeInline>url (required)</CodeInline> - used to set a new URL;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
                         </MudListItem>
                     </MudList>
                     <br>
@@ -44,10 +44,11 @@
                     </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         For local <CodeInline>&lt;InputFile&gt;</CodeInline> selections, prefer zero-copy
-                        <CodeInline>ReplaceFromInputElementInBackgroundAsync(inputElement, revokePreviousBlobUrl: true)</CodeInline>,
-                        or <CodeInline>ReplaceInBackgroundAsync(browserFile / stream, ..., revokePreviousBlobUrl: true)</CodeInline> for .NET streams —
+                        <CodeInline>ReplaceFromInputElementInBackgroundAsync(inputElement, fileIndex: 0, revokePreviousBlobUrl: true)</CodeInline>,
+                        or <CodeInline>ReplaceInBackgroundAsync(browserFile / stream, ..., revokePreviousBlobUrl: true)</CodeInline> for .NET streams &mdash;
                         both deliver the created Object URL in 1 round-trip via <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline>.
-                        <CodeInline>revokePreviousBlobUrl</CodeInline> defaults to <CodeInline>false</CodeInline> to remain consistent with v1.
+                        Pass <CodeInline>fileIndex</CodeInline> when selecting a specific file from a multi-file <CodeInline>&lt;InputFile multiple /&gt;</CodeInline> input,
+                        and set opt-in <CodeInline>revokePreviousBlobUrl: true</CodeInline> (defaults to <CodeInline>false</CodeInline> for v1 parity) to auto-revoke the previous <CodeInline>blob:</CodeInline> URL in JavaScript.
                     </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
                         Call <CodeInline>IUrlImageInterop.RevokeObjectUrlAsync</CodeInline> when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.

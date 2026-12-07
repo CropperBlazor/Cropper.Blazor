@@ -5,7 +5,7 @@
     <MudAppBar Class="landing-appbar" Elevation="25">
         <Appbar DrawerToggleCallback="ToggleDrawer" />
     </MudAppBar>
-    <MudDrawer @bind-Open="@_drawerOpen" Variant="@DrawerVariant.Temporary" Elevation="25">
+    <MudDrawer @bind-Open="@DrawerOpen" Variant="@DrawerVariant.Temporary" Elevation="25">
         <MudToolBar Class="docs-gray-bg pa-2">
             <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" aria-label="Close navigation menu" />
             <MudSpacer />

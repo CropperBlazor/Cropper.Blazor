@@ -26,11 +26,11 @@
 
     <div class="d-flex flex-wrap gap-2 mb-8">
         <MudButton Color="Color.Primary" Variant="Variant.Outlined"
-                   StartIcon="@Icons.Custom.Brands.GitHub" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank" Rel="noopener">
+                   StartIcon="@Icons.Custom.Brands.GitHub" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank" Rel="noopener noreferrer">
             GitHub Repository
         </MudButton>
         <MudButton Color="Color.Default" Variant="Variant.Outlined"
-                   StartIcon="@Icons.Material.Filled.BugReport" Href="https://github.com/CropperBlazor/Cropper.Blazor/issues" Target="_blank" Rel="noopener">
+                   StartIcon="@Icons.Material.Filled.BugReport" Href="https://github.com/CropperBlazor/Cropper.Blazor/issues" Target="_blank" Rel="noopener noreferrer">
             Issues
         </MudButton>
         <MudButton Color="Color.Default" Variant="Variant.Outlined"
@@ -100,7 +100,7 @@
                                 @if (!string.IsNullOrWhiteSpace(teamMember.Github))
                                 {
                                     <MudListItem Icon="@Icons.Custom.Brands.GitHub">
-                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })"
+                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })"
                                                  Target="_blank"
                                                  Class="text-with-dots"
                                                  Href="@teamMember.Github">
@@ -111,7 +111,7 @@
                                 @if (!string.IsNullOrWhiteSpace(teamMember.LinkedIn))
                                 {
                                     <MudListItem Icon="@Icons.Custom.Brands.LinkedIn">
-                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })"
+                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })"
                                                  Target="_blank"
                                                  Class="text-with-dots"
                                                  Href="@teamMember.LinkedIn">

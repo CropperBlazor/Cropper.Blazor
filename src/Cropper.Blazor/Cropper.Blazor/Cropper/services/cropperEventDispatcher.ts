@@ -166,10 +166,21 @@ export class CropperEventDispatcher {
     const image = id ? this.deps.getCropperParts(id).image : undefined;
     const cachedRatios = id ? this.deps.getZoomEventRatios(id) : undefined;
     const imageRatio = image ? this.deps.getImageZoomRatio(image) : undefined;
-    const { oldRatio, requestedRatio } = this.resolveZoomRatios(detail, imageRatio, cachedRatios);
+    const { oldRatio, requestedRatio } = CropperEventDispatcher.resolveZoomRatios(
+      detail,
+      imageRatio,
+      cachedRatios,
+    );
     const ratio = id ? this.deps.clampZoomRatio(id, requestedRatio) : requestedRatio;
 
-    this.applyZoomRatioAdjustment(e, id, image, imageRatio, requestedRatio, ratio);
+    CropperEventDispatcher.applyZoomRatioAdjustment(
+      e,
+      id,
+      image,
+      imageRatio,
+      requestedRatio,
+      ratio,
+    );
 
     imageObject.invokeMethodAsync(
       CROPPER_EVENT_METHODS.ZOOM,
@@ -181,7 +192,7 @@ export class CropperEventDispatcher {
     );
   }
 
-  private resolveOldZoomRatio(
+  private static resolveOldZoomRatio(
     detail: { oldRatio?: number; ratio?: number; scale?: number } | null | undefined,
     imageRatio: number | undefined,
     cachedRatios: { oldRatio: number; ratio: number } | undefined,
@@ -199,7 +210,7 @@ export class CropperEventDispatcher {
     );
   }
 
-  private resolveRequestedZoomRatio(
+  private static resolveRequestedZoomRatio(
     detail: { ratio?: number; scale?: number } | null | undefined,
     oldRatio: number,
     imageRatio: number | undefined,
@@ -210,13 +221,13 @@ export class CropperEventDispatcher {
     return detail?.ratio ?? scaledRatio ?? cachedRatios?.ratio ?? imageRatio ?? 0;
   }
 
-  private resolveZoomRatios(
+  private static resolveZoomRatios(
     detail: { oldRatio?: number; ratio?: number; scale?: number } | null | undefined,
     imageRatio: number | undefined,
     cachedRatios: { oldRatio: number; ratio: number } | undefined,
   ): { oldRatio: number; requestedRatio: number } {
-    const oldRatio = this.resolveOldZoomRatio(detail, imageRatio, cachedRatios);
-    const requestedRatio = this.resolveRequestedZoomRatio(
+    const oldRatio = CropperEventDispatcher.resolveOldZoomRatio(detail, imageRatio, cachedRatios);
+    const requestedRatio = CropperEventDispatcher.resolveRequestedZoomRatio(
       detail,
       oldRatio,
       imageRatio,
@@ -226,7 +237,7 @@ export class CropperEventDispatcher {
     return { oldRatio, requestedRatio };
   }
 
-  private applyZoomRatioAdjustment(
+  private static applyZoomRatioAdjustment(
     e: Event,
     id: string | undefined,
     image: CropperImage | null | undefined,

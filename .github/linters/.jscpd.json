@@ -8,7 +8,7 @@
     "**/src/Cropper.Blazor/Cropper.Blazor.Tests/**",
     "**/src/Cropper.Blazor/Cropper.Blazor.UnitTests/**",
     "**/src/Cropper.Blazor/Cropper.Blazor.Codecov/**",
-    "**/src/Cropper.Blazor/Cropper.Blazor.SuperLinter/**",
+    "**/src/Cropper.Blazor/Cropper.Blazor.LintTests/**",
     "**/*.coverage.test.ts",
     "**/examples/**",
     "**/.github/**",

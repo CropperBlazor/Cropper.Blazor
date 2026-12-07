@@ -15,11 +15,15 @@ namespace Cropper.Blazor.Constants
         public const string Disable = "cropper.disable";
         public const string Enable = "cropper.enable";
         public const string Reset = "cropper.reset";
+        public const string SetAction = "cropper.setAction";
         public const string SetAspectRatio = "cropper.setAspectRatio";
         public const string SetCanvasData = "cropper.setCanvasData";
         public const string SetCropBoxData = "cropper.setCropBoxData";
         public const string SetData = "cropper.setData";
         public const string SetDragMode = "cropper.setDragMode";
+        public const string ChangeShade = "cropper.changeShade";
+        public const string ResetShade = "cropper.resetShade";
+        public const string RenderShade = "cropper.renderShade";
 
         // Image commands & background replacement
         public const string Move = "cropper.move";
@@ -35,6 +39,13 @@ namespace Cropper.Blazor.Constants
         public const string ScaleY = "cropper.scaleY";
         public const string Zoom = "cropper.zoom";
         public const string ZoomTo = "cropper.zoomTo";
+        public const string SetZoomLimits = "cropper.setZoomLimits";
+        public const string Skew = "cropper.skew";
+        public const string Translate = "cropper.translate";
+        public const string Transform = "cropper.transform";
+        public const string SetTransform = "cropper.setTransform";
+        public const string GetTransform = "cropper.getTransform";
+        public const string ResetTransform = "cropper.resetTransform";
 
         // Queries & background exports
         public const string GetCanvasData = "cropper.getCanvasData";
@@ -42,6 +53,7 @@ namespace Cropper.Blazor.Constants
         public const string GetCropBoxData = "cropper.getCropBoxData";
         public const string GetData = "cropper.getData";
         public const string GetImageData = "cropper.getImageData";
+        public const string GetCanvasInBackground = "cropper.getCanvasInBackground";
         public const string GetCroppedCanvasInBackground = "cropper.getCroppedCanvasInBackground";
         public const string GetSelectionCanvasInBackground = "cropper.getSelectionCanvasInBackground";
         public const string GetSelectionCanvasByIndexInBackground = "cropper.getSelectionCanvasByIndexInBackground";
@@ -57,11 +69,16 @@ namespace Cropper.Blazor.Constants
         public const string ResetSelection = "cropper.resetSelection";
         public const string CenterSelection = "cropper.centerSelection";
         public const string ClearSelection = "cropper.clearSelection";
+        public const string RenderSelection = "cropper.renderSelection";
+        public const string MoveSelection = "cropper.moveSelection";
         public const string MoveSelectionTo = "cropper.moveSelectionTo";
+        public const string ResizeSelection = "cropper.resizeSelection";
+        public const string ZoomSelection = "cropper.zoomSelection";
         public const string ChangeSelection = "cropper.changeSelection";
         public const string CreateSelection = "cropper.createSelection";
         public const string RemoveSelectionByIndex = "cropper.removeSelectionByIndex";
         public const string ChangeSelectionByIndex = "cropper.changeSelectionByIndex";
+        public const string SetSelectionShape = "cropper.setSelectionShape";
         public const string SetSelectionShapeByIndex = "cropper.setSelectionShapeByIndex";
         public const string GetSelectionCount = "cropper.getSelectionCount";
 

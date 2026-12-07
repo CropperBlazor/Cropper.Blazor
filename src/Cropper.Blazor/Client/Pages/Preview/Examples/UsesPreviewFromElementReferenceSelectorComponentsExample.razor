@@ -1,39 +1,68 @@
 ﻿@using Cropper.Blazor.Components
 @using Cropper.Blazor.Models
 
-<div class="preview-example-cropper-container">
-    <CropperComponent Class="cropper-example"
-                      Src="cropperblazor.png"
-                      Options="Options" />
+<div class="preview-element-ref-layout">
+    <div class="preview-element-ref-cropper-container">
+        <CropperComponent Class="preview-element-ref-cropper"
+                          Src="cropperblazor.png"
+                          Options="Options" />
+    </div>
+    <div @ref="ElementReference" class="preview-element-ref-box" data-testid="preview-example-element-reference"></div>
 </div>
-<div @ref="ElementReference" class="img-example-preview" data-testid="preview-example-element-reference" />
 
 <style>
-    .preview-example-cropper-container {
+    .preview-element-ref-layout {
+        align-items: start;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        width: 100%;
+    }
+
+    .preview-element-ref-cropper-container {
         height: 300px;
         overflow: hidden;
         width: 100%;
     }
 
-        .preview-example-cropper-container cropper-canvas {
-            height: 300px;
-            width: 100%;
-        }
+    .preview-element-ref-cropper-container cropper-canvas {
+        height: 300px;
+        width: 100%;
+    }
 
-    .cropper-example {
+    .preview-element-ref-cropper {
         max-height: 300px;
         width: 100%;
     }
 
-    .img-example-preview {
-        width: 100%;
-        height: 300px;
+    .preview-element-ref-box {
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        height: auto;
+        max-width: 100%;
+        min-height: 120px;
         overflow: hidden;
+        width: 240px;
     }
 
-        .img-example-preview img {
-            max-width: 100%;
+    .preview-element-ref-box cropper-viewer {
+        display: block;
+        width: 100%;
+    }
+
+    @@media (max-width: 640px) {
+        .preview-element-ref-layout {
+            grid-template-columns: minmax(0, 1fr);
         }
+    }
 </style>
 
 @code {

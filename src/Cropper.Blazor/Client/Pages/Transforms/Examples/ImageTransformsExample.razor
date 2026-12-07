@@ -1,0 +1,470 @@
+@using System.Globalization
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="tr-example-container">
+    <div class="tr-cropper-host">
+        <CropperComponent Class="tr-cropper-img"
+                          Src="images/Mushrooms.jpg"
+                          @ref="CropperComponentRef"
+                          Options="_options" />
+    </div>
+
+    <div class="tr-group">
+        <div class="tr-group-label">Image Transforms &amp; 2D Affine Matrix</div>
+        <div class="tr-btn-row">
+            <button type="button"
+                    class="tr-btn"
+                    data-testid="tr-rotate-btn"
+                    @onclick="RotateRelative">
+                Rotate +45°
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    data-testid="tr-rotateto-btn"
+                    @onclick="RotateToZero">
+                RotateTo 0°
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    data-testid="tr-flip-x-btn"
+                    @onclick="FlipHorizontal">
+                Flip X (@ScaleX)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    data-testid="tr-skew-btn"
+                    @onclick="SkewImage">
+                Skew X (0.15 rad)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    data-testid="tr-reset-transform-btn"
+                    @onclick="ResetImageTransform">
+                Reset Transform
+            </button>
+
+            <button type="button"
+                    class="tr-btn"
+                    data-testid="tr-get-matrix-btn"
+                    @onclick="ReadTransformMatrixAsync">
+                Get Transform Matrix
+            </button>
+        </div>
+
+        <div class="tr-matrix-box">
+            <span>2D Affine Matrix [a, b, c, d, e, f]:</span>
+            <code data-testid="tr-matrix-output">@MatrixText</code>
+        </div>
+    </div>
+
+    <div class="tr-group">
+        <div class="tr-group-label">Fit Modes, Canvas Action &amp; Selection Commands</div>
+        <div class="tr-btn-row">
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    @onclick="CenterContain">
+                Center (Contain)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    @onclick="CenterCover">
+                Center (Cover)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    @onclick="SetMoveAction">
+                SetAction (Move)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    @onclick="SetSelectAction">
+                SetAction (Select)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    data-testid="tr-center-sel-btn"
+                    @onclick="CenterSelection">
+                Center Selection
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    @onclick="MoveSelection">
+                Move Selection (+10, +10)
+            </button>
+
+            <button type="button"
+                    class="tr-btn tr-btn-secondary"
+                    @onclick="ResetSelection">
+                Reset Selection
+            </button>
+
+            <button type="button"
+                    class="tr-btn"
+                    data-testid="tr-full-canvas-btn"
+                    disabled="@IsExportingCanvas"
+                    @onclick="ExportFullCanvasAsync">
+                @(IsExportingCanvas ? "Exporting Canvas..." : "Export Full Canvas")
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="tr-status-box">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(FullCanvasUrl))
+    {
+        <div class="tr-canvas-preview">
+            <img class="tr-full-canvas-img"
+                 data-testid="tr-full-canvas-img"
+                 src="@FullCanvasUrl"
+                 alt="Full cropper canvas export preview" />
+        </div>
+    }
+</div>
+
+<style>
+    .tr-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+    }
+
+    .tr-cropper-host {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .tr-cropper-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .tr-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .tr-group-label {
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .tr-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .tr-btn {
+        align-items: center;
+        background-color: var(--mud-palette-primary);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--mud-palette-primary-text);
+        cursor: pointer;
+        display: inline-flex;
+        font-size: 0.875rem;
+        font-weight: 500;
+        justify-content: center;
+        padding: 9px 14px;
+        transition: background-color 0.15s ease;
+    }
+
+    .tr-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .tr-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .tr-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        border-color: var(--mud-palette-lines-default);
+        color: var(--mud-palette-text-primary);
+    }
+
+    .tr-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .tr-matrix-box,
+    .tr-status-box {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+        padding: 10px 12px;
+    }
+
+    .tr-matrix-box {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .tr-matrix-box code {
+        color: var(--mud-palette-text-primary);
+        font-family: monospace;
+    }
+
+    .tr-canvas-preview {
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .tr-full-canvas-img {
+        display: block;
+        max-height: 360px;
+        object-fit: contain;
+        width: 100%;
+    }
+
+    @@media (max-width: 640px) {
+        .tr-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private readonly Options _options = new()
+    {
+        ImageOptions = new ImageElementOptions
+        {
+            Rotatable = true,
+            Scalable = true,
+            Skewable = true,
+            Translatable = true,
+            InitialFit = CropperImageFit.Contain
+        },
+        SelectionOptions = new SelectionElementOptions
+        {
+            InitialCoverage = 0.6m,
+            Movable = true,
+            Resizable = true,
+            Outlined = true
+        }
+    };
+
+    private CropperComponent? CropperComponentRef;
+    private decimal ScaleX = 1m;
+    private string MatrixText = "Click 'Get Transform Matrix' to inspect [a, b, c, d, e, f].";
+    private string? FullCanvasUrl;
+    private string? StatusMessage;
+    private bool IsExportingCanvas;
+
+    private async Task RotateRelative()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.RotateAsync(45);
+        }
+
+        StatusMessage = "Rotated image by +45°.";
+    }
+
+    private async Task RotateToZero()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.RotateToAsync(0);
+        }
+
+        StatusMessage = "Set absolute image rotation to 0°.";
+    }
+
+    private async Task FlipHorizontal()
+    {
+        ScaleX = -ScaleX;
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.ScaleXAsync(ScaleX);
+        }
+
+        StatusMessage = $"Flipped image horizontally (scaleX = {ScaleX}).";
+    }
+
+    private async Task SkewImage()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.SkewAsync(0.15m, 0);
+        }
+
+        StatusMessage = "Applied horizontal skew (0.15 rad).";
+    }
+
+    private async Task ResetImageTransform()
+    {
+        ScaleX = 1m;
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.ResetTransformAsync();
+        }
+
+        StatusMessage = "Reset image transformation matrix.";
+    }
+
+    private async Task ReadTransformMatrixAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        decimal[] matrix = await CropperComponentRef.GetTransformAsync();
+        string formatted = string.Join(", ", matrix.Select(value => value.ToString("0.###", CultureInfo.InvariantCulture)));
+        MatrixText = $"[{formatted}]";
+        StatusMessage = $"Read {matrix.Length}-element 2D affine matrix from cropper-image.";
+    }
+
+    private async Task CenterContain()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.CenterAsync(CropperImageFit.Contain);
+        }
+
+        StatusMessage = "Centered image with CropperImageFit.Contain.";
+    }
+
+    private async Task CenterCover()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.CenterAsync(CropperImageFit.Cover);
+        }
+
+        StatusMessage = "Centered image with CropperImageFit.Cover.";
+    }
+
+    private async Task SetMoveAction()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.SetActionAsync(CropperAction.Move);
+        }
+
+        StatusMessage = "Switched canvas drag action to CropperAction.Move.";
+    }
+
+    private async Task SetSelectAction()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.SetActionAsync(CropperAction.Select);
+        }
+
+        StatusMessage = "Switched canvas drag action to CropperAction.Select.";
+    }
+
+    private async Task CenterSelection()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.CenterSelectionAsync();
+        }
+
+        StatusMessage = "Centered active selection within the canvas.";
+    }
+
+    private async Task MoveSelection()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.MoveSelectionAsync(10, 10);
+        }
+
+        StatusMessage = "Moved active selection by (+10, +10) px.";
+    }
+
+    private async Task ResetSelection()
+    {
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.ResetSelectionAsync();
+        }
+
+        StatusMessage = "Reset active selection to its initial geometry.";
+    }
+
+    private async Task ExportFullCanvasAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExportingCanvas = true;
+        StatusMessage = null;
+        string? previousUrl = FullCanvasUrl;
+
+        try
+        {
+            using CroppedCanvasReceiver canvasReceiver = await CropperComponentRef.GetCanvasInBackgroundAsync();
+            await using CroppedCanvas canvas = await canvasReceiver.GetCroppedCanvasAsync();
+            using ImageReceiver urlReceiver = await CropperComponentRef.GetCanvasObjectUrlInBackgroundAsync(
+                canvas,
+                "image/png",
+                1);
+
+            FullCanvasUrl = await urlReceiver.GetObjectUrlAsync();
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+            StatusMessage = "Exported full cropper canvas in background as a zero-copy Object URL.";
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Full canvas export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExportingCanvas = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(FullCanvasUrl);
+        FullCanvasUrl = null;
+        GC.SuppressFinalize(this);
+    }
+}
+

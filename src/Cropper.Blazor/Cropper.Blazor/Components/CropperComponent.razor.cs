@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Base;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
@@ -13,9 +15,10 @@ namespace Cropper.Blazor.Components
     /// A Blazor component that provides image and canvas cropping functionality
     /// via JavaScript interop, wrapping the underlying Cropper.js behavior.
     /// </summary>
-    public partial class CropperComponent : ICropperComponentBase, IAsyncDisposable, IDisposable
+    public partial class CropperComponent : ICropperComponentBase, IAsyncDisposable
     {
-        [Inject] ICropperJsInterop CropperJsIntertop { get; set; } = null!;
+        [Inject]
+        private ICropperJsInterop? CropperJsIntertop { get; set; }
 
         /// <summary>
         /// Gets a reference to the img HTML element rendered by the component.
@@ -44,23 +47,23 @@ namespace Cropper.Blazor.Components
         [Parameter]
         public RenderFragment? ChildContent { get; set; }
 
-        private CanvasElementOptions? canvasElementOptions;
+        private CanvasElementOptions? CanvasElementOptions;
 
-        private ImageElementOptions? imageElementOptions;
+        private ImageElementOptions? ImageElementOptions;
 
-        private ShadeElementOptions? shadeElementOptions;
+        private ShadeElementOptions? ShadeElementOptions;
 
-        private HandleElementOptions? handleElementOptions;
+        private HandleElementOptions? HandleElementOptions;
 
-        private SelectionElementOptions? selectionElementOptions;
+        private SelectionElementOptions? SelectionElementOptions;
 
-        private GridElementOptions? gridElementOptions;
+        private GridElementOptions? GridElementOptions;
 
-        private CrosshairElementOptions? crosshairElementOptions;
+        private CrosshairElementOptions? CrosshairElementOptions;
 
-        private HandleElementOptions? moveHandleElementOptions;
+        private HandleElementOptions? MoveHandleElementOptions;
 
-        private ResizeHandleElementOptions? resizeHandleElementOptions;
+        private ResizeHandleElementOptions? ResizeHandleElementOptions;
 
         /// <summary>
         /// Specifies the path to the image.
@@ -130,7 +133,9 @@ namespace Cropper.Blazor.Components
 
         private bool IsRendered = false;
 
-        private DotNetObjectReference<ICropperComponentBase>? cropperComponentBaseReference;
+        private int DisposedState;
+
+        private DotNetObjectReference<ICropperComponentBase>? CropperComponentBaseReference;
 
         /// <summary>
         /// Method invoked after each time the component has been rendered. Note that the component does
@@ -154,7 +159,7 @@ namespace Cropper.Blazor.Components
             {
                 IsRendered = true;
 
-                await CropperJsIntertop!.TryLoadModuleAsync();
+                await SafeJsInterop.TryIgnoreDisconnectAsync(() => CropperJsIntertop!.TryLoadModuleAsync());
             }
 
             await base.OnAfterRenderAsync(firstRender);
@@ -170,96 +175,114 @@ namespace Cropper.Blazor.Components
 
         internal void SetCanvasElementOptions(CanvasElementOptions options)
         {
-            canvasElementOptions = options;
+            CanvasElementOptions = options;
         }
 
         internal void SetImageElementOptions(ImageElementOptions options)
         {
-            imageElementOptions = options;
+            ImageElementOptions = options;
         }
 
         internal void SetShadeElementOptions(ShadeElementOptions options)
         {
-            shadeElementOptions = options;
+            ShadeElementOptions = options;
         }
 
         internal void SetHandleElementOptions(HandleElementOptions options)
         {
-            handleElementOptions = options;
+            HandleElementOptions = options;
         }
 
         internal void SetSelectionElementOptions(SelectionElementOptions options)
         {
-            selectionElementOptions = options;
+            SelectionElementOptions = options;
         }
 
         internal void SetGridElementOptions(GridElementOptions options)
         {
-            gridElementOptions = options;
+            GridElementOptions = options;
         }
 
         internal void SetCrosshairElementOptions(CrosshairElementOptions options)
         {
-            crosshairElementOptions = options;
+            CrosshairElementOptions = options;
         }
 
         internal void SetMoveHandleElementOptions(HandleElementOptions options)
         {
-            moveHandleElementOptions = options;
+            MoveHandleElementOptions = options;
         }
 
         internal void SetResizeHandleElementOptions(ResizeHandleElementOptions options)
         {
-            resizeHandleElementOptions = options;
+            ResizeHandleElementOptions = options;
         }
+
+        private bool HasDeclarativeElementOptions =>
+            CanvasElementOptions is not null
+            || ImageElementOptions is not null
+            || ShadeElementOptions is not null
+            || HandleElementOptions is not null
+            || SelectionElementOptions is not null
+            || GridElementOptions is not null
+            || CrosshairElementOptions is not null
+            || MoveHandleElementOptions is not null
+            || ResizeHandleElementOptions is not null;
 
         private Options GetEffectiveOptions()
         {
-            Options effectiveOptions = Options;
+            Options baseOptions = Options ?? new Options();
 
-            if (canvasElementOptions is not null)
+            if (!HasDeclarativeElementOptions)
             {
-                effectiveOptions.CanvasOptions = canvasElementOptions;
+                return baseOptions;
             }
 
-            if (imageElementOptions is not null)
+            Options effectiveOptions = baseOptions.Clone();
+
+            if (CanvasElementOptions is not null)
             {
-                effectiveOptions.ImageOptions = imageElementOptions;
+                effectiveOptions.CanvasOptions = CanvasElementOptions;
             }
 
-            if (shadeElementOptions is not null)
+            if (ImageElementOptions is not null)
             {
-                effectiveOptions.ShadeOptions = shadeElementOptions;
+                effectiveOptions.ImageOptions = ImageElementOptions;
             }
 
-            if (handleElementOptions is not null)
+            if (ShadeElementOptions is not null)
             {
-                effectiveOptions.HandleOptions = handleElementOptions;
+                effectiveOptions.ShadeOptions = ShadeElementOptions;
             }
 
-            if (selectionElementOptions is not null)
+            if (HandleElementOptions is not null)
             {
-                effectiveOptions.SelectionOptions = selectionElementOptions;
+                effectiveOptions.HandleOptions = HandleElementOptions;
             }
 
-            if (gridElementOptions is not null)
+            if (SelectionElementOptions is not null)
             {
-                effectiveOptions.GridOptions = gridElementOptions;
+                effectiveOptions.SelectionOptions = SelectionElementOptions;
             }
 
-            if (crosshairElementOptions is not null)
+            if (GridElementOptions is not null)
             {
-                effectiveOptions.CrosshairOptions = crosshairElementOptions;
+                effectiveOptions.GridOptions = GridElementOptions;
             }
 
-            if (moveHandleElementOptions is not null)
+            if (CrosshairElementOptions is not null)
             {
-                effectiveOptions.MoveHandleOptions = moveHandleElementOptions;
+                effectiveOptions.CrosshairOptions = CrosshairElementOptions;
             }
 
-            if (resizeHandleElementOptions is not null)
+            if (MoveHandleElementOptions is not null)
             {
-                effectiveOptions.ResizeHandleOptions = resizeHandleElementOptions;
+                effectiveOptions.MoveHandleOptions = MoveHandleElementOptions;
+            }
+
+            if (ResizeHandleElementOptions is not null)
+            {
+                effectiveOptions.ResizeHandleOptions = ResizeHandleElementOptions;
             }
 
             return effectiveOptions;
@@ -271,50 +294,25 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public async ValueTask DisposeAsync()
         {
-            if (!IsRendered && CropperJsIntertop.IsBlazorServer)
+            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
             {
                 return;
             }
 
-            ElementReference? cropperElementReference = GetCropperElementReference();
-
-            if (cropperElementReference.HasValue)
+            if (IsRendered || CropperJsIntertop?.IsBlazorServer != true)
             {
-                try
+                ElementReference? cropperElementReference = GetCropperElementReference();
+
+                if (cropperElementReference.HasValue)
                 {
-                    await DestroyAsync();
-                }
-                catch (JSDisconnectedException)
-                {
-                }
-                catch (TaskCanceledException)
-                {
+                    await DestroySafelyAsync();
                 }
             }
 
-            cropperComponentBaseReference?.Dispose();
-            cropperComponentBaseReference = null;
-        }
+            CropperComponentBaseReference?.Dispose();
+            CropperComponentBaseReference = null;
 
-        /// <summary>
-        /// Called to dispose this instance and internal services.
-        /// </summary>
-        public void Dispose()
-        {
-            if (!IsRendered && CropperJsIntertop.IsBlazorServer)
-            {
-                return;
-            }
-
-            ElementReference? cropperElementReference = GetCropperElementReference();
-
-            if (cropperElementReference.HasValue)
-            {
-                Destroy();
-            }
-
-            cropperComponentBaseReference?.Dispose();
-            cropperComponentBaseReference = null;
+            GC.SuppressFinalize(this);
         }
     }
 }

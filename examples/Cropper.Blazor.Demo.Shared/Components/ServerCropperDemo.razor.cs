@@ -1,10 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Demo.Shared.Shared;
 using Cropper.Blazor.Events;
@@ -14,7 +7,6 @@ using Cropper.Blazor.Events.CropMoveEvent;
 using Cropper.Blazor.Events.CropReadyEvent;
 using Cropper.Blazor.Events.CropStartEvent;
 using Cropper.Blazor.Events.ZoomEvent;
-using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
 using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
@@ -33,9 +25,11 @@ namespace Cropper.Blazor.Demo.Shared.Components
         [Inject] private IDialogService DialogService { get; set; } = null!;
         [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
-        private CropperComponent? cropperComponent = null!;
-        private InputFile? inputFile;
-        private Options options = null!;
+        private readonly string _errorLoadImageSrc = "not-found-image.jpg";
+
+        private CropperComponent? CropperComponentRef = null!;
+        private InputFile? InputFileRef;
+        private Options OptionsConfig = null!;
 
         private string Src = "https://fengyuanchen.github.io/cropperjs/images/picture.jpg";
         private string LastCroppedPreviewSrc = string.Empty;
@@ -46,6 +40,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private int LastMaxChunkBytes;
         private long LastElapsedMs;
         private string LastSha256 = string.Empty;
+        private string LastDetectedFormat = string.Empty;
+        private string LastTransferSource = string.Empty;
         private bool LastValidImageHeader;
         private bool IsInteractiveReady;
         private bool IsCropperReady;
@@ -54,9 +50,10 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private decimal? CropWidth;
         private decimal? CropHeight;
         private string CropMimeType = "image/png";
+        private bool HasSelectedZeroCopyFile;
+        private int DisposedState;
+
         private bool IsErrorLoadImage { get; set; }
-        private bool _hasSelectedZeroCopyFile;
-        private readonly string _errorLoadImageSrc = "not-found-image.jpg";
 
         public Dictionary<string, object> InputAttributes { get; set; } =
             new Dictionary<string, object>()
@@ -68,7 +65,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
         protected override void OnInitialized()
         {
-            options = new Options
+            OptionsConfig = new Options
             {
                 SelectionOptions = new SelectionElementOptions
                 {
@@ -136,6 +133,58 @@ namespace Cropper.Blazor.Demo.Shared.Components
             MaxHeight = 4096
         };
 
+        private string GetOperationModeLabel() => OperationMode switch
+        {
+            "object-url" => "Zero-Copy Object URL",
+            "smart-chunks" => "Cropped Chunks (Smart)",
+            "custom-chunks" => "Cropped Chunks (Custom)",
+            "file-smart-chunks" => "File Chunks (Smart)",
+            "file-custom-chunks" => "File Chunks (Custom)",
+            "import-zero-copy" => "Import Image (Zero-Copy)",
+            "import-stream" => "Import Image (Streamed)",
+            _ => "Idle"
+        };
+
+        private static string FormatBytes(long bytes)
+        {
+            if (bytes >= 1024 * 1024)
+            {
+                return $"{bytes / (1024d * 1024d):F2} MB";
+            }
+
+            if (bytes >= 1024)
+            {
+                return $"{bytes / 1024d:F1} KB";
+            }
+
+            return $"{bytes} B";
+        }
+
+        private static string DetectImageHeaderFormat(byte[] header, int length)
+        {
+            if (length >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47)
+            {
+                return "PNG";
+            }
+
+            if (length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+            {
+                return "JPEG";
+            }
+
+            if (length >= 2 && header[0] == 0x42 && header[1] == 0x4D)
+            {
+                return "BMP";
+            }
+
+            if (length >= 4 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46)
+            {
+                return "WebP";
+            }
+
+            return string.Empty;
+        }
+
         private async Task SafeConsoleLogAsync(string message)
         {
             if (JSRuntime is null)
@@ -151,6 +200,9 @@ namespace Cropper.Blazor.Demo.Shared.Components
             {
             }
             catch (TaskCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
             {
             }
         }
@@ -198,411 +250,81 @@ namespace Cropper.Blazor.Demo.Shared.Components
         {
             IsErrorLoadImage = true;
             IsCropperReady = false;
-            Destroy();
-            StateHasChanged();
+            _ = InvokeAsync(async () =>
+            {
+                await DestroyAsync();
+                StateHasChanged();
+            });
         }
 
-        public async Task GetCroppedCanvasDataURL(GetCroppedCanvasOptions getCroppedCanvasOptions)
+        private Task OpenPreviewDialogAsync(string imageSrc)
         {
-            OperationStatus = "working";
-            OperationMode = "object-url";
-            LastError = string.Empty;
-            LastSha256 = string.Empty;
-            StateHasChanged();
-
-            Stopwatch stopwatch = Stopwatch.StartNew();
-            using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
-                getCroppedCanvasOptions,
-                type: CropMimeType);
-
-            try
+            if (string.IsNullOrEmpty(imageSrc))
             {
-                string croppedCanvasObjectUrl = await imageReceiver.GetObjectUrlAsync();
-                stopwatch.Stop();
+                return Task.CompletedTask;
+            }
 
-                int urlByteCount = Encoding.UTF8.GetByteCount(croppedCanvasObjectUrl);
-                string oldPreview = LastCroppedPreviewSrc;
-                LastCroppedPreviewSrc = croppedCanvasObjectUrl;
-                LastTotalBytes = urlByteCount;
-                LastChunkCount = 1;
-                LastMaxChunkBytes = urlByteCount;
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastValidImageHeader = croppedCanvasObjectUrl.StartsWith("blob:", StringComparison.OrdinalIgnoreCase);
-                OperationStatus = "success";
-
-                await UrlImageInterop.RevokeObjectUrlAsync(oldPreview);
-
-                await InvokeAsync(StateHasChanged);
-
-                DialogParameters parameters = new()
-                {
-                    { "Src", croppedCanvasObjectUrl }
-                };
-                DialogOptions dialogOptions = new()
-                {
-                    CloseButton = true,
-                    MaxWidth = MaxWidth.Medium,
-                    FullWidth = true,
+            DialogParameters parameters = new()
+            {
+                { "Src", imageSrc }
+            };
+            DialogOptions dialogOptions = new()
+            {
+                CloseButton = true,
+                MaxWidth = MaxWidth.Medium,
+                FullWidth = true,
 #if NET8_0_OR_GREATER
-                    BackdropClick = true
+                BackdropClick = true
 #else
-                    DisableBackdropClick = false
+                DisableBackdropClick = false
 #endif
-                };
-                await DialogService.ShowAsync<CroppedCanvasDialog>("CroppedCanvasDialog", parameters, dialogOptions);
-            }
-            catch (ImageProcessingException ex)
-            {
-                stopwatch.Stop();
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastError = ex.Message;
-                OperationStatus = "error";
-                await InvokeAsync(StateHasChanged);
-                await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
-            }
+            };
+
+            return DialogService.ShowAsync<CroppedCanvasDialog>("CroppedCanvasDialog", parameters, dialogOptions);
         }
 
-        public async Task GetCroppedCanvasSmartChunksAsync(
-            GetCroppedCanvasOptions getCroppedCanvasOptions,
-            int? maximumReceiveChunkSize,
-            string mode)
+        private async Task DestroyAsync()
         {
-            OperationStatus = "working";
-            OperationMode = mode;
-            LastError = string.Empty;
-            LastTotalBytes = 0;
-            LastChunkCount = 0;
-            LastMaxChunkBytes = 0;
-            LastSha256 = string.Empty;
-            LastValidImageHeader = false;
-            StateHasChanged();
-
-            Stopwatch stopwatch = Stopwatch.StartNew();
-            using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
-                getCroppedCanvasOptions,
-                type: CropMimeType,
-                number: 1f,
-                maximumReceiveChunkSize: maximumReceiveChunkSize);
-
-            try
+            if (CropperComponentRef is not null)
             {
-                using MemoryStream assembledStream = new();
-                using IncrementalHash sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                int chunkCount = 0;
-                int maxChunkBytes = 0;
-
-                await foreach (byte[] chunk in imageReceiver.GetImageStreamAsync())
-                {
-                    chunkCount++;
-                    if (chunk.Length > maxChunkBytes)
-                    {
-                        maxChunkBytes = chunk.Length;
-                    }
-
-                    sha256.AppendData(chunk);
-                    await assembledStream.WriteAsync(chunk, 0, chunk.Length);
-                }
-
-                if (imageReceiver.ImageProcessingException is not null)
-                {
-                    throw imageReceiver.ImageProcessingException;
-                }
-
-                assembledStream.Position = 0;
-                byte[] header = new byte[Math.Min(4, assembledStream.Length)];
-                _ = await assembledStream.ReadAsync(header, 0, header.Length);
-                assembledStream.Position = 0;
-
-                bool isJpeg = header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
-                bool isPng = header.Length >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
-
-                using ImageReceiver previewReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
-                    assembledStream,
-                    leaveOpen: true);
-
-                string previewObjectUrl = await previewReceiver.GetObjectUrlAsync();
-
-                stopwatch.Stop();
-
-                string oldPreview = LastCroppedPreviewSrc;
-                LastCroppedPreviewSrc = previewObjectUrl;
-                LastTotalBytes = assembledStream.Length;
-                LastChunkCount = chunkCount;
-                LastMaxChunkBytes = maxChunkBytes;
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastSha256 = Convert.ToHexString(sha256.GetHashAndReset());
-                LastValidImageHeader = isJpeg || isPng;
-                OperationStatus = "success";
-
-                if (!string.IsNullOrEmpty(oldPreview))
-                {
-                    await UrlImageInterop.RevokeObjectUrlAsync(oldPreview);
-                }
+                await CropperComponentRef.DestroyAsync();
             }
-            catch (Exception ex)
-            {
-                stopwatch.Stop();
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastError = ex.Message;
-                OperationStatus = "error";
-                await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
-            }
-            finally
-            {
-                await InvokeAsync(StateHasChanged);
-            }
+
+            await TryRevokeObjectUrlAsync(Src);
         }
 
-        public async Task StreamSelectedFileInSmartChunksAsync(int? maximumReceiveChunkSize, string mode)
+        private async ValueTask TryRevokeObjectUrlAsync(string? url)
         {
-            OperationStatus = "working";
-            OperationMode = mode;
-            LastError = string.Empty;
-            LastTotalBytes = 0;
-            LastChunkCount = 0;
-            LastMaxChunkBytes = 0;
-            LastSha256 = string.Empty;
-            LastValidImageHeader = false;
-            StateHasChanged();
-
-            if (inputFile?.Element is not ElementReference inputElement)
+            if (string.IsNullOrEmpty(url))
             {
-                LastError = "File input element reference is not available.";
-                OperationStatus = "error";
-                await InvokeAsync(StateHasChanged);
                 return;
             }
 
-            int? effectiveChunkLimit = maximumReceiveChunkSize
-                ?? (CropperJsInterop.IsBlazorServer ? 30 * 1024 : null);
-
-            Stopwatch stopwatch = Stopwatch.StartNew();
-
             try
             {
-                using IncrementalHashSinkStream sink = new();
-                long totalBytes;
-
-                if (_hasSelectedZeroCopyFile)
-                {
-                    using ImageReceiver receiver = new();
-                    using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
-
-                    await CropperJsInterop.TryLoadModuleAsync();
-                    await JSRuntime!.InvokeVoidAsync(
-                        "window.cropperUrlImageHelper.readInputFileInChunks",
-                        inputElement,
-                        receiverRef,
-                        0,
-                        effectiveChunkLimit);
-
-                    totalBytes = await receiver.CopyToAsync(sink);
-                }
-                else
-                {
-                    using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
-                        CreateExportOptions(),
-                        type: CropMimeType,
-                        number: 1f,
-                        maximumReceiveChunkSize: effectiveChunkLimit);
-
-                    totalBytes = await receiver.CopyToAsync(sink);
-                }
-
-                stopwatch.Stop();
-
-                byte[] header = sink.Header;
-                int headerFilled = sink.HeaderLength;
-                bool isBmp = headerFilled >= 2 && header[0] == 0x42 && header[1] == 0x4D;
-                bool isJpeg = headerFilled >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
-                bool isPng = headerFilled >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
-
-                LastTotalBytes = totalBytes;
-                LastChunkCount = sink.ChunkCount;
-                LastMaxChunkBytes = sink.MaxChunkBytes;
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastSha256 = sink.GetSha256Hex();
-                LastValidImageHeader = isBmp || isJpeg || isPng;
-                OperationStatus = "success";
+                await UrlImageInterop.RevokeObjectUrlAsync(url);
             }
-            catch (Exception ex)
+            catch (JSDisconnectedException)
             {
-                stopwatch.Stop();
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastError = ex.Message;
-                OperationStatus = "error";
-                await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
             }
-            finally
+            catch (TaskCanceledException)
             {
-                await InvokeAsync(StateHasChanged);
             }
-        }
-
-        public async Task InputFileChange(InputFileChangeEventArgs inputFileChangeEventArgs)
-        {
-            IBrowserFile? imageFile = inputFileChangeEventArgs.File;
-            if (imageFile != null)
+            catch (ObjectDisposedException)
             {
-                _hasSelectedZeroCopyFile = true;
-                await LoadImportedImageAsync(imageFile, useZeroCopyInput: true);
             }
-        }
-
-        public async Task StreamedInputFileChange(InputFileChangeEventArgs inputFileChangeEventArgs)
-        {
-            IBrowserFile? imageFile = inputFileChangeEventArgs.File;
-            if (imageFile != null)
-            {
-                await LoadImportedImageAsync(imageFile, useZeroCopyInput: false);
-            }
-        }
-
-        private async Task LoadImportedImageAsync(IBrowserFile imageFile, bool useZeroCopyInput)
-        {
-            OperationStatus = "working";
-            OperationMode = useZeroCopyInput ? "import-zero-copy" : "import-stream";
-            LastError = string.Empty;
-            LastSha256 = string.Empty;
-            IsCropperReady = false;
-            StateHasChanged();
-
-            Stopwatch stopwatch = Stopwatch.StartNew();
-            string oldSrc = Src;
-
-            using ImageReceiver imageReceiver = useZeroCopyInput && inputFile?.Element is ElementReference inputElement
-                ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
-                : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
-                    imageFile,
-                    maxAllowedSize: Math.Max(imageFile.Size, 512000L));
-
-            try
-            {
-                Src = await imageReceiver.GetObjectUrlAsync();
-                stopwatch.Stop();
-
-                IsErrorLoadImage = false;
-                LastTotalBytes = imageFile.Size;
-                LastChunkCount = 1;
-                LastMaxChunkBytes = Encoding.UTF8.GetByteCount(Src);
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                LastValidImageHeader = Src.StartsWith("blob:", StringComparison.OrdinalIgnoreCase);
-                OperationStatus = "success";
-
-                cropperComponent?.Destroy();
-                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
-            }
-            catch (Exception ex)
-            {
-                stopwatch.Stop();
-                LastElapsedMs = stopwatch.ElapsedMilliseconds;
-                IsErrorLoadImage = true;
-                LastError = ex.Message;
-                OperationStatus = "error";
-                await JSRuntime!.InvokeVoidAsync("console.log", ex.ToString());
-            }
-            finally
-            {
-                await InvokeAsync(StateHasChanged);
-            }
-        }
-
-        private void Destroy()
-        {
-            cropperComponent?.Destroy();
-            _ = UrlImageInterop.RevokeObjectUrlAsync(Src);
         }
 
         public async ValueTask DisposeAsync()
         {
-            await UrlImageInterop.RevokeObjectUrlAsync(Src);
-            await UrlImageInterop.RevokeObjectUrlAsync(LastCroppedPreviewSrc);
-        }
-
-        private sealed class IncrementalHashSinkStream : Stream
-        {
-            private readonly IncrementalHash _sha256 = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-
-            public byte[] Header { get; } = new byte[4];
-            public int HeaderLength { get; private set; }
-            public int ChunkCount { get; private set; }
-            public int MaxChunkBytes { get; private set; }
-            public long TotalBytes { get; private set; }
-
-            public string GetSha256Hex() => Convert.ToHexString(_sha256.GetHashAndReset());
-
-            public override bool CanRead => false;
-            public override bool CanSeek => false;
-            public override bool CanWrite => true;
-            public override long Length => TotalBytes;
-            public override long Position { get => TotalBytes; set => throw new NotSupportedException(); }
-
-            public override void Flush() { }
-            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-            public override void SetLength(long value) => throw new NotSupportedException();
-
-            public override void Write(byte[] buffer, int offset, int count)
+            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
             {
-                RecordChunk(buffer, offset, count);
+                return;
             }
 
-            public override Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                RecordChunk(buffer, offset, count);
-                return Task.CompletedTask;
-            }
-
-            public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                ChunkCount++;
-                TotalBytes += buffer.Length;
-                if (buffer.Length > MaxChunkBytes)
-                {
-                    MaxChunkBytes = buffer.Length;
-                }
-
-                if (HeaderLength < Header.Length)
-                {
-                    int toCopy = Math.Min(Header.Length - HeaderLength, buffer.Length);
-                    buffer.Span.Slice(0, toCopy).CopyTo(Header.AsSpan(HeaderLength));
-                    HeaderLength += toCopy;
-                }
-
-                _sha256.AppendData(buffer.Span);
-                return ValueTask.CompletedTask;
-            }
-
-            private void RecordChunk(byte[] buffer, int offset, int count)
-            {
-                ChunkCount++;
-                TotalBytes += count;
-                if (count > MaxChunkBytes)
-                {
-                    MaxChunkBytes = count;
-                }
-
-                if (HeaderLength < Header.Length)
-                {
-                    int toCopy = Math.Min(Header.Length - HeaderLength, count);
-                    Buffer.BlockCopy(buffer, offset, Header, HeaderLength, toCopy);
-                    HeaderLength += toCopy;
-                }
-
-                _sha256.AppendData(buffer, offset, count);
-            }
-
-            protected override void Dispose(bool disposing)
-            {
-                if (disposing)
-                {
-                    _sha256.Dispose();
-                }
-
-                base.Dispose(disposing);
-            }
+            await TryRevokeObjectUrlAsync(Src);
+            await TryRevokeObjectUrlAsync(LastCroppedPreviewSrc);
+            GC.SuppressFinalize(this);
         }
     }
 }

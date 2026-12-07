@@ -36,7 +36,7 @@
         <DocsPageSection>
             <SectionHeader Title="Installation">
                 <Description>
-                    Check the <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Href="/#installPackage">Installation</MudLink> page for instructions on setting up the library before using cropper component.
+                    Check the <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Href="/#installPackage">Installation</MudLink> page for instructions on setting up the library before using cropper component.
                 </Description>
             </SectionHeader>
         </DocsPageSection>
@@ -46,8 +46,8 @@
                 <Description>
                     To start using the cropper component, <b>you must specify the path to the image</b>
                     with which you will work in the <CodeInline>Src</CodeInline> property.
-                    You also need to specify the cropper settings using the <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property,
-                                which can be left as <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener" } })" Target="_blank" Href="https://fengyuanchen.github.io/cropperjs/v2/api/cropper-selection.html">default</MudLink>, as in the example below.
+                    You also need to specify the cropper settings using the <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property,
+                                which can be left as <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener noreferrer" } })" Target="_blank" Href="https://fengyuanchen.github.io/cropperjs/v2/api/cropper-selection.html">default</MudLink>, as in the example below.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         Note: Cropper's default <CodeInline>Options</CodeInline> are applied automatically,
@@ -56,9 +56,7 @@
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(BasicCropperUsageExample)">
-                <div class="img-container">
-                    <BasicCropperUsageExample />
-                </div>
+                <BasicCropperUsageExample />
             </SectionContent>
         </DocsPageSection>
 
@@ -90,7 +88,9 @@
                     what was specified in the <CodeInline>ErrorLoadImageSrc</CodeInline> property.
                     <br><br>
                     You can add css styles to the image using the <CodeInline>ErrorLoadImageClass</CodeInline> property,
-                    as is done with the second cropper in the example:
+                    as is done with the second cropper in the example. You can also render custom Blazor fallback markup with
+                    the <CodeInline>ErrorLoadImageContent</CodeInline> render fragment instead of <CodeInline>ErrorLoadImageSrc</CodeInline>
+                    and <CodeInline>ErrorLoadImageClass</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(ImageLoadingErrorExample)">
@@ -101,10 +101,10 @@
         <DocsPageSection>
             <SectionHeader Title="Load cross-origin image">
                 <Description>
-                    A cross origin image with a <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/crossorigin">crossorigin</MudLink> attribute and an available Access-Control-Allow-Origin response header can be cropped by <span style="color: var(--mud-palette-primary)"><b>Cropper.Blazor</b></span>.
+                    A cross origin image with a <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/crossorigin">crossorigin</MudLink> attribute and an available Access-Control-Allow-Origin response header can be cropped by <span style="color: var(--mud-palette-primary)"><b>Cropper.Blazor</b></span>.
                     If you try to start cropper on a cross-origin image, please make sure that your browser supports
-                    <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTML/CORS_settings_attributes">HTML5 CORS settings attributes</MudLink>,
-                    and your image server supports the Access-Control-Allow-Origin option (see the <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Access_control_CORS">HTTP access control (CORS)</MudLink>).
+                    <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTML/CORS_settings_attributes">HTML5 CORS settings attributes</MudLink>,
+                    and your image server supports the Access-Control-Allow-Origin option (see the <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Access_control_CORS">HTTP access control (CORS)</MudLink>).
                     <br><br>
                     If your image is hosted on the same origin, simply omit the <CodeInline>crossorigin</CodeInline> attribute from <CodeInline>InputAttributes</CodeInline>.
                 </Description>
@@ -118,7 +118,7 @@
             <SectionHeader Title="Canvas Cropper">
                 <Description>
                     You can use the <CodeInline>
-                        <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener" } })"
+                        <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener noreferrer" } })"
                                  Target="_blank"
                                  Href="/api/CropperComponentType">
                             CropperComponentType.Canvas
@@ -129,7 +129,7 @@
                     This mode is ideal for scenarios like drawing apps, painting utilities, or image editors where you need full programmatic control over the canvas.
                     <br><br />
                     Since <CodeInline>
-                        <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener" } })"
+                        <MudLink UserAttributes="@(new Dictionary<string, object>() { { "rel", "noopener noreferrer" } })"
                                  Target="_blank"
                                  Href="/api/CropperComponentType">
                             CropperComponentType.Canvas
@@ -150,7 +150,11 @@
         
         <DocsPageSection>
             <SectionHeader Title="Overlay cropper component">
-                <Description />
+                <Description>
+                    Wrap <CodeInline>CropperComponent</CodeInline> in a <CodeInline>position: relative</CodeInline> container to place custom
+                    overlays—such as lock screens, loading indicators, or click-to-edit covers—directly over the cropper canvas.
+                    Click the overlay or toggle button below to dismiss and restore it.
+                </Description>
             </SectionHeader>
             <SectionContent Code="typeof(OverlayCropperComponentExample)">
                 <OverlayCropperComponentExample />

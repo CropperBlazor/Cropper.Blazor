@@ -36,17 +36,22 @@
                 <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small" />
                 <MudText Class="ml-2" style="line-height: normal;">How to crop a new area after zooming in or zooming out?</MudText>
             </div>
-            <MudText Class="ml-7 mt-2">Just <b>double-click</b> your mouse to enter crop mode.</MudText>
+            <MudText Class="ml-7 mt-2">
+                In Cropper.js v2, zooming with the mouse wheel or touch pinch keeps the active selection ready for editing.
+                Drag directly inside or on the handles of <CodeInline>&lt;cropper-selection&gt;</CodeInline> to adjust the crop region,
+                or switch canvas drag behavior at any time using <CodeInline>SetDragMode(DragMode.Crop)</CodeInline> and
+                <CodeInline>SetDragMode(DragMode.Move)</CodeInline>.
+            </MudText>
         </DocsPageSection>
 
         <DocsPageSection>
             <SectionHeader Title="Zoomable">
                 <Description>
                     You can use <CodeInline>Zoomable</CodeInline> boolean field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to zoom the image.
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to zoom the image.
                     <br><br>
                     You can use <CodeInline>ZoomOnTouch</CodeInline> boolean field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to
                     zoom the image by <b>dragging touch</b>.
                     <br><br>
                     Boolean field <CodeInline>ZoomOnWheel</CodeInline> used to enable/disable
@@ -62,7 +67,7 @@
             <SectionHeader Title="Wheel Zoom Ratio">
                 <Description>
                     Use decimal field <CodeInline>WheelZoomRatio</CodeInline> in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> cropper component property
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> cropper component property
                     to define zoom ratio when zooming the image by <b>mouse wheeling</b>.
                     <br><br>
                     By default, <CodeInline>WheelZoomRatio</CodeInline> is 0.1.

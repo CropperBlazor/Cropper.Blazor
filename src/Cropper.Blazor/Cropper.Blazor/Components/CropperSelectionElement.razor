@@ -1,18 +1,6 @@
 @namespace Cropper.Blazor.Components
-@inherits ComponentBase
+@inherits CropperDeclarativeElementBase
 @code {
-    /// <summary>
-    /// Provides access to the parent cropper component.
-    /// </summary>
-    [CascadingParameter]
-    public CropperComponent? CropperComponent { get; set; }
-
-    /// <summary>
-    /// Hide the selection element.
-    /// </summary>
-    [Parameter]
-    public bool? Hidden { get; set; }
-
     /// <summary>
     /// The x-axis coordinate of the selection.
     /// </summary>
@@ -134,23 +122,22 @@
     public bool? Outlined { get; set; }
 
     /// <summary>
+    /// Mark the selection element as active.
+    /// </summary>
+    [Parameter]
+    public bool? Active { get; set; }
+
+    /// <summary>
     /// Enable precise selection changes.
     /// </summary>
     [Parameter]
     public bool? Precise { get; set; }
 
-    /// <summary>
-    /// Enable the default slot for the selection element.
-    /// </summary>
-    [Parameter]
-    public bool? Slottable { get; set; }
-
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        CropperComponent?.SetSelectionElementOptions(new Models.SelectionElementOptions
+        Models.SelectionElementOptions options = new()
         {
-            Hidden = Hidden,
             X = X,
             Y = Y,
             Width = Width,
@@ -171,8 +158,11 @@
             Multiple = Multiple,
             Keyboard = Keyboard,
             Outlined = Outlined,
-            Precise = Precise,
-            Slottable = Slottable
-        });
+            Active = Active,
+            Precise = Precise
+        };
+
+        ApplyBaseOptions(options);
+        CropperComponent?.SetSelectionElementOptions(options);
     }
 }

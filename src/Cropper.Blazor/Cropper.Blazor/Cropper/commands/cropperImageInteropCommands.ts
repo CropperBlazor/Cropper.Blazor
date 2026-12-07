@@ -70,9 +70,12 @@ export class CropperImageInteropCommands {
     }
   }
 
-  rotate(id: CropperId, degree: number) {
+  rotate(id: CropperId, degree: number, x?: NullableNumber, y?: NullableNumber) {
     const { image, selection } = this.getParts(id);
-    const result = image.$rotate(`${degree}deg`);
+    const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
+    const result = hasPivot
+      ? image.$rotate(`${degree}deg`, x ?? undefined, y ?? undefined)
+      : image.$rotate(`${degree}deg`);
 
     selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
 
@@ -123,7 +126,7 @@ export class CropperImageInteropCommands {
     return image.$scale(currentScaleX, y);
   }
 
-  zoom(id: CropperId, ratio: number) {
+  zoom(id: CropperId, ratio: number, x?: NullableNumber, y?: NullableNumber) {
     const { canvas, image } = this.getParts(id);
     const options = this.getInstanceOptions(id);
 
@@ -133,7 +136,11 @@ export class CropperImageInteropCommands {
 
     const oldRatio = this.getImageZoomRatio(image);
     const nextRatio = this.clampZoomRatio(id, oldRatio * (1 + ratio));
-    const result = image.$zoom(nextRatio / oldRatio - 1);
+    const relativeRatio = nextRatio / oldRatio - 1;
+    const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
+    const result = hasPivot
+      ? image.$zoom(relativeRatio, x ?? undefined, y ?? undefined)
+      : image.$zoom(relativeRatio);
 
     this.dispatchZoomEvent(id, canvas, oldRatio, this.getImageZoomRatio(image));
 
@@ -154,5 +161,41 @@ export class CropperImageInteropCommands {
 
   setZoomLimits(id: CropperId, minRatio?: NullableNumber, maxRatio?: NullableNumber) {
     this.setZoomLimitsValue(id, { minRatio, maxRatio });
+  }
+
+  skew(id: CropperId, x: number, y?: NullableNumber) {
+    const { image } = this.getParts(id);
+
+    return y === undefined || y === null ? image.$skew(x) : image.$skew(x, y);
+  }
+
+  translate(id: CropperId, x: number, y?: NullableNumber) {
+    const { image } = this.getParts(id);
+
+    return y === undefined || y === null ? image.$translate(x) : image.$translate(x, y);
+  }
+
+  transform(id: CropperId, a: number, b: number, c: number, d: number, e: number, f: number) {
+    const { image } = this.getParts(id);
+
+    return image.$transform(a, b, c, d, e, f);
+  }
+
+  setTransform(id: CropperId, matrix: number[]) {
+    const { image } = this.getParts(id);
+
+    return image.$setTransform(matrix);
+  }
+
+  getTransform(id: CropperId): number[] {
+    const { image } = this.getParts(id);
+
+    return image.$getTransform();
+  }
+
+  resetTransform(id: CropperId) {
+    const { image } = this.getParts(id);
+
+    return image.$resetTransform();
   }
 }

@@ -66,7 +66,20 @@ using Cropper.Blazor.Extensions;
 builder.Services.AddCropper();
 ```
 
-Optional module path customization if hosting static assets under a custom base path or CDN:
+Optional module path customization if hosting static assets under an IIS virtual subdirectory, custom base path, or CDN:
+
+```csharp
+using Cropper.Blazor.Extensions;
+using Cropper.Blazor.ModuleOptions;
+
+// Resolve relative to NavigationManager.BaseUri (recommended for IIS virtual subdirectories)
+builder.Services.AddCropper(new CropperJsInteropOptions
+{
+    IsActiveBaseUri = true
+});
+```
+
+Or override the internal relative path from the root origin:
 
 ```csharp
 using Cropper.Blazor.Extensions;

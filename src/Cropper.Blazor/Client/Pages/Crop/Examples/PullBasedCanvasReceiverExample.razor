@@ -6,61 +6,164 @@
 @implements IAsyncDisposable
 @inject IUrlImageInterop UrlImageInterop
 
-<div class="img-container">
-    <CropperComponent Class="big-img"
-                      Src="images/budir-church-bu-akirkja-iceland.jpg"
-                      @ref="cropperComponent"
-                      Options="new Options()" />
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="pull-receiver-crop-btn"
+                disabled="@IsProcessing"
+                @onclick="GetCroppedCanvasPullBasedAsync">
+            @(IsProcessing ? "Processing canvas..." : "Get cropped image (pull-based receiver)")
+        </button>
+
+        <button type="button"
+                class="crop-btn crop-btn-danger"
+                disabled="@(!IsProcessing)"
+                @onclick="CancelOperation">
+            Cancel
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(CroppedObjectUrl))
+    {
+        <img class="crop-preview-img"
+             data-testid="pull-receiver-crop-img"
+             src="@CroppedObjectUrl"
+             alt="Pull-based receiver cropped preview" />
+    }
 </div>
-
-<button type="button" class="button" data-testid="pull-receiver-crop-btn" @onclick="GetCroppedCanvasPullBasedAsync">
-    Get cropped image (pull-based receiver)
-</button>
-
-@if (!string.IsNullOrEmpty(croppedObjectUrl))
-{
-    <img class="cropped-img-container" data-testid="pull-receiver-crop-img" src="@croppedObjectUrl" alt="Pull-based receiver cropped preview" />
-}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .big-img {
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
         max-height: 400px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         width: 100%;
     }
 
-    .cropped-img-container {
-        width: 100%;
-        margin-top: 8px;
-    }
-
-    .button {
-        display: inline-block;
-        padding: 10px 20px;
-        margin-top: 8px;
-        background-color: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 5px;
-        text-align: center;
-        text-decoration: none;
-        font-size: 16px;
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
         cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-btn-danger {
+        background-color: var(--mud-palette-error);
+        color: var(--mud-palette-error-text);
+    }
+
+    .crop-btn-danger:hover:not(:disabled) {
+        background-color: var(--mud-palette-error-darken);
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
     }
 </style>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-    private string? croppedObjectUrl;
+    private CropperComponent? CropperComponentRef;
+    private CancellationTokenSource? OperationCts;
+    private string? CroppedObjectUrl;
+    private string? StatusMessage;
+    private bool IsProcessing;
 
     public async Task GetCroppedCanvasPullBasedAsync()
     {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        OperationCts?.Cancel();
+        OperationCts?.Dispose();
+        OperationCts = new CancellationTokenSource();
+        CancellationToken ct = OperationCts.Token;
+
+        IsProcessing = true;
+        StatusMessage = null;
+
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
@@ -68,32 +171,52 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        string? previousUrl = croppedObjectUrl;
-
-        // Pull-based CroppedCanvasReceiver: await the cropped canvas directly without a callback.
-        using CroppedCanvasReceiver canvasReceiver = await cropperComponent!.GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions);
+        string? previousUrl = CroppedObjectUrl;
 
         try
         {
-            using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
-            using ImageReceiver urlReceiver = await cropperComponent!.GetCanvasObjectUrlInBackgroundAsync(
+            // Pull-based CroppedCanvasReceiver: await the cropped canvas directly with CancellationToken support.
+            using CroppedCanvasReceiver canvasReceiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
+                getCroppedCanvasOptions,
+                ct);
+
+            await using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync(ct);
+
+            // You can run custom JS canvas post-processing against croppedCanvas.JSRuntimeObjectRef here before exporting.
+            using ImageReceiver urlReceiver = await CropperComponentRef.GetCanvasObjectUrlInBackgroundAsync(
                 croppedCanvas,
                 "image/png",
-                1);
+                1,
+                ct);
 
-            croppedObjectUrl = await urlReceiver.GetObjectUrlAsync();
-
+            CroppedObjectUrl = await urlReceiver.GetObjectUrlAsync(ct);
             await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
         }
-        catch (ImageProcessingException)
+        catch (OperationCanceledException)
         {
-            // Handle any image processing errors
+            StatusMessage = "Canvas generation canceled cleanly.";
         }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Canvas processing failed: {ex.Message}";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
+    }
+
+    public void CancelOperation()
+    {
+        OperationCts?.Cancel();
     }
 
     public async ValueTask DisposeAsync()
     {
-        await UrlImageInterop.RevokeObjectUrlAsync(croppedObjectUrl);
+        OperationCts?.Cancel();
+        OperationCts?.Dispose();
+        OperationCts = null;
+        await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
+        GC.SuppressFinalize(this);
     }
 }
-

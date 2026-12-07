@@ -1,62 +1,144 @@
-﻿@using Cropper.Blazor.Exceptions;
-@using Cropper.Blazor.Extensions;
-@using Cropper.Blazor.Models;
+﻿@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
 
-<div class="img-container">
-    <CropperComponent Class="big-img"
-                      Src="images/budir-church-bu-akirkja-iceland.jpg"
-                      @ref="cropperComponent"
-                      Options="new Options()" />
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="basic-crop-btn"
+                disabled="@IsExporting"
+                @onclick="GetCroppedCanvasDataInBackgroundAsync">
+            @(IsExporting ? "Encoding data URL..." : "Get cropped image (data URL)")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(CroppedCanvasDataURL))
+    {
+        <img class="crop-preview-img"
+             data-testid="basic-crop-img"
+             src="@CroppedCanvasDataURL"
+             alt="Cropped data URL image" />
+    }
 </div>
-
-<div class="button" data-testid="basic-crop-btn" @onclick="GetCroppedCanvasDataInBackgroundAsync">
-    Get cropped image
-</div>
-
-@if (!string.IsNullOrEmpty(croppedCanvasDataURL))
-{
-    <img class="cropped-img-container" data-testid="basic-crop-img" src="@croppedCanvasDataURL" alt="Cropped image" />
-}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .big-img {
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
         max-height: 400px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         width: 100%;
     }
 
-    /* Means that the cropped image will take up 100% of the width of its containing element */
-    .cropped-img-container {
-        width: 100%;
-    }
-
-    /* These styles are just needed for a nice button and don't related with cropper component */
-    .button {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 5px;
-        text-align: center;
-        text-decoration: none;
-        font-size: 16px;
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
         cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
     }
 </style>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-    private string? croppedCanvasDataURL;
+    private CropperComponent? CropperComponentRef;
+    private string? CroppedCanvasDataURL;
+    private string? StatusMessage;
+    private bool IsExporting;
 
     public async Task GetCroppedCanvasDataInBackgroundAsync()
     {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        StatusMessage = null;
+
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
@@ -64,18 +146,22 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        using ImageReceiver imageReceiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
-
         try
         {
+            using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
             using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
             byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
 
-            croppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+            CroppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
+            StatusMessage = $"Encoded {croppedCanvasData.Length:N0} binary bytes into a {CroppedCanvasDataURL.Length:N0}-character data: URI.";
         }
-        catch (ImageProcessingException)
+        catch (ImageProcessingException ex)
         {
-            // Handle any image processing errors
+            StatusMessage = $"Image export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
         }
     }
 }

@@ -36,7 +36,10 @@ describe("CropperBackgroundExports coverage", () => {
     const throwingCanvas = createMockCanvas({ throwOnToBlob: new Error("toBlob sync error") });
     const nullBlobCanvas = createMockCanvas({ blob: null });
 
-    const dataCommands = { getCroppedCanvas: vi.fn(async () => mockCanvas) };
+    const dataCommands = {
+      getCanvas: vi.fn(async () => mockCanvas),
+      getCroppedCanvas: vi.fn(async () => mockCanvas),
+    };
     const selectionCommands = {
       selectionToCanvas: vi.fn(async () => mockCanvas),
       selectionToCanvasByIndex: vi.fn(async (_id: string, index: number) =>
@@ -113,6 +116,7 @@ describe("CropperBackgroundExports coverage", () => {
     const { dataCommands, selectionCommands, exportsHelper } = createHarness();
     const canvasReceiver = createMockCanvasReceiver();
 
+    await exportsHelper.getCanvasInBackground("id", {}, canvasReceiver);
     await exportsHelper.getCroppedCanvasInBackground("id", {}, canvasReceiver);
     await exportsHelper.getSelectionCanvasInBackground("id", {}, canvasReceiver);
     await exportsHelper.getSelectionCanvasByIndexInBackground("id", 0, {}, canvasReceiver);
@@ -124,6 +128,7 @@ describe("CropperBackgroundExports coverage", () => {
       "Selection at index 5 was not found.",
     );
 
+    dataCommands.getCanvas.mockRejectedValueOnce(new Error("canvas fail"));
     dataCommands.getCroppedCanvas.mockRejectedValueOnce(new Error("crop fail"));
     selectionCommands.selectionToCanvas.mockRejectedValueOnce(new Error("sel fail"));
     selectionCommands.selectionToCanvasByIndex.mockRejectedValueOnce(new Error("idx fail"));
@@ -132,10 +137,16 @@ describe("CropperBackgroundExports coverage", () => {
       throw new Error("disposed");
     });
 
+    await exportsHelper.getCanvasInBackground("id", {}, canvasReceiver);
     await exportsHelper.getCroppedCanvasInBackground("id", {}, disposedCanvasReceiver);
     await exportsHelper.getSelectionCanvasInBackground("id", {}, canvasReceiver);
     await exportsHelper.getSelectionCanvasByIndexInBackground("id", 0, {}, canvasReceiver);
     await vi.runAllTimersAsync();
+
+    expect(canvasReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleCanvasProcessingError",
+      "canvas fail",
+    );
 
     expect(canvasReceiver.invokeMethodAsync).toHaveBeenCalledWith(
       "HandleCanvasProcessingError",
