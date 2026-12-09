@@ -181,14 +181,7 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
         }
 
         string previousSrc = imageSrc;
-        using ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
-        imageSrc = await receiver.GetObjectUrlAsync();
-
-        if (cropperComponent is not null)
-        {
-            await cropperComponent.DestroyAsync();
-        }
-
+        imageSrc = await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(inputElement);
         await UrlImageInterop.RevokeObjectUrlAsync(previousSrc);
     }
 
@@ -317,6 +310,11 @@ Each handler receives:
 - `imageObject` (`Object`): `.NET` `DotNetObjectReference` to the `CropperComponent` instance.
 - `event` (`CustomEvent`): Native Cropper.js v2 DOM event.
 - `correlationId` (`string`, default `"Cropper.Blazor"`): Unique identifier isolating events across multiple cropper instances on the same page.
+
+## Architecture & Documentation
+
+- **[Architecture & Design Patterns](src/Cropper.Blazor/docs/architecture.md)** — High-level Mermaid diagrams, dual composition modes, non-blocking export/chunking sequence, and design patterns.
+- **[Async Canvas Receivers & Smart Chunking](src/Cropper.Blazor/docs/async-canvas-receivers.md)** — Deep dive into `ImageReceiver`, `CroppedCanvasReceiver`, and Blazor Server SignalR chunking.
 
 ## Upgrading from v1?
 

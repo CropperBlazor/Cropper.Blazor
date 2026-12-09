@@ -33,7 +33,7 @@ Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL
 ## 2. How Non-Blocking Delivery Works
 
 ```text
-Blazor C#                                    JavaScript (CropperDecorator / UrlImageHelper)
+Blazor C#                                    JavaScript (CropperFacade / UrlImageHelper)
 ---------                                    ----------------------------------------------
 GetCroppedCanvasInBackgroundAsync ---------> setTimeout(..., 0)
   (creates DotNetObjectReference             -> await dataCommands.getCroppedCanvas(...)

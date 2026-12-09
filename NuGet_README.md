@@ -174,13 +174,7 @@ builder.Services.AddServerSideBlazor()
         }
 
         string previousSrc = imageSrc;
-        using ImageReceiver receiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
-        imageSrc = await receiver.GetObjectUrlAsync();
-
-        if (cropperComponent is not null)
-        {
-            await cropperComponent.DestroyAsync();
-        }
+        imageSrc = await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(inputElement);
         await UrlImageInterop.RevokeObjectUrlAsync(previousSrc);
     }
 
