@@ -1,139 +1,189 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
+using System;
 using System.Threading.Tasks;
-using Bogus;
 using Bunit;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
-using Microsoft.Extensions.DependencyInjection;
-using Moq;
+using Cropper.Blazor.UnitTests.TestSupport;
+using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Xunit;
-
-#if NET8_0_OR_GREATER
-using FakeNavigationManager = Bunit.TestDoubles.BunitNavigationManager;
-using TestContext = Bunit.BunitContext;
-#else
-using Bunit.TestDoubles;
-#endif
 
 namespace Cropper.Blazor.UnitTests.Services
 {
-    public class LoadCropperModule_Should : IDisposable
+    public class LoadCropperModule_Should : JsInteropTestBase
     {
-        private readonly TestContext _testContext;
-        private ICropperJsInterop CropperJsInterop = null!;
-        private const string PathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
-
-        public LoadCropperModule_Should()
+        public static TheoryData<string, CropperJsInteropOptions, string> TestData_LoadCropperModule()
         {
-            _testContext = new Faker<TestContext>()
-                .Generate();
+            TheoryData<string, CropperJsInteropOptions, string> data = new();
+            string[] origins =
+            {
+                "http://localhost",
+                "https://localhost",
+                "https://localhost:5001",
+                "http://cropperblazor.github.io",
+                "https://cropperblazor.github.io",
+                "https://cropperblazor.github.io:5001"
+            };
+            string[] suffixes =
+            {
+                string.Empty,
+                "/",
+                "/testPath",
+                "/testPath/"
+            };
+
+            CropperJsInteropOptions defaultOptions = new();
+            const string globalModuleUrl = "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js";
+            CropperJsInteropOptions globalOptions = new()
+            {
+                IsActiveGlobalPath = true,
+                GlobalPathToCropperModule = globalModuleUrl
+            };
+
+            foreach (string origin in origins)
+            {
+                foreach (string suffix in suffixes)
+                {
+                    string pageUrl = $"{origin}{suffix}";
+                    data.Add(pageUrl, defaultOptions, $"{origin}/{PathToCropperModule}");
+                    data.Add(pageUrl, globalOptions, globalModuleUrl);
+                }
+            }
+
+            return data;
         }
 
-        [Theory, MemberData(nameof(TestData_LoadCropperModule))]
+        [Theory]
+        [MemberData(nameof(TestData_LoadCropperModule))]
         public async Task Verify_LoadCropperModuleAsync(
             string pathToCropperModule,
             CropperJsInteropOptions cropperJsInteropOptions,
             string expectedPathToCropperModule)
         {
             // arrange
-            FakeNavigationManager fakeNavigationManager = _testContext.Services.GetRequiredService<FakeNavigationManager>();
+            ICropperJsInterop cropperJsInterop = new CropperJsInterop(
+                _testContext.JSInterop.JSRuntime,
+                NavigationManager,
+                cropperJsInteropOptions);
 
-            CropperJsInterop = new Faker<ICropperJsInterop>()
-                .CustomInstantiator(f => new CropperJsInterop(_testContext.JSInterop.JSRuntime, fakeNavigationManager, cropperJsInteropOptions, Mock.Of<IUrlImageInterop>()))
-                .Generate();
-
-            fakeNavigationManager.NavigateTo(pathToCropperModule);
-
-            // assert
-            VerifyLoadCropperModule(expectedPathToCropperModule);
+            NavigationManager.NavigateTo(pathToCropperModule);
+            SetupCropperModule(expectedPathToCropperModule);
 
             // act
-            await CropperJsInterop.TryLoadModuleAsync();
+            await cropperJsInterop.TryLoadModuleAsync();
+
+            // assert
+            _testContext.JSInterop.VerifyInvoke("import", 1);
         }
 
-        public static IEnumerable<object[]> TestData_LoadCropperModule()
+        [Theory]
+        [InlineData("https://foo.bar.com/", "https://foo.bar.com/demo", "_content/Cropper.Blazor/cropperJsInterop.min.js", "https://foo.bar.com/_content/Cropper.Blazor/cropperJsInterop.min.js")]
+        [InlineData("https://foo.bar.com/portal/selfserve/dev/", "https://foo.bar.com/portal/selfserve/dev/users/42", "_content/Cropper.Blazor/cropperJsInterop.min.js", "https://foo.bar.com/portal/selfserve/dev/_content/Cropper.Blazor/cropperJsInterop.min.js")]
+        [InlineData("https://foo.bar.com:8443/portal/selfserve/client1/", "https://foo.bar.com:8443/portal/selfserve/client1/profile", "./_content/Cropper.Blazor/cropperJsInterop.min.js", "https://foo.bar.com:8443/portal/selfserve/client1/_content/Cropper.Blazor/cropperJsInterop.min.js")]
+        [InlineData("https://foo.bar.com/portal/selfserve/qa/", "https://foo.bar.com/portal/selfserve/qa/", "/_content/Cropper.Blazor/cropperJsInterop.min.js", "https://foo.bar.com/portal/selfserve/qa/_content/Cropper.Blazor/cropperJsInterop.min.js")]
+        [InlineData("https://foo.bar.com/portal/selfserve/dev/", "https://foo.bar.com/portal/selfserve/dev/users/42", @"_content\Cropper.Blazor\cropperJsInterop.min.js", "https://foo.bar.com/portal/selfserve/dev/_content/Cropper.Blazor/cropperJsInterop.min.js")]
+        [InlineData("https://0.0.0.0/", "https://0.0.0.0/cropper", "_content/Cropper.Blazor/cropperJsInterop.min.js", "https://0.0.0.0/_content/Cropper.Blazor/cropperJsInterop.min.js")]
+        public async Task Verify_LoadCropperModuleAsync_When_IsActiveBaseUri_Is_True(
+            string appBaseUri,
+            string currentPageUri,
+            string internalModulePath,
+            string expectedModuleUrl)
         {
-            CropperJsInteropOptions cropperJsInteropOptions = new();
+            // arrange
+            TestNavigationManager customNavigation = new(appBaseUri, currentPageUri);
+            CropperJsInteropOptions options = new()
+            {
+                IsActiveBaseUri = true,
+                DefaultInternalPathToCropperModule = internalModulePath
+            };
+            ICropperJsInterop cropperJsInterop = new CropperJsInterop(
+                _testContext.JSInterop.JSRuntime,
+                customNavigation,
+                options);
 
-            yield return WrapArgs("http://localhost", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("http://localhost/", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("http://localhost/testPath", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("http://localhost/testPath/", cropperJsInteropOptions, Path.Combine("http:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost/", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost/testPath", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost/testPath/", cropperJsInteropOptions, Path.Combine("https:localhost", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001/", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001/testPath", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("https://localhost:5001/testPath/", cropperJsInteropOptions, Path.Combine("https:localhost:5001", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io/", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io/testPath", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("http://cropperblazor.github.io/testPath/", cropperJsInteropOptions, Path.Combine("http:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io/testPath", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io/testPath/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
-            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath/", cropperJsInteropOptions, Path.Combine("https:cropperblazor.github.io:5001", PathToCropperModule));
+            SetupCropperModule(expectedModuleUrl);
 
-            cropperJsInteropOptions = new();
-            cropperJsInteropOptions.IsActiveGlobalPath = true;
-            cropperJsInteropOptions.GlobalPathToCropperModule = "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js";
+            // act
+            await cropperJsInterop.TryLoadModuleAsync();
 
-            yield return WrapArgs("http://localhost", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://localhost/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://localhost/testPath", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://localhost/testPath/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost/testPath", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost/testPath/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost:5001", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost:5001/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost:5001/testPath", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://localhost:5001/testPath/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://cropperblazor.github.io", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://cropperblazor.github.io/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://cropperblazor.github.io/testPath", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("http://cropperblazor.github.io/testPath/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io/testPath", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io/testPath/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io:5001", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io:5001/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-            yield return WrapArgs("https://cropperblazor.github.io:5001/testPath/", cropperJsInteropOptions, "https://cropperblazor.github.io:5001/testPath/_content/Cropper.Blazor/cropperJsInterop.min.js");
-
-            static object[] WrapArgs(
-                string pathToCropperModule,
-                CropperJsInteropOptions cropperJsInteropOptions,
-                string expectedPathToCropperModule)
-                => new object[]
-                {
-                    pathToCropperModule,
-                    cropperJsInteropOptions,
-                    expectedPathToCropperModule
-                };
+            // assert
+            _testContext.JSInterop.VerifyInvoke("import", 1);
         }
 
-        private void VerifyLoadCropperModule(
-            string pathToCropperModule)
+        [Fact]
+        public async Task Throw_InvalidOperationException_When_Both_IsActiveGlobalPath_And_IsActiveBaseUri_Are_True()
         {
-            _testContext.JSInterop
-                .SetupModule(pathToCropperModule);
+            // arrange
+            CropperJsInteropOptions options = new()
+            {
+                IsActiveGlobalPath = true,
+                GlobalPathToCropperModule = "https://cdn.example.com/_content/Cropper.Blazor/cropperJsInterop.min.js",
+                IsActiveBaseUri = true
+            };
+            ICropperJsInterop cropperJsInterop = new CropperJsInterop(
+                _testContext.JSInterop.JSRuntime,
+                NavigationManager,
+                options);
+
+            // act
+            Func<Task> act = async () => await cropperJsInterop.TryLoadModuleAsync();
+
+            // assert
+            await act.Should().ThrowAsync<InvalidOperationException>();
         }
 
-        public void Dispose()
+        [Fact]
+        public async Task Throw_InvalidOperationException_When_GlobalPath_Is_Empty_And_IsActiveGlobalPath_Is_True()
         {
-            _testContext.Dispose();
-            GC.SuppressFinalize(this);
+            // arrange
+            CropperJsInteropOptions options = new()
+            {
+                IsActiveGlobalPath = true,
+                GlobalPathToCropperModule = "   "
+            };
+            ICropperJsInterop cropperJsInterop = new CropperJsInterop(
+                _testContext.JSInterop.JSRuntime,
+                NavigationManager,
+                options);
+
+            // act
+            Func<Task> act = async () => await cropperJsInterop.TryLoadModuleAsync();
+
+            // assert
+            await act.Should().ThrowAsync<InvalidOperationException>();
+        }
+
+        [Fact]
+        public async Task Throw_InvalidOperationException_When_DefaultInternalPath_Is_Empty()
+        {
+            // arrange
+            CropperJsInteropOptions options = new()
+            {
+                DefaultInternalPathToCropperModule = string.Empty
+            };
+            ICropperJsInterop cropperJsInterop = new CropperJsInterop(
+                _testContext.JSInterop.JSRuntime,
+                NavigationManager,
+                options);
+
+            // act
+            Func<Task> act = async () => await cropperJsInterop.TryLoadModuleAsync();
+
+            // assert
+            await act.Should().ThrowAsync<InvalidOperationException>();
+        }
+
+        private sealed class TestNavigationManager : NavigationManager
+        {
+            public TestNavigationManager(string baseUri, string uri)
+            {
+                Initialize(baseUri, uri);
+            }
+
+            protected override void NavigateToCore(string uri, bool forceLoad)
+            {
+                Uri = ToAbsoluteUri(uri).ToString();
+            }
         }
     }
 }

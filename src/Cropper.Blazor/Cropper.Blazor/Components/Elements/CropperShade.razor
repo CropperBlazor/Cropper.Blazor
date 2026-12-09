@@ -1,0 +1,17 @@
+@namespace Cropper.Blazor.Components
+@inherits CropperElementBase
+
+<cropper-shade @ref="ElementReference"
+               class="@Class"
+               hidden="@Hidden"
+               shadow-root-mode="@ShadowRootMode"
+               slottable="@FormatBooleanAttribute(Slottable)"
+               theme-color="@ThemeColor"
+               x="@FormatDecimalAttribute(X)"
+               y="@FormatDecimalAttribute(Y)"
+               width="@FormatDecimalAttribute(Width)"
+               height="@FormatDecimalAttribute(Height)"
+               border-radius="@BorderRadius"
+               @attributes="Attributes">
+    @ChildContent
+</cropper-shade>

@@ -1,7 +1,15 @@
-﻿using System.Reflection;
+using System.Collections.Frozen;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Events;
+using Cropper.Blazor.Events.CropEndEvent;
+using Cropper.Blazor.Events.CropEvent;
+using Cropper.Blazor.Events.CropMoveEvent;
+using Cropper.Blazor.Events.CropReadyEvent;
+using Cropper.Blazor.Events.CropStartEvent;
+using Cropper.Blazor.Events.ZoomEvent;
 using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
+using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Shared.Extensions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -10,11 +18,67 @@ namespace Cropper.Blazor.Client.Components.Docs
 {
     public static class ApiLink
     {
-        private static readonly Dictionary<Type, string> _specialCaseComponents =
-            new()
+        private static readonly FrozenDictionary<Type, string> SpecialCaseComponents =
+            new Dictionary<Type, string>
             {
                 [typeof(CropperComponent)] = "cropper-component"
-            };
+            }.ToFrozenDictionary();
+
+        private static readonly FrozenDictionary<string, Type> ExportedTypesByName =
+            BuildExportedTypesLookup();
+
+        private static readonly FrozenSet<Type> LinkedTypes =
+            new Type[]
+            {
+                typeof(Options),
+                typeof(CanvasElementOptions),
+                typeof(ImageElementOptions),
+                typeof(SelectionElementOptions),
+                typeof(ShadeElementOptions),
+                typeof(HandleElementOptions),
+                typeof(ResizeHandleElementOptions),
+                typeof(GridElementOptions),
+                typeof(CrosshairElementOptions),
+                typeof(ViewerElementOptions),
+                typeof(CropperJsInteropOptions),
+                typeof(ICropperJsInteropOptions),
+                typeof(SetDataOptions),
+                typeof(SetCanvasDataOptions),
+                typeof(SetCropBoxDataOptions),
+                typeof(GetCroppedCanvasOptions),
+                typeof(CropperComponentType),
+                typeof(CropperAction),
+                typeof(CropperHandleElementTarget),
+                typeof(CropperViewerResize),
+                typeof(CropperData),
+                typeof(CropperSelectionData),
+                typeof(ImageData),
+                typeof(ContainerData),
+                typeof(CanvasData),
+                typeof(CropBoxData),
+                typeof(CropperState),
+                typeof(CropperViewer),
+                typeof(DragMode),
+                typeof(ImageSmoothingQuality),
+                typeof(ActionEvent),
+                typeof(OriginalEvent),
+                typeof(CropEvent),
+                typeof(CropStartEvent),
+                typeof(CropMoveEvent),
+                typeof(CropEndEvent),
+                typeof(CropReadyEvent),
+                typeof(ZoomEvent),
+                typeof(CropperCanvasActionEvent),
+                typeof(CropperImageTransformEvent),
+                typeof(CropperSelectionChangeEvent),
+                typeof(RenderFragment),
+                typeof(IJSObjectReference),
+                typeof(ImageReceiver),
+                typeof(CroppedCanvasReceiver),
+                typeof(CropperImageFit),
+                typeof(CroppedCanvas),
+                typeof(ImageProcessingException)
+            }.ToFrozenSet();
 
         public static string GetComponentLinkFor(Type type)
         {
@@ -23,9 +87,11 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private static string GetComponentName(Type type)
         {
-            if (!_specialCaseComponents.TryGetValue(type, out string? component))
+            if (!SpecialCaseComponents.TryGetValue(type, out string? component))
             {
-                component = new string(type.ToString().Replace("Cropper.Blazor", "").TakeWhile(c => c != '`').ToArray())
+                string typeName = type.ToString().Replace("Cropper.Blazor", string.Empty);
+                int genericSeparatorIndex = typeName.IndexOf('`');
+                component = (genericSeparatorIndex >= 0 ? typeName[..genericSeparatorIndex] : typeName)
                     .ToLowerInvariant();
             }
 
@@ -34,9 +100,10 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         public static Type? GetTypeFromComponentLink(string component)
         {
-            if (component.Contains('#') == true)
+            int anchorIndex = component.IndexOf('#');
+            if (anchorIndex >= 0)
             {
-                component = component[..component.IndexOf('#')];
+                component = component[..anchorIndex];
             }
 
             if (string.IsNullOrEmpty(component))
@@ -44,69 +111,33 @@ namespace Cropper.Blazor.Client.Components.Docs
                 return null;
             }
 
-            Assembly assembly = typeof(CropperComponent).Assembly;
-            Type[] types = assembly.GetTypes();
-
-            foreach (Type x in types)
-            {
-                if (new string(x.Name.TakeWhile(c => c != '`').ToArray()).Equals($"{component}", StringComparison.InvariantCultureIgnoreCase))
-                {
-                    if (x.Name.Contains('`'))
-                    {
-                        return x;
-                    }
-                    else if (x.Name.Equals($"{component}", StringComparison.InvariantCultureIgnoreCase))
-                    {
-                        return x;
-                    }
-                }
-            }
-
-            return null;
+            return ExportedTypesByName.TryGetValue(component, out Type? resolvedType)
+                ? resolvedType
+                : null;
         }
 
         public static string GetContextType(this Type type)
         {
-            string value = string.Empty;
-
-            if (type == typeof(Options))
+            if (LinkedTypes.Contains(type))
             {
-                value = nameof(Options).CreateLink();
-            }
-            else if (type == typeof(SetDataOptions))
-            {
-                value = nameof(SetDataOptions).CreateLink();
-            }
-            else if (type == typeof(CropperComponentType))
-            {
-                value = nameof(CropperComponentType).CreateLink();
-            }
-            else if (type == typeof(RenderFragment))
-            {
-                value = nameof(RenderFragment).CreateLink();
-            }
-            else if (type == typeof(IJSObjectReference))
-            {
-                value = nameof(IJSObjectReference).CreateLink();
-            }
-            else if (type == typeof(ImageReceiver))
-            {
-                value = nameof(ImageReceiver).CreateLink();
-            }
-            else if (type == typeof(CroppedCanvasReceiver))
-            {
-                value = nameof(CroppedCanvasReceiver).CreateLink();
-            }
-            else if (type == typeof(CroppedCanvas))
-            {
-                value = nameof(CroppedCanvas).CreateLink();
-            }
-            else if (type == typeof(ImageProcessingException))
-            {
-                value = nameof(ImageProcessingException).CreateLink();
+                return type.Name.CreateLink();
             }
 
-            return value;
+            return string.Empty;
+        }
+
+        private static FrozenDictionary<string, Type> BuildExportedTypesLookup()
+        {
+            Dictionary<string, Type> lookup = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (Type type in typeof(CropperComponent).Assembly.GetExportedTypes())
+            {
+                int genericSeparatorIndex = type.Name.IndexOf('`');
+                string key = genericSeparatorIndex >= 0 ? type.Name[..genericSeparatorIndex] : type.Name;
+                lookup.TryAdd(key, type);
+            }
+
+            return lookup.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
     }
 }

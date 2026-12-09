@@ -1,13 +1,25 @@
-﻿using Cropper.Blazor.Client.Components.Docs;
+﻿using System.Collections.Frozen;
+using Cropper.Blazor.Client.Components.Docs;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.Client.Pages
 {
     public partial class DataContract
     {
+        private static readonly FrozenSet<Type> ExcludedInternalServices =
+            new Type[]
+            {
+                typeof(CropperJsInterop),
+                typeof(ICropperJsInterop),
+                typeof(BaseJsInterop),
+                typeof(IBaseJsInterop),
+                typeof(UrlImageInterop)
+            }.ToFrozenSet();
+
         [Parameter]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         public Type? ComponentType { get; set; }
 
@@ -24,22 +36,28 @@ namespace Cropper.Blazor.Client.Pages
             IsContract = true;
             IsComponentContract = null;
 
-            ComponentType = HasName
+            Type? resolvedType = HasName
                 ? ApiLink.GetTypeFromComponentLink(Name)
                 : typeof(CropperComponent);
 
-            if (ComponentType is not null && ComponentType.IsInterface)
+            ComponentType = resolvedType is not null && ExcludedInternalServices.Contains(resolvedType)
+                ? null
+                : resolvedType;
+
+            if (ComponentType is not null && (ComponentType.IsInterface || (ComponentType.IsAbstract && ComponentType.IsSealed)))
             {
                 IsHelper = true;
                 IsContract = false;
                 IsComponentContract = false;
             }
-            else if (ComponentType == typeof(CropperComponent))
+            else if (ComponentType is not null && ComponentType.IsAssignableTo(typeof(IComponent)))
             {
                 IsContract = false;
                 IsComponentContract = false;
             }
-            else if (ComponentType == typeof(ImageReceiver) || ComponentType == typeof(CroppedCanvasReceiver))
+            else if (ComponentType == typeof(ImageReceiver)
+                || ComponentType == typeof(CroppedCanvasReceiver)
+                || ComponentType == typeof(CropperState))
             {
                 IsContract = false;
                 IsComponentContract = true;

@@ -1,34 +1,37 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
 	</PropertyGroup>
 
 	<PropertyGroup>
+		<InvariantGlobalization>true</InvariantGlobalization>
 		<BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
+		<InvariantTimezone Condition="'$(Configuration)' == 'Release'">true</InvariantTimezone>
 		<BlazorWebAssemblyPreserveCollationData>false</BlazorWebAssemblyPreserveCollationData>
 		<PublishTrimmed>true</PublishTrimmed>
 		<RunAOTCompilation>false</RunAOTCompilation>
 		<BlazorWasmPrerenderingMode>Static</BlazorWasmPrerenderingMode>
+		<BlazorWasmPrerenderingDeleteLoadingContents>true</BlazorWasmPrerenderingDeleteLoadingContents>
 		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
 	</PropertyGroup>
 
 	<!--Packages-->
 	<ItemGroup>
-		<PackageReference Include="BlazorWasmPreRendering.Build" Version="7.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.2" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.2" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.2" PrivateAssets="all" />
-		<PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
-		<PackageReference Include="Cropper.Blazor" Version="1.5.1" />
+		<PackageReference Include="BlazorWasmPreRendering.Build" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
+		<PackageReference Include="MudBlazor" Version="9.14.0" />
 	</ItemGroup>
 
 	<!--Project dependencies-->
 	<ItemGroup>
 		<ProjectReference Include="..\Cropper.Blazor.Shared\Cropper.Blazor.Shared.csproj" />
+		<ProjectReference Include="..\Cropper.Blazor\Cropper.Blazor.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -40,27 +43,14 @@
 		<SolutionDir Condition=" '$(SolutionDir)' == '' ">$(MSBuildThisFileDirectory)../</SolutionDir>
 	</PropertyGroup>
 
-	<!--Binary path for the code generator-->
-	<Choose>
-		<When Condition="'$(TargetFramework)' == 'netstandard2.1'">
-			<PropertyGroup>
-				<BinDocsCompiler>$(SolutionDir)Cropper.Blazor.Client.Compiler/bin/Debug/netcoreapp3.1/Cropper.Blazor.Client.Compiler.dll</BinDocsCompiler>
-			</PropertyGroup>
-		</When>
-		<Otherwise>
-			<PropertyGroup>
-				<BinDocsCompiler>$(SolutionDir)Cropper.Blazor.Client.Compiler/bin/Debug/net8.0/Cropper.Blazor.Client.Compiler.dll</BinDocsCompiler>
-			</PropertyGroup>
-		</Otherwise>
-	</Choose>
-
-	<!--Project path for code generator-->
+	<!--Binary and project paths for the docs code generator-->
 	<PropertyGroup>
-		<ProjectDocsCompiler>dotnet run --configuration release --project "$(SolutionDir)Cropper.Blazor.Client.Compiler/Cropper.Blazor.Client.Compiler.csproj"</ProjectDocsCompiler>
+		<BinDocsCompiler>$(SolutionDir)Cropper.Blazor.Client.Compiler/bin/$(Configuration)/net11.0/Cropper.Blazor.Client.Compiler.dll</BinDocsCompiler>
+		<ProjectDocsCompiler>dotnet run --configuration $(Configuration) --project "$(SolutionDir)Cropper.Blazor.Client.Compiler/Cropper.Blazor.Client.Compiler.csproj"</ProjectDocsCompiler>
 	</PropertyGroup>
 
-	<!--Execute the code generator-->
-	<Target Name="CompileDocs" BeforeTargets="BeforeBuild">
+	<!--Execute the code generator (skip during IDE design-time builds to avoid MSB5021 cancellations)-->
+	<Target Name="CompileDocs" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
 		<!--Command-line for the code generator-->
 		<Message Text="Generating Docs" Importance="high" />
 		<Exec Command="dotnet &quot;$(BinDocsCompiler)&quot;" Condition="Exists('$(BinDocsCompiler)')" />
@@ -68,7 +58,7 @@
 	</Target>
 
 	<!--This file contains any ExampleCode that is new and needs including in the build -->
-	<Target Name="ReadFromFile" DependsOnTargets="CompileDocs">
+	<Target Name="ReadFromFile" DependsOnTargets="CompileDocs" Condition="'$(DesignTimeBuild)' != 'true' and Exists('NewFilesToBuild.txt')">
 		<ItemGroup>
 			<NewFiles Include="NewFilesToBuild.txt" />
 		</ItemGroup>
@@ -79,7 +69,7 @@
 
 	<!--Add Content that is being generated as part of the build cycle-->
 	<!--We need to do this because the project is not yet aware of files that were generated after the build started-->
-	<Target Name="IncludeGeneratedFiles" BeforeTargets="BeforeBuild" DependsOnTargets="CompileDocs;ReadFromFile">
+	<Target Name="IncludeGeneratedFiles" BeforeTargets="BeforeBuild" DependsOnTargets="CompileDocs;ReadFromFile" Condition="'$(DesignTimeBuild)' != 'true'">
 		<ItemGroup>
 			<_NewCompiledSnippets Include="Models\Snippets.generated.cs" Exclude="@(Compile)" />
 			<_NewCompiledDocsStrings Include="Models\DocStrings.generated.cs" Exclude="@(Compile)" />
@@ -109,67 +99,48 @@
 			<FilesToClean Include="./wwwroot/Cropper.Blazor.Client.min.css" />
 			<FilesToClean Include="./wwwroot/service-worker.min.js" />
 			<FilesToClean Include="./wwwroot/service-worker.published.min.js" />
-			<FilesToClean Include="./wwwroot/overrideCropperJsInteropModule.min.js" />
-			<FilesToClean Include="./wwwroot/jsObjectModule.min.js" />
 			<FilesToClean Include="./Models/DocStrings.generated.cs" />
 			<FilesToClean Include="./Models/Snippets.generated.cs" />
 			<FilesToClean Include="./wwwroot/helper.min.js" />
 			<FilesToClean Include="./wwwroot/sw-registrator.min.js" />
-			<FilesToClean Include="./wwwroot/sw-registrator.min.js" />
 			<FilesToClean Include="./Pages/**/*ExampleCode.*" />
 			<FilesToClean Include="./NewFilesToBuild.txt" />
-			<FilesToClean Include="./wwwroot/resizeWindowEventListener.min.js" />
 			<FilesToClean Include="./wwwroot/sitemap.xml" />
 		</ItemGroup>
 		<Delete Files="@(FilesToClean)" />
 	</Target>
 
-	<!--Excubo  webcompiler -  used for scss and js compilation-->
-	<Target Name="ToolRestore">
+	<!--Excubo webcompiler - used for scss and js compilation (skip during IDE design-time builds)-->
+	<Target Name="ToolRestore" Condition="'$(DesignTimeBuild)' != 'true'">
 		<Exec Command="dotnet tool restore" StandardOutputImportance="high" />
 	</Target>
 
-	<Target Name="WebCompiler" DependsOnTargets="ToolRestore">
+	<Target Name="WebCompiler" DependsOnTargets="ToolRestore" Condition="'$(DesignTimeBuild)' != 'true'">
 		<Message Text="Running webcompiler" Importance="high" />
 		<!--Compile and minify scss-->
 		<Exec Command="dotnet webcompiler ./Styles/Cropper.Blazor.Client.scss -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
 		<!--Compile and minify js-->
 		<Exec Command="dotnet webcompiler ./wwwroot/service-worker.published.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
 		<Exec Command="dotnet webcompiler ./wwwroot/service-worker.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
-		<Exec Command="dotnet webcompiler ./wwwroot/overrideCropperJsInteropModule.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
-		<Exec Command="dotnet webcompiler ./wwwroot/jsObjectModule.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
 		<Exec Command="dotnet webcompiler ./wwwroot/helper.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
 		<Exec Command="dotnet webcompiler ./wwwroot/sw-registrator.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
-		<Exec Command="dotnet webcompiler ./wwwroot/resizeWindowEventListener.js -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
 	</Target>
 
 	<!--Output of Excubo webcompiler-->
-	<Target Name="IncludeGeneratedStaticFiles" DependsOnTargets="WebCompiler" BeforeTargets="BeforeBuild">
+	<Target Name="IncludeGeneratedStaticFiles" DependsOnTargets="WebCompiler" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/Cropper.Blazor.Client.min.css')" Text="Missing Cropper.Blazor.Client.min.css in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/service-worker.min.js')" Text="Missing service-worker.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/service-worker.published.min.js')" Text="Missing service-worker.published.min.js in wwwroot" />
-		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/overrideCropperJsInteropModule.min.js')" Text="Missing overrideCropperJsInteropModule.min.js in wwwroot" />
-		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/jsObjectModule.min.js')" Text="Missing jsObjectModule.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/helper.min.js')" Text="Missing helper.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/sw-registrator.min.js')" Text="Missing sw-registrator.min.js in wwwroot" />
-		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/resizeWindowEventListener.min.js')" Text="Missing resizeWindowEventListener.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/NewFilesToBuild.txt')" Text="Missing NewFilesToBuild.txt" />
-		<ItemGroup>
-			<Content Include="wwwroot/Cropper.Blazor.Client.min.css" Condition="!Exists('wwwroot/Cropper.Blazor.Client.min.css')" />
-			<Content Include="wwwroot/service-worker.min.js" Condition="!Exists('wwwroot/service-worker.min.js')" />
-			<Content Include="wwwroot/service-worker.published.min.js" Condition="!Exists('wwwroot/service-worker.published.min.js')" />
-			<Content Include="wwwroot/overrideCropperJsInteropModule.min.js" Condition="!Exists('wwwroot/overrideCropperJsInteropModule.min.js')" />
-			<Content Include="wwwroot/jsObjectModule.min.js" Condition="!Exists('wwwroot/jsObjectModule.min.js')" />
-			<Content Include="wwwroot/helper.min.js" Condition="!Exists('wwwroot/helper.min.js')" />
-			<Content Include="wwwroot/sw-registrator.min.js" Condition="!Exists('wwwroot/sw-registrator.min.js')" />
-			<Content Include="wwwroot/resizeWindowEventListener.min.js" Condition="!Exists('wwwroot/resizeWindowEventListener.min.js')" />
-		</ItemGroup>
 	</Target>
 
 	<!--Dont Include in build output-->
 	<ItemGroup>
-		<Content Remove="compilerconfig.json" />
 		<Content Remove="excubowebcompiler.json" />
+		<Content Remove="Pages\Home\Installation\Examples\VersionOverridePackageReferenceCommandExample.razor" />
+		<None Include="Pages\Home\Installation\Examples\VersionOverridePackageReferenceCommandExample.razor" />
 	</ItemGroup>
 
 </Project>

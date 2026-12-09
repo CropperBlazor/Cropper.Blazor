@@ -1,0 +1,47 @@
+@page "/examples/events"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.Events.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Events &amp; Multi-Instance - Cropper.Blazor"
+           Overview="Handle Cropper.Blazor lifecycle and interaction events across multiple simultaneous CropperComponent instances with isolated CorrelationId propagation."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Events",
+                "Multi-Instance Cropper",
+                "CorrelationId",
+                "OnReadyEvent",
+                "OnLoadImageEvent",
+                "OnCropStartEvent",
+                "OnCropMoveEvent",
+                "OnCropEndEvent",
+                "OnCropEvent",
+                "OnZoomEvent"
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Events &amp; Multi-Instance Isolation"
+                    SubTitle="Subscribe to lifecycle and pointer events across multiple concurrent CropperComponent instances with guaranteed CorrelationId isolation." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Side-by-Side Multi-Instance Event Streams">
+                <Description>
+                    Every <CodeInline>&lt;CropperComponent&gt;</CodeInline> registers its own isolated JS interop instance and propagates a unique
+                    <CodeInline>CorrelationId</CodeInline> on <CodeInline>JSEventData&lt;T&gt;</CodeInline> callbacks
+                    (<CodeInline>OnReadyEvent</CodeInline>, <CodeInline>OnLoadImageEvent</CodeInline>, <CodeInline>OnCropStartEvent</CodeInline>,
+                    <CodeInline>OnCropMoveEvent</CodeInline>, <CodeInline>OnCropEndEvent</CodeInline>, <CodeInline>OnCropEvent</CodeInline>, and
+                    <CodeInline>OnZoomEvent</CodeInline>). Trigger actions on either cropper below to verify that events remain strictly isolated.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(MultiInstanceEventsExample)">
+                <MultiInstanceEventsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+

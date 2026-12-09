@@ -1,0 +1,33 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<CropperComponent Src="@Src"
+                  @ref="CropperComponentRef"
+                  CropperState="@_cropperState"
+                  Options="_options" />
+
+<CropperViewer CropperState="@_cropperState"
+               SelectionIndex="0"
+               Class="preview-card" />
+
+@code {
+    private string Src = "images/budir-church-bu-akirkja-iceland.jpg";
+    private CropperComponent? CropperComponentRef;
+    private readonly CropperState _cropperState = new();
+    private readonly Options _options = new()
+    {
+        SelectionOptions = new SelectionElementOptions
+        {
+            AspectRatio = 16m / 9m,
+            InitialCoverage = 0.8m,
+            Multiple = true
+        },
+        ImageOptions = new ImageElementOptions
+        {
+            Translatable = true,
+            Rotatable = true,
+            Scalable = true
+        }
+    };
+}

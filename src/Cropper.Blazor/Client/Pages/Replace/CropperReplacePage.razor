@@ -1,6 +1,9 @@
-﻿@page "/examples/replacing"
+@page "/examples/replacing"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Models;
 @using Cropper.Blazor.Client.Pages.Replace.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Replace image - Cropper.Blazor"
            Overview="Replace image Cropper.Blazor."
@@ -17,40 +20,46 @@
             })" />
 
 <DocsPage>
-    <DocsPageHeader Title="Replace image" SubTitle="Replace the image's src and rebuild the cropper." />
+    <DocsPageHeader Title="Replace image" SubTitle="Replace the image's src in place on the active Cropper.js v2 instance." />
     <DocsPageContent>
 
         <DocsPageSection>
             <SectionHeader Title="Simple Usage">
                 <Description>
                     With the <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method
-                    you can replace the image's src and rebuild the cropper.
+                    you can replace the image's src in place on the active Cropper.js v2 <CodeInline>&lt;cropper-image&gt;</CodeInline> element without rebuilding the cropper.
                     <br><br>
-                    <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> method have following arguments:
+                    <CodeInline Class="docs-code-warning">ReplaceAsync</CodeInline> accepts the following arguments:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline>url (required)</CodeInline> - used to set a new URL;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline>hasSameSize (not required, default - true)</CodeInline> - If the new image has the same size as the old one, then it will not rebuild the cropper and only update the URLs of all related images. This can be used for applying filters;
-                        </MudListItem>
-                        <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
-                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtokensource">CancellationToken</MudLink> (not required)</CodeInline> - used to propagate notifications that the operation should be canceled.
+                            <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken">CancellationToken</MudLink> (optional)</CodeInline> - used to propagate notifications that the operation should be canceled.
                         </MudListItem>
                     </MudList>
                     <br>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        Unlike Cropper.js v1, v2 no longer uses a <CodeInline>hasSameSize</CodeInline> / <CodeInline>onlyColorChanged</CodeInline> flag: <CodeInline>ReplaceAsync</CodeInline> (and updating <CodeInline>Src</CodeInline> / <CodeInline>@("@bind-Src")</CodeInline> on an already-initialized <CodeInline>&lt;CropperComponent&gt;</CodeInline>) always updates <CodeInline>image.src</CodeInline> in place while keeping the active selection. Call <CodeInline>CropperComponent.ResetAsync()</CodeInline> afterward if you want to reset the transform and selection for a differently sized image.
+                    </MudAlert>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        For local <CodeInline>&lt;InputFile&gt;</CodeInline> selections, prefer zero-copy
+                        <CodeInline>ReplaceFromInputElementInBackgroundAsync(inputElement, fileIndex: 0, revokePreviousBlobUrl: true)</CodeInline>,
+                        or <CodeInline>ReplaceInBackgroundAsync(browserFile / stream, ..., revokePreviousBlobUrl: true)</CodeInline> for .NET streams &mdash;
+                        both deliver the created Object URL in 1 round-trip via <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline>.
+                        Pass <CodeInline>fileIndex</CodeInline> when selecting a specific file from a multi-file <CodeInline>&lt;InputFile multiple /&gt;</CodeInline> input,
+                        and set opt-in <CodeInline>revokePreviousBlobUrl: true</CodeInline> (defaults to <CodeInline>false</CodeInline> for v1 parity) to auto-revoke the previous <CodeInline>blob:</CodeInline> URL in JavaScript.
+                    </MudAlert>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Call <CodeInline>RevokeObjectUrlAsync</CodeInline> method when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
+                        Call <CodeInline>IUrlImageInterop.RevokeObjectUrlAsync</CodeInline> when you've finished using an object URL to let the browser know not to keep the reference to the file any longer.
                     </MudAlert>
                 </Description>
             </SectionHeader>
             <SectionContent @ref="ActiveReplaceActive" ChildContent="ReplaceActiveRenderFragment" Codes="@(
                         new CodeFile[]
                         {
-                            new CodeFile("Replace with the same size", typeof(BasicReplaceImageWithSameSizeExample)),
-                            new CodeFile("Replace with the new size", typeof(BasicReplaceImageWithNewSizeExample)),
-                            new CodeFile("Replace with the same size from file", typeof(BasicInputReplaceImageWithSameSizeExample)),
-                            new CodeFile("Replace with the new size from file", typeof(BasicInputReplaceImageWithNewSizeExample))
+                            new CodeFile("Replace by URL", typeof(BasicReplaceImageExample)),
+                            new CodeFile("Replace from file", typeof(BasicInputReplaceImageExample))
                         })" />
         </DocsPageSection>
 

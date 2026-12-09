@@ -1,80 +1,337 @@
-﻿@using Cropper.Blazor.Extensions;
-@using Cropper.Blazor.Models;
+﻿@using System.Net.Http.Headers
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
 
-<div class="img-container">
-    <CropperComponent Class="big-img"
-                      Src="icon-515x512.png"
-                      @ref="cropperComponent"
-                      Options="new Options()" />
-</div>
-
-@if (decodedImageData is { base64ImageData: null, mediaType: null })
-{
-    <div class="button" @onclick="GetDecodedImageDataAsync">
-        Get decoded image data
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
     </div>
-}
-else
-{
-    <MudText Typo="Typo.body2">
-        Media type: @decodedImageData!.mediaType
-    </MudText>
-    <MudText Typo="Typo.body2" Class="text-with-dots">
-        Base64: @decodedImageData!.base64ImageData
-    </MudText>
-    <MudText Typo="Typo.body2" Class="text-with-dots">
-        Data URL: @croppedCanvasDataURL
-    </MudText>
-}
+
+    <div class="crop-upload-controls">
+        <label class="crop-field">
+            <span class="crop-field-label">Upload MIME type</span>
+            <select class="crop-select" @bind="SelectedMimeType" disabled="@IsBuildingPayload">
+                <option value="image/webp">image/webp (smaller upload payload)</option>
+                <option value="image/png">image/png (lossless)</option>
+                <option value="image/jpeg">image/jpeg (opaque white fill)</option>
+            </select>
+        </label>
+
+        <button type="button"
+                class="crop-btn"
+                data-testid="prepare-upload-btn"
+                disabled="@IsBuildingPayload"
+                @onclick="BuildBinaryUploadPayloadAsync">
+            @(IsBuildingPayload ? "Streaming binary payload..." : "Build MultipartFormDataContent (Zero Base64)")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(UploadError))
+    {
+        <div class="crop-status-box">@UploadError</div>
+    }
+    else if (UploadByteCount > 0)
+    {
+        <div class="crop-upload-panel" data-testid="prepare-upload-summary">
+            <div class="crop-upload-row">
+                <strong>Form field:</strong>
+                <code>file</code> (<code>@UploadFileName</code>)
+            </div>
+            <div class="crop-upload-row">
+                <strong>Content-Type:</strong>
+                <code>@UploadMimeType</code>
+            </div>
+            <div class="crop-upload-row">
+                <strong>Raw binary size:</strong>
+                <span>@UploadByteCount.ToString("N0") bytes (0% Base64 overhead)</span>
+            </div>
+            <div class="crop-upload-row">
+                <strong>Binary header (first 12 bytes):</strong>
+                <code>@UploadHeaderHex</code>
+            </div>
+        </div>
+    }
+
+    <div class="crop-upload-panel">
+        <div class="crop-upload-heading">Utility: Decode an Existing External <code>data:</code> URL</div>
+        <p class="crop-hint-text">
+            Use <code>DataUrlDecoder.Decode()</code> only when a third-party API or legacy payload already supplies a <code>data:</code> URI — never convert binary <code>ImageReceiver</code> bytes to Base64 just to decode them back.
+        </p>
+
+        <div class="crop-btn-row">
+            <input type="text"
+                   class="crop-input crop-dataurl-input"
+                   aria-label="External data URL"
+                   @bind="ExternalDataUrl" />
+            <button type="button"
+                    class="crop-btn crop-btn-secondary"
+                    data-testid="decode-data-url-btn"
+                    @onclick="DecodeExternalDataUrl">
+                Decode External Data URL
+            </button>
+        </div>
+
+        @if (!string.IsNullOrEmpty(DecodeError))
+        {
+            <div class="crop-status-box">@DecodeError</div>
+        }
+        else if (!string.IsNullOrEmpty(DecodedMediaType))
+        {
+            <div class="crop-upload-row">
+                <strong>Media type:</strong>
+                <code>@DecodedMediaType</code>
+            </div>
+            <div class="crop-upload-row">
+                <strong>Decoded Base64 payload:</strong>
+                <code class="text-with-dots">@DecodedBase64Data</code>
+            </div>
+        }
+    </div>
+</div>
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .big-img {
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
         max-height: 400px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .crop-upload-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
         width: 100%;
     }
 
-    /* Means that the cropped image will take up 100% of the width of its containing element */
-    .cropped-img-container {
+    .crop-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1 1 220px;
+        min-width: 0;
+    }
+
+    .crop-field-label {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .crop-select,
+    .crop-input {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+    }
+
+    .crop-dataurl-input {
+        flex: 1 1 260px;
+        min-width: 0;
+    }
+
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         width: 100%;
     }
 
-    /* These styles are just needed for a nice button and don't related with cropper component */
-    .button {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 5px;
-        text-align: center;
-        text-decoration: none;
-        font-size: 16px;
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
         cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        border-color: var(--mud-palette-lines-default);
+    }
+
+    .crop-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .crop-upload-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+        width: 100%;
+    }
+
+    .crop-upload-heading {
+        font-weight: 600;
+        font-size: 0.9375rem;
+    }
+
+    .crop-upload-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-hint-text {
+        margin: 0;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
     }
 </style>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
-    private (string base64ImageData, string mediaType) decodedImageData;
+    private CropperComponent? CropperComponentRef;
+    private string SelectedMimeType = "image/webp";
+    private bool IsBuildingPayload;
+    private long UploadByteCount;
+    private string UploadMimeType = string.Empty;
+    private string UploadFileName = string.Empty;
+    private string UploadHeaderHex = string.Empty;
+    private string? UploadError;
 
-    public async Task GetDecodedImageDataAsync()
+    private string ExternalDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    private string? DecodedMediaType;
+    private string? DecodedBase64Data;
+    private string? DecodeError;
+
+    public async Task BuildBinaryUploadPayloadAsync()
     {
-        GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsBuildingPayload = true;
+        UploadError = null;
+
+        GetCroppedCanvasOptions options = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
             MaxWidth = 4096,
+            FillColor = SelectedMimeType == "image/jpeg" ? "#ffffff" : "transparent",
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        croppedCanvasDataURL = await cropperComponent!.GetCroppedCanvasDataURLAsync(getCroppedCanvasOptions);
-        decodedImageData = croppedCanvasDataURL.Decode();
+        try
+        {
+            using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
+                options,
+                type: SelectedMimeType,
+                number: 0.92f);
+
+            using MemoryStream payloadStream = new MemoryStream();
+            long rawLength = await imageReceiver.CopyToAsync(payloadStream);
+            byte[] payloadBytes = payloadStream.ToArray();
+
+            string extension = SelectedMimeType switch
+            {
+                "image/webp" => "webp",
+                "image/jpeg" => "jpg",
+                _ => "png"
+            };
+
+            string fileName = $"cropped-image.{extension}";
+
+            // Ready-to-POST multipart binary upload with zero Base64 round-trip:
+            using MultipartFormDataContent formData = new MultipartFormDataContent();
+            using ByteArrayContent fileContent = new ByteArrayContent(payloadBytes);
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(SelectedMimeType);
+            formData.Add(fileContent, "file", fileName);
+            // Example: await HttpClient.PostAsync("api/images/upload", formData);
+
+            UploadByteCount = rawLength;
+            UploadMimeType = SelectedMimeType;
+            UploadFileName = fileName;
+            UploadHeaderHex = BitConverter.ToString(payloadBytes, 0, Math.Min(12, payloadBytes.Length));
+        }
+        catch (ImageProcessingException ex)
+        {
+            UploadError = $"Failed to build upload payload: {ex.Message}";
+        }
+        finally
+        {
+            IsBuildingPayload = false;
+        }
+    }
+
+    public void DecodeExternalDataUrl()
+    {
+        DecodeError = null;
+        DecodedMediaType = null;
+        DecodedBase64Data = null;
+
+        try
+        {
+            (string base64ImageData, string mediaType) = ExternalDataUrl.Decode();
+            DecodedMediaType = mediaType;
+            DecodedBase64Data = base64ImageData;
+        }
+        catch (ArgumentException ex)
+        {
+            DecodeError = ex.Message;
+        }
     }
 }

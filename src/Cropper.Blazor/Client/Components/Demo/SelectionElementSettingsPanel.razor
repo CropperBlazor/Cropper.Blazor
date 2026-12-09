@@ -1,0 +1,72 @@
+@using Cropper.Blazor.Models
+
+<MudStack Spacing="2">
+    @if (ForDialog)
+    {
+        <div class="d-flex flex-wrap gap-1" data-testid="selection-dialog-presets">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnCircleAvatarPreset" data-testid="preset-selection-circle-avatar">Circle Avatar (50%)</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnRoundedCardPreset" data-testid="preset-selection-rounded-card">Rounded Card (24px)</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnOutlinedKeyboardPreset" data-testid="preset-selection-outlined-keyboard">Outlined + Keyboard</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnDynamicLinkedPreset" data-testid="preset-selection-dynamic-linked">Dynamic Linked</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" OnClick="OnFullCoveragePreset" data-testid="preset-selection-full-coverage">Full Coverage</MudButton>
+        </div>
+        <MudDivider />
+    }
+    <MudSlider T="decimal" Value="@(Options.AutoCropArea ?? 0.5m)" ValueChanged="OnAutoCropAreaChanged" Min="0.1m" Max="1m" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("initial-coverage")">
+        Initial coverage: @((Options.AutoCropArea ?? 0.5m).ToString("0.00"))
+    </MudSlider>
+    <div class="d-flex flex-wrap gap-3">
+        <MudSwitch T="bool" Label="Movable" Value="@(Options.CropBoxMovable ?? true)" ValueChanged="OnMovableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-movable")" />
+        <MudSwitch T="bool" Label="Resizable" Value="@(Options.CropBoxResizable ?? true)" ValueChanged="OnResizableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-resizable")" />
+        <MudSwitch T="bool" Label="Outlined" Value="@(Options.Outlined ?? false)" ValueChanged="OnOutlinedChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-outlined")" />
+        <MudSwitch T="bool" Label="Keyboard" Value="@(Options.Keyboard ?? false)" ValueChanged="OnKeyboardChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-keyboard")" />
+        <MudSwitch T="bool" Label="Multiple" Value="@(Options.SelectionMultiple ?? false)" ValueChanged="OnMultipleChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-multiple")" />
+    </div>
+    <MudTextField T="string" Label="Border radius" Placeholder="e.g. 16px or 50%" Value="@(Options.SelectionBorderRadius ?? string.Empty)" ValueChanged="OnBorderRadiusChanged" data-testid="@TestId("selection-border-radius")" />
+    <MudExpansionPanels Dense="true" Outlined="true" Elevation="0">
+        <MudExpansionPanel Text="Advanced Selection Options" Expanded="@(!ForDialog)">
+            <MudStack Spacing="2">
+                <MudSwitch T="bool" Label="Hidden" Value="@(Options.SelectionHidden ?? false)" ValueChanged="OnHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-hidden")" />
+                <MudSwitch T="bool" Label="Dynamic" Value="@(Options.SelectionDynamic ?? false)" ValueChanged="OnDynamicChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-dynamic")" />
+                <MudSwitch T="bool" Label="Linked" Value="@(Options.SelectionLinked ?? false)" ValueChanged="OnLinkedChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-linked")" />
+                <MudSwitch T="bool" Label="Resize around center" Value="@(Options.SelectionResizeAroundCenter ?? false)" ValueChanged="OnResizeAroundCenterChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-resize-around-center")" />
+                <MudSwitch T="bool" Label="Zoomable" Value="@(Options.Zoomable ?? false)" ValueChanged="OnZoomableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-zoomable")" />
+                <MudSwitch T="bool" Label="Zoom around center" Value="@(Options.SelectionZoomAroundCenter ?? false)" ValueChanged="OnZoomAroundCenterChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-zoom-around-center")" />
+                <MudSwitch T="bool" Label="Precise" Value="@(Options.SelectionPrecise ?? false)" ValueChanged="OnPreciseChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("selection-precise")" />
+                <MudTextField T="string" Label="Min inset" Placeholder="auto, 0, 12px" Value="@(Options.SelectionMinInset ?? string.Empty)" ValueChanged="OnMinInsetChanged" data-testid="@TestId("selection-min-inset")" />
+                <MudTextField T="string" Label="Max inset" Placeholder="auto, 24px, 10%" Value="@(Options.SelectionMaxInset ?? string.Empty)" ValueChanged="OnMaxInsetChanged" data-testid="@TestId("selection-max-inset")" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public Options Options { get; set; } = null!;
+    [Parameter] public bool ForDialog { get; set; }
+
+    [Parameter] public EventCallback OnCircleAvatarPreset { get; set; }
+    [Parameter] public EventCallback OnRoundedCardPreset { get; set; }
+    [Parameter] public EventCallback OnOutlinedKeyboardPreset { get; set; }
+    [Parameter] public EventCallback OnDynamicLinkedPreset { get; set; }
+    [Parameter] public EventCallback OnFullCoveragePreset { get; set; }
+
+    [Parameter] public EventCallback<decimal> OnAutoCropAreaChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnMovableChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnResizableChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnOutlinedChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnKeyboardChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnMultipleChanged { get; set; }
+    [Parameter] public EventCallback<string> OnBorderRadiusChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnHiddenChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnDynamicChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnLinkedChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnResizeAroundCenterChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnZoomableChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnZoomAroundCenterChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnPreciseChanged { get; set; }
+    [Parameter] public EventCallback<string> OnMinInsetChanged { get; set; }
+    [Parameter] public EventCallback<string> OnMaxInsetChanged { get; set; }
+
+    private string TestId(string suffix) => ForDialog ? $"dialog-{suffix}" : $"v2-main-{suffix}";
+}
+

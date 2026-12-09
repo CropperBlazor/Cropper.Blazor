@@ -1,6 +1,9 @@
-﻿@page "/examples/preview"
+@page "/examples/preview"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Models
 @using Cropper.Blazor.Client.Pages.Preview.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Preview - Cropper.Blazor"
            Overview="Define the preview of the cropper."
@@ -19,13 +22,29 @@
     <DocsPageContent>
 
         <DocsPageSection>
+            <SectionHeader Title="Live Preview with CropperViewer (Recommended in v2)">
+                <Description>
+                    In Cropper.Blazor v2, bind a declarative <CodeInline>&lt;CropperViewer CropperState="cropperState" /&gt;</CodeInline>
+                    directly to <CodeInline>&lt;CropperComponent CropperState="cropperState" /&gt;</CodeInline> for live Shadow DOM previews
+                    with zero CSS selector wiring and zero snapshot polling. When composing standalone custom elements, you can also target any
+                    <CodeInline>&lt;CropperSelection id="my-selection" /&gt;</CodeInline> directly with
+                    <CodeInline>&lt;CropperViewer Selection="#my-selection" Resize="CropperViewerResize.Both" /&gt;</CodeInline>
+                    (see <MudLink Href="/examples/elements">Elements Composition</MudLink>).
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(UsesCropperViewerPreviewExample)">
+                <UsesCropperViewerPreviewExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
             <SectionHeader Title="Add Preview Option">
                 <Description>
                     With the <CodeInline>Preview</CodeInline> in <CodeInline><MudLink Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> prop
                     you can add extra elements (containers) for preview.
                     An element or an array of elements or a list
-                    <a target="_blank" rel="noopener" style="color: var(--mud-palette-primary);" href="https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference">ElementReference</a>
-                    or a valid string selector for <a target="_blank" rel="noopener" style="color: var(--mud-palette-primary);" href="https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll">Document.querySelectorAll</a>.
+                    <a target="_blank" rel="noopener noreferrer" style="color: var(--mud-palette-primary);" href="https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference">ElementReference</a>
+                    or a valid string selector for <a target="_blank" rel="noopener noreferrer" style="color: var(--mud-palette-primary);" href="https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll">Document.querySelectorAll</a>.
                     <br><br>
                     Notes for Preview Option:
                     <MudList T="string">
@@ -36,12 +55,15 @@
                             The maximum height is the initial height of the preview container;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            If you set an <CodeInline>AspectRatio</CodeInline> option in <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline>, be sure to set the same aspect ratio to the preview container;
+                            If you set an <CodeInline>AspectRatio</CodeInline> option in <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline>, be sure to set the same aspect ratio to the preview container;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Secondary">
                             If the preview does not display correctly, set the <CodeInline>overflow: hidden</CodeInline> style to the preview container.
                         </MudListItem>
                     </MudList>
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        For new Cropper.Blazor v2 components, you can also bind a declarative <CodeInline>&lt;CropperViewer CropperState="cropperState" /&gt;</CodeInline> element directly to <CodeInline>&lt;CropperComponent CropperState="cropperState" /&gt;</CodeInline> for zero-configuration Shadow DOM live previews. See the <MudLink Href="migration">v1-to-v2 Migration Guide</MudLink> or <MudLink Href="demo">Interactive Demo</MudLink>.
+                    </MudAlert>
                 </Description>
             </SectionHeader>
             <SectionContent @ref="ActivePreviewActive" ChildContent="PreviewActiveRenderFragment" Codes="@(

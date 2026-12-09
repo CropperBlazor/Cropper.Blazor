@@ -19,10 +19,50 @@
 	<link rel="mask-icon" href="safari-pinned-tab.svg" color="#ff5c9b" />
 	<meta name="msapplication-TileColor" content="#110e2d" />
 	<meta name="theme-color" content="#ffffff" />
+	<script>
+		(function () {
+			try {
+				var raw = localStorage.getItem('userPreferences');
+				var mode = raw ? (JSON.parse(raw).darkLightTheme ?? JSON.parse(raw).DarkLightTheme ?? 0) : 0;
+				var isDark = mode === 2 || (mode === 0 && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+				var root = document.documentElement;
+				root.dataset.theme = isDark ? 'dark' : 'light';
+				root.style.colorScheme = isDark ? 'dark' : 'light';
+				root.style.backgroundColor = isDark ? '#1a1a27' : '#ffffff';
+			} catch (e) {
+				// Ignore storage access errors in restricted browsing contexts
+			}
+		})();
+	</script>
+	<style>
+		.master-loader{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--loader-bg,#fff);z-index:9999}
+		html[data-theme="dark"] .master-loader{--loader-bg:#1a1a27}
+		.logo-loader-wrapper{display:flex;justify-content:center;align-items:center;width:100%;height:100%;overflow:hidden}
+		.loader-box{position:relative;display:flex;justify-content:center;align-items:center;width:min(400px,80vw);aspect-ratio:1;padding:25px;overflow:hidden}
+		.loader-image{height:100%;position:absolute;inset:0;padding:20px}
+		.loader-image:nth-child(1){filter:grayscale(1);z-index:1}
+		.loader-image:nth-child(2){z-index:2;width:var(--blazor-load-percentage,0%);object-fit:cover;object-position:0 0}
+	</style>
 	<link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
-	<link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" />
-	<link href="Cropper.Blazor.Client.styles.css" rel="stylesheet" />
 	<link href="Cropper.Blazor.Client.min.css" rel="stylesheet" />
+	<script type="application/ld+json">
+		{
+			"@context": "https://schema.org",
+			"@type": "SoftwareApplication",
+			"name": "Cropper.Blazor",
+			"applicationCategory": "DeveloperApplication",
+			"operatingSystem": "Web, Cross-Platform",
+			"url": "https://cropperblazor.github.io/",
+			"image": "https://cropperblazor.github.io/cropperblazor.png",
+			"description": "Free, open-source Blazor image cropper library powered by Cropper.js v2 custom elements and non-blocking async receivers.",
+			"license": "https://github.com/CropperBlazor/Cropper.Blazor/blob/dev/LICENSE",
+			"offers": {
+				"@type": "Offer",
+				"price": "0",
+				"priceCurrency": "USD"
+			}
+		}
+	</script>
 </head>
 
 <body>
@@ -30,8 +70,8 @@
 		<div class="master-loader">
 			<div class="logo-loader-wrapper">
 				<div class="loader-box">
-					<img src="logo.svg" class="loader-image" />
-					<img src="logo.svg" class="loader-image" />
+					<img src="logo.svg" alt="Cropper.Blazor logo" class="loader-image" />
+					<img src="logo.svg" alt="" aria-hidden="true" class="loader-image" />
 					<div class="loader-text text-gradient"></div>
 				</div>
 			</div>
@@ -43,36 +83,55 @@
 		<a href="" class="reload">Reload</a>
 		<a class="dismiss">🗙</a>
 	</div>
-	<script src="decode.min.js"></script>
 	<script src="_framework/blazor.webassembly.js" autostart="false"></script>
 	<script>
-		Blazor.start({
-			loadBootResource: function (type, name, defaultUri, integrity) {
-				// For framework resources, use the precompressed .br files for faster downloads
-				// This is needed only because GitHub pages doesn't natively support Brotli (or even gzip for .dll files)
-				if (type !== 'dotnetjs' && location.hostname !== 'localhost') {
-					return (async function () {
-						const response = await fetch(defaultUri + '.br', { cache: 'no-cache' });
-						if (!response.ok) {
-							alert(`Failed to fetch ${name}: ${response.statusText}`);
-							throw new Error(response.statusText);
-						}
-						const originalResponseBuffer = await response.arrayBuffer();
-						const originalResponseArray = new Int8Array(originalResponseBuffer);
-						const decompressedResponseArray = BrotliDecode(originalResponseArray);
-						const contentType = type === 'dotnetwasm' ? 'application/wasm' : 'application/octet-stream';
-						return new Response(decompressedResponseArray, { headers: { 'content-type': contentType } });
-					})();
+		(function () {
+			var brotliDecoderPromise = null;
+			function ensureBrotliDecoder() {
+				if (typeof window.BrotliDecode === 'function') {
+					return Promise.resolve(window.BrotliDecode);
 				}
+				if (!brotliDecoderPromise) {
+					brotliDecoderPromise = new Promise(function (resolve, reject) {
+						var script = document.createElement('script');
+						script.src = 'decode.min.js';
+						script.async = true;
+						script.onload = function () { resolve(window.BrotliDecode); };
+						script.onerror = function () { reject(new Error('Failed to load decode.min.js')); };
+						document.head.appendChild(script);
+					});
+				}
+				return brotliDecoderPromise;
 			}
-		});
+
+			Blazor.start({
+				loadBootResource: function (type, name, defaultUri, integrity) {
+					// On GitHub Pages, fetch precompressed .br assets and lazily load decode.min.js only when needed.
+					if (type !== 'dotnetjs' && type !== 'configuration' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+						return (async function () {
+							const [response, decode] = await Promise.all([
+								fetch(defaultUri + '.br', { cache: 'default' }),
+								ensureBrotliDecoder()
+							]);
+							if (!response.ok) {
+								console.error(`Failed to fetch precompressed ${name} (${response.status}); falling back to ${defaultUri}.`);
+								return fetch(defaultUri, { cache: 'default' });
+							}
+							const originalResponseBuffer = await response.arrayBuffer();
+							const originalResponseArray = new Int8Array(originalResponseBuffer);
+							const decompressedResponseArray = decode(originalResponseArray);
+							const contentType = type === 'dotnetwasm' ? 'application/wasm' : 'application/octet-stream';
+							return new Response(decompressedResponseArray, { headers: { 'content-type': contentType } });
+						})();
+					}
+				}
+			});
+		})();
 	</script>
-	<script src="_content/MudBlazor/MudBlazor.min.js"></script>
-	<script src="_content/Cropper.Blazor/cropper.min.js"></script>
-	<script src="overrideCropperJsInteropModule.min.js"></script>
-	<script src="jsObjectModule.min.js"></script>
-	<script src="helper.min.js"></script>
-	<script src="sw-registrator.min.js"></script>
+	<script src="_content/MudBlazor/MudBlazor.min.js" defer></script>
+	<script src="_content/Cropper.Blazor/cropper.min.js" defer></script>
+	<script src="helper.min.js" defer></script>
+	<script src="sw-registrator.min.js" defer></script>
 </body>
 
 </html>

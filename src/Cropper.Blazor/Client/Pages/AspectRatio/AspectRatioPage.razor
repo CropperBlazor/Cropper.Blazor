@@ -1,5 +1,8 @@
-﻿@page "/examples/aspectratio"
+@page "/examples/aspectratio"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Pages.AspectRatio.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Aspect Ratio - Cropper.Blazor"
            Overview="An aspect ratio is a proportional relationship between an image's width and height."
@@ -47,7 +50,7 @@
                     <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to define the <b>fixed</b> aspect ratio of the crop box.
                     <br><br>
                     To enable <b>free</b> aspect ratio setting <CodeInline>AspectRatio</CodeInline>
-                    propety to <CodeInline>0</CodeInline>.
+                    property to <CodeInline>0</CodeInline>.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         Note: By default, the crop box has a <b>free ratio</b>.

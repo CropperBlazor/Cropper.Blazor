@@ -1,8 +1,8 @@
-﻿@using Cropper.Blazor.Client.Extensions;
-@using Cropper.Blazor.Models;
+﻿@using System.Collections.Concurrent;
+@using Cropper.Blazor.Client.Extensions;
 @using Cropper.Blazor.Shared.Extensions;
 
-@if (_nonnullableType.IsEnum)
+@if (NonnullableType.IsEnum)
 {
     @if (IsDeniedTooltipContent(Type.GetTypeDisplayName()))
     {
@@ -21,9 +21,9 @@
             <TooltipContent>
                 enumeration type
                 <MudText Align="Align.Left" Typo="Typo.body2">
-                    @foreach (var name in Enum.GetNames(_nonnullableType))
+                    @foreach (string line in GetEnumNameLines(NonnullableType))
                     {
-                        @(_nonnullableType.Name + "." + name)
+                        @line
 
                         <br />
                     }
@@ -47,14 +47,31 @@ else
 }
 
 @code {
-    [Parameter] public Type Type { get; set; }
+    private static readonly ConcurrentDictionary<Type, string[]> EnumNameLinesCache = new();
 
-    private Type _nonnullableType;
+    [Parameter] public Type Type { get; set; } = typeof(object);
 
-    protected override void OnInitialized()
+    private Type NonnullableType = typeof(object);
+
+    protected override void OnParametersSet()
     {
-        _nonnullableType = Nullable.GetUnderlyingType(Type) ?? Type;
+        NonnullableType = Nullable.GetUnderlyingType(Type) ?? Type;
     }
+
+    private static string[] GetEnumNameLines(Type enumType) =>
+        EnumNameLinesCache.GetOrAdd(
+            enumType,
+            static type =>
+            {
+                string[] names = Enum.GetNames(type);
+                string[] lines = new string[names.Length];
+                for (int i = 0; i < names.Length; i++)
+                {
+                    lines[i] = $"{type.Name}.{names[i]}";
+                }
+
+                return lines;
+            });
 
     private string ShowType()
     {

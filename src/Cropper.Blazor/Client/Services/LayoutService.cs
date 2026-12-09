@@ -7,8 +7,8 @@ namespace Cropper.Blazor.Client.Services;
 public class LayoutService
 {
     private readonly IUserPreferencesService _userPreferencesService;
-    private UserPreferences.UserPreferences _userPreferences = null!;
-    private bool _systemDarkMode;
+    private UserPreferences.UserPreferences UserPreferences = null!;
+    private bool SystemDarkMode;
     public event EventHandler MajorUpdateOccured = null!;
 
     public DarkLightMode CurrentDarkLightMode { get; private set; }
@@ -30,32 +30,33 @@ public class LayoutService
     {
         if (systemMode.HasValue)
         {
-            _systemDarkMode = systemMode.Value;
+            SystemDarkMode = systemMode.Value;
         }
 
         IsDarkMode = CurrentDarkLightMode switch
         {
             DarkLightMode.Dark => true,
             DarkLightMode.Light => false,
-            _ => _systemDarkMode,
+            _ => SystemDarkMode,
         };
     }
 
     public async Task ApplyUserPreferencesAsync()
     {
-        _userPreferences = await _userPreferencesService.LoadUserPreferences();
+        var loadedPreferences = await _userPreferencesService.LoadUserPreferences();
 
-        if (_userPreferences is null)
+        if (loadedPreferences is null)
         {
-            _userPreferences = new()
+            UserPreferences = new()
             {
                 DarkLightTheme = DarkLightMode.System,
             };
-            await _userPreferencesService.SaveUserPreferences(_userPreferences);
+            await _userPreferencesService.SaveUserPreferences(UserPreferences);
         }
         else
         {
-            CurrentDarkLightMode = _userPreferences.DarkLightTheme;
+            UserPreferences = loadedPreferences;
+            CurrentDarkLightMode = UserPreferences.DarkLightTheme;
             UpdateDarkModeState();
         }
     }
@@ -66,7 +67,7 @@ public class LayoutService
     /// <param name="isSystemDarkMode"><c>true</c> if the system is in dark mode, otherwise <c>false</c>.</param>
     public Task OnSystemModeChangedAsync(bool isSystemDarkMode)
     {
-        _systemDarkMode = isSystemDarkMode;
+        SystemDarkMode = isSystemDarkMode;
         UpdateDarkModeState();
         OnMajorUpdateOccurred();
         return Task.CompletedTask;
@@ -88,8 +89,8 @@ public class LayoutService
         ObserveSystemThemeChange = CurrentDarkLightMode == DarkLightMode.System;
         UpdateDarkModeState();
 
-        _userPreferences.DarkLightTheme = CurrentDarkLightMode;
-        await _userPreferencesService.SaveUserPreferences(_userPreferences);
+        UserPreferences.DarkLightTheme = CurrentDarkLightMode;
+        await _userPreferencesService.SaveUserPreferences(UserPreferences);
         OnMajorUpdateOccurred();
     }
 
@@ -101,29 +102,33 @@ public class LayoutService
 
     public BasePage GetDocsBasePage(string uri)
     {
-        Uri webUri = new(uri);
+        string path = new Uri(uri).AbsolutePath;
 
-        if (webUri.AbsolutePath.Contains("/demo"))
+        if (path.Contains("/demo", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Demo;
         }
-        else if (webUri.AbsolutePath.Contains("/examples"))
+        else if (path.Contains("/examples", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Examples;
         }
-        else if (webUri.AbsolutePath.Contains("/api"))
+        else if (path.Contains("/api", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Api;
         }
-        else if (webUri.AbsolutePath.Contains("/about"))
+        else if (path.Contains("/migration", StringComparison.OrdinalIgnoreCase))
+        {
+            return BasePage.Migration;
+        }
+        else if (path.Contains("/about", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.About;
         }
-        else if (webUri.AbsolutePath.Contains("/releases"))
+        else if (path.Contains("/releases", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Releases;
         }
-        else if (webUri.AbsolutePath == "/")
+        else if (path.Equals("/", StringComparison.Ordinal))
         {
             return BasePage.Home;
         }

@@ -1,0 +1,473 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="ms-example-container">
+    <div class="ms-cropper-container">
+        <CropperComponent Class="ms-cropper-img"
+                          Src="images/Mushrooms.jpg"
+                          @ref="CropperComponentRef"
+                          CropperState="_cropperState"
+                          Options="_options"
+                          OnReadyEvent="OnCropperReady" />
+    </div>
+
+    <div class="ms-toolbar">
+        <div class="ms-count-badge">
+            Active selections: <span class="ms-count-value" data-testid="ms-count">@SelectionCount</span> / @MaxSelections
+        </div>
+
+        <div class="ms-btn-row">
+            <button type="button"
+                    class="ms-btn"
+                    data-testid="ms-add-btn"
+                    disabled="@(SelectionCount >= MaxSelections)"
+                    @onclick="AddSelectionAsync">
+                Add Selection
+            </button>
+
+            <button type="button"
+                    class="ms-btn ms-btn-secondary"
+                    data-testid="ms-remove-btn"
+                    disabled="@(SelectionCount <= 1)"
+                    @onclick="RemoveLastSelectionAsync">
+                Remove Last
+            </button>
+
+            <button type="button"
+                    class="ms-btn ms-btn-secondary"
+                    data-testid="ms-shape-btn"
+                    @onclick="ToggleFirstSelectionShape">
+                Selection #0 Shape: @(IsFirstRounded ? "Rounded (50%)" : "Rectangle (0)")
+            </button>
+
+            <button type="button"
+                    class="ms-btn"
+                    data-testid="ms-export-all-btn"
+                    disabled="@IsExporting"
+                    @onclick="ExportAllSelectionsAsync">
+                @(IsExporting ? "Exporting..." : "Export All Selections")
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="ms-status-box">
+            @StatusMessage
+        </div>
+    }
+
+    <div class="ms-section-title">Live Indexed CropperViewer Previews</div>
+    <div class="ms-viewer-grid">
+        @for (int i = 0; i < SelectionCount; i++)
+        {
+            int selectionIndex = i;
+            <div class="ms-card" @key="selectionIndex">
+                <div class="ms-card-header">
+                    <strong>Selection #@selectionIndex</strong>
+                    @if (selectionIndex == 0)
+                    {
+                        <span>@(IsFirstRounded ? "50% rounded" : "0 rectangle")</span>
+                    }
+                </div>
+                <div class="ms-viewer-frame">
+                    <CropperViewer CropperState="_cropperState"
+                                   SelectionIndex="selectionIndex"
+                                   ActiveSelectionVersion="SelectionVersion"
+                                   Class="ms-viewer" />
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (ExportedSelections.Count > 0)
+    {
+        <div class="ms-section-title">Exported Object URLs</div>
+        <div class="ms-export-grid" data-testid="ms-export-grid">
+            @foreach (ExportedSelection item in ExportedSelections)
+            {
+                <div class="ms-card">
+                    <div class="ms-card-header">
+                        <strong>Selection #@item.Index</strong>
+                        <span>@item.Width × @item.Height px</span>
+                    </div>
+                    <img class="ms-export-img"
+                         src="@item.ObjectUrl"
+                         alt="@($"Exported selection {item.Index}")" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .ms-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+    }
+
+    .ms-cropper-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .ms-cropper-container cropper-selection[data-cropper-face="circle"] {
+        border-radius: 50%;
+        overflow: hidden;
+    }
+
+    .ms-cropper-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .ms-toolbar {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .ms-count-badge {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        padding: 8px 12px;
+    }
+
+    .ms-count-value {
+        color: var(--mud-palette-text-primary);
+        font-weight: 600;
+    }
+
+    .ms-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .ms-btn {
+        align-items: center;
+        background-color: var(--mud-palette-primary);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--mud-palette-primary-text);
+        cursor: pointer;
+        display: inline-flex;
+        font-size: 0.875rem;
+        font-weight: 500;
+        justify-content: center;
+        padding: 9px 14px;
+        transition: background-color 0.15s ease;
+    }
+
+    .ms-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .ms-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .ms-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        border-color: var(--mud-palette-lines-default);
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ms-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .ms-status-box {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+        padding: 10px 12px;
+    }
+
+    .ms-section-title {
+        color: var(--mud-palette-text-primary);
+        font-size: 0.9375rem;
+        font-weight: 600;
+    }
+
+    .ms-viewer-grid,
+    .ms-export-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        width: 100%;
+    }
+
+    .ms-card {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        padding: 10px;
+    }
+
+    .ms-card-header {
+        align-items: center;
+        color: var(--mud-palette-text-secondary);
+        display: flex;
+        font-size: 0.8125rem;
+        gap: 8px;
+        justify-content: space-between;
+    }
+
+    .ms-card-header strong {
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ms-viewer-frame,
+    .ms-export-img {
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .ms-viewer-frame {
+        align-items: center;
+        display: flex;
+        height: 150px;
+        justify-content: center;
+        padding: 6px;
+    }
+
+    .ms-viewer {
+        display: block;
+        max-height: 100%;
+        width: 100%;
+    }
+
+    .ms-export-img {
+        display: block;
+        height: 150px;
+        object-fit: contain;
+    }
+
+    @@media (max-width: 640px) {
+        .ms-btn-row,
+        .ms-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private const int MaxSelections = 5;
+
+    private readonly CropperState _cropperState = new();
+    private readonly Options _options = new()
+    {
+        SelectionOptions = new SelectionElementOptions
+        {
+            Multiple = true,
+            InitialCoverage = 0.4m,
+            Movable = true,
+            Resizable = true,
+            Outlined = true
+        },
+        SelectionMaximumCount = MaxSelections
+    };
+
+    private CropperComponent? CropperComponentRef;
+    private List<ExportedSelection> ExportedSelections = new();
+    private bool InitialSelectionsCreated;
+    private bool IsFirstRounded;
+    private bool IsExporting;
+    private int SelectionCount = 1;
+    private int SelectionVersion;
+    private string? StatusMessage;
+
+    private void OnCropperReady(JSEventData<CropReadyEvent> readyEvent)
+    {
+        if (CropperComponentRef is null || InitialSelectionsCreated)
+        {
+            return;
+        }
+
+        InitialSelectionsCreated = true;
+        _ = InitializeSelectionsAsync();
+    }
+
+    private async Task InitializeSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.ChangeSelectionByIndexAsync(0, 20, 20, 110, 110);
+        await CropperComponentRef.CreateSelectionAsync(150, 70, 110, 110);
+        SelectionCount = 2;
+        SelectionVersion++;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AddSelectionAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        int currentCount = await CropperComponentRef.GetSelectionCountAsync();
+        if (currentCount >= MaxSelections)
+        {
+            SelectionCount = currentCount;
+            StatusMessage = $"Maximum of {MaxSelections} selections reached.";
+            return;
+        }
+
+        decimal offset = 24 + (currentCount % 4) * 28;
+        await CropperComponentRef.CreateSelectionAsync(offset, offset, 100, 100);
+        SelectionCount = await CropperComponentRef.GetSelectionCountAsync();
+        SelectionVersion++;
+        StatusMessage = $"Added selection. Active count: {SelectionCount}.";
+    }
+
+    private async Task RemoveLastSelectionAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        int currentCount = await CropperComponentRef.GetSelectionCountAsync();
+        if (currentCount <= 1)
+        {
+            SelectionCount = currentCount;
+            return;
+        }
+
+        await CropperComponentRef.RemoveSelectionByIndexAsync(currentCount - 1);
+        SelectionCount = await CropperComponentRef.GetSelectionCountAsync();
+        SelectionVersion++;
+        StatusMessage = $"Removed selection #{currentCount - 1}. Active count: {SelectionCount}.";
+    }
+
+    private async Task ToggleFirstSelectionShape()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsFirstRounded = !IsFirstRounded;
+        await CropperComponentRef.SetSelectionShapeByIndexAsync(0, IsFirstRounded ? "circle" : "default");
+        SelectionVersion++;
+        StatusMessage = IsFirstRounded
+            ? "Applied rounded (50%) shape to selection #0."
+            : "Reset selection #0 back to rectangle (0).";
+    }
+
+    private async Task ExportAllSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        StatusMessage = null;
+
+        GetCroppedCanvasOptions exportOptions = new()
+        {
+            MaxHeight = 2048,
+            MaxWidth = 2048,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        List<ExportedSelection> nextExports = new();
+
+        try
+        {
+            IReadOnlyList<CropperSelectionData> selections = await CropperComponentRef.GetSelectionsDataAsync();
+            SelectionCount = selections.Count;
+
+            for (int index = 0; index < selections.Count; index++)
+            {
+                CropperSelectionData selection = selections[index];
+                if (selection.Width <= 0 || selection.Height <= 0)
+                {
+                    continue;
+                }
+
+                using ImageReceiver receiver = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                    index,
+                    exportOptions,
+                    "image/png",
+                    1);
+
+                string objectUrl = await receiver.GetObjectUrlAsync();
+                nextExports.Add(new ExportedSelection(
+                    index,
+                    objectUrl,
+                    Math.Round(selection.Width),
+                    Math.Round(selection.Height)));
+            }
+
+            await RevokeExportsAsync(ExportedSelections);
+            ExportedSelections = nextExports;
+            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) via GetSelectionCanvasObjectUrlByIndexInBackgroundAsync.";
+        }
+        catch (ImageProcessingException ex)
+        {
+            await RevokeExportsAsync(nextExports);
+            StatusMessage = $"Export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    private async Task RevokeExportsAsync(IEnumerable<ExportedSelection> items)
+    {
+        foreach (ExportedSelection item in items)
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(item.ObjectUrl);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await RevokeExportsAsync(ExportedSelections);
+        ExportedSelections.Clear();
+        GC.SuppressFinalize(this);
+    }
+
+    private sealed record ExportedSelection(int Index, string ObjectUrl, decimal Width, decimal Height);
+}

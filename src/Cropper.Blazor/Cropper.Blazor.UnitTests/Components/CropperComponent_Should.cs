@@ -1,7 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using AngleSharp.Dom;
@@ -16,175 +15,22 @@ using Cropper.Blazor.Events.CropMoveEvent;
 using Cropper.Blazor.Events.CropReadyEvent;
 using Cropper.Blazor.Events.CropStartEvent;
 using Cropper.Blazor.Events.ZoomEvent;
-using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
-using Cropper.Blazor.Services;
 using Cropper.Blazor.Testing;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Moq;
 using Xunit;
 using ErrorEventArgs = Microsoft.AspNetCore.Components.Web.ErrorEventArgs;
 using Options = Cropper.Blazor.Models.Options;
 
-#if NET8_0_OR_GREATER
-using TestContext = Bunit.BunitContext;
-#endif
-
 namespace Cropper.Blazor.UnitTests.Components
 {
-    public class CropperComponent_Should : IDisposable
+    public class CropperComponent_Should : CropperComponentTestBase
     {
-        private readonly TestContext _testContext;
-        private readonly Mock<ICropperJsInterop> _mockCropperJsInterop;
-
-        public CropperComponent_Should()
-        {
-            _testContext = new Faker<TestContext>()
-                .Generate();
-
-            _mockCropperJsInterop = new Mock<ICropperJsInterop>();
-
-            _testContext.Services.AddSingleton(_mockCropperJsInterop.Object);
-        }
-
-        [Theory]
-        [InlineData(-100)]
-        [InlineData(-1)]
-        [InlineData(-0.99)]
-        [InlineData(1.11)]
-        [InlineData(111)]
-        public async Task Throw_Exception_Because_Of_Invalid_Number_When_GetCroppedCanvasDataURLAsync(float numberImageQuality)
-        {
-            // arrange
-            Faker faker = new();
-            CancellationToken cancellationToken = new();
-            GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>()
-                .Generate();
-            string imageFormatType = faker.Random.Word();
-
-            IRenderedComponent<CropperComponent> cropperComponent = _testContext
-                .GetIRenderedComponent<CropperComponent>();
-
-            await cropperComponent.InvokeAsync(async () =>
-            {
-                // act
-                Func<Task> func = async () => await cropperComponent.Instance.GetCroppedCanvasDataURLAsync(
-                    getCroppedCanvasOptions,
-                    imageFormatType,
-                    numberImageQuality,
-                    cancellationToken);
-
-                // assert
-                await func
-                    .Should()
-                    .ThrowAsync<ArgumentException>()
-                    .WithMessage($"The given number should be between 0 and 1 for indication the image quality, but found {numberImageQuality}. (Parameter 'number')");
-
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataURLAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<GetCroppedCanvasOptions>(),
-                    It.IsAny<string>(),
-                    It.IsAny<float>(),
-                    It.IsAny<CancellationToken>()), Times.Never());
-            });
-        }
-
-        [Theory]
-        [InlineData(-100)]
-        [InlineData(-1)]
-        [InlineData(-0.99)]
-        [InlineData(1.11)]
-        [InlineData(111)]
-        public async Task Throw_Exception_Because_Of_Invalid_Number_When_GetCroppedCanvasDataInBackgroundAsync(float numberImageQuality)
-        {
-            // arrange
-            Faker faker = new();
-            CancellationToken cancellationToken = new();
-            GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>()
-                .Generate();
-            string imageFormatType = faker.Random.Word();
-            int? maximumReceiveChunkSize = faker.Random.Int(1, 100);
-
-            IRenderedComponent<CropperComponent> cropperComponent = _testContext
-                .GetIRenderedComponent<CropperComponent>();
-
-            await cropperComponent.InvokeAsync(async () =>
-            {
-                // act
-                Func<Task> func = async () => await cropperComponent.Instance.GetCroppedCanvasDataInBackgroundAsync(
-                    getCroppedCanvasOptions,
-                    imageFormatType,
-                    numberImageQuality,
-                    maximumReceiveChunkSize,
-                    cancellationToken);
-
-                // assert
-                await func
-                    .Should()
-                    .ThrowAsync<ArgumentException>()
-                    .WithMessage($"The given number should be between 0 and 1 for indicating the image quality, but found {numberImageQuality}. (Parameter 'number')");
-
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataInBackgroundAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<GetCroppedCanvasOptions>(),
-                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    It.IsAny<string>(),
-                    It.IsAny<float>(),
-                    It.IsAny<int?>(),
-                    It.IsAny<CancellationToken>()), Times.Never());
-            });
-        }
-
-        [Theory]
-        [InlineData(0)]
-        [InlineData(-1)]
-        [InlineData(-1024)]
-        public async Task Throw_Exception_Because_Of_Invalid_MaximumReceiveChunkSize_When_GetCroppedCanvasDataInBackgroundAsync(int maximumReceiveChunkSize)
-        {
-            // arrange
-            Faker faker = new();
-            CancellationToken cancellationToken = new();
-            GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>()
-                .Generate();
-            string imageFormatType = faker.Random.Word();
-            float numberImageQuality = faker.Random.Float(0f, 1f);
-
-            IRenderedComponent<CropperComponent> cropperComponent = _testContext
-                .GetIRenderedComponent<CropperComponent>();
-
-            await cropperComponent.InvokeAsync(async () =>
-            {
-                // act
-                Func<Task> func = async () => await cropperComponent.Instance.GetCroppedCanvasDataInBackgroundAsync(
-                    getCroppedCanvasOptions,
-                    imageFormatType,
-                    numberImageQuality,
-                    maximumReceiveChunkSize,
-                    cancellationToken);
-
-                // assert
-                await func
-                    .Should()
-                    .ThrowAsync<ArgumentOutOfRangeException>()
-                    .WithParameterName("maximumReceiveChunkSize")
-                    .WithMessage("Chunk size must be greater than 0 bytes when specified.*");
-
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataInBackgroundAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<GetCroppedCanvasOptions>(),
-                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    It.IsAny<string>(),
-                    It.IsAny<float>(),
-                    It.IsAny<int?>(),
-                    It.IsAny<CancellationToken>()), Times.Never());
-            });
-        }
-
         [Fact]
         public async Task Should_Render_CropperComponent_From_Image_SuccessfulAsync()
         {
@@ -269,11 +115,11 @@ namespace Cropper.Blazor.UnitTests.Components
             decimal scaleY = faker.Random.Decimal();
             decimal aspectRatio = faker.Random.Decimal();
             DragMode dragMode = faker.Random.Enum<DragMode>();
+            int selectionIndex = faker.Random.Int(0, 3);
             decimal ratio = faker.Random.Decimal();
             decimal pivotX = faker.Random.Decimal();
             decimal pivotY = faker.Random.Decimal();
             string newUrlImage = faker.Random.Word();
-            bool hasSameSize = faker.Random.Bool();
             string imageFormatType = faker.Random.Word();
             float numberImageQuality = faker.Random.Float(0, 1);
             int? maximumReceiveChunkSize = null;
@@ -285,37 +131,37 @@ namespace Cropper.Blazor.UnitTests.Components
             Action<ErrorEventArgs>? onErrorLoadImageHandler = (ErrorEventArgs e) =>
             {
                 countCallsOnErrorLoadImageHandler++;
-                errorEventArgs.Should().BeEquivalentTo(e);
+                e.Should().BeEquivalentTo(errorEventArgs);
             };
             Action<JSEventData<CropEvent>>? onCropEventHandler = (JSEventData<CropEvent> c) =>
             {
                 countCallsOnCropEventHandler++;
-                cropEvent.Should().BeEquivalentTo(c);
+                c.Should().BeEquivalentTo(cropEvent);
             };
             Action<JSEventData<CropEndEvent>>? onCropEndEventHandler = (JSEventData<CropEndEvent> c) =>
             {
                 countCallsOnCropEndEventHandler++;
-                cropEndEvent.Should().BeEquivalentTo(c);
+                c.Should().BeEquivalentTo(cropEndEvent);
             };
             Action<JSEventData<CropMoveEvent>>? onCropMoveEventHandler = (JSEventData<CropMoveEvent> c) =>
             {
                 countCallsOnCropMoveEventHandler++;
-                cropMoveEvent.Should().BeEquivalentTo(c);
+                c.Should().BeEquivalentTo(cropMoveEvent);
             };
             Action<JSEventData<CropStartEvent>>? onCropStartEventHandler = (JSEventData<CropStartEvent> c) =>
             {
                 countCallsOnCropStartEventHandler++;
-                cropStartEvent.Should().BeEquivalentTo(c);
+                c.Should().BeEquivalentTo(cropStartEvent);
             };
             Action<JSEventData<ZoomEvent>>? onZoomEventHandler = (JSEventData<ZoomEvent> z) =>
             {
                 countCallsOnZoomEventHandler++;
-                zoomEvent.Should().BeEquivalentTo(z);
+                z.Should().BeEquivalentTo(zoomEvent);
             };
             Action<JSEventData<CropReadyEvent>>? onCropReadyEventHandler = (JSEventData<CropReadyEvent> c) =>
             {
                 countCallsOnCropReadyEventHandler++;
-                cropReadyEvent.Should().BeEquivalentTo(c);
+                c.Should().BeEquivalentTo(cropReadyEvent);
             };
 
             _mockCropperJsInterop
@@ -331,17 +177,44 @@ namespace Cropper.Blazor.UnitTests.Components
                 .ReturnsAsync(expectedCropBoxData);
 
             _mockCropperJsInterop
-                .Setup(c => c.GetCroppedCanvasAsync(It.IsAny<Guid>(), getCroppedCanvasOptions, cancellationToken))
-                .ReturnsAsync(expectedCroppedCanvas);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetCroppedCanvasDataURLAsync(
+                .Setup(c => c.GetSelectionCanvasInBackgroundAsync(
                     It.IsAny<Guid>(),
                     getCroppedCanvasOptions,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    cancellationToken))
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, options, canvasReceiverRef, token) =>
+                    {
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
+                    });
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionCanvasByIndexInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    selectionIndex,
+                    getCroppedCanvasOptions,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    cancellationToken))
+                .Returns<Guid, int, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, index, options, canvasReceiverRef, token) =>
+                    {
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
+                    });
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetCanvasDataInBackgroundAsync(
+                    mockCroppedCanvasIJSObjectReference.Object,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
                     imageFormatType,
                     numberImageQuality,
+                    maximumReceiveChunkSize,
                     cancellationToken))
-                .ReturnsAsync(expectedCroppedCanvasDataURL);
+                .Returns<IJSObjectReference, DotNetObjectReference<ImageReceiver>, string, float, int?, CancellationToken>(
+                    async (_, imageReceiverRef, _, _, _, _) =>
+                    {
+                        await imageReceiverRef.Value.ReceiveImageChunkAsync(chunksImageReceiver);
+                        imageReceiverRef.Value.CompleteImageTransfer();
+                    });
 
             _mockCropperJsInterop
                 .Setup(c => c.GetCroppedCanvasDataInBackgroundAsync(
@@ -352,8 +225,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     numberImageQuality,
                     maximumReceiveChunkSize,
                     cancellationToken))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, int?, CancellationToken>(
-                    async (id, options, imageReceiverRef, format, quality, maximumReceiveChunkSize, token) =>
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, int?, CancellationToken>(
+                    async (_, _, imageReceiverRef, _, _, _, _) =>
                     {
                         await imageReceiverRef.Value.ReceiveImageChunkAsync(chunksImageReceiver);
                         imageReceiverRef.Value.CompleteImageTransfer();
@@ -365,10 +238,10 @@ namespace Cropper.Blazor.UnitTests.Components
                     getCroppedCanvasOptions,
                     It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
                     cancellationToken))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
-                    (id, options, canvasReceiverRef, token) =>
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (id, options, canvasReceiverRef, token) =>
                     {
-                        canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
+                        await canvasReceiverRef.Value.ReceiveCanvasReference(mockCroppedCanvasIJSObjectReference.Object);
                     });
 
             _mockCropperJsInterop
@@ -378,10 +251,6 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockCropperJsInterop
                 .Setup(c => c.GetImageDataAsync(It.IsAny<Guid>(), cancellationToken))
                 .ReturnsAsync(expectedImageData);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetImageUsingStreamingAsync(imageFile, maxAllowedSize, cancellationToken))
-                .ReturnsAsync(expectedImage);
 
             Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
             {
@@ -438,10 +307,10 @@ namespace Cropper.Blazor.UnitTests.Components
 
             await cropperComponent.InvokeAsync(async () =>
             {
-                cropperComponent.Instance.Clear();
+                await cropperComponent.Instance.ClearAsync();
                 _mockCropperJsInterop.Verify(c => c.ClearAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Crop();
+                await cropperComponent.Instance.CropAsync();
                 _mockCropperJsInterop.Verify(c => c.CropAsync(cropperComponentId, cancellationToken), Times.Once());
 
                 cropperComponent.Instance.CropperIsCroped(cropEvent);
@@ -459,37 +328,74 @@ namespace Cropper.Blazor.UnitTests.Components
                 cropperComponent.Instance.CropperIsZoomed(zoomEvent);
                 countCallsOnZoomEventHandler.Should().Be(1);
 
-                cropperComponent.Instance.Destroy();
+                await cropperComponent.Instance.DestroyAsync();
                 _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Disable();
+                await cropperComponent.Instance.DisableAsync();
                 _mockCropperJsInterop.Verify(c => c.DisableAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Enable();
+                await cropperComponent.Instance.EnableAsync();
                 _mockCropperJsInterop.Verify(c => c.EnableAsync(cropperComponentId, cancellationToken), Times.Once());
 
                 CanvasData canvasData = await cropperComponent.Instance.GetCanvasDataAsync();
-                expectedCanvasData.Should().BeEquivalentTo(canvasData);
+                canvasData.Should().BeEquivalentTo(expectedCanvasData);
                 _mockCropperJsInterop.Verify(c => c.GetCanvasDataAsync(cropperComponentId, cancellationToken), Times.Once());
 
                 ContainerData containerData = await cropperComponent.Instance.GetContainerDataAsync();
-                expectedContainerData.Should().BeEquivalentTo(containerData);
+                containerData.Should().BeEquivalentTo(expectedContainerData);
                 _mockCropperJsInterop.Verify(c => c.GetContainerDataAsync(cropperComponentId, cancellationToken), Times.Once());
 
                 CropBoxData cropBoxData = await cropperComponent.Instance.GetCropBoxDataAsync();
-                expectedCropBoxData.Should().BeEquivalentTo(cropBoxData);
+                cropBoxData.Should().BeEquivalentTo(expectedCropBoxData);
                 _mockCropperJsInterop.Verify(c => c.GetCropBoxDataAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                object croppedCanvas = await cropperComponent.Instance.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-                expectedCroppedCanvas.Should().BeEquivalentTo(croppedCanvas);
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasAsync(cropperComponentId, getCroppedCanvasOptions, cancellationToken), Times.Once());
+                using CroppedCanvasReceiver selectionCanvasReceiver = await cropperComponent
+                    .Instance
+                    .GetSelectionCanvasInBackgroundAsync(getCroppedCanvasOptions, (c, ct) =>
+                    {
+                        c.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
+                        return Task.CompletedTask;
+                    });
+                selectionCanvasReceiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
+                _mockCropperJsInterop.Verify(c => c.GetSelectionCanvasInBackgroundAsync(
+                    cropperComponentId,
+                    getCroppedCanvasOptions,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    cancellationToken), Times.Once());
 
-                string croppedCanvasDataURL = await cropperComponent.Instance.GetCroppedCanvasDataURLAsync(getCroppedCanvasOptions, imageFormatType, numberImageQuality);
-                expectedCroppedCanvasDataURL.Should().BeEquivalentTo(croppedCanvasDataURL);
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataURLAsync(cropperComponentId, getCroppedCanvasOptions, imageFormatType, numberImageQuality, cancellationToken), Times.Once());
+                using CroppedCanvasReceiver indexedSelectionCanvasReceiver = await cropperComponent
+                    .Instance
+                    .GetSelectionCanvasByIndexInBackgroundAsync(selectionIndex, getCroppedCanvasOptions, (c, ct) =>
+                    {
+                        c.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
+                        return Task.CompletedTask;
+                    });
+                indexedSelectionCanvasReceiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
+                _mockCropperJsInterop.Verify(c => c.GetSelectionCanvasByIndexInBackgroundAsync(
+                    cropperComponentId,
+                    selectionIndex,
+                    getCroppedCanvasOptions,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    cancellationToken), Times.Once());
 
-                ImageReceiver imageReceiver = await cropperComponent.Instance.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions, imageFormatType, numberImageQuality, maximumReceiveChunkSize);
-                MemoryStream imageChunkStream = await imageReceiver.GetImageChunkStreamAsync();
+                using ImageReceiver streamedCanvasReceiver = await cropperComponent.Instance.GetCanvasDataInBackgroundAsync(
+                    selectionCanvasReceiver.CroppedCanvas!,
+                    imageFormatType,
+                    numberImageQuality,
+                    maximumReceiveChunkSize,
+                    cancellationToken);
+                using MemoryStream streamedCanvasChunkStream = await streamedCanvasReceiver.GetImageChunkStreamAsync();
+                streamedCanvasChunkStream.ToArray().Should().BeEquivalentTo(chunksImageReceiver);
+                _mockCropperJsInterop.Verify(c => c.GetCanvasDataInBackgroundAsync(
+                    mockCroppedCanvasIJSObjectReference.Object,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    imageFormatType,
+                    numberImageQuality,
+                    maximumReceiveChunkSize,
+                    cancellationToken), Times.Once());
+
+                using ImageReceiver imageReceiver = await cropperComponent.Instance.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions, imageFormatType, numberImageQuality, maximumReceiveChunkSize);
+                using MemoryStream imageChunkStream = await imageReceiver.GetImageChunkStreamAsync();
 
                 imageChunkStream.ToArray().Should().BeEquivalentTo(chunksImageReceiver);
                 _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataInBackgroundAsync(
@@ -501,14 +407,14 @@ namespace Cropper.Blazor.UnitTests.Components
                     maximumReceiveChunkSize,
                     cancellationToken), Times.Once());
 
-                CroppedCanvasReceiver croppedCanvasReceiver = await cropperComponent
+                using CroppedCanvasReceiver croppedCanvasReceiver = await cropperComponent
                     .Instance
                     .GetCroppedCanvasInBackgroundAsync(getCroppedCanvasOptions, (c, ct) =>
                     {
                         c.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
                         return Task.CompletedTask;
                     });
-                croppedCanvasReceiver.CroppedCanvas.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
+                croppedCanvasReceiver.CroppedCanvas!.JSRuntimeObjectRef.Should().BeEquivalentTo(mockCroppedCanvasIJSObjectReference.Object);
 
                 _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasInBackgroundAsync(
                     cropperComponentId,
@@ -517,911 +423,86 @@ namespace Cropper.Blazor.UnitTests.Components
                     cancellationToken), Times.Once());
 
                 CropperData cropperData = await cropperComponent.Instance.GetDataAsync(isRounded);
-                expectedCropperData.Should().BeEquivalentTo(cropperData);
+                cropperData.Should().BeEquivalentTo(expectedCropperData);
                 _mockCropperJsInterop.Verify(c => c.GetDataAsync(cropperComponentId, isRounded, cancellationToken), Times.Once());
 
                 ImageData imageData = await cropperComponent.Instance.GetImageDataAsync();
-                expectedImageData.Should().Be(imageData);
+                imageData.Should().Be(expectedImageData);
                 _mockCropperJsInterop.Verify(c => c.GetImageDataAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                await cropperComponent.Instance.ReplaceAsync(newUrlImage, hasSameSize);
-                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, hasSameSize, cancellationToken), Times.Once());
-                cropperComponent.Instance.Src.Should().BeEquivalentTo(newUrlImage);
-
-                string image = await cropperComponent.Instance.GetImageUsingStreamingAsync(imageFile, maxAllowedSize, cancellationToken);
-                expectedImage.Should().Be(image);
-                _mockCropperJsInterop.Verify(c => c.GetImageUsingStreamingAsync(imageFile, maxAllowedSize, cancellationToken), Times.Once());
+                await cropperComponent.Instance.ReplaceAsync(newUrlImage);
+                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, cancellationToken), Times.Once());
+                cropperComponent.Instance.Src.Should().BeEquivalentTo(imageSrcAttributeValue);
 
                 cropperComponent.Instance.IsReady(cropReadyEvent);
                 countCallsOnCropReadyEventHandler.Should().Be(1);
 
-                cropperComponent.Instance.Move(offsetX, offsetY);
+                await cropperComponent.Instance.MoveAsync(offsetX, offsetY);
                 _mockCropperJsInterop.Verify(c => c.MoveAsync(cropperComponentId, offsetX, offsetY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.MoveTo(x, y);
+                await cropperComponent.Instance.MoveToAsync(x, y);
                 _mockCropperJsInterop.Verify(c => c.MoveToAsync(cropperComponentId, x, y, cancellationToken), Times.Once());
 
                 cropperComponent.Instance.OnErrorLoadImage(errorEventArgs);
                 countCallsOnErrorLoadImageHandler.Should().Be(2);
 
-                cropperComponent.Instance.Reset();
+                await cropperComponent.Instance.ResetAsync();
                 _mockCropperJsInterop.Verify(c => c.ResetAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                await cropperComponent.Instance.RevokeObjectUrlAsync(url);
-                _mockCropperJsInterop.Verify(c => c.RevokeObjectUrlAsync(url, cancellationToken), Times.Once());
+                await cropperComponent.Instance.RotateAsync(degree);
+                _mockCropperJsInterop.Verify(c => c.RotateAsync(cropperComponentId, degree, cancellationToken, null, null), Times.Once());
 
-                cropperComponent.Instance.Rotate(degree);
-                _mockCropperJsInterop.Verify(c => c.RotateAsync(cropperComponentId, degree, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Scale(scaleX, scaleY);
+                await cropperComponent.Instance.ScaleAsync(scaleX, scaleY);
                 _mockCropperJsInterop.Verify(c => c.ScaleAsync(cropperComponentId, scaleX, scaleY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.ScaleX(scaleX);
+                await cropperComponent.Instance.ScaleXAsync(scaleX);
                 _mockCropperJsInterop.Verify(c => c.ScaleXAsync(cropperComponentId, scaleX, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.ScaleY(scaleY);
+                await cropperComponent.Instance.ScaleYAsync(scaleY);
                 _mockCropperJsInterop.Verify(c => c.ScaleYAsync(cropperComponentId, scaleY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetAspectRatio(aspectRatio);
+                await cropperComponent.Instance.SetAspectRatioAsync(aspectRatio);
                 _mockCropperJsInterop.Verify(c => c.SetAspectRatioAsync(cropperComponentId, aspectRatio, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetCanvasData(setCanvasDataOptions);
+                await cropperComponent.Instance.SetCanvasDataAsync(setCanvasDataOptions);
                 _mockCropperJsInterop.Verify(c => c.SetCanvasDataAsync(cropperComponentId, setCanvasDataOptions, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetCropBoxData(setCropBoxDataOptions);
+                await cropperComponent.Instance.SetCropBoxDataAsync(setCropBoxDataOptions);
                 _mockCropperJsInterop.Verify(c => c.SetCropBoxDataAsync(cropperComponentId, setCropBoxDataOptions, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetData(setDataOptions);
+                await cropperComponent.Instance.SetDataAsync(setDataOptions);
                 _mockCropperJsInterop.Verify(c => c.SetDataAsync(cropperComponentId, setDataOptions, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.SetDragMode(dragMode);
+                await cropperComponent.Instance.SetDragModeAsync(dragMode);
                 _mockCropperJsInterop.Verify(c => c.SetDragModeAsync(cropperComponentId, dragMode, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.Zoom(ratio);
-                _mockCropperJsInterop.Verify(c => c.ZoomAsync(cropperComponentId, ratio, cancellationToken), Times.Once());
+                await cropperComponent.Instance.CreateSelectionAsync(x, y ?? 0, scaleX, scaleY);
+                _mockCropperJsInterop.Verify(c => c.CreateSelectionAsync(cropperComponentId, x, y ?? 0, scaleX, scaleY, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.ZoomTo(ratio, pivotX, pivotY);
+                await cropperComponent.Instance.ChangeSelectionByIndexAsync(selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio);
+                _mockCropperJsInterop.Verify(c => c.ChangeSelectionByIndexAsync(cropperComponentId, selectionIndex, x, y ?? 0, scaleX, scaleY, aspectRatio, cancellationToken), Times.Once());
+
+                string selectionShape = "circle";
+                await cropperComponent.Instance.SetSelectionShapeByIndexAsync(selectionIndex, selectionShape);
+                _mockCropperJsInterop.Verify(c => c.SetSelectionShapeByIndexAsync(cropperComponentId, selectionIndex, selectionShape, cancellationToken), Times.Once());
+
+                await cropperComponent.Instance.GetSelectionCountAsync();
+                _mockCropperJsInterop.Verify(c => c.GetSelectionCountAsync(cropperComponentId, cancellationToken), Times.Once());
+
+                await cropperComponent.Instance.ZoomAsync(ratio);
+                _mockCropperJsInterop.Verify(c => c.ZoomAsync(cropperComponentId, ratio, cancellationToken, null, null), Times.Once());
+
+                await cropperComponent.Instance.ZoomToAsync(ratio, pivotX, pivotY);
                 _mockCropperJsInterop.Verify(c => c.ZoomToAsync(cropperComponentId, ratio, pivotX, pivotY, cancellationToken), Times.Once());
 
                 await cropperComponent.Instance.DisposeAsync();
                 _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
                 _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(2));
 
-                cropperComponent.Instance.Dispose();
-                _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
-                _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(3));
-            });
-        }
-
-        [Fact]
-        public async Task Should_Render_CropperComponent_From_Canvas_SuccessfulAsync()
-        {
-            // arrange
-            string errorLoadImageClass = "cropper-error-load";
-            string imageClass = "cropper";
-            string lazyAttributeValue = "lazy";
-            Dictionary<string, object> inputAttributes = new()
-            {
-                { "loading", lazyAttributeValue }
-            };
-            string imageSrcAttributeValue = "https://.../image.jpg";
-            string errorLoadImageSrcAttributeValue = "https://.../not-found-image.jpg";
-            int countCallsOnCropEventHandler = 0;
-            int countCallsOnCropEndEventHandler = 0;
-            int countCallsOnCropMoveEventHandler = 0;
-            int countCallsOnCropStartEventHandler = 0;
-            int countCallsOnZoomEventHandler = 0;
-            int countCallsOnCropReadyEventHandler = 0;
-
-            IBrowserFile imageFile = new Mock<IBrowserFile>().Object;
-            CancellationToken cancellationToken = new();
-            JSEventData<CropReadyEvent> cropReadyEvent = new Faker<JSEventData<CropReadyEvent>>()
-                .Generate();
-            JSEventData<ZoomEvent> zoomEvent = new Faker<JSEventData<ZoomEvent>>()
-                .Generate();
-            JSEventData<CropStartEvent> cropStartEvent = new Faker<JSEventData<CropStartEvent>>()
-                .Generate();
-            JSEventData<CropMoveEvent> cropMoveEvent = new Faker<JSEventData<CropMoveEvent>>()
-                .Generate();
-            JSEventData<CropEndEvent> cropEndEvent = new Faker<JSEventData<CropEndEvent>>()
-                .Generate();
-            JSEventData<CropEvent> cropEvent = new Faker<JSEventData<CropEvent>>()
-                .Generate();
-            Options options = new Faker<Options>()
-                .Generate();
-            CanvasData expectedCanvasData = new Faker<CanvasData>()
-                .Generate();
-            ContainerData expectedContainerData = new Faker<ContainerData>()
-                .Generate();
-            CropBoxData expectedCropBoxData = new Faker<CropBoxData>()
-                .Generate();
-            byte[] chunksImageReceiver = new byte[]
-            {
-                1, 0, 1
-            };
-            GetCroppedCanvasOptions getCroppedCanvasOptions = new Faker<GetCroppedCanvasOptions>()
-                .Generate();
-            Mock<IJSObjectReference> mockIJSObjectReference = new();
-            CroppedCanvas expectedCroppedCanvas = new Faker<CroppedCanvas>()
-                .CustomInstantiator(c => new CroppedCanvas(mockIJSObjectReference.Object));
-            CropperData expectedCropperData = new Faker<CropperData>()
-                .Generate();
-            ImageData expectedImageData = new Faker<ImageData>()
-                .Generate();
-            SetCanvasDataOptions setCanvasDataOptions = new Faker<SetCanvasDataOptions>()
-                .Generate();
-            SetCropBoxDataOptions setCropBoxDataOptions = new Faker<SetCropBoxDataOptions>()
-                .Generate();
-            SetDataOptions setDataOptions = new Faker<SetDataOptions>()
-                .Generate();
-
-            Faker faker = new();
-            string expectedCroppedCanvasDataURL = faker.Random.Word();
-            bool isRounded = faker.Random.Bool();
-            decimal degree = faker.Random.Decimal();
-            long maxAllowedSize = faker.Random.Long();
-            string expectedImage = faker.Random.Word();
-            decimal offsetX = faker.Random.Decimal();
-            decimal? offsetY = faker.Random.Decimal();
-            decimal x = faker.Random.Decimal();
-            decimal? y = faker.Random.Decimal();
-            string url = faker.Random.Word();
-            decimal scaleX = faker.Random.Decimal();
-            decimal scaleY = faker.Random.Decimal();
-            decimal aspectRatio = faker.Random.Decimal();
-            DragMode dragMode = faker.Random.Enum<DragMode>();
-            decimal ratio = faker.Random.Decimal();
-            decimal pivotX = faker.Random.Decimal();
-            decimal pivotY = faker.Random.Decimal();
-            string newUrlImage = faker.Random.Word();
-            bool hasSameSize = faker.Random.Bool();
-            string imageFormatType = faker.Random.Word();
-            float numberImageQuality = faker.Random.Float(0, 1);
-            int? maximumReceiveChunkSize = faker.Random.Int(1, 100);
-
-            Action<JSEventData<CropEvent>>? onCropEventHandler = (JSEventData<CropEvent> c) =>
-            {
-                countCallsOnCropEventHandler++;
-                cropEvent.Should().BeEquivalentTo(c);
-            };
-            Action<JSEventData<CropEndEvent>>? onCropEndEventHandler = (JSEventData<CropEndEvent> c) =>
-            {
-                countCallsOnCropEndEventHandler++;
-                cropEndEvent.Should().BeEquivalentTo(c);
-            };
-            Action<JSEventData<CropMoveEvent>>? onCropMoveEventHandler = (JSEventData<CropMoveEvent> c) =>
-            {
-                countCallsOnCropMoveEventHandler++;
-                cropMoveEvent.Should().BeEquivalentTo(c);
-            };
-            Action<JSEventData<CropStartEvent>>? onCropStartEventHandler = (JSEventData<CropStartEvent> c) =>
-            {
-                countCallsOnCropStartEventHandler++;
-                cropStartEvent.Should().BeEquivalentTo(c);
-            };
-            Action<JSEventData<ZoomEvent>>? onZoomEventHandler = (JSEventData<ZoomEvent> z) =>
-            {
-                countCallsOnZoomEventHandler++;
-                zoomEvent.Should().BeEquivalentTo(z);
-            };
-            Action<JSEventData<CropReadyEvent>>? onCropReadyEventHandler = (JSEventData<CropReadyEvent> c) =>
-            {
-                countCallsOnCropReadyEventHandler++;
-                cropReadyEvent.Should().BeEquivalentTo(c);
-            };
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetCanvasDataAsync(It.IsAny<Guid>(), cancellationToken))
-                .ReturnsAsync(expectedCanvasData);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetContainerDataAsync(It.IsAny<Guid>(), cancellationToken))
-                .ReturnsAsync(expectedContainerData);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetCropBoxDataAsync(It.IsAny<Guid>(), cancellationToken))
-                .ReturnsAsync(expectedCropBoxData);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetCroppedCanvasAsync(It.IsAny<Guid>(), getCroppedCanvasOptions, cancellationToken))
-                .ReturnsAsync(expectedCroppedCanvas);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetCroppedCanvasDataURLAsync(
-                    It.IsAny<Guid>(),
-                    getCroppedCanvasOptions,
-                    imageFormatType,
-                    numberImageQuality,
-                    cancellationToken))
-                .ReturnsAsync(expectedCroppedCanvasDataURL);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetCroppedCanvasDataInBackgroundAsync(
-                    It.IsAny<Guid>(),
-                    getCroppedCanvasOptions,
-                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    imageFormatType,
-                    numberImageQuality,
-                    maximumReceiveChunkSize,
-                    cancellationToken))
-                .Callback<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, int?, CancellationToken>(
-                    async (id, options, imageReceiverRef, format, quality, maximumReceiveChunkSize, token) =>
-                    {
-                        await imageReceiverRef.Value.ReceiveImageChunkAsync(chunksImageReceiver);
-                        imageReceiverRef.Value.CompleteImageTransfer();
-                    });
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetDataAsync(It.IsAny<Guid>(), isRounded, cancellationToken))
-                .ReturnsAsync(expectedCropperData);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetImageDataAsync(It.IsAny<Guid>(), cancellationToken))
-                .ReturnsAsync(expectedImageData);
-
-            _mockCropperJsInterop
-                .Setup(c => c.GetImageUsingStreamingAsync(imageFile, maxAllowedSize, cancellationToken))
-                .ReturnsAsync(expectedImage);
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.ErrorLoadImageClass, errorLoadImageClass)
-                    .Add(p => p.InputAttributes, inputAttributes)
-                    .Add(p => p.ErrorLoadImageSrc, errorLoadImageSrcAttributeValue)
-                    .Add(p => p.IsErrorLoadImage, false)
-                    .Add(p => p.IsAvailableInitCropper, true)
-                    .Add(p => p.Src, imageSrcAttributeValue)
-                    .Add(p => p.Class, imageClass)
-                    .Add(p => p.Options, options)
-                    .Add(p => p.OnCropEvent, onCropEventHandler)
-                    .Add(p => p.OnCropEndEvent, onCropEndEventHandler)
-                    .Add(p => p.OnCropMoveEvent, onCropMoveEventHandler)
-                    .Add(p => p.OnCropStartEvent, onCropStartEventHandler)
-                    .Add(p => p.OnZoomEvent, onZoomEventHandler)
-                    .Add(p => p.OnReadyEvent, onCropReadyEventHandler)
-                    .Add(p => p.CropperComponentType, CropperComponentType.Canvas);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent =
-                _testContext.GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"canvas.{imageClass}");
-            ElementReference? elementReference = cropperComponent.Instance.GetCropperElementReference();
-            Guid cropperComponentId = (Guid)cropperComponent.Instance
-                .GetInstanceField("CropperComponentId");
-
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().Be(imageClass);
-            expectedElement.GetAttribute("loading").Should().Be(lazyAttributeValue);
-            expectedElement.GetAttribute("src").Should().Be(null);
-            expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
-
-            _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ElementReference>(),
-                It.IsAny<Options>(),
-                It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
-                It.IsAny<CancellationToken>()), Times.Never());
-
-            expectedElement.HasAttribute("onload").Should().BeFalse();
-            expectedElement.HasAttribute("onerror").Should().BeFalse();
-
-            await cropperComponent.InvokeAsync(async () =>
-            {
-                cropperComponent.Instance.Clear();
-                _mockCropperJsInterop.Verify(c => c.ClearAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Crop();
-                _mockCropperJsInterop.Verify(c => c.CropAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.CropperIsCroped(cropEvent);
-                countCallsOnCropEventHandler.Should().Be(1);
-
-                cropperComponent.Instance.CropperIsEnded(cropEndEvent);
-                countCallsOnCropEndEventHandler.Should().Be(1);
-
-                cropperComponent.Instance.CropperIsMoved(cropMoveEvent);
-                countCallsOnCropMoveEventHandler.Should().Be(1);
-
-                cropperComponent.Instance.CropperIsStarted(cropStartEvent);
-                countCallsOnCropStartEventHandler.Should().Be(1);
-
-                cropperComponent.Instance.CropperIsZoomed(zoomEvent);
-                countCallsOnZoomEventHandler.Should().Be(1);
-
-                cropperComponent.Instance.Destroy();
-                _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Disable();
-                _mockCropperJsInterop.Verify(c => c.DisableAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Enable();
-                _mockCropperJsInterop.Verify(c => c.EnableAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                CanvasData canvasData = await cropperComponent.Instance.GetCanvasDataAsync();
-                expectedCanvasData.Should().BeEquivalentTo(canvasData);
-                _mockCropperJsInterop.Verify(c => c.GetCanvasDataAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                ContainerData containerData = await cropperComponent.Instance.GetContainerDataAsync();
-                expectedContainerData.Should().BeEquivalentTo(containerData);
-                _mockCropperJsInterop.Verify(c => c.GetContainerDataAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                CropBoxData cropBoxData = await cropperComponent.Instance.GetCropBoxDataAsync();
-                expectedCropBoxData.Should().BeEquivalentTo(cropBoxData);
-                _mockCropperJsInterop.Verify(c => c.GetCropBoxDataAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                object croppedCanvas = await cropperComponent.Instance.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-                expectedCroppedCanvas.Should().BeEquivalentTo(croppedCanvas);
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasAsync(cropperComponentId, getCroppedCanvasOptions, cancellationToken), Times.Once());
-
-                string croppedCanvasDataURL = await cropperComponent.Instance.GetCroppedCanvasDataURLAsync(getCroppedCanvasOptions, imageFormatType, numberImageQuality);
-                expectedCroppedCanvasDataURL.Should().BeEquivalentTo(croppedCanvasDataURL);
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataURLAsync(
-                    cropperComponentId,
-                    getCroppedCanvasOptions,
-                    imageFormatType,
-                    numberImageQuality,
-                    cancellationToken), Times.Once());
-
-                ImageReceiver imageReceiver = await cropperComponent.Instance.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions, imageFormatType, numberImageQuality, maximumReceiveChunkSize);
-                MemoryStream imageChunkStream = await imageReceiver.GetImageChunkStreamAsync();
-
-                imageChunkStream.ToArray().Should().BeEquivalentTo(chunksImageReceiver);
-                _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataInBackgroundAsync(
-                    cropperComponentId,
-                    getCroppedCanvasOptions,
-                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    imageFormatType,
-                    numberImageQuality,
-                    maximumReceiveChunkSize,
-                    cancellationToken), Times.Once());
-
-
-                CropperData cropperData = await cropperComponent.Instance.GetDataAsync(isRounded);
-                expectedCropperData.Should().BeEquivalentTo(cropperData);
-                _mockCropperJsInterop.Verify(c => c.GetDataAsync(cropperComponentId, isRounded, cancellationToken), Times.Once());
-
-                ImageData imageData = await cropperComponent.Instance.GetImageDataAsync();
-                expectedImageData.Should().Be(imageData);
-                _mockCropperJsInterop.Verify(c => c.GetImageDataAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                await cropperComponent.Instance.ReplaceAsync(newUrlImage, hasSameSize);
-                _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, hasSameSize, cancellationToken), Times.Once());
-                cropperComponent.Instance.Src.Should().BeEquivalentTo(newUrlImage);
-
-                string image = await cropperComponent.Instance.GetImageUsingStreamingAsync(imageFile, maxAllowedSize, cancellationToken);
-                expectedImage.Should().Be(image);
-                _mockCropperJsInterop.Verify(c => c.GetImageUsingStreamingAsync(imageFile, maxAllowedSize, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.IsReady(cropReadyEvent);
-                countCallsOnCropReadyEventHandler.Should().Be(1);
-
-                cropperComponent.Instance.Move(offsetX, offsetY);
-                _mockCropperJsInterop.Verify(c => c.MoveAsync(cropperComponentId, offsetX, offsetY, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.MoveTo(x, y);
-                _mockCropperJsInterop.Verify(c => c.MoveToAsync(cropperComponentId, x, y, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Reset();
-                _mockCropperJsInterop.Verify(c => c.ResetAsync(cropperComponentId, cancellationToken), Times.Once());
-
-                await cropperComponent.Instance.RevokeObjectUrlAsync(url);
-                _mockCropperJsInterop.Verify(c => c.RevokeObjectUrlAsync(url, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Rotate(degree);
-                _mockCropperJsInterop.Verify(c => c.RotateAsync(cropperComponentId, degree, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Scale(scaleX, scaleY);
-                _mockCropperJsInterop.Verify(c => c.ScaleAsync(cropperComponentId, scaleX, scaleY, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.ScaleX(scaleX);
-                _mockCropperJsInterop.Verify(c => c.ScaleXAsync(cropperComponentId, scaleX, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.ScaleY(scaleY);
-                _mockCropperJsInterop.Verify(c => c.ScaleYAsync(cropperComponentId, scaleY, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.SetAspectRatio(aspectRatio);
-                _mockCropperJsInterop.Verify(c => c.SetAspectRatioAsync(cropperComponentId, aspectRatio, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.SetCanvasData(setCanvasDataOptions);
-                _mockCropperJsInterop.Verify(c => c.SetCanvasDataAsync(cropperComponentId, setCanvasDataOptions, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.SetCropBoxData(setCropBoxDataOptions);
-                _mockCropperJsInterop.Verify(c => c.SetCropBoxDataAsync(cropperComponentId, setCropBoxDataOptions, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.SetData(setDataOptions);
-                _mockCropperJsInterop.Verify(c => c.SetDataAsync(cropperComponentId, setDataOptions, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.SetDragMode(dragMode);
-                _mockCropperJsInterop.Verify(c => c.SetDragModeAsync(cropperComponentId, dragMode, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.Zoom(ratio);
-                _mockCropperJsInterop.Verify(c => c.ZoomAsync(cropperComponentId, ratio, cancellationToken), Times.Once());
-
-                cropperComponent.Instance.ZoomTo(ratio, pivotX, pivotY);
-                _mockCropperJsInterop.Verify(c => c.ZoomToAsync(cropperComponentId, ratio, pivotX, pivotY, cancellationToken), Times.Once());
-
                 await cropperComponent.Instance.DisposeAsync();
                 _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
                 _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(2));
-
-                cropperComponent.Instance.Dispose();
-                _mockCropperJsInterop.Verify(c => c.DisposeAsync(), Times.Never());
-                _mockCropperJsInterop.Verify(c => c.DestroyAsync(cropperComponentId, cancellationToken), Times.Exactly(3));
             });
-        }
-
-        [Fact]
-        public void Should_Render_CropperComponent_With_ErrorLoadImage_Parameter()
-        {
-            // arrange
-            string errorLoadImageClass = "cropper-error-load";
-            string lazyAttributeValue = "lazy";
-            Dictionary<string, object> inputAttributes = new()
-            {
-                { "loading", lazyAttributeValue },
-                { "Attribute_TEST", "TEST_VALUE" },
-                { "src", "new_src" }
-            };
-            string errorLoadImageSrcAttributeValue = "https://cropper/not-found-image.jpg";
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.ErrorLoadImageClass, errorLoadImageClass)
-                    .Add(p => p.InputAttributes, inputAttributes)
-                    .Add(p => p.ErrorLoadImageSrc, errorLoadImageSrcAttributeValue)
-                    .Add(p => p.IsErrorLoadImage, true);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent =
-                _testContext.GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"img.{errorLoadImageClass}");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-
-            elementReference.Should().BeNull();
-            expectedElement.ClassName.Should().Be(errorLoadImageClass);
-            expectedElement.GetAttribute("loading").Should().Be(lazyAttributeValue);
-            expectedElement.GetAttribute("src").Should().Be(errorLoadImageSrcAttributeValue);
-            expectedElement.GetAttribute("Attribute_TEST").Should().Be("TEST_VALUE");
-            expectedElement.GetAttribute("blazor:elementreference").Should().BeNullOrEmpty();
-
-            _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ElementReference>(),
-                It.IsAny<Options>(),
-                It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
-                It.IsAny<CancellationToken>()), Times.Never());
-        }
-
-        [Fact]
-        public void Should_Render_CropperComponent_With_ErrorLoadImageContent_Parameter()
-        {
-            // arrange
-            RenderFragment errorLoadImageContent = builder =>
-            {
-                builder.OpenElement(0, "div");
-                builder.AddAttribute(1, "class", "error-img");
-                builder.CloseElement();
-            };
-            Dictionary<string, object> inputAttributes = new()
-            {
-                { "loading", "lazy" },
-                { "Attribute_TEST", "TEST_VALUE" },
-                { "src", "new_src" }
-            };
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.ErrorLoadImageContent, errorLoadImageContent)
-                    .Add(p => p.InputAttributes, inputAttributes)
-                    .Add(p => p.IsErrorLoadImage, true);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent =
-                _testContext.GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find("div.error-img");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-
-            elementReference.Should().BeNull();
-            expectedElement.ClassName.Should().Be("error-img");
-
-            _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ElementReference>(),
-                It.IsAny<Options>(),
-                It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
-                It.IsAny<CancellationToken>()), Times.Never());
-        }
-
-        [Fact]
-        public void Should_Not_Render_CropperComponent_With_IsNotAvaibleInitCropper_Parameter()
-        {
-            // arrange
-            string errorLoadImageClass = "cropper-error-load";
-            string lazyAttributeValue = "lazy";
-            Dictionary<string, object> inputAttributes = new()
-            {
-                { "loading", lazyAttributeValue },
-                { "Attribute_TEST", "TEST_VALUE" },
-                { "src", "new_src" }
-            };
-            string errorLoadImageSrcAttributeValue = "https://cropper/not-found-image.jpg";
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.ErrorLoadImageClass, errorLoadImageClass)
-                    .Add(p => p.InputAttributes, inputAttributes)
-                    .Add(p => p.ErrorLoadImageSrc, errorLoadImageSrcAttributeValue)
-                    .Add(p => p.IsErrorLoadImage, true)
-                    .Add(p => p.IsAvailableInitCropper, false);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent = _testContext
-                .GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"img.{errorLoadImageClass}");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-
-            elementReference.Should().BeNull();
-            expectedElement.ClassName.Should().Be(errorLoadImageClass);
-            expectedElement.GetAttribute("loading").Should().Be(lazyAttributeValue);
-            expectedElement.GetAttribute("src").Should().Be(errorLoadImageSrcAttributeValue);
-            expectedElement.GetAttribute("Attribute_TEST").Should().Be("TEST_VALUE");
-            expectedElement.GetAttribute("blazor:elementreference").Should().BeNullOrEmpty();
-
-            _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
-                It.IsAny<Guid>(),
-                It.IsAny<ElementReference>(),
-                It.IsAny<Options>(),
-                It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
-                It.IsAny<CancellationToken>()), Times.Never());
-        }
-
-        [Fact]
-        public void Should_Render_CropperComponent_With_IsNotAvaibleInitCropper_Parameter_With_OnLoadImageHandler()
-        {
-            // arrange
-            CancellationToken cancellationToken = new();
-            ProgressEventArgs progressEventArgs = new Faker<ProgressEventArgs>()
-                .Generate();
-            Options options = new Faker<Options>()
-                .Generate();
-            ErrorEventArgs errorEventArgs = new Faker<ErrorEventArgs>()
-                .Generate();
-            JSEventData<CropReadyEvent> cropReadyEvent = new Faker<JSEventData<CropReadyEvent>>()
-                .Generate();
-            JSEventData<ZoomEvent> zoomEvent = new Faker<JSEventData<ZoomEvent>>()
-                .Generate();
-            JSEventData<CropStartEvent> cropStartEvent = new Faker<JSEventData<CropStartEvent>>()
-                .Generate();
-            JSEventData<CropMoveEvent> cropMoveEvent = new Faker<JSEventData<CropMoveEvent>>()
-                .Generate();
-            JSEventData<CropEndEvent> cropEndEvent = new Faker<JSEventData<CropEndEvent>>()
-                .Generate();
-            JSEventData<CropEvent> cropEvent = new Faker<JSEventData<CropEvent>>()
-                .Generate();
-            int countCallsOnLoadImageHandler = 0;
-
-            Action? onLoadImageHandler = () =>
-            {
-                countCallsOnLoadImageHandler++;
-            };
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.Options, options)
-                    .Add(p => p.OnLoadImageEvent, onLoadImageHandler)
-                    .Add(p => p.IsAvailableInitCropper, false);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent = _testContext
-                .GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"img");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-            Guid cropperComponentId = (Guid)cropperComponent.Instance
-                .GetInstanceField("CropperComponentId");
-
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
-            expectedElement.GetAttribute("src").Should().BeNull();
-            expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
-
-            countCallsOnLoadImageHandler.Should().Be(0);
-            expectedElement.TriggerEvent("onload", progressEventArgs);
-            countCallsOnLoadImageHandler.Should().Be(1);
-        }
-
-        [Fact]
-        public void Should_Render_CropperComponent_With_IsNotAvaibleInitCropper_Parameter_With_Empty_OnLoadImageHandler()
-        {
-            // arrange
-            CancellationToken cancellationToken = new();
-            ProgressEventArgs progressEventArgs = new Faker<ProgressEventArgs>()
-                .Generate();
-            Options options = new Faker<Options>()
-                .Generate();
-            ErrorEventArgs errorEventArgs = new Faker<ErrorEventArgs>()
-                .Generate();
-            JSEventData<CropReadyEvent> cropReadyEvent = new Faker<JSEventData<CropReadyEvent>>()
-                .Generate();
-            JSEventData<ZoomEvent> zoomEvent = new Faker<JSEventData<ZoomEvent>>()
-                .Generate();
-            JSEventData<CropStartEvent> cropStartEvent = new Faker<JSEventData<CropStartEvent>>()
-                .Generate();
-            JSEventData<CropMoveEvent> cropMoveEvent = new Faker<JSEventData<CropMoveEvent>>()
-                .Generate();
-            JSEventData<CropEndEvent> cropEndEvent = new Faker<JSEventData<CropEndEvent>>()
-                .Generate();
-            JSEventData<CropEvent> cropEvent = new Faker<JSEventData<CropEvent>>()
-                .Generate();
-            int countCallsOnLoadImageHandler = 0;
-
-            Action? onLoadImageHandler = () =>
-            {
-                countCallsOnLoadImageHandler++;
-            };
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.Options, options)
-                    .Add(p => p.OnLoadImageEvent, null)
-                    .Add(p => p.IsAvailableInitCropper, false);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent = _testContext
-                .GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"img");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-            Guid cropperComponentId = (Guid)cropperComponent.Instance
-                .GetInstanceField("CropperComponentId");
-
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
-            expectedElement.GetAttribute("src").Should().BeNull();
-            expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
-
-            countCallsOnLoadImageHandler.Should().Be(0);
-            expectedElement.TriggerEvent("onload", progressEventArgs);
-            countCallsOnLoadImageHandler.Should().Be(0);
-        }
-
-        [Theory]
-        [InlineData(nameof(CropperComponent.CropperIsCroped))]
-        [InlineData(nameof(CropperComponent.CropperIsEnded))]
-        [InlineData(nameof(CropperComponent.CropperIsMoved))]
-        [InlineData(nameof(CropperComponent.CropperIsStarted))]
-        [InlineData(nameof(CropperComponent.CropperIsZoomed))]
-        [InlineData(nameof(CropperComponent.IsReady))]
-        public void Verify_Method_To_Be_Invokable_From_JS<T>(string methodName)
-        {
-            // act
-            MethodInfo? methodInfo = typeof(CropperComponent)
-                .GetMethod(methodName);
-
-            JSInvokableAttribute attribute = methodInfo!
-                .GetCustomAttribute<JSInvokableAttribute>();
-
-            // assert
-            attribute.Should().NotBeNull();
-        }
-
-        [Fact]
-        public async Task Should_Render_CropperComponent_Without_Action_Parameters_SuccessfulAsync()
-        {
-            // arrange
-            CancellationToken cancellationToken = new();
-            ProgressEventArgs progressEventArgs = new Faker<ProgressEventArgs>()
-                .Generate();
-            Options options = new Faker<Options>()
-                .Generate();
-            ErrorEventArgs errorEventArgs = new Faker<ErrorEventArgs>()
-                .Generate();
-            JSEventData<CropReadyEvent> cropReadyEvent = new Faker<JSEventData<CropReadyEvent>>()
-                .Generate();
-            JSEventData<ZoomEvent> zoomEvent = new Faker<JSEventData<ZoomEvent>>()
-                .Generate();
-            JSEventData<CropStartEvent> cropStartEvent = new Faker<JSEventData<CropStartEvent>>()
-                .Generate();
-            JSEventData<CropMoveEvent> cropMoveEvent = new Faker<JSEventData<CropMoveEvent>>()
-                .Generate();
-            JSEventData<CropEndEvent> cropEndEvent = new Faker<JSEventData<CropEndEvent>>()
-                .Generate();
-            JSEventData<CropEvent> cropEvent = new Faker<JSEventData<CropEvent>>()
-                .Generate();
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.Options, options)
-                    .Add(p => p.OnLoadImageEvent, null)
-                    .Add(p => p.OnErrorLoadImageEvent, null);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent =
-                _testContext.GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"img");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-            Guid cropperComponentId = (Guid)cropperComponent.Instance
-                .GetInstanceField("CropperComponentId");
-
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
-            expectedElement.GetAttribute("src").Should().BeNull();
-            expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
-
-            expectedElement.TriggerEvent("onload", progressEventArgs);
-            _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
-                cropperComponentId,
-                elementReference!.Value,
-                options,
-                It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
-                cancellationToken), Times.Once());
-
-            expectedElement.TriggerEvent("onerror", errorEventArgs);
-
-            await cropperComponent.InvokeAsync(() =>
-            {
-                cropperComponent.Instance.IsReady(cropReadyEvent);
-                cropperComponent.Instance.CropperIsCroped(cropEvent);
-                cropperComponent.Instance.CropperIsEnded(cropEndEvent);
-                cropperComponent.Instance.CropperIsMoved(cropMoveEvent);
-                cropperComponent.Instance.CropperIsStarted(cropStartEvent);
-                cropperComponent.Instance.CropperIsZoomed(zoomEvent);
-            });
-        }
-
-        [Fact]
-        public async Task Should_Render_CropperComponent_Without_Options_Parameter_SuccessfulAsync()
-        {
-            // arrange
-            CancellationToken cancellationToken = new();
-            ProgressEventArgs progressEventArgs = new Faker<ProgressEventArgs>()
-                .Generate();
-
-            Action<ComponentParameterCollectionBuilder<CropperComponent>> actionParameters = builder =>
-            {
-                builder
-                    .Add(p => p.OnLoadImageEvent, null);
-            };
-
-            // act
-            IRenderedComponent<CropperComponent> cropperComponent =
-                _testContext.GetIRenderedComponent(actionParameters);
-
-            // assert
-            IElement expectedElement = cropperComponent.Find($"img");
-            ElementReference? elementReference = cropperComponent.Instance
-                .GetCropperElementReference();
-            Guid cropperComponentId = (Guid)cropperComponent.Instance
-                .GetInstanceField("CropperComponentId");
-
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(cancellationToken), Times.Once());
-            elementReference!.Value.Id.Should().NotBeNullOrEmpty();
-            expectedElement.ClassName.Should().BeNull();
-            expectedElement.GetAttribute("src").Should().BeNull();
-            expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
-
-            expectedElement.TriggerEvent("onload", progressEventArgs);
-            _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
-                cropperComponentId,
-                elementReference!.Value,
-                It.Is<Options>(o => VerifyOptions(o)),
-                It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
-                cancellationToken), Times.Once());
-        }
-
-        [Fact]
-        public void Should_Render_Custom_Input_Attributes()
-        {
-            // arrange
-            bool clicked = false;
-            bool changed = false;
-            bool inputed = false;
-
-            var customAttributes = new Dictionary<string, object>
-            {
-                { "id", "custom-input" },
-                { "data-test", "123" },
-                { "class", "custom-class" },
-                { "onclick", EventCallback.Factory.Create(this, () => clicked = true) },
-                { "onchange", EventCallback.Factory.Create(this, () => changed = true) },
-                { "oninput", EventCallback.Factory.Create(this, () => inputed = true) }
-            };
-
-            // act
-            var renderedComponent = _testContext.GetIRenderedComponent<CropperComponent>(parameters => parameters
-                .Add(p => p.InputAttributes, customAttributes)
-            );
-
-            // assert
-            var input = renderedComponent.Find("img");
-            input.GetAttribute("id").Should().Be("custom-input");
-            input.GetAttribute("data-test").Should().Be("123");
-            input.GetAttribute("class").Should().Contain("custom-class");
-
-            input.Click();
-            input.Change(new ChangeEventArgs { Value = "new value" });
-            input.Input(new ChangeEventArgs { Value = "typed value" });
-
-            clicked.Should().BeTrue();
-            changed.Should().BeTrue();
-            inputed.Should().BeTrue();
-        }
-
-        private bool VerifyOptions(Options options) =>
-            options.ViewMode == ViewMode.Vm0
-            && options.DragMode == DragMode.Crop.ToEnumString()
-            && options.InitialAspectRatio == null
-            && options.AspectRatio == null
-            && options.SetDataOptions == null
-            && options.Preview == null
-            && options.Responsive == true
-            && options.Restore == true
-            && options.CheckCrossOrigin == true
-            && options.CheckOrientation == true
-            && options.Modal == true
-            && options.Guides == true
-            && options.Center == true
-            && options.Highlight == true
-            && options.Background == true
-            && options.AutoCrop == true
-            && options.AutoCropArea == 0.8m
-            && options.Movable == true
-            && options.Rotatable == true
-            && options.Scalable == true
-            && options.Zoomable == true
-            && options.ZoomOnTouch == true
-            && options.ZoomOnWheel == true
-            && options.WheelZoomRatio == 0.1m
-            && options.CropBoxMovable == true
-            && options.CropBoxResizable == true
-            && options.ToggleDragModeOnDblclick == true
-            && options.MinCanvasWidth == 0
-            && options.MinCanvasHeight == 0
-            && options.MinCropBoxWidth == 0
-            && options.MinCropBoxHeight == 0
-            && options.MinContainerWidth == 200
-            && options.MinContainerHeight == 100
-            && options.CorrelationId == "Cropper.Blazor";
-
-        public void Dispose()
-        {
-            _testContext.DisposeTestContext();
-            GC.SuppressFinalize(this);
         }
     }
 }

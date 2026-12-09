@@ -1,0 +1,405 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/Landscape-Color.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
+    </div>
+
+    <div class="crop-format-grid">
+        <label class="crop-field">
+            <span class="crop-field-label">Format (MIME type)</span>
+            <select class="crop-select"
+                    data-testid="format-crop-select"
+                    @bind="SelectedFormat"
+                    @bind:after="OnFormatChanged">
+                <option value="image/png">PNG (image/png — lossless)</option>
+                <option value="image/jpeg">JPEG (image/jpeg — lossy)</option>
+                <option value="image/webp">WebP (image/webp — lossy)</option>
+            </select>
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">
+                Quality (@Quality.ToString("0.00"))@(SelectedFormat == "image/png" ? " (ignored for PNG)" : string.Empty)
+            </span>
+            <input type="range"
+                   class="crop-range"
+                   min="0.1"
+                   max="1.0"
+                   step="0.05"
+                   disabled="@(SelectedFormat == "image/png")"
+                   @bind="Quality"
+                   @bind:event="oninput" />
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">FillColor</span>
+            <select class="crop-select" @bind="FillColor">
+                <option value="transparent">transparent (default)</option>
+                <option value="#ffffff">#ffffff (white — recommended for JPEG)</option>
+                <option value="#1e293b">#1e293b (slate)</option>
+            </select>
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">ImageSmoothingQuality</span>
+            <select class="crop-select" @bind="SmoothingQuality">
+                <option value="@ImageSmoothingQuality.High">High</option>
+                <option value="@ImageSmoothingQuality.Medium">Medium</option>
+                <option value="@ImageSmoothingQuality.Low">Low</option>
+            </select>
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">Width (optional, px)</span>
+            <input type="number" class="crop-input" min="1" max="8192" placeholder="Auto (natural px)" @bind="OutputWidth" />
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">Height (optional, px)</span>
+            <input type="number" class="crop-input" min="1" max="8192" placeholder="Auto (natural px)" @bind="OutputHeight" />
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">MinWidth (px)</span>
+            <input type="number" class="crop-input" min="0" max="8192" @bind="MinWidth" />
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">MinHeight (px)</span>
+            <input type="number" class="crop-input" min="0" max="8192" @bind="MinHeight" />
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">MaxWidth (px)</span>
+            <input type="number" class="crop-input" min="1" max="8192" @bind="MaxWidth" />
+        </label>
+
+        <label class="crop-field">
+            <span class="crop-field-label">MaxHeight (px)</span>
+            <input type="number" class="crop-input" min="1" max="8192" @bind="MaxHeight" />
+        </label>
+    </div>
+
+    <div class="crop-format-checkbox-row">
+        <label class="crop-checkbox-label">
+            <input type="checkbox" @bind="Rounded" />
+            <span>Rounded coordinates (<code>Rounded = true</code>)</span>
+        </label>
+        <span class="crop-hint-text">
+            Leave <strong>Width</strong> and <strong>Height</strong> blank to export at full source-image natural resolution, proportionally clamped by Min/Max bounds.
+        </span>
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="format-crop-btn"
+                disabled="@IsExporting"
+                @onclick="ExportWithOptionsAsync">
+            @(IsExporting ? "Exporting..." : "Export with selected options")
+        </button>
+
+        <button type="button"
+                class="crop-btn crop-btn-secondary"
+                @onclick="ResetToNaturalResolution">
+            Reset to natural resolution
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ExportSummary))
+    {
+        <div class="crop-status-box" data-testid="format-crop-metadata">
+            @ExportSummary
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(CroppedObjectUrl))
+    {
+        <img @ref="PreviewImageElement"
+             class="crop-preview-img"
+             data-testid="format-crop-img"
+             src="@CroppedObjectUrl"
+             alt="Exported image preview"
+             @onload="ReadExportedDimensionsAsync" />
+    }
+</div>
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .crop-format-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 10px;
+        width: 100%;
+    }
+
+    .crop-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .crop-field-label {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .crop-select,
+    .crop-input {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+    }
+
+    .crop-range {
+        width: 100%;
+        accent-color: var(--mud-palette-primary);
+        margin-top: 6px;
+    }
+
+    .crop-format-checkbox-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        font-size: 0.875rem;
+        color: var(--mud-palette-text-primary);
+    }
+
+    .crop-checkbox-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+    }
+
+    .crop-hint-text {
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        border-color: var(--mud-palette-lines-default);
+    }
+
+    .crop-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private CropperComponent? CropperComponentRef;
+    private ElementReference PreviewImageElement;
+    private string SelectedFormat = "image/webp";
+    private float Quality = 0.90f;
+    private string FillColor = "transparent";
+    private ImageSmoothingQuality SmoothingQuality = ImageSmoothingQuality.High;
+    private decimal? OutputWidth;
+    private decimal? OutputHeight;
+    private decimal? MinWidth = 0;
+    private decimal? MinHeight = 0;
+    private decimal? MaxWidth = 4096;
+    private decimal? MaxHeight = 4096;
+    private bool Rounded;
+    private bool IsExporting;
+    private string? CroppedObjectUrl;
+    private string? ExportSummary;
+    private int ExportedNaturalWidth;
+    private int ExportedNaturalHeight;
+
+    private void OnFormatChanged()
+    {
+        if (SelectedFormat == "image/jpeg" && FillColor == "transparent")
+        {
+            FillColor = "#ffffff";
+        }
+    }
+
+    private void ResetToNaturalResolution()
+    {
+        OutputWidth = null;
+        OutputHeight = null;
+        MinWidth = 0;
+        MinHeight = 0;
+        MaxWidth = 4096;
+        MaxHeight = 4096;
+    }
+
+    public async Task ExportWithOptionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        ExportedNaturalWidth = 0;
+        ExportedNaturalHeight = 0;
+
+        GetCroppedCanvasOptions options = new GetCroppedCanvasOptions
+        {
+            Width = OutputWidth,
+            Height = OutputHeight,
+            MinWidth = MinWidth,
+            MinHeight = MinHeight,
+            MaxWidth = MaxWidth,
+            MaxHeight = MaxHeight,
+            FillColor = FillColor,
+            Rounded = Rounded,
+            ImageSmoothingEnabled = true,
+            ImageSmoothingQuality = SmoothingQuality.ToEnumString()
+        };
+
+        string? previousUrl = CroppedObjectUrl;
+
+        try
+        {
+            using ImageReceiver receiver = await CropperComponentRef.GetCroppedCanvasObjectUrlInBackgroundAsync(
+                options,
+                SelectedFormat,
+                Quality);
+
+            CroppedObjectUrl = await receiver.GetObjectUrlAsync();
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+
+            ExportSummary = $"Format: {SelectedFormat} | Quality: {Quality:0.00} | FillColor: {FillColor} | Decoding output dimensions...";
+        }
+        catch (ImageProcessingException ex)
+        {
+            ExportSummary = $"Export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    private async Task ReadExportedDimensionsAsync()
+    {
+        try
+        {
+            ExportedNaturalWidth = await JSRuntime.InvokeAsync<int>("Reflect.get", PreviewImageElement, "naturalWidth");
+            ExportedNaturalHeight = await JSRuntime.InvokeAsync<int>("Reflect.get", PreviewImageElement, "naturalHeight");
+
+            string modeLabel = OutputWidth is null && OutputHeight is null
+                ? "Natural source pixels (auto)"
+                : "Explicit target dimensions";
+
+            ExportSummary = $"Output: {ExportedNaturalWidth} × {ExportedNaturalHeight} px | Format: {SelectedFormat} | Quality: {Quality:0.00} | FillColor: {FillColor} | Mode: {modeLabel}";
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
+        GC.SuppressFinalize(this);
+    }
+}

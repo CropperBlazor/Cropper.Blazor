@@ -1,0 +1,295 @@
+﻿<div class="mud-codeblock">
+	<div class="html">
+		<pre>
+<span class="html-tag-delimiter">&lt;</span><span class="html-element-name">script</span><span class="html-tag-delimiter">&gt;</span>
+window.cropperViewMode = (() =&gt; {
+	const stateByContainer = new WeakMap()
+
+	function attach (container, mode) {
+		if (!container) return
+
+		const previousMode = stateByContainer.get(container)?.mode ?? 0
+		detach(container)
+
+		const state = {
+			mode: Number(mode) || 0,
+			limitingSelection: false,
+			applyingMode: false,
+			rafId: null
+		}
+
+		state.onElementChange = (event) =&gt; handleElementChange(container, state, event)
+		state.onImageTransform = (event) =&gt; limitAfterImageTransform(container, state, event)
+
+		// Delegate on container so listeners survive cropper re-init and multi-selection creation
+		container.addEventListener('change', state.onElementChange, true)
+		container.addEventListener('transform', state.onImageTransform, true)
+		stateByContainer.set(container, state)
+
+		applyModeNow(container, state, previousMode)
+	}
+
+	function detach (container) {
+		const state = stateByContainer.get(container)
+		if (!state) return
+
+		if (state.rafId !== null) {
+			cancelAnimationFrame(state.rafId)
+			state.rafId = null
+		}
+
+		container.removeEventListener('change', state.onElementChange, true)
+		container.removeEventListener('transform', state.onImageTransform, true)
+		stateByContainer.delete(container)
+	}
+
+	function scheduleClampAllSelections (container, state) {
+		if (state.mode &lt; 1 || state.rafId !== null) return
+
+		state.rafId = requestAnimationFrame(() =&gt; {
+			state.rafId = null
+			clampAllSelections(container, state)
+		})
+	}
+
+	function applyImageConstraints (container, state, previousMode, image) {
+		state.applyingMode = true
+		try {
+			// Configure native Cropper.js v2 fit and inset constraints on &lt;cropper-image&gt;
+			if (state.mode === 0 || state.mode === 1) {
+				if (previousMode &gt;= 2) {
+					image.minFit = ''
+					image.maxFit = ''
+					image.minInset = 'auto'
+					image.maxInset = 'auto'
+					if (typeof image.$center === 'function') {
+						image.$center('contain')
+					}
+				}
+			} else if (state.mode === 2) {
+				image.minFit = 'contain'
+				image.maxFit = ''
+				image.minInset = 'auto'
+				image.maxInset = 'auto'
+				if (typeof image.$center === 'function') {
+					image.$center('contain')
+				}
+			} else if (state.mode &gt;= 3) {
+				image.minFit = 'cover'
+				image.maxFit = ''
+				image.minInset = 'auto'
+				image.maxInset = '0'
+				if (typeof image.$center === 'function') {
+					image.$center('cover')
+				}
+			}
+		} finally {
+			state.applyingMode = false
+		}
+
+		if (state.mode &gt;= 1) {
+			clampAllSelections(container, state)
+			scheduleClampAllSelections(container, state)
+		}
+	}
+
+	function applyModeNow (container, state, previousMode) {
+		const canvas = container.querySelector('cropper-canvas')
+		const image = container.querySelector('cropper-image')
+		if (!canvas || !image) return
+
+		if (image.$isReady === false &amp;&amp; typeof image.$ready === 'function') {
+			image.$ready(() =&gt; {
+				if (stateByContainer.get(container) === state) {
+					applyImageConstraints(container, state, previousMode, image)
+				}
+			})
+			return
+		}
+
+		applyImageConstraints(container, state, previousMode, image)
+	}
+
+	function getAllowedBounds (container, mode) {
+		const canvas = container.querySelector('cropper-canvas')
+		const image = container.querySelector('cropper-image')
+		if (!canvas) return null
+
+		const canvasRect = canvas.getBoundingClientRect()
+		if (canvasRect.width &lt;= 0 || canvasRect.height &lt;= 0) return null
+
+		if (mode &gt;= 3 || !image) {
+			return { canvasRect, bounds: canvasRect }
+		}
+
+		const imageRect = image.getBoundingClientRect()
+		if (imageRect.width &lt;= 0 || imageRect.height &lt;= 0) {
+			return { canvasRect, bounds: canvasRect }
+		}
+
+		const left = Math.max(canvasRect.left, imageRect.left)
+		const top = Math.max(canvasRect.top, imageRect.top)
+		const right = Math.min(canvasRect.right, imageRect.right)
+		const bottom = Math.min(canvasRect.bottom, imageRect.bottom)
+
+		if (right - left &lt;= 1 || bottom - top &lt;= 1) {
+			return { canvasRect, bounds: canvasRect }
+		}
+
+		return {
+			canvasRect,
+			bounds: { left, top, right, bottom, width: right - left, height: bottom - top }
+		}
+	}
+
+	function clampAllSelections (container, state) {
+		if (state.mode &lt; 1 || state.limitingSelection) return
+
+		const info = getAllowedBounds(container, state.mode)
+		if (!info) return
+
+		container.querySelectorAll('cropper-selection').forEach((selection) =&gt; {
+			if (selection.hidden || !selection.width || !selection.height) return
+
+			const proposed = {
+				left: info.canvasRect.left + selection.x,
+				top: info.canvasRect.top + selection.y,
+				width: selection.width,
+				height: selection.height
+			}
+			const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect)
+			if (!clamped) return
+
+			state.limitingSelection = true
+			selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
+			state.limitingSelection = false
+		})
+	}
+
+	function handleElementChange (container, state, event) {
+		if (state.mode &lt; 1) return
+
+		const target = event.target
+		if (!target) return
+
+		if (target.localName === 'cropper-selection') {
+			limitSelection(container, state, event)
+		} else if (target.localName === 'cropper-image') {
+			limitImage(container, state, event)
+		}
+	}
+
+	function limitImage (container, state, event) {
+		if (state.mode &lt; 1 || state.applyingMode || state.limitingSelection) return
+
+		const detail = event.detail
+		if (
+			!detail ||
+			typeof detail.x !== 'number' ||
+			typeof detail.y !== 'number' ||
+			typeof detail.width !== 'number' ||
+			typeof detail.height !== 'number' ||
+			detail.width &lt;= 0 ||
+			detail.height &lt;= 0
+		) {
+			return
+		}
+
+		const imgLeft = detail.x
+		const imgTop = detail.y
+		const imgRight = detail.x + detail.width
+		const imgBottom = detail.y + detail.height
+		const tolerance = 0.5
+
+		const selections = container.querySelectorAll('cropper-selection')
+		for (const selection of selections) {
+			if (selection.hidden || selection.width &lt;= 0 || selection.height &lt;= 0) continue
+
+			const selLeft = selection.x
+			const selTop = selection.y
+			const selRight = selection.x + selection.width
+			const selBottom = selection.y + selection.height
+
+			if (
+				imgLeft &gt; selLeft + tolerance ||
+				imgTop &gt; selTop + tolerance ||
+				imgRight &lt; selRight - tolerance ||
+				imgBottom &lt; selBottom - tolerance
+			) {
+				event.preventDefault()
+				return
+			}
+		}
+	}
+
+	function limitSelection (container, state, event) {
+		if (state.mode &lt; 1 || state.limitingSelection) return
+
+		const selection = event.target
+		if (!selection || selection.localName !== 'cropper-selection') return
+
+		const info = getAllowedBounds(container, state.mode)
+		if (!info) return
+
+		const detail = event.detail
+		const x = typeof detail?.x === 'number' ? detail.x : selection.x
+		const y = typeof detail?.y === 'number' ? detail.y : selection.y
+		const width = typeof detail?.width === 'number' ? detail.width : selection.width
+		const height = typeof detail?.height === 'number' ? detail.height : selection.height
+
+		if (width &lt;= 0 || height &lt;= 0) return
+
+		const proposed = {
+			left: info.canvasRect.left + x,
+			top: info.canvasRect.top + y,
+			width,
+			height
+		}
+		const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect)
+		if (!clamped) return
+
+		event.preventDefault()
+		state.limitingSelection = true
+		selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
+		state.limitingSelection = false
+	}
+
+	function limitAfterImageTransform (container, state, event) {
+		if (state.mode &lt; 1 || state.applyingMode) return
+
+		const image = event.target
+		if (!image || image.localName !== 'cropper-image') return
+
+		scheduleClampAllSelections(container, state)
+	}
+
+	function limitRectToBounds (rect, bounds, canvasRect) {
+		const width = Math.min(rect.width, bounds.width)
+		const height = Math.min(rect.height, bounds.height)
+		const left = Math.min(Math.max(rect.left, bounds.left), bounds.right - width)
+		const top = Math.min(Math.max(rect.top, bounds.top), bounds.bottom - height)
+
+		if (
+			Math.abs(left - rect.left) &lt; 0.5 &amp;&amp;
+			Math.abs(top - rect.top) &lt; 0.5 &amp;&amp;
+			Math.abs(width - rect.width) &lt; 0.5 &amp;&amp;
+			Math.abs(height - rect.height) &lt; 0.5
+		) {
+			return null
+		}
+
+		return {
+			x: left - canvasRect.left,
+			y: top - canvasRect.top,
+			width,
+			height
+		}
+	}
+
+	return { attach, detach }
+})()
+<span class="html-tag-delimiter">&lt;&#47;</span><span class="html-element-name">script</span><span class="html-tag-delimiter">&gt;</span>
+</pre>
+	</div>
+</div>
+

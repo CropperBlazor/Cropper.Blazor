@@ -1,52 +1,105 @@
-﻿@using Cropper.Blazor.Models;
+﻿@using Cropper.Blazor.Client.Enums
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Models
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
 
-<div class="img-container">
-    <CropperComponent @ref="cropperComponent"
-                      Src="images/Rivne.jpg"
-                      Options="cropperOptions"
+<div class="img-container" @ref="CropperContainer">
+    <CropperComponent Src="images/Rivne.jpg"
+                      Options="_cropperOptions"
+                      OnReadyEvent="OnCropReadyEvent"
                       Class="big-img" />
 </div>
 
 <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
     <MudTooltip Text="View Mode 0" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == CropperViewMode.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM0
         </MudButton>
     </MudTooltip>
     <MudTooltip Text="View Mode 1" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == CropperViewMode.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM1
         </MudButton>
     </MudTooltip>
     <MudTooltip Text="View Mode 2" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == CropperViewMode.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM2
         </MudButton>
     </MudTooltip>
     <MudTooltip Text="View Mode 3" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == CropperViewMode.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM3
         </MudButton>
     </MudTooltip>
 </MudButtonGroup>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private ElementReference CropperContainer;
+    private CropperViewMode ViewMode = CropperViewMode.Vm3;
 
-    private Options cropperOptions = new Options
-    {
-        ViewMode = ViewMode.Vm3
-    };
+    private readonly Options _cropperOptions = new Options();
 
-    public void SetViewMode(ViewMode viewMode)
+    public async Task SetViewModeAsync(CropperViewMode value)
     {
-        cropperOptions.ViewMode = viewMode;
-        cropperComponent?.Destroy();
-        cropperComponent?.InitCropper();
+        ViewMode = value;
+        await ApplyViewModeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await ApplyViewModeAsync();
+        }
+    }
+
+    private void OnCropReadyEvent(JSEventData<CropReadyEvent> readyEvent)
+    {
+        _ = ApplyViewModeAsync();
+    }
+
+    private async Task ApplyViewModeAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.cropperViewMode.attach", CropperContainer, (int)ViewMode);
+        }
+        catch (JSException)
+        {
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.cropperViewMode.detach", CropperContainer);
+        }
+        catch (JSException)
+        {
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+        finally
+        {
+            GC.SuppressFinalize(this);
+        }
     }
 }
 

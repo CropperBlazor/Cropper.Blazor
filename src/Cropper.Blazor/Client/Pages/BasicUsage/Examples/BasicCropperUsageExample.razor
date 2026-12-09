@@ -1,12 +1,24 @@
 ﻿@using Cropper.Blazor.Models
 
-<CropperComponent Class="big-img"
-                  Src="images/Rivne.jpg"
-                  Options="new Options()" />
+<div class="basic-usage-example">
+    <CropperComponent Class="big-img"
+                      Src="images/Rivne.jpg"
+                      Options="new Options()" />
+</div>
 
-@* Make sure the size of the image fits perfectly into the container *@
+@* Give Cropper.js v2 <cropper-canvas> a responsive height so it fills the container across devices *@
 <style>
-    .big-img {
+    .basic-usage-example {
+        width: 100%;
+    }
+
+    .basic-usage-example cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 420px);
+        width: 100%;
+    }
+
+    .basic-usage-example .big-img {
         max-height: 500px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;

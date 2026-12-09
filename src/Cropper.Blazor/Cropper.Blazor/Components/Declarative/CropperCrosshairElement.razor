@@ -1,0 +1,48 @@
+@namespace Cropper.Blazor.Components
+@inherits CropperDeclarativeElementBase
+@code {
+    /// <summary>
+    /// Optional parent selection element when nested inside <see cref="CropperSelectionElement"/>.
+    /// </summary>
+    [CascadingParameter]
+    public CropperSelectionElement? ParentSelection { get; set; }
+
+    /// <summary>
+    /// Center the crosshair element.
+    /// </summary>
+    [Parameter]
+    public bool? Centered { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        Models.CrosshairElementOptions options = new()
+        {
+            Centered = Centered
+        };
+
+        ApplyBaseOptions(options);
+
+        if (ParentSelection is not null)
+        {
+            ParentSelection.SetCrosshairElementOptions(options);
+        }
+        else
+        {
+            CropperComponent?.SetCrosshairElementOptions(options);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnDispose()
+    {
+        if (ParentSelection is not null)
+        {
+            ParentSelection.SetCrosshairElementOptions(null);
+        }
+        else
+        {
+            CropperComponent?.SetCrosshairElementOptions(null);
+        }
+    }
+}

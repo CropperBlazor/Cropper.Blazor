@@ -22,6 +22,24 @@ namespace Cropper.Blazor.Testing
             return field!.GetValue(instance)!;
         }
 
+        /// <summary>
+        /// Uses reflection to set the field value on an object.
+        /// </summary>
+        /// <param name="instance">The instance object.</param>
+        /// <param name="fieldName">The field's name which is to be updated.</param>
+        /// <param name="value">The value to assign.</param>
+        public static void SetInstanceField(this object instance, string fieldName, object? value)
+        {
+            BindingFlags bindFlags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
+                | BindingFlags.Static;
+
+            Type type = instance.GetType();
+            FieldInfo? field = type.GetField(fieldName, bindFlags);
+
+            ArgumentNullException.ThrowIfNull(field);
+            field.SetValue(instance, value);
+        }
+
         public static TAttribute GetCustomAttribute<TAttribute>(this MethodInfo methodInfo)
             where TAttribute : Attribute
         {

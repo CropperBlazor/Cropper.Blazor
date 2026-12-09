@@ -1,0 +1,8 @@
+<Project>
+	<PropertyGroup>
+		<NuGetAudit>true</NuGetAudit>
+		<NuGetAuditLevel>moderate</NuGetAuditLevel>
+		<Deterministic>true</Deterministic>
+	</PropertyGroup>
+</Project>
+

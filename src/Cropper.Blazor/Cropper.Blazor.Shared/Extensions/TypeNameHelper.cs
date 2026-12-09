@@ -1,13 +1,12 @@
-﻿using System.Text;
+using System.Collections.Frozen;
+using System.Text;
 
 namespace Cropper.Blazor.Shared.Extensions
 {
     // Adapted from https://github.com/aspnet/Common/blob/dev/shared/Microsoft.Extensions.TypeNameHelper.Sources/TypeNameHelper.cs
     public static class TypeNameHelper
     {
-        public static string GetTypeDisplayName(this Type type) => GetTypeDisplay(type, false);
-
-        public static readonly Dictionary<Type, string> BuiltInTypeNames = new Dictionary<Type, string>
+        internal static readonly FrozenDictionary<Type, string> BuiltInTypeNames = new Dictionary<Type, string>
         {
             { typeof(void), "void" },
             { typeof(bool), "bool" },
@@ -25,16 +24,9 @@ namespace Cropper.Blazor.Shared.Extensions
             { typeof(uint), "uint" },
             { typeof(ulong), "ulong" },
             { typeof(ushort), "ushort" }
-        };
+        }.ToFrozenDictionary();
 
-        public static readonly Dictionary<string, string> FSharpTypeNames = new Dictionary<string, string>
-        {
-            { "Unit", "void" },
-            { "FSharpOption", "Option" },
-            { "FSharpAsync", "Async" },
-            { "FSharpOption`1", "Option" },
-            { "FSharpAsync`1", "Async" }
-        };
+        public static string GetTypeDisplayName(this Type type) => GetTypeDisplay(type, false);
 
         /// <summary>
         /// Pretty print a type name.
@@ -42,6 +34,7 @@ namespace Cropper.Blazor.Shared.Extensions
         /// <param name="type">The <see cref="Type"/>.</param>
         /// <param name="fullName"><c>true</c> to print a fully qualified name.</param>
         /// <param name="includeGenericParameterNames"><c>true</c> to include generic parameter names.</param>
+        /// <param name="genericArgumentFormatter">Optional formatter for generic type names and arguments.</param>
         /// <returns>The pretty printed type name.</returns>
         public static string GetTypeDisplay(Type type, bool fullName = true, bool includeGenericParameterNames = false, Func<string, string>? genericArgumentFormatter = null)
         {
@@ -99,11 +92,6 @@ namespace Cropper.Blazor.Shared.Extensions
             {
                 builder.Append(type.Name);
             }
-            else if (type.Assembly.ManifestModule.Name == "FSharp.Core.dll"
-                && FSharpTypeNames.TryGetValue(type.Name, out builtInName))
-            {
-                builder.Append(builtInName);
-            }
             else if (type.IsGenericParameter)
             {
                 if (options.IncludeGenericParameterNames)
@@ -133,6 +121,10 @@ namespace Cropper.Blazor.Shared.Extensions
                 if (innerType.GetElementType() is { } inner)
                 {
                     innerType = inner;
+                }
+                else
+                {
+                    break;
                 }
             }
 
@@ -180,28 +172,16 @@ namespace Cropper.Blazor.Shared.Extensions
                 return;
             }
 
-            if (type.Assembly.ManifestModule.Name == "FSharp.Core.dll"
-                && FSharpTypeNames.TryGetValue(type.Name, out var builtInName))
+            if (options.GenericArgumentFormatter is not null)
             {
-                builder.Append(builtInName);
-            }
-            else if (options.GenericArgumentFormatter is not null)
-            {
-                builder.Append(options.GenericArgumentFormatter(type.Name.Substring(0, type.Name.IndexOf('`'))));
+                builder.Append(options.GenericArgumentFormatter(type.Name.Substring(0, genericPartIndex)));
             }
             else
             {
                 builder.Append(type.Name, 0, genericPartIndex);
             }
 
-            if (options.GenericArgumentFormatter is not null)
-            {
-                builder.Append("<a target=\"_blank\"><</a>");
-            }
-            else
-            {
-                builder.Append('<');
-            }
+            builder.Append(options.GenericArgumentFormatter is not null ? "&lt;" : "<");
 
             for (var i = offset; i < length; i++)
             {
@@ -217,10 +197,11 @@ namespace Cropper.Blazor.Shared.Extensions
                     builder.Append(' ');
                 }
             }
-            builder.Append('>');
+
+            builder.Append(options.GenericArgumentFormatter is not null ? "&gt;" : ">");
         }
 
-        private struct DisplayNameOptions
+        private readonly struct DisplayNameOptions
         {
             public DisplayNameOptions(bool fullName, bool includeGenericParameterNames, Func<string, string>? genericArgumentFormatter = null)
             {

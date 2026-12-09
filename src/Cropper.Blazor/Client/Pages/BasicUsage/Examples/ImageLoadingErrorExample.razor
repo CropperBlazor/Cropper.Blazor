@@ -1,17 +1,19 @@
 ﻿@using Cropper.Blazor.Models
 
-<CropperComponent Src="incorrect-image-link"
-                  ErrorLoadImageSrc="images/error300px.png"
-                  IsErrorLoadImage="@IsErrorLoadImage"
-                  OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                  Options="new Options()" />
+<div class="image-loading-error-example">
+    <CropperComponent Src="incorrect-image-link"
+                      ErrorLoadImageSrc="images/error300px.png"
+                      IsErrorLoadImage="@IsErrorLoadImage"
+                      OnErrorLoadImageEvent="OnErrorLoadImageEvent"
+                      Options="new Options()" />
 
-<CropperComponent Src="incorrect-image-link"
-                  ErrorLoadImageSrc="images/error300px.png"
-                  ErrorLoadImageClass="error-image"
-                  IsErrorLoadImage="@IsErrorLoadImage"
-                  OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                  Options="new Options()" />
+    <CropperComponent Src="incorrect-image-link"
+                      ErrorLoadImageSrc="images/error300px.png"
+                      ErrorLoadImageClass="error-image"
+                      IsErrorLoadImage="@IsErrorLoadImage"
+                      OnErrorLoadImageEvent="OnErrorLoadImageEvent"
+                      Options="new Options()" />
+</div>
 @code
 {
     private bool IsErrorLoadImage { get; set; } = false;
@@ -26,7 +28,21 @@
 }
 
 <style>
+    .image-loading-error-example {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        width: 100%;
+    }
+
+    .image-loading-error-example img {
+        height: auto;
+        max-width: 100%;
+    }
+
     .error-image {
         filter: grayscale(100%);
+        height: auto;
+        max-width: 100%;
     }
 </style>

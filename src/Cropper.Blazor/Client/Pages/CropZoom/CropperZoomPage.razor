@@ -1,6 +1,9 @@
-﻿@page "/examples/zooming"
+@page "/examples/zooming"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Models;
 @using Cropper.Blazor.Client.Pages.CropZoom.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Zoom - Cropper.Blazor"
            Overview="Zoom Cropper.Blazor."
@@ -33,17 +36,22 @@
                 <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small" />
                 <MudText Class="ml-2" style="line-height: normal;">How to crop a new area after zooming in or zooming out?</MudText>
             </div>
-            <MudText Class="ml-7 mt-2">Just <b>double-click</b> your mouse to enter crop mode.</MudText>
+            <MudText Class="ml-7 mt-2">
+                In Cropper.js v2, zooming with the mouse wheel or touch pinch keeps the active selection ready for editing.
+                Drag directly inside or on the handles of <CodeInline>&lt;cropper-selection&gt;</CodeInline> to adjust the crop region,
+                or switch canvas drag behavior at any time using <CodeInline>SetDragMode(DragMode.Crop)</CodeInline> and
+                <CodeInline>SetDragMode(DragMode.Move)</CodeInline>.
+            </MudText>
         </DocsPageSection>
 
         <DocsPageSection>
             <SectionHeader Title="Zoomable">
                 <Description>
                     You can use <CodeInline>Zoomable</CodeInline> boolean field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to zoom the image.
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to zoom the image.
                     <br><br>
                     You can use <CodeInline>ZoomOnTouch</CodeInline> boolean field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to enable/disable to
                     zoom the image by <b>dragging touch</b>.
                     <br><br>
                     Boolean field <CodeInline>ZoomOnWheel</CodeInline> used to enable/disable
@@ -59,10 +67,10 @@
             <SectionHeader Title="Wheel Zoom Ratio">
                 <Description>
                     Use decimal field <CodeInline>WheelZoomRatio</CodeInline> in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> cropper component property
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> cropper component property
                     to define zoom ratio when zooming the image by <b>mouse wheeling</b>.
                     <br><br>
-                    By default, <CodeInline>WheelZoomRatio</CodeInline> is 0,1.
+                    By default, <CodeInline>WheelZoomRatio</CodeInline> is 0.1.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(WheelZoomRatioExample)">
@@ -96,13 +104,13 @@
         <DocsPageSection>
             <SectionHeader Title="Absolute Zoom">
                 <Description>
-                    For zoom the canvas (image wrapper) with a <b>relative</b> ratio
-                    use <CodeInline Class="docs-code-warning">ZoomTo(<CodeInline>ratio, pivotX, pivotY</CodeInline>)</CodeInline>
-                    method, where <CodeInline>ratio</CodeInline>
-                    parameter is <b>positive (ratio &gt; 0) decimal</b> number. <CodeInline>pivotX</CodeInline> and <CodeInline>pivotY</CodeInline>
-                    parameters is the decimal coordinates of the center point for zooming, base on the top left corner of the cropper container.
+                    To zoom the canvas (image wrapper) with an <b>absolute</b> ratio,
+                    use the <CodeInline Class="docs-code-warning">ZoomTo(<CodeInline>ratio, pivotX, pivotY</CodeInline>)</CodeInline>
+                    method, where the <CodeInline>ratio</CodeInline>
+                    parameter is a <b>positive (ratio &gt; 0) decimal</b> number. The <CodeInline>pivotX</CodeInline> and <CodeInline>pivotY</CodeInline>
+                    parameters are the decimal coordinates of the center point for zooming, based on the top-left corner of the cropper container.
                     <br><br>
-                    In the example, іmage zoomed to 50% from the center of the container.
+                    In the example, the image is zoomed to 50% from the center of the container.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(AbsoluteZoomExample)">
@@ -113,20 +121,17 @@
         <DocsPageSection>
             <SectionHeader Title="Min & Max Zoom Ratio">
                 <Description>
-                    You can override the <CodeInline Class="docs-code-tertiary">OnZoomEvent</CodeInline> to establish minimum and/or
-                    maximum ratio limits for zooming the canvas by preventing the default logic.
+                    You can enforce per-instance minimum and/or maximum zoom ratio limits in Cropper.Blazor v2 by calling
+                    <CodeInline Class="docs-code-warning">cropper.setZoomLimits(cropperComponentId, minZoomRatio, maxZoomRatio)</CodeInline>
+                    via <CodeInline>IJSRuntime</CodeInline>.
                     <br>
-                    To override the <CodeInline Class="docs-code-tertiary">OnZoomEvent</CodeInline> event, you need to use
-                    <b>JavaScript</b>, in which you assign a new function to the
-                    <CodeInline>window</CodeInline>.<CodeInline>cropper</CodeInline>.<CodeInline Class="docs-code-warning">onZoom</CodeInline> event.
-                    An example of an event override is shown below.
-                    <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Make sure that the <b>current Zoom Ratio</b> value is less than the minimum value,
-                        otherwise this setting may not work correctly.
+                    When active, wheel and programmatic zoom operations are clamped automatically for that specific cropper instance.
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        If the current zoom ratio is outside your newly configured bounds, call <CodeInline>ZoomTo(...)</CodeInline> to bring the image into range before or after calling <CodeInline>cropper.setZoomLimits</CodeInline>.
                     </MudAlert>
                 </Description>
             </SectionHeader>
-            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(MinMaxZoomRatioExample)), new CodeFile("script.js", typeof(MinMaxZoomRatio_Script))})">
+            <SectionContent Codes="@(new[] {new CodeFile("Cropper.razor", typeof(MinMaxZoomRatioExample)), new CodeFile("SetZoomLimits.cs", typeof(MinMaxZoomRatio_Script))})">
                 <MinMaxZoomRatioExample />
             </SectionContent>
         </DocsPageSection>

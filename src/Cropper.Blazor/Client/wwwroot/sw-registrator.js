@@ -6,17 +6,24 @@ window.updateAvailable = new Promise((resolve, reject) => {
     return
   }
 
-  navigator.serviceWorker.register('/service-worker.min.js')
-    .then(registration => {
-      console.info(`Service worker registration successful (scope: ${registration.scope})`)
+  let lastUpdateCheck = Date.now()
+  const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000
 
-      setInterval(() => {
-        registration.update()
-      }, 60 * 1000) // 60000ms -> check each minute
+  navigator.serviceWorker.register('service-worker.min.js')
+    .then(registration => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck >= UPDATE_CHECK_INTERVAL_MS) {
+          lastUpdateCheck = Date.now()
+          registration.update().catch(() => {})
+        }
+      })
 
       registration.onupdatefound = () => {
-        console.info(`Service worker onupdatefound event`)
         const installingServiceWorker = registration.installing
+        if (!installingServiceWorker) {
+          return
+        }
+
         installingServiceWorker.onstatechange = () => {
           if (installingServiceWorker.state === 'installed') {
             resolve(!!navigator.serviceWorker.controller)
@@ -29,9 +36,7 @@ window.updateAvailable = new Promise((resolve, reject) => {
       reject(error)
     })
 
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      console.log('Service worker controller changed, reloading page')
-      window.location.reload()
-      resolve(true)
-    });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    resolve(true)
+  })
 })

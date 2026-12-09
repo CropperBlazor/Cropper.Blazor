@@ -1,0 +1,41 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+
+@* 1. Zero-copy Object URL export (1 round-trip, zero MemoryStream allocation via GetObjectUrlAsync) *@
+using ImageReceiver objectUrlReceiver = await cropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync(
+    getCroppedCanvasOptions,
+    type: "image/png",
+    number: 1f);
+string previewBlobUrl = await objectUrlReceiver.GetObjectUrlAsync();
+
+// Or export an active/indexed selection directly as a zero-copy Object URL in a single hop:
+using ImageReceiver selectionUrlReceiver = await cropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+    selectionIndex: 0,
+    getCroppedCanvasOptions,
+    type: "image/webp",
+    number: 0.9f);
+string selectionBlobUrl = await selectionUrlReceiver.GetObjectUrlAsync();
+
+// Release previous blob: URL off the UI thread (zero-interop no-op for null/non-blob URLs)
+await UrlImageInterop.RevokeObjectUrlAsync(previousBlobUrl);
+// Or revoke directly from an &lt;img @@ref="previewImg" /&gt; without transferring the URL string back to JS
+await UrlImageInterop.RevokeObjectUrlFromElementAsync(previewImg);
+
+@* 2. Pull-based CroppedCanvasReceiver (no callback required; disposing/canceling disposes late JS handles) *@
+using CroppedCanvasReceiver canvasReceiver = await cropperComponent.GetCroppedCanvasInBackgroundAsync(
+    getCroppedCanvasOptions);
+using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
+using ImageReceiver canvasUrlReceiver = await cropperComponent.GetCanvasObjectUrlInBackgroundAsync(
+    croppedCanvas,
+    type: "image/webp",
+    number: 0.9f);
+string canvasBlobUrl = await canvasUrlReceiver.GetObjectUrlAsync();
+
+@* 3. Bounded-backpressure binary streaming (auto-applies 30 KB smart chunking on Blazor Server) *@
+using ImageReceiver bytesReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
+    getCroppedCanvasOptions,
+    type: "image/png",
+    number: 1f,
+    maximumReceiveChunkSize: null);
+using MemoryStream pngStream = await bytesReceiver.GetImageChunkStreamAsync();
+byte[] pngBytes = pngStream.ToArray();
+

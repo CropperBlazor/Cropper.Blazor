@@ -5,8 +5,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 on:
   pull_request:
+    types: [opened, synchronize, reopened]
     branches-ignore:
       - master
     paths-ignore:
@@ -18,7 +22,7 @@ jobs:
       id-token: write
       contents: read
     name: Check code quality
-    uses: CropperBlazor/Cropper.Blazor/.github/workflows/build-test-template.yml@dev
+    uses: ./.github/workflows/build-test-template.yml
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     with:
@@ -27,72 +31,278 @@ jobs:
   es-linting:
     permissions:
       contents: read
-    needs: code-quality-check
-    name: ESLint - TypeScript Linting
+    name: ESLint & TypeScript Linting
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Install npm dependencies
-        run: npm install
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            src/Cropper.Blazor/Cropper.Blazor/package.json
+            src/Cropper.Blazor/Cropper.Blazor.Tests/package.json
 
-      - name: Run ESLint
+      - name: Install npm dependencies (library & tests)
+        run: |
+          (cd src/Cropper.Blazor/Cropper.Blazor && npm install --prefer-offline --no-audit --no-fund) &
+          pid1=$!
+          (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm install --prefer-offline --no-audit --no-fund) &
+          pid2=$!
+          wait "$pid1"
+          wait "$pid2"
+
+      - name: Run ESLint (library eslint.config.cjs)
         run: npm run lint
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
-  code-linting:
+      - name: TypeScript type check (library)
+        run: npx tsc --noEmit
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: TypeScript type check (tests)
+        run: npx tsc --noEmit
+        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
+
+  web-linting:
     permissions:
-      # To write linting fixes
-      contents: write
-      # To write Super-linter status checks
-      statuses: write
-    name: Code linting
+      contents: read
+    name: Web Linting (Stylelint, HTMLHint, JSCPD, JSON)
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      STYLELINT_VERSION: '18.2.0'
+      STYLELINT_CONFIG_STANDARD_VERSION: '41.1.0'
+      STYLELINT_CONFIG_STANDARD_SCSS_VERSION: '18.0.0'
+      HTMLHINT_VERSION: '1.9.2'
+      JSCPD_VERSION: '5.4.3'
     steps:
       - name: Checkout code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
-          # super-linter needs the full git history to get the
-          # list of files that changed across commits
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Cache web linter npm packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-web-linters-sl${{ env.STYLELINT_VERSION }}-std${{ env.STYLELINT_CONFIG_STANDARD_VERSION }}-scss${{ env.STYLELINT_CONFIG_STANDARD_SCSS_VERSION }}-hh${{ env.HTMLHINT_VERSION }}-jscpd${{ env.JSCPD_VERSION }}-${{ hashFiles('.github/linters/.stylelintrc.json', '.github/linters/.htmlhintrc', '.github/linters/.jscpd.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-web-linters-sl${{ env.STYLELINT_VERSION }}-std${{ env.STYLELINT_CONFIG_STANDARD_VERSION }}-scss${{ env.STYLELINT_CONFIG_STANDARD_SCSS_VERSION }}-hh${{ env.HTMLHINT_VERSION }}-jscpd${{ env.JSCPD_VERSION }}-
+            ${{ runner.os }}-npm-web-linters-
+
+      - name: Run Stylelint (CSS & SCSS)
+        run: >
+          npx --yes
+          -p "stylelint@$STYLELINT_VERSION"
+          -p "stylelint-config-standard@$STYLELINT_CONFIG_STANDARD_VERSION"
+          -p "stylelint-config-standard-scss@$STYLELINT_CONFIG_STANDARD_SCSS_VERSION"
+          -- node .github/linters/run-stylelint.cjs
+
+      - name: Run HTMLHint
+        run: >
+          npx --yes "htmlhint@$HTMLHINT_VERSION"
+          --config .github/linters/.htmlhintrc
+          "src/Cropper.Blazor/Client/wwwroot/*.html"
+
+      - name: Run JSCPD (Copy-Paste Detector)
+        run: >
+          npx --yes "jscpd@$JSCPD_VERSION"
+          --config .github/linters/.jscpd.json
+          src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Validate JSON files & Git merge conflict markers
+        run: node .github/linters/check-json-and-conflicts.cjs
+
+  dotnet-linting:
+    permissions:
+      contents: read
+    name: .NET & EditorConfig Linting
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EDITORCONFIG_CHECKER_VERSION: '7.0.0'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            11.0.x
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Cache EditorConfig Checker npm package
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-editorconfig-checker-v${{ env.EDITORCONFIG_CHECKER_VERSION }}-${{ hashFiles('.editorconfig') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-editorconfig-checker-v${{ env.EDITORCONFIG_CHECKER_VERSION }}-
+            ${{ runner.os }}-npm-editorconfig-checker-
+
+      - name: Restore solution
+        run: dotnet restore Cropper.Blazor.sln
+        working-directory: src/Cropper.Blazor
+
+      - name: Verify .NET whitespace formatting (.editorconfig)
+        run: dotnet format whitespace Cropper.Blazor.sln --verify-no-changes --no-restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Verify .NET unused & sorted usings (IDE0005)
+        run: dotnet format style Cropper.Blazor.sln --diagnostics IDE0005 --verify-no-changes --no-restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Run EditorConfig Checker (non-C# files)
+        run: >
+          npx --yes "editorconfig-checker@$EDITORCONFIG_CHECKER_VERSION"
+          -exclude '(^|/|\\)(\.vs|\.idea|node_modules|bin|obj|TestResults|Reports|coverage|examples|\.git)(/|\\)|\.cs$|\.min\.(js|css)$|\.generated\.cs$|Cropper\.Blazor\.Client\.css$|package-lock\.json$'
+
+  actions-and-yaml-linting:
+    permissions:
+      contents: read
+    name: Workflows & YAML Linting (actionlint, yamllint, zizmor)
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ACTIONLINT_VERSION: '1.7.12'
+      YAMLLINT_VERSION: '1.38.0'
+      ZIZMOR_VERSION: '1.33.1'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache YAML/Workflow linter tools
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.local/workflow-linters
+          key: ${{ runner.os }}-workflow-linters-al${{ env.ACTIONLINT_VERSION }}-yl${{ env.YAMLLINT_VERSION }}-zm${{ env.ZIZMOR_VERSION }}-${{ hashFiles('.github/linters/.yaml-lint.yml', '.github/linters/.zizmor.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-workflow-linters-al${{ env.ACTIONLINT_VERSION }}-yl${{ env.YAMLLINT_VERSION }}-zm${{ env.ZIZMOR_VERSION }}-
+
+      - name: Run actionlint
+        run: |
+          mkdir -p ~/.local/workflow-linters
+          if [ ! -x ~/.local/workflow-linters/actionlint ]; then
+            curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+              | tar -xz -C ~/.local/workflow-linters actionlint
+          fi
+          ~/.local/workflow-linters/actionlint
+
+      - name: Install & run yamllint and zizmor
+        run: |
+          if [ ! -x ~/.local/workflow-linters/venv/bin/yamllint ] || [ ! -x ~/.local/workflow-linters/venv/bin/zizmor ]; then
+            python -m venv ~/.local/workflow-linters/venv
+            ~/.local/workflow-linters/venv/bin/pip install --quiet \
+              "yamllint==${YAMLLINT_VERSION}" \
+              "zizmor==${ZIZMOR_VERSION}"
+          fi
+          ~/.local/workflow-linters/venv/bin/yamllint -c .github/linters/.yaml-lint.yml .github/workflows/
+          ~/.local/workflow-linters/venv/bin/zizmor --offline --config .github/linters/.zizmor.yaml .github/workflows/
+
+  gitleaks-linting:
+    permissions:
+      contents: read
+    name: Security Linting (Gitleaks)
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Super-Linter
-        uses: super-linter/super-linter@v8.2.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Cache Gitleaks binary
+        uses: actions/cache@v5
+        with:
+          path: ~/.local/gitleaks
+          key: ${{ runner.os }}-gitleaks-v8.24.2
+          restore-keys: |
+            ${{ runner.os }}-gitleaks-
 
-          OUTPUT_FOLDER: Reports
-          OUTPUT_DETAILS: detailed
-          LOG_LEVEL: WARN
+      - name: Run Gitleaks (MIT CLI)
+        run: |
+          mkdir -p ~/.local/gitleaks
+          if [ ! -x ~/.local/gitleaks/gitleaks ]; then
+            curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz \
+              | tar -xz -C ~/.local/gitleaks gitleaks
+          fi
+          ~/.local/gitleaks/gitleaks detect --source . --no-banner --redact
 
-          VALIDATE_ALL_CODEBASE: true
-          VALIDATE_YAML: false
-          VALIDATE_MARKDOWN: false
-          VALIDATE_JAVASCRIPT_PRETTIER: false
-          VALIDATE_BIOME_FORMAT: false
-          VALIDATE_BIOME_LINT: false
-          VALIDATE_DOTNET_SLN_FORMAT_STYLE: false
-          VALIDATE_DOTNET_SLN_FORMAT_ANALYZERS: false
-          VALIDATE_NATURAL_LANGUAGE: false
-          VALIDATE_CSS_PRETTIER: false
-          VALIDATE_HTML_PRETTIER: false
-          VALIDATE_MARKDOWN_PRETTIER: false
-          VALIDATE_YAML_PRETTIER: false
-          VALIDATE_JSON_PRETTIER: false
-          VALIDATE_TYPESCRIPT_PRETTIER: false
-          VALIDATE_TYPESCRIPT_ES: false
+  checkov-linting:
+    permissions:
+      contents: read
+    name: Security Linting (Checkov)
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHECKOV_VERSION: '3.4.14'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-          FILTER_REGEX_EXCLUDE: '(\W|^)(obj/|bin/|node_modules/|webpack\.config\.js)|(\W|^).*([.]min[.]css)($)|(\W|^).*([.]min[.]js)($)'
-          FILTER_REGEX_INCLUDE: "/github/workspace/src/Cropper.Blazor/.*|/github/workspace/.github/.*"
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
 
-          JSCPD_CONFIG_FILE: ".jscpd.json"
-          HTML_FILE_NAME: ".htmlhintrc"
-          CSS_FILE_NAME: ".stylelintrc.json"
-          GITHUB_ACTIONS_ZIZMOR_CONFIG_FILE: ".zizmor.yaml"
-          YAML_CONFIG_FILE: ".yaml-lint.yml"
+      - name: Cache Checkov virtualenv & pip cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.local/checkov-venv
+          key: ${{ runner.os }}-checkov-v${{ env.CHECKOV_VERSION }}-${{ hashFiles('.github/linters/.checkov.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-checkov-v${{ env.CHECKOV_VERSION }}-
+
+      - name: Run Checkov
+        run: |
+          if [ ! -x ~/.local/checkov-venv/bin/checkov ]; then
+            python -m venv ~/.local/checkov-venv
+            ~/.local/checkov-venv/bin/pip install --quiet "checkov==${CHECKOV_VERSION}"
+          fi
+          ~/.local/checkov-venv/bin/checkov -d .github/workflows --config-file .github/linters/.checkov.yaml

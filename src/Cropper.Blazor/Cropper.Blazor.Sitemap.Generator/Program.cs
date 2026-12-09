@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Globalization;
 using System.Xml;
 using Cropper.Blazor.Shared.Models;
 using Cropper.Blazor.Sitemap.Generator;
@@ -43,7 +44,7 @@ public class Program
             }
         }
 
-        if (duplicatedUrls.Any())
+        if (duplicatedUrls.Count > 0)
         {
             throw new ArgumentException($"Duplicated URLs: {string.Join(", ", duplicatedUrls)}");
         }
@@ -66,9 +67,9 @@ public class Program
                 xmlDoc,
                 root,
                 entry.Url,
-                entry.LastModified.ToString("yyyy-MM-ddTHH:mm:sszzz"),
+                entry.LastModified.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture),
                 entry.ChangeFrequency.GetDescription(),
-                entry.Priority.ToString());
+                entry.Priority.ToString("0.0", CultureInfo.InvariantCulture));
         }
 
         // Save the XML document to a file in the /wwwroot folder

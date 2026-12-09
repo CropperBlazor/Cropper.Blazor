@@ -1,0 +1,31 @@
+@using Cropper.Blazor.Models
+
+<MudPaper Class="pa-3 d-flex flex-column gap-3 cropped-image-quality" Outlined="true" data-testid="cropped-image-quality-panel">
+    <div>
+        <MudText Typo="Typo.subtitle2">Cropped image quality &amp; format</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">Control output format, background fill, quality, smoothing, and size bounds before exporting.</MudText>
+    </div>
+
+    <div class="cropped-image-quality-grid">
+        <MudSelect T="string" Label="Format" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMimeType" ValueChanged="CroppedImageMimeTypeChanged" data-testid="cropped-image-format">
+            <MudSelectItem Value="@("image/png")">PNG (Lossless / Alpha)</MudSelectItem>
+            <MudSelectItem Value="@("image/jpeg")">JPEG (Lossy)</MudSelectItem>
+            <MudSelectItem Value="@("image/webp")">WebP (Alpha / Compact)</MudSelectItem>
+        </MudSelect>
+        <MudSelect T="string" Label="Fill color" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageFillColor" ValueChanged="CroppedImageFillColorChanged" data-testid="cropped-image-fill-color">
+            <MudSelectItem Value="@("transparent")">Transparent</MudSelectItem>
+            <MudSelectItem Value="@("#ffffff")">White (#ffffff)</MudSelectItem>
+            <MudSelectItem Value="@("#000000")">Black (#000000)</MudSelectItem>
+        </MudSelect>
+        <MudNumericField T="double" Label="Quality" Min="0.1" Max="1" Step="0.05" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageQuality" ValueChanged="CroppedImageQualityChanged" data-testid="cropped-image-quality" />
+        <MudSelect T="ImageSmoothingQuality" Label="Smoothing" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageSmoothingQuality" ValueChanged="CroppedImageSmoothingQualityChanged" data-testid="cropped-image-smoothing-quality" data-current-smoothing-quality="@CroppedImageSmoothingQuality">
+            <MudSelectItem Value="ImageSmoothingQuality.Low" data-testid="cropped-image-smoothing-quality-low">Low</MudSelectItem>
+            <MudSelectItem Value="ImageSmoothingQuality.Medium" data-testid="cropped-image-smoothing-quality-medium">Medium</MudSelectItem>
+            <MudSelectItem Value="ImageSmoothingQuality.High" data-testid="cropped-image-smoothing-quality-high">High</MudSelectItem>
+        </MudSelect>
+        <MudNumericField T="decimal?" Label="Min width" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMinimumWidth" ValueChanged="CroppedImageMinimumWidthChanged" data-testid="cropped-image-min-width" />
+        <MudNumericField T="decimal?" Label="Max width" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMaximumWidth" ValueChanged="CroppedImageMaximumWidthChanged" data-testid="cropped-image-max-width" />
+        <MudNumericField T="decimal?" Label="Min height" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMinimumHeight" ValueChanged="CroppedImageMinimumHeightChanged" data-testid="cropped-image-min-height" />
+        <MudNumericField T="decimal?" Label="Max height" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMaximumHeight" ValueChanged="CroppedImageMaximumHeightChanged" data-testid="cropped-image-max-height" />
+    </div>
+</MudPaper>

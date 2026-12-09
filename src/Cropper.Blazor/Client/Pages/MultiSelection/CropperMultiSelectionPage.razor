@@ -1,0 +1,46 @@
+@page "/examples/multiselection"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.MultiSelection.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Multi-Selection - Cropper.Blazor"
+           Overview="Create, manage, style, preview, and export multiple simultaneous crop selections in Cropper.Blazor v2 with indexed CropperViewer cards and zero-copy background Object URLs."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Multi-Selection",
+                "Multiple selections",
+                "CreateSelectionAsync",
+                "RemoveSelectionByIndexAsync",
+                "SetSelectionShapeByIndexAsync",
+                "GetSelectionCanvasObjectUrlByIndexInBackgroundAsync",
+                "CropperViewer SelectionIndex"
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Multi-Selection"
+                    SubTitle="Work with multiple simultaneous crop regions, live indexed CropperViewer previews, per-selection shapes, and zero-copy background exports." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Interactive Multi-Selection Manager &amp; Indexed CropperViewer Cards">
+                <Description>
+                    Enable multiple selections via <CodeInline>SelectionElementOptions.Multiple = true</CodeInline> and cap the total count with
+                    <CodeInline>Options.SelectionMaximumCount</CodeInline>. Programmatically add or remove regions using
+                    <CodeInline>CreateSelectionAsync</CodeInline> and <CodeInline>RemoveSelectionByIndexAsync</CodeInline>, style individual selections with
+                    <CodeInline>SetSelectionShapeByIndexAsync</CodeInline>, bind live preview cards with
+                    <CodeInline>&lt;CropperViewer SelectionIndex="index" ActiveSelectionVersion="_selectionVersion" /&gt;</CodeInline>,
+                    and export every selection in one click using
+                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(InteractiveMultiSelectionExample)">
+                <InteractiveMultiSelectionExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+

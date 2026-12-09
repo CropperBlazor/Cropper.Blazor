@@ -1,0 +1,216 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="zero-copy-crop-btn"
+                disabled="@IsExporting"
+                @onclick="GetCroppedCanvasObjectUrlAsync">
+            @(IsExporting ? "Exporting..." : "Get cropped Object URL (zero-copy)")
+        </button>
+
+        @if (!string.IsNullOrEmpty(CroppedObjectUrl))
+        {
+            <button type="button"
+                    class="crop-btn crop-btn-secondary"
+                    data-testid="revoke-element-url-btn"
+                    @onclick="ClearAndRevokeFromElementAsync">
+                Clear &amp; Revoke from Element
+            </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box" data-testid="zero-copy-status">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(CroppedObjectUrl))
+    {
+        <img @ref="PreviewImageElement"
+             class="crop-preview-img"
+             data-testid="zero-copy-crop-img"
+             src="@CroppedObjectUrl"
+             alt="Zero-copy cropped preview" />
+    }
+</div>
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        border-color: var(--mud-palette-lines-default);
+    }
+
+    .crop-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private CropperComponent? CropperComponentRef;
+    private ElementReference PreviewImageElement;
+    private string? CroppedObjectUrl;
+    private string? StatusMessage;
+    private bool IsExporting;
+
+    public async Task GetCroppedCanvasObjectUrlAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        StatusMessage = null;
+
+        GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
+        {
+            MaxHeight = 4096,
+            MaxWidth = 4096,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        string? previousUrl = CroppedObjectUrl;
+
+        try
+        {
+            // Zero-copy, non-blocking export: browser encodes Blob off the UI thread and returns only a ~70-byte blob: URL in 1 round-trip.
+            using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasObjectUrlInBackgroundAsync(
+                getCroppedCanvasOptions,
+                "image/png",
+                1);
+
+            CroppedObjectUrl = await imageReceiver.GetObjectUrlAsync();
+            StatusMessage = $"Delivered lightweight Object URL ({CroppedObjectUrl.Length} chars, zero image bytes transferred across interop).";
+
+            // Non-blocking revocation of the previous blob: URL (zero-interop no-op for null/non-blob URLs).
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Image export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    public async Task ClearAndRevokeFromElementAsync()
+    {
+        if (!string.IsNullOrEmpty(CroppedObjectUrl))
+        {
+            // Zero-string-transfer revoke: JS reads previewImageElement.src directly and revokes it off the UI thread.
+            await UrlImageInterop.RevokeObjectUrlFromElementAsync(PreviewImageElement);
+            CroppedObjectUrl = null;
+            StatusMessage = "Revoked Object URL directly from the <img> element.";
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
+        GC.SuppressFinalize(this);
+    }
+}

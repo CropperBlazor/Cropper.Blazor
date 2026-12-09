@@ -1,60 +1,99 @@
-﻿@using Cropper.Blazor.Models;
+﻿@using Cropper.Blazor.Models
 
-<div class="wrapper">
-    <CropperComponent Class="big-img"
-                      Src="images/budir-church-bu-akirkja-iceland.jpg"
-                      @ref="cropperComponent"
-                      Options="new Options()" />
+<div class="overlay-cropper-example">
+    <div class="overlay-cropper-wrapper">
+        <CropperComponent Class="overlay-cropper-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          Options="new Options()" />
 
-    <div class="overlay-container">
-        <div class="overlay-component">
-            Overlay cropper component
-        </div>
+        @if (IsOverlayVisible)
+        {
+            <div class="overlay-container">
+                <button type="button" class="overlay-component" @onclick="ToggleOverlay">
+                    Overlay cropper component &mdash; click to interact
+                </button>
+            </div>
+        }
     </div>
+
+    <button type="button" class="overlay-toggle-button" @onclick="ToggleOverlay">
+        @(IsOverlayVisible ? "Hide overlay" : "Show overlay")
+    </button>
 </div>
+
+@code {
+    private bool IsOverlayVisible { get; set; } = true;
+
+    private void ToggleOverlay()
+    {
+        IsOverlayVisible = !IsOverlayVisible;
+    }
+}
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .wrapper {
-        position: relative;
-        height: fit-content;
-        width: fit-content;
+    .overlay-cropper-example {
         display: flex;
-    }
-
-    .overlay-container {
-        height: 100%;
-        position: absolute;
-        top: 0;
-        left: 0;
-        border-radius: 0.5rem;
+        flex-direction: column;
+        gap: 12px;
+        max-width: 720px;
         width: 100%;
-        overflow: hidden;
     }
 
-    .big-img {
+    .overlay-cropper-wrapper {
+        border-radius: 8px;
+        overflow: hidden;
+        position: relative;
+        width: 100%;
+    }
+
+    .overlay-cropper-wrapper cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 400px);
+        width: 100%;
+    }
+
+    .overlay-cropper-img {
         max-height: 400px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
-    .overlay-container .overlay-component {
+    .overlay-container {
         height: 100%;
+        inset: 0;
+        overflow: hidden;
+        position: absolute;
         width: 100%;
-        display: inline-block;
-        background-color: #007bff;
+        z-index: 2;
+    }
+
+    .overlay-container .overlay-component {
+        align-items: center;
+        backdrop-filter: blur(2px);
+        background-color: rgb(26 26 39 / 68%);
+        border: none;
         color: #fff;
+        cursor: pointer;
+        display: flex;
+        font-size: 16px;
+        font-weight: 500;
+        height: 100%;
+        justify-content: center;
+        padding: 16px;
+        text-align: center;
+        width: 100%;
+    }
+
+    .overlay-toggle-button {
+        align-self: flex-start;
+        background-color: var(--mud-palette-primary);
         border: none;
         border-radius: 5px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        text-decoration: none;
-        font-size: 16px;
+        color: var(--mud-palette-primary-text, #fff);
         cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 8px 16px;
     }
 </style>
-
-@code {
-    private CropperComponent? cropperComponent = null!;
-}

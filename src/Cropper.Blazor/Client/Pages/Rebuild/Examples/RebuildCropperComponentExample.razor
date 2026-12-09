@@ -1,18 +1,23 @@
-﻿@using Cropper.Blazor.Models
+﻿@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
 
 <div class="img-container">
     <CropperComponent Class="big-img"
-                      Src="@src"
+                      Src="@Src"
                       ErrorLoadImageSrc="@_errorLoadImageSrc"
                       ErrorLoadImageClass="cropper-error-load center"
                       IsAvailableInitCropper="@IsAvailableInitCropper"
                       IsErrorLoadImage="@IsErrorLoadImage"
                       OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                      @ref="cropperComponent"
+                      @ref="CropperComponentRef"
                       Options="new Options()" />
 </div>
 
-<InputFile id="imageRebuildInput" OnChange="RebuildImageAsync" accept="image/*" />
+<InputFile @ref="RebuildInputFile" id="imageRebuildInput" OnChange="RebuildImageAsync" accept="image/*" />
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
@@ -27,18 +32,21 @@
         width: 100%;
     }
 
-    /* These styles are just needed for a nice button and don't related with cropper component */
+    /* These styles are just needed for a nice button and don't relate to the cropper component */
     #imageRebuildInput {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
+        background-color: var(--mud-palette-primary);
         border: none;
         border-radius: 5px;
+        box-sizing: border-box;
+        color: var(--mud-palette-primary-text, #fff);
+        cursor: pointer;
+        display: inline-block;
+        font-size: 16px;
+        margin-top: 12px;
+        max-width: 100%;
+        padding: 10px 20px;
         text-align: center;
         text-decoration: none;
-        font-size: 16px;
-        cursor: pointer;
     }
 
     .cropper-error-load {
@@ -57,37 +65,66 @@
     private readonly string _errorLoadImageSrc = "not-found-image.jpg";
     private bool IsErrorLoadImage { get; set; } = false;
     private bool IsAvailableInitCropper { get; set; } = true;
-    private string src = "images/underwater-magic-world.jpeg";
-    private CropperComponent? cropperComponent = null!;
+    private string Src = "images/underwater-magic-world.jpeg";
+    private CropperComponent? CropperComponentRef = null!;
+    private InputFile? RebuildInputFile;
 
     public async Task RebuildImageAsync(InputFileChangeEventArgs inputFileChangeEventArgs)
     {
-        IBrowserFile imageFile = inputFileChangeEventArgs.File;
+        IBrowserFile? imageFile = inputFileChangeEventArgs.File;
 
         if (imageFile != null)
         {
-            string oldSrc = src;
+            string oldSrc = Src;
 
-            src = await cropperComponent!.GetImageUsingStreamingAsync(imageFile, imageFile.Size);
+            // Zero-copy background Object URL creation via ImageReceiver (falls back to chunked streaming when ElementReference is unavailable)
+            using ImageReceiver imageReceiver = RebuildInputFile?.Element is ElementReference inputElement
+                ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
+                : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
 
-            IsAvailableInitCropper = true;
-            IsErrorLoadImage = false;
+            try
+            {
+                Src = await imageReceiver.GetObjectUrlAsync();
+                IsAvailableInitCropper = true;
+                IsErrorLoadImage = false;
 
-            cropperComponent?.Destroy();
-            cropperComponent?.RevokeObjectUrlAsync(oldSrc);
+                if (CropperComponentRef is not null)
+                {
+                    await CropperComponentRef.DestroyAsync();
+                }
+
+                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+            }
+            catch (ImageProcessingException)
+            {
+                IsErrorLoadImage = true;
+            }
         }
     }
 
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
     {
         IsErrorLoadImage = true;
-        Destroy();
-        StateHasChanged();
+        _ = InvokeAsync(async () =>
+        {
+            await DestroyAsync();
+            StateHasChanged();
+        });
     }
 
-    private void Destroy()
+    private async Task DestroyAsync()
     {
-        cropperComponent?.Destroy();
-        cropperComponent?.RevokeObjectUrlAsync(src);
+        if (CropperComponentRef is not null)
+        {
+            await CropperComponentRef.DestroyAsync();
+        }
+
+        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        GC.SuppressFinalize(this);
     }
 }

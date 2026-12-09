@@ -47,9 +47,20 @@ namespace Cropper.MVC.With.Blazor.Server.Net7
             {
                 app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
+                app.UseHttpsRedirection();
             }
-            app.UseHttpsRedirection();
             app.UseStaticFiles();
+
+            app.Use(async (context, next) =>
+            {
+                if (string.Equals(context.Request.Path.Value, "/Blazor", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.Redirect("/Blazor/");
+                    return;
+                }
+
+                await next();
+            });
 
             app.UseRouting();
 
@@ -67,11 +78,11 @@ namespace Cropper.MVC.With.Blazor.Server.Net7
                 //  - Eliminates the possibility of conflicts with existing MVC routes.
                 //  - Ordinarily, Blazor takes over the default route (YourSite.com with no path) which can be problematic.
                 //    Our goal is to avoid interfering with existing MVC behavior.
-                // 
+                //
                 // Some day, if the entire MVC app is ever completely re-worked in Blazor, you could change this
                 // back to the typical settings, tweak a few other minor changes in _Host that support this, and perhaps have a party.
-                endpoints.MapBlazorHub("/Blazor/_blazor");
-                endpoints.MapFallbackToPage("~/Blazor/{*clientroutes:nonfile}", "/Blazor/_Host");
+                endpoints.MapBlazorHub();
+                endpoints.MapFallbackToPage("/Blazor/{*clientroutes:nonfile}", "/Blazor/_Host");
             });
         }
     }

@@ -1,0 +1,56 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  esbuild: {
+    sourcemap: "inline",
+  },
+  test: {
+    globals: true,
+    environment: "jsdom",
+    include: ["Cropper/**/*.coverage.test.ts"],
+    fileParallelism: true,
+    isolate: true,
+    pool: "forks",
+    coverage: {
+      provider: "istanbul",
+      enabled: false,
+      reportsDirectory: "./coverage",
+      reporter: ["text", "html", "cobertura", "json"],
+      thresholds: {
+        statements: 100,
+        branches: 100,
+        functions: 100,
+        lines: 100,
+      },
+      include: [
+        "Cropper/commands/cropperCanvasInteropCommands.ts",
+        "Cropper/commands/cropperDataInteropCommands.ts",
+        "Cropper/commands/cropperElementEventCommands.ts",
+        "Cropper/commands/cropperElementInteropCommands.ts",
+        "Cropper/commands/cropperImageInteropCommands.ts",
+        "Cropper/commands/cropperSelectionInteropCommands.ts",
+        "Cropper/commands/cropperViewerInteropCommands.ts",
+        "Cropper/constants/cropperInteropConstants.ts",
+        "Cropper/helpers/blob-helper.ts",
+        "Cropper/helpers/cropper-url-image-helper.ts",
+        "Cropper/helpers/cropperEventHelpers.ts",
+        "Cropper/helpers/cropperTemplateBuilder.ts",
+        "Cropper/helpers/dotNetInteropHelpers.ts",
+        "Cropper/services/cropperBackgroundExports.ts",
+        "Cropper/services/cropperDomEventBridge.ts",
+        "Cropper/services/cropperEventDispatcher.ts",
+        "Cropper/services/cropperInstanceManager.ts",
+        "Cropper/services/cropperOptionsApplier.ts",
+      ],
+      exclude: [
+        "**/*.d.ts",
+        "**/*.spec.*",
+        "**/*.test.*",
+        "Cropper/**/*.types.ts",
+        "Cropper/types/**",
+        "node_modules/**",
+        "dist/**",
+      ],
+    },
+  },
+});

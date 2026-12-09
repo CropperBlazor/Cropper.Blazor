@@ -1,0 +1,351 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/Odesa.jpg"
+                          @ref="CropperComponentRef"
+                          Options="_cropperOptions"
+                          OnReadyEvent="OnCropperReady" />
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn crop-btn-secondary"
+                data-testid="multi-add-selection-btn"
+                disabled="@(SelectionCount >= MaxSelections)"
+                @onclick="AddSelectionAsync">
+            Add Selection (@SelectionCount / @MaxSelections)
+        </button>
+
+        <button type="button"
+                class="crop-btn"
+                data-testid="multi-export-btn"
+                disabled="@IsExporting"
+                @onclick="ExportAllSelectionsAsync">
+            @(IsExporting ? "Exporting selections..." : "Export All Selections")
+        </button>
+
+        @if (ExportedSelections.Count > 0)
+        {
+            <button type="button"
+                    class="crop-btn crop-btn-secondary"
+                    data-testid="multi-clear-btn"
+                    @onclick="ClearExportsAsync">
+                Clear &amp; Revoke Exports
+            </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box" data-testid="multi-export-status">
+            @StatusMessage
+        </div>
+    }
+
+    @if (ExportedSelections.Count > 0)
+    {
+        <div class="crop-multi-grid" data-testid="multi-export-grid">
+            @foreach (ExportedSelectionItem item in ExportedSelections)
+            {
+                <div class="crop-multi-card">
+                    <div class="crop-multi-card-header">
+                        <strong>Selection #@item.Index</strong>
+                        <span>@item.Width × @item.Height px</span>
+                    </div>
+                    <img class="crop-multi-preview-img"
+                         data-testid="@($"multi-crop-img-{item.Index}")"
+                         src="@item.ObjectUrl"
+                         alt="@($"Exported selection {item.Index}")" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@* Make sure the size of the image fits perfectly into the container *@
+<style>
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
+        max-height: 400px;
+        /* This rule is very important, please don't ignore this */
+        max-width: 100%;
+    }
+
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        border-color: var(--mud-palette-lines-default);
+    }
+
+    .crop-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-multi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-multi-card {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        min-width: 0;
+    }
+
+    .crop-multi-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.8125rem;
+        color: var(--mud-palette-text-secondary);
+    }
+
+    .crop-multi-card-header strong {
+        color: var(--mud-palette-text-primary);
+    }
+
+    .crop-multi-preview-img {
+        display: block;
+        width: 100%;
+        height: 180px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private const int MaxSelections = 6;
+
+    private readonly Options _cropperOptions = new Options
+    {
+        SelectionOptions = new SelectionElementOptions
+        {
+            Multiple = true,
+            InitialCoverage = 0.4m,
+            Outlined = true
+        },
+        SelectionMaximumCount = MaxSelections
+    };
+
+    private CropperComponent? CropperComponentRef;
+    private List<ExportedSelectionItem> ExportedSelections = new();
+    private bool InitialSelectionsCreated;
+    private bool IsExporting;
+    private int SelectionCount = 1;
+    private string? StatusMessage;
+
+    private void OnCropperReady(JSEventData<CropReadyEvent> readyEvent)
+    {
+        if (CropperComponentRef is null || InitialSelectionsCreated)
+        {
+            return;
+        }
+
+        InitialSelectionsCreated = true;
+        _ = InitializeSelectionsAsync();
+    }
+
+    private async Task InitializeSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.ChangeSelectionByIndexAsync(0, 20, 20, 110, 110);
+        await CropperComponentRef.CreateSelectionAsync(150, 70, 110, 110);
+        SelectionCount = 2;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async Task AddSelectionAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        int currentCount = await CropperComponentRef.GetSelectionCountAsync();
+        if (currentCount >= MaxSelections)
+        {
+            SelectionCount = currentCount;
+            StatusMessage = $"Maximum of {MaxSelections} selections reached.";
+            return;
+        }
+
+        decimal offset = 24 + (currentCount % 4) * 28;
+        await CropperComponentRef.CreateSelectionAsync(offset, offset, 100, 100);
+        SelectionCount = await CropperComponentRef.GetSelectionCountAsync();
+        StatusMessage = $"Active selections: {SelectionCount}. Drag or resize any region, then export.";
+    }
+
+    public async Task ExportAllSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        StatusMessage = null;
+
+        GetCroppedCanvasOptions exportOptions = new GetCroppedCanvasOptions
+        {
+            MaxHeight = 2048,
+            MaxWidth = 2048,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        List<ExportedSelectionItem> nextExports = new();
+
+        try
+        {
+            IReadOnlyList<CropperSelectionData> selections = await CropperComponentRef.GetSelectionsDataAsync();
+            SelectionCount = selections.Count;
+
+            for (int index = 0; index < selections.Count; index++)
+            {
+                CropperSelectionData selection = selections[index];
+                if (selection.Width <= 0 || selection.Height <= 0)
+                {
+                    continue;
+                }
+
+                using ImageReceiver receiver = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                    index,
+                    exportOptions,
+                    "image/png",
+                    1);
+
+                string objectUrl = await receiver.GetObjectUrlAsync();
+                nextExports.Add(new ExportedSelectionItem(
+                    index,
+                    objectUrl,
+                    Math.Round(selection.Width),
+                    Math.Round(selection.Height)));
+            }
+
+            await RevokeItemsAsync(ExportedSelections);
+            ExportedSelections = nextExports;
+            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) by zero-based index using GetSelectionCanvasObjectUrlByIndexInBackgroundAsync.";
+        }
+        catch (ImageProcessingException ex)
+        {
+            await RevokeItemsAsync(nextExports);
+            StatusMessage = $"Multi-selection export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    public async Task ClearExportsAsync()
+    {
+        await RevokeItemsAsync(ExportedSelections);
+        ExportedSelections.Clear();
+        StatusMessage = "Cleared and revoked all exported Object URLs.";
+    }
+
+    private async Task RevokeItemsAsync(IEnumerable<ExportedSelectionItem> items)
+    {
+        foreach (ExportedSelectionItem item in items)
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(item.ObjectUrl);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await RevokeItemsAsync(ExportedSelections);
+        ExportedSelections.Clear();
+        GC.SuppressFinalize(this);
+    }
+
+    private sealed record ExportedSelectionItem(int Index, string ObjectUrl, decimal Width, decimal Height);
+}

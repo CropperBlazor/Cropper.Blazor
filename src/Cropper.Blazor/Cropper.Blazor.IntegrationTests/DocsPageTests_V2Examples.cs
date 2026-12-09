@@ -1,0 +1,301 @@
+using System.Drawing;
+using Cropper.Blazor.IntegrationTests.Pages;
+using Xunit;
+
+namespace Cropper.Blazor.IntegrationTests;
+
+public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture>
+{
+    private const int MinDesktopCanvasWidth = 240;
+
+    private readonly SeleniumTestFixture _fixture;
+    private readonly DocsPage _page;
+
+    public DocsPageTests_V2Examples(SeleniumTestFixture fixture)
+    {
+        _fixture = fixture;
+        _page = new DocsPage(fixture);
+    }
+
+    [Fact]
+    public void ElementsPage_RendersDeclarativeAndStandaloneElements_AndControlsWork()
+    {
+        _page.RunWithDiagnostics(nameof(ElementsPage_RendersDeclarativeAndStandaloneElements_AndControlsWork), () =>
+        {
+            // arrange
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/elements");
+
+            // assert: declarative, multi-selection declarative, standalone, and custom-template canvases render without collapse
+            _page.WaitForCanvasInContainerReady("elements-declarative-cropper", MinDesktopCanvasWidth);
+            _page.WaitForCanvasInContainerReady("elements-multi-selection-declarative", MinDesktopCanvasWidth, requireSelection: true);
+            _page.WaitForCanvasInContainerReady("elements-standalone-canvas", MinDesktopCanvasWidth);
+            _page.WaitForStandaloneViewerReady();
+
+            // assert: MultiSelectionDeclarativeExample renders 2 selections + 2 indexed CropperViewer previews
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const host = document.querySelector('[data-testid=\"elements-multi-selection-declarative\"]');" +
+                "if (!host) return false;" +
+                "const selections = Array.from(host.querySelectorAll('cropper-selection'));" +
+                "const viewers = Array.from(host.querySelectorAll('cropper-viewer'));" +
+                "const selectionsReady = selections.length >= 2 && selections.every(s => s.width > 0 && s.height > 0);" +
+                "const viewersReady = viewers.length >= 2 && viewers.every(v => {" +
+                "  const rect = v.getBoundingClientRect();" +
+                "  return rect.width > 0 && rect.height > 0 && (!v.shadowRoot || v.shadowRoot.childElementCount > 0);" +
+                "});" +
+                "return selectionsReady && viewersReady;"));
+
+            // assert: CustomTemplateExample renders wide canvas with its 5x5 custom grid
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const host = document.querySelector('.template-example-container');" +
+                "const canvas = host?.querySelector('cropper-canvas');" +
+                "const image = canvas?.querySelector('cropper-image');" +
+                "const selection = canvas?.querySelector('cropper-selection');" +
+                "const grid = canvas?.querySelector('cropper-grid');" +
+                "const rect = canvas?.getBoundingClientRect();" +
+                "return !!canvas && rect.width > arguments[0] && rect.height > 0" +
+                "  && !!image && image.getBoundingClientRect().height > 0" +
+                "  && !!selection && selection.width > 0 && selection.height > 0" +
+                "  && grid?.getAttribute('rows') === '5' && grid?.getAttribute('columns') === '5';",
+                MinDesktopCanvasWidth));
+
+            // act & assert: shade controls work cleanly
+            _page.ClickByTestId("elements-shade-change-btn");
+            _page.AssertNoBlazorError();
+
+            _page.ClickByTestId("elements-shade-reset-btn");
+            _page.AssertNoBlazorError();
+
+            // act & assert: StandaloneElementsExample @ref actions, OnTransform/OnChange status, and exported preview
+            _page.ClickByTestId("elements-standalone-rotate-btn");
+            string rotatedStatus = _fixture.Wait.Until(_ =>
+            {
+                string text = _page.ReadTestIdText("elements-standalone-status");
+                return text.Contains('[', StringComparison.Ordinal)
+                    && !text.Contains("Waiting for image transform", StringComparison.OrdinalIgnoreCase)
+                    ? text
+                    : null;
+            })!;
+            Assert.Contains("[", rotatedStatus, StringComparison.Ordinal);
+
+            _page.ClickByTestId("elements-standalone-reset-btn");
+            string resetStatus = _fixture.Wait.Until(_ =>
+            {
+                string text = _page.ReadTestIdText("elements-standalone-status");
+                return !string.Equals(text, rotatedStatus, StringComparison.Ordinal)
+                    && text.Contains('[', StringComparison.Ordinal)
+                    ? text
+                    : null;
+            })!;
+            Assert.NotEqual(rotatedStatus, resetStatus);
+
+            _page.ClickByTestId("elements-standalone-center-btn");
+            string centeredStatus = _page.WaitForTestIdTextContains("elements-standalone-status", "x=");
+            Assert.Contains("y=", centeredStatus, StringComparison.OrdinalIgnoreCase);
+
+            _page.ClickByTestId("elements-standalone-export-btn");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const img = document.querySelector('[data-testid=\"elements-standalone-exported-preview\"] img');" +
+                "if (!img) return false;" +
+                "const src = img.getAttribute('src') ?? '';" +
+                "return src.startsWith('blob:') && img.complete && img.naturalWidth > 0;"));
+
+            // act & assert: changing viewer resize select updates <cropper-viewer> cleanly
+            string selectedResize = _page.SelectNextResizeOption("elements-viewer-resize-select");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const viewers = Array.from(document.querySelectorAll('cropper-viewer'));" +
+                "const expected = String(arguments[0] ?? '').toLowerCase();" +
+                "return viewers.some(viewer => {" +
+                "  const rect = viewer.getBoundingClientRect();" +
+                "  const resizeValue = String(viewer.getAttribute('resize') ?? viewer.resize ?? '').toLowerCase();" +
+                "  return rect.width > 0 && rect.height > 0 && resizeValue === expected;" +
+                "});",
+                selectedResize));
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void MultiSelectionPage_AddsRemovesExportsAndPreviewsMultipleSelections()
+    {
+        _page.RunWithDiagnostics(nameof(MultiSelectionPage_AddsRemovesExportsAndPreviewsMultipleSelections), () =>
+        {
+            // arrange
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/multiselection");
+            _page.WaitForInitializedCropper();
+
+            _page.WaitForCountCondition("ms-count", minExclusive: null, minInclusive: 2, exactExpected: null);
+            int initialCount = _page.ReadFirstIntegerFromTestId("ms-count");
+            Assert.True(initialCount >= 2, $"Expected at least 2 initial selections, but got {initialCount}.");
+
+            // act & assert: add selection increments count
+            _page.ClickByTestId("ms-add-btn");
+            _page.WaitForCountCondition("ms-count", minExclusive: initialCount, minInclusive: null, exactExpected: null);
+            int afterAddCount = _page.ReadFirstIntegerFromTestId("ms-count");
+            Assert.True(afterAddCount > initialCount, $"Expected selection count to increment above {initialCount}, but got {afterAddCount}.");
+
+            // act & assert: toggle shape and export all selections as loaded blob: Object URLs
+            _page.ClickByTestId("ms-shape-btn");
+            _page.AssertNoBlazorError();
+
+            _page.ClickByTestId("ms-export-all-btn");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const imgs = Array.from(document.querySelectorAll('[data-testid=\"ms-export-grid\"] img'));" +
+                "return imgs.length >= 2 && imgs.every(img => {" +
+                "  const src = img.getAttribute('src') ?? '';" +
+                "  return src.startsWith('blob:') && img.complete && img.naturalWidth > 0;" +
+                "});"));
+
+            // act & assert: remove selection decrements count cleanly
+            _page.ClickByTestId("ms-remove-btn");
+            _page.WaitForCountCondition("ms-count", minExclusive: null, minInclusive: null, exactExpected: afterAddCount - 1);
+            int afterRemoveCount = _page.ReadFirstIntegerFromTestId("ms-count");
+            Assert.Equal(afterAddCount - 1, afterRemoveCount);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void TransformsPage_ExecutesImageAndCanvasCommands_AndExportsFullCanvas()
+    {
+        _page.RunWithDiagnostics(nameof(TransformsPage_ExecutesImageAndCanvasCommands_AndExportsFullCanvas), () =>
+        {
+            // arrange
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/transforms");
+            _page.WaitForInitializedCropper();
+
+            // act & assert: execute image transforms and read numeric transform matrix
+            _page.ClickByTestId("tr-rotate-btn");
+            _page.ClickByTestId("tr-flip-x-btn");
+            _page.ClickByTestId("tr-skew-btn");
+            _page.ClickByTestId("tr-get-matrix-btn");
+
+            string matrixOutput = _fixture.Wait.Until(_ =>
+            {
+                string text = _page.ReadTestIdText("tr-matrix-output");
+
+                bool hasNumericValues = _fixture.ExecuteScript<bool>(
+                    "const matches = String(arguments[0]).match(/-?\\d+(?:\\.\\d+)?/g);" +
+                    "return Array.isArray(matches) && matches.length >= 6;",
+                    text);
+
+                return hasNumericValues ? text : null;
+            })!;
+            Assert.False(string.IsNullOrWhiteSpace(matrixOutput));
+
+            // act & assert: rotate-to, reset transform, center selection
+            _page.ClickByTestId("tr-rotateto-btn");
+            _page.ClickByTestId("tr-reset-transform-btn");
+            _page.ClickByTestId("tr-center-sel-btn");
+            _page.AssertNoBlazorError();
+
+            // act & assert: export full canvas as loaded blob: Object URL
+            _page.ClickByTestId("tr-full-canvas-btn");
+            string fullCanvasSrc = _page.WaitForLoadedBlobImageByTestId("tr-full-canvas-img");
+            Assert.StartsWith("blob:", fullCanvasSrc, StringComparison.Ordinal);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void EventsPage_IsolatesMultiInstanceEventsByCorrelationId()
+    {
+        _page.RunWithDiagnostics(nameof(EventsPage_IsolatesMultiInstanceEventsByCorrelationId), () =>
+        {
+            // arrange
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/events");
+            _page.WaitForCanvasInContainerReady("ev-cropper-a", minWidth: 100, requireSelection: true);
+            _page.WaitForCanvasInContainerReady("ev-cropper-b", minWidth: 100, requireSelection: true);
+
+            // act & assert: Cropper A action records correlationId in log A without leaking into log B
+            _page.ClickByTestId("ev-action-a-btn");
+            string logA = _page.WaitForTestIdTextContains("ev-log-a", "cropper-a");
+            Assert.Contains("cropper-a", logA, StringComparison.OrdinalIgnoreCase);
+
+            // act & assert: Cropper B action records correlationId in log B without leaking into log A
+            _page.ClickByTestId("ev-action-b-btn");
+            string logB = _page.WaitForTestIdTextContains("ev-log-b", "cropper-b");
+            Assert.Contains("cropper-b", logB, StringComparison.OrdinalIgnoreCase);
+
+            string finalLogA = _page.ReadTestIdText("ev-log-a");
+            Assert.DoesNotContain("cropper-b", finalLogA, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("cropper-a", logB, StringComparison.OrdinalIgnoreCase);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ReplacingExample_ReplaceAndResetButtonSwitchesImageAndResetsSelection()
+    {
+        _page.RunWithDiagnostics(nameof(ReplacingExample_ReplaceAndResetButtonSwitchesImageAndResetsSelection), () =>
+        {
+            // arrange
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/replacing");
+            _page.WaitForInitializedCropper();
+            Assert.Contains("Landscape-Color.jpg", _page.GetActiveCropperImageSrc(), StringComparison.OrdinalIgnoreCase);
+
+            // act & assert: replace & reset switches image and preserves a valid selection
+            _page.ClickByTestId("replace-url-reset-button");
+            _page.WaitForActiveCropperImageSrcContains("raspberry.jpg");
+            _page.WaitForInitializedCropper();
+
+            // act & assert: second click restores original image and resets cleanly
+            _page.ClickByTestId("replace-url-reset-button");
+            _page.WaitForActiveCropperImageSrcContains("Landscape-Color.jpg");
+            _page.WaitForInitializedCropper();
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ApiPage_HasNoHorizontalOverflowOnDesktopAndMobile()
+    {
+        _page.RunWithDiagnostics(nameof(ApiPage_HasNoHorizontalOverflowOnDesktopAndMobile), () =>
+        {
+            Size originalSize = _fixture.Driver.Manage().Window.Size;
+
+            try
+            {
+                // arrange & act: desktop viewport
+                _page.DrainBrowserLogs();
+                _fixture.Driver.Manage().Window.Size = new Size(1440, 1200);
+                _page.Open("/api");
+                _page.WaitForText("Cropper Component API");
+
+                // assert: desktop has no horizontal overflow and Name column is not squished
+                _page.WaitForNoHorizontalOverflow("desktop (1440x1200)");
+                long nameColumnWidth = _page.GetApiNameColumnWidth();
+                Assert.True(
+                    nameColumnWidth >= 180,
+                    $"Expected desktop API Name column width >= 180px to prevent mid-word wrapping, but got {nameColumnWidth}px.");
+
+                // act & assert: mobile viewport (440x956) has no horizontal overflow
+                _fixture.Driver.Manage().Window.Size = new Size(440, 956);
+                _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                    "return window.innerWidth <= 520;"));
+                _page.WaitForNoHorizontalOverflow("mobile (440x956)");
+
+                _page.AssertNoBlazorError();
+                _fixture.AssertNoBrowserConsoleErrors();
+            }
+            finally
+            {
+                _fixture.Driver.Manage().Window.Size = originalSize;
+            }
+        });
+    }
+}

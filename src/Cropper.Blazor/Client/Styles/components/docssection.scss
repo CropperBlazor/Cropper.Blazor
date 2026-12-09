@@ -19,11 +19,12 @@
         transition: border-radius 250ms cubic-bezier(0.4, 0, 0.2, 1);
 
         .copy-code-button {
-            position: absolute;
             bottom: 8px;
+            color: var(--mud-palette-text-secondary);
+            opacity: 0.72;
+            position: absolute;
             right: 8px;
-            color: rgb(5 0 51 / 0%);
-            transition: color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+            transition: color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms, opacity 200ms ease;
         }
 
         .docs-section-source-container {
@@ -46,16 +47,17 @@
 
         &:hover {
             .copy-code-button {
-                color: var(--mud-palette-secondary-darken) !important;
                 background-color: transparent;
+                color: var(--mud-palette-primary) !important;
+                opacity: 1;
             }
         }
     }
 
     .docs-section-content {
-        border-radius: 8px;
+        border-radius: 10px;
         background-color: var(--mud-palette-surface);
-        transition: border-radius 250ms cubic-bezier(0.4, 0, 0.2, 1);
+        transition: border-radius 250ms cubic-bezier(0.4, 0, 0.2, 1), border-color 180ms ease;
         display: flex;
         flex-direction: column;
         position: relative;
@@ -208,12 +210,20 @@
 }
 
 .docs-content-api-sm-max-width {
-    text-align: end;
-    padding: 10px;
+    padding: 0;
+    text-align: start;
 }
 
 .docs-content-api-desc-sm-max-width {
-    display: inline-flex;
-    flex-direction: row;
-    white-space: pre;
+    display: block;
+    white-space: normal;
 }
+
+/* Ensure Cropper.js v2 <cropper-canvas> elements never collapse to 100px min-height. */
+:where(.docs-section-content-inner) cropper-canvas {
+    display: block;
+    height: clamp(260px, 44vh, 420px);
+    max-height: inherit;
+    width: 100%;
+}
+

@@ -7,7 +7,7 @@ public partial class LandingLayout : LayoutComponentBase
 {
     [Inject] private LayoutService LayoutService { get; set; } = null!;
 
-    private bool _drawerOpen = false;
+    private bool DrawerOpen = false;
 
     protected override void OnInitialized()
     {
@@ -17,6 +17,6 @@ public partial class LandingLayout : LayoutComponentBase
 
     private void ToggleDrawer()
     {
-        _drawerOpen = !_drawerOpen;
+        DrawerOpen = !DrawerOpen;
     }
 }

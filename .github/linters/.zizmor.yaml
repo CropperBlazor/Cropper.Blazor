@@ -4,3 +4,7 @@ rules:
     config:
       policies:
         "*": any
+  self-repository:
+    disable: true
+  use-trusted-publishing:
+    disable: true

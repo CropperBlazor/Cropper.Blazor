@@ -1,58 +1,150 @@
-﻿@using Cropper.Blazor.Extensions;
-@using Cropper.Blazor.Models;
+﻿@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
 
-<div class="img-container">
-    <CropperComponent Class="big-img"
-                      Src="images/budir-church-bu-akirkja-iceland.jpg"
-                      @ref="cropperComponent"
-                      Options="new Options()" />
+<div class="crop-example-container">
+    <div class="crop-img-container">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/budir-church-bu-akirkja-iceland.jpg"
+                          @ref="CropperComponentRef"
+                          Options="new Options()" />
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="advanced-crop-btn"
+                disabled="@IsProcessing"
+                @onclick="GetCroppedCanvasAsync">
+            @(IsProcessing ? "Waiting for callback..." : "Get cropped image (callback receiver)")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(CroppedObjectUrl))
+    {
+        <img class="crop-preview-img"
+             data-testid="advanced-crop-img"
+             src="@CroppedObjectUrl"
+             alt="Callback receiver cropped image" />
+    }
 </div>
-
-<div class="button" @onclick="GetCroppedCanvasAsync">
-    Get cropped image
-</div>
-
-<img class="cropped-img-container" src="@croppedCanvasDataURL" />
 
 @* Make sure the size of the image fits perfectly into the container *@
 <style>
-    .big-img {
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .crop-big-img {
         max-height: 400px;
         /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         width: 100%;
     }
 
-    /* Means that the cropped image will take up 100% of the width of its containing element */
-    .cropped-img-container {
-        width: 100%;
-    }
-
-    /* These styles are just needed for a nice button and don't related with cropper component */
-    .button {
-        display: inline-block;
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 5px;
-        text-align: center;
-        text-decoration: none;
-        font-size: 16px;
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
         cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
     }
 </style>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-    private string croppedCanvasDataURL;
+    private CropperComponent? CropperComponentRef;
+    private CroppedCanvasReceiver? ActiveCanvasReceiver;
+    private string? CroppedObjectUrl;
+    private string? StatusMessage;
+    private bool IsProcessing;
 
     public async Task GetCroppedCanvasAsync()
     {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        // Dispose any previous in-flight receiver so late-arriving JS canvases are auto-disposed.
+        ActiveCanvasReceiver?.Dispose();
+        IsProcessing = true;
+        StatusMessage = null;
+
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
@@ -60,9 +152,50 @@
             ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
         };
 
-        // Get a reference to a JavaScript cropped canvas object.
-        CroppedCanvas croppedCanvas = await cropperComponent!.GetCroppedCanvasAsync(getCroppedCanvasOptions);
-        // Invoke toDataURL JavaScript function from the canvas object.
-        croppedCanvasDataURL = await croppedCanvas!.JSRuntimeObjectRef.InvokeAsync<string>("toDataURL", "image/png", 1);
+        // Receive the cropped canvas asynchronously via onReceive and always provide onError to reset UI state cleanly.
+        ActiveCanvasReceiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
+            getCroppedCanvasOptions,
+            onReceive: async (croppedCanvas, ct) =>
+            {
+                await using (croppedCanvas)
+                {
+                    try
+                    {
+                        string? previousUrl = CroppedObjectUrl;
+
+                        using ImageReceiver urlReceiver = await CropperComponentRef.GetCanvasObjectUrlInBackgroundAsync(
+                            croppedCanvas,
+                            "image/png",
+                            1,
+                            ct);
+
+                        CroppedObjectUrl = await urlReceiver.GetObjectUrlAsync(ct);
+                        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+                    }
+                    catch (ImageProcessingException ex)
+                    {
+                        StatusMessage = $"Canvas export failed: {ex.Message}";
+                    }
+                    finally
+                    {
+                        IsProcessing = false;
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+            },
+            onError: async ex =>
+            {
+                StatusMessage = $"Canvas creation failed in JavaScript: {ex.Message}";
+                IsProcessing = false;
+                await InvokeAsync(StateHasChanged);
+            });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ActiveCanvasReceiver?.Dispose();
+        ActiveCanvasReceiver = null;
+        await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
+        GC.SuppressFinalize(this);
     }
 }

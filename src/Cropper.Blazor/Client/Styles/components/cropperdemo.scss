@@ -1,0 +1,1023 @@
+/* ==========================================================================
+    Photoshop-Style Single-Screen Studio Layout for Cropper.Blazor Demo
+    Responsive across 270px (mini mobile) to 4000px (4K/ultrawide displays)
+    ========================================================================== */
+
+.studio-page-root {
+    background-color: var(--mud-palette-background);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--mud-appbar-height, 64px));
+    height: calc(100dvh - var(--mud-appbar-height, 64px));
+    max-width: 100%;
+    min-height: 500px;
+    overflow: hidden;
+    position: relative;
+    scroll-margin-top: var(--mud-appbar-height, 64px);
+    width: 100%;
+}
+
+/* 1. Top Menu Bar */
+.studio-menubar {
+    align-items: center;
+    background-color: var(--mud-palette-surface);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.75rem;
+    justify-content: space-between;
+    min-height: 44px;
+    min-width: 0;
+    padding: 0.3rem 0.75rem;
+    position: relative;
+    z-index: 2;
+}
+
+.studio-menubar-left,
+.studio-menubar-right,
+.studio-brand,
+.studio-menus {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.studio-brand {
+    border-right: 1px solid var(--mud-palette-lines-default);
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    margin-right: 0.2rem;
+    padding-right: 0.65rem;
+}
+
+.studio-brand-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.studio-file-menu-label {
+    cursor: pointer;
+    display: block;
+    width: 100%;
+}
+
+.studio-selection-viewer {
+    align-items: center;
+    background-color: var(--mud-palette-background-gray);
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    overflow: hidden;
+    width: 100%;
+}
+
+.studio-preview-lg {
+    height: 8.5em;
+    max-width: 100%;
+    width: min(15em, 100%);
+}
+
+.studio-preview-md {
+    height: 4.25em;
+    max-width: 100%;
+    width: min(7.5em, 100%);
+}
+
+.studio-preview-sm {
+    height: 2.15em;
+    width: 3.8em;
+}
+
+.studio-preview-xs {
+    height: 1.125em;
+    margin-right: 0;
+    width: 2em;
+}
+
+.studio-active-primary-btn {
+    background-color: var(--mud-palette-primary-hover) !important;
+}
+
+.studio-active-success-btn {
+    background-color: var(--mud-palette-success-darken) !important;
+}
+
+.studio-full-height-btn {
+    height: 100%;
+}
+
+.studio-version-chip {
+    height: 20px !important;
+}
+
+/* 2. Tool Options Bar */
+.studio-options-bar {
+    align-items: center;
+    background-color: var(--mud-palette-surface);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    min-height: 40px;
+    min-width: 0;
+    padding: 0.25rem 0.75rem;
+    position: relative;
+    z-index: 1;
+}
+
+.studio-options-group {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.studio-options-label {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.studio-options-divider {
+    background-color: var(--mud-palette-lines-default);
+    height: 20px;
+    width: 1px;
+}
+
+.studio-progress-bar {
+    flex-shrink: 0;
+}
+
+/* 3. Three-Zone Studio Workspace (Tool Rail | Canvas Stage | Docked Inspector) */
+.studio-workspace {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 50px minmax(0, 1fr) clamp(320px, 27vw, 440px);
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* Left Vertical Tool Rail */
+.studio-tool-rail {
+    align-items: center;
+    background-color: var(--mud-palette-surface);
+    border-right: 1px solid var(--mud-palette-lines-default);
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 0.35rem 0.2rem;
+}
+
+.studio-tool-rail .studio-rail-divider {
+    width: 26px;
+}
+
+/* Center Dominant Canvas Stage */
+.studio-stage {
+    background: radial-gradient(
+        circle at center,
+        color-mix(in srgb, var(--mud-palette-background-gray), var(--mud-palette-surface) 28%),
+        var(--mud-palette-background-gray)
+    );
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.studio-canvas-viewport {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.65rem;
+}
+
+.studio-page-root .img-container {
+    background-color: var(--mud-palette-background-gray);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+    height: 100%;
+    max-height: 100%;
+    min-height: 220px;
+    overflow: hidden;
+    text-align: center;
+    width: 100%;
+}
+
+.studio-page-root .img-container > cropper-canvas {
+    height: 100%;
+    min-height: 220px;
+    width: 100%;
+}
+
+.studio-page-root .img-container > cropper-canvas,
+.studio-page-root .img-container > cropper-image,
+.studio-page-root .img-container > cropper-selection {
+    display: block;
+}
+
+.studio-page-root .img-container > img {
+    max-width: 100%;
+}
+
+/* Stage Footer */
+.studio-stage-footer {
+    align-items: center;
+    background-color: var(--mud-palette-surface);
+    border-top: 1px solid var(--mud-palette-lines-default);
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.5rem;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 0.3rem 0.65rem;
+}
+
+.studio-footer-presets,
+.studio-footer-dialogs {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Right Docked Inspector */
+.studio-inspector {
+    background-color: var(--mud-palette-surface);
+    border-left: 1px solid var(--mud-palette-lines-default);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.studio-inspector-tabbar {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 35%);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.studio-tab-btn {
+    align-items: center;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--mud-palette-text-secondary);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.72rem;
+    font-weight: 600;
+    gap: 0.15rem;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0.45rem 0.2rem;
+    text-overflow: ellipsis;
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    white-space: nowrap;
+}
+
+.studio-tab-btn:hover {
+    background-color: var(--mud-palette-action-default-hover);
+    color: var(--mud-palette-text-primary);
+}
+
+.studio-tab-btn:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: -2px;
+}
+
+.studio-tab-btn.active {
+    background-color: var(--mud-palette-surface);
+    border-bottom-color: var(--mud-palette-primary);
+    color: var(--mud-palette-primary);
+}
+
+.studio-inspector-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.studio-inspector-scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden auto;
+    padding: 0.75rem;
+}
+
+.studio-inspector-scroll > * {
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.studio-subcard {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 30%);
+    border-radius: 10px;
+    min-width: 0;
+    overflow: hidden;
+    transition: border-color 160ms ease;
+}
+
+.studio-subcard:hover {
+    border-color: color-mix(in srgb, var(--mud-palette-primary), var(--mud-palette-lines-default) 55%);
+}
+
+.studio-export-grid {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.studio-export-grid .mud-button-root {
+    height: auto;
+    line-height: 1.25;
+    min-height: 34px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 0.35rem 0.45rem;
+    text-align: center;
+    white-space: normal;
+}
+
+/* Stack GetSetCropperData cleanly inside the docked inspector */
+.studio-limits-compact .mud-grid-item {
+    flex-basis: 100% !important;
+    max-width: 100% !important;
+}
+
+.studio-dialog-body {
+    max-height: min(68dvh, 620px);
+    max-width: 100%;
+    overflow: hidden auto;
+    padding-right: 0.25rem;
+}
+
+/* Multi-Selection & Custom Shapes (Cropper.js v2 Shadow DOM-safe selectors) */
+.studio-page-root .img-container > cropper-selection[data-cropper-face] {
+    background-color: var(--cropper-advanced-selection-background);
+    border: var(--cropper-advanced-selection-line-width) solid var(--cropper-advanced-selection-color);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--cropper-advanced-selection-color), transparent 55%);
+    box-sizing: border-box;
+    opacity: 1;
+    outline: 2px solid color-mix(in srgb, var(--cropper-advanced-selection-color), transparent 35%);
+    pointer-events: auto;
+    visibility: visible;
+}
+
+.studio-page-root .img-container > cropper-selection[data-cropper-face]:not([active]) {
+    background-color: color-mix(in srgb, var(--cropper-advanced-selection-background), transparent 15%);
+    border-style: dashed;
+    filter: saturate(1.15) contrast(1.05);
+    opacity: 1;
+    visibility: visible;
+}
+
+.studio-page-root .img-container > cropper-selection[data-cropper-face="circle"] {
+    border-radius: 50%;
+}
+
+.studio-page-root .img-container > cropper-selection[data-cropper-face="pentagon"] {
+    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+}
+
+.studio-page-root .img-container > cropper-selection[data-cropper-face="arrow"] {
+    clip-path: polygon(40% 0%, 40% 40%, 100% 40%, 100% 60%, 40% 60%, 40% 100%, 0% 50%);
+}
+
+@keyframes cropper-advanced-selection-pulse {
+    from {
+        box-shadow: 0 0 0 0 var(--cropper-advanced-selection-color);
+    }
+
+    to {
+        box-shadow: 0 0 0 8px transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .studio-tab-btn,
+    .studio-subcard {
+        transition: none;
+    }
+
+    .studio-page-root .img-container > cropper-selection[data-cropper-face] {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+    BIG PC / QHD / 4K / ULTRAWIDE (1920px - 4000px)
+    ========================================================================== */
+@media (min-width: 1920px) {
+    .studio-workspace {
+        grid-template-columns: 56px minmax(0, 1fr) clamp(420px, 24vw, 540px);
+    }
+
+    .studio-canvas-viewport {
+        padding: 1rem;
+    }
+}
+
+@media (min-width: 2560px) {
+    .studio-page-root {
+        border-inline: 1px solid var(--mud-palette-lines-default);
+        margin-inline: auto;
+        max-width: 3400px;
+    }
+
+    .studio-workspace {
+        grid-template-columns: 60px minmax(0, 1fr) clamp(480px, 22vw, 600px);
+    }
+
+    .studio-menubar,
+    .studio-options-bar {
+        padding: 0.45rem 1.25rem;
+    }
+
+    .studio-inspector-scroll {
+        padding: 1rem;
+    }
+}
+
+/* ==========================================================================
+    LAPTOP (1025px - 1440px)
+    ========================================================================== */
+@media (max-width: 1440px) {
+    .studio-workspace {
+        grid-template-columns: 48px minmax(0, 1fr) clamp(300px, 26vw, 390px);
+    }
+}
+
+/* ==========================================================================
+    TABLET & SMALL LAPTOP (601px - 1024px)
+    ========================================================================== */
+@media (max-width: 1024px) {
+    .studio-page-root {
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .studio-menubar-left,
+    .studio-menus {
+        flex-wrap: nowrap;
+        overflow: auto hidden;
+        scrollbar-width: none;
+    }
+
+    .studio-menubar-left::-webkit-scrollbar,
+    .studio-menus::-webkit-scrollbar,
+    .studio-options-bar::-webkit-scrollbar,
+    .studio-tool-rail::-webkit-scrollbar,
+    .studio-footer-presets::-webkit-scrollbar {
+        display: none;
+    }
+
+    .studio-options-bar {
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+        overflow: auto hidden;
+        padding: 0.35rem 0.65rem;
+        scrollbar-width: none;
+    }
+
+    .studio-options-group {
+        flex-shrink: 0;
+        flex-wrap: nowrap;
+        gap: 0.3rem;
+        max-width: none;
+    }
+
+    .studio-options-group .mud-button-group-root {
+        flex-shrink: 0;
+        flex-wrap: nowrap;
+    }
+
+    .studio-options-group .mud-button-root {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .studio-workspace {
+        grid-template-columns: 48px minmax(0, 1fr);
+        overflow: visible;
+    }
+
+    .studio-stage {
+        min-height: 420px;
+    }
+
+    .studio-page-root .img-container,
+    .studio-page-root .img-container > cropper-canvas {
+        height: clamp(320px, 52vh, 500px);
+    }
+
+    .studio-inspector {
+        border-left: none;
+        border-top: 1px solid var(--mud-palette-lines-default);
+        grid-column: 1 / -1;
+        overflow: visible;
+    }
+
+    .studio-inspector-body,
+    .studio-inspector-scroll {
+        height: auto;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 768px) {
+    .studio-menubar-right .studio-status-chip {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+    MOBILE (361px - 600px) — Canvas-first layout with compact non-overlapping rails
+    ========================================================================== */
+@media (max-width: 600px) {
+    .studio-page-root {
+        overflow-x: hidden;
+    }
+
+    /* 2-row compact mobile header: Row 1 = Brand + Export/Reset, Row 2 = Menus */
+    .studio-menubar {
+        align-items: center;
+        display: grid;
+        gap: 0.35rem 0.5rem;
+        grid-template-areas:
+            "brand actions"
+            "menus menus";
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 0.4rem 0.55rem;
+    }
+
+    .studio-menubar-left {
+        display: contents;
+    }
+
+    .studio-brand {
+        border-right: none;
+        grid-area: brand;
+        margin-right: 0;
+        padding-right: 0;
+    }
+
+    .studio-menubar-right {
+        flex-wrap: nowrap;
+        gap: 0.25rem;
+        grid-area: actions;
+        justify-content: flex-end;
+    }
+
+    .studio-menus {
+        border-top: 1px solid var(--mud-palette-lines-default);
+        flex-wrap: nowrap;
+        gap: 0.15rem;
+        grid-area: menus;
+        justify-content: space-between;
+        overflow: auto hidden;
+        padding-top: 0.25rem;
+        scrollbar-width: none;
+    }
+
+    .studio-options-bar {
+        padding: 0.35rem 0.55rem;
+    }
+
+    .studio-options-group .mud-button-root {
+        min-width: 0;
+        padding-inline: 0.5rem;
+    }
+
+    /* Non-overlapping 2-row stage footer: Row 1 = scrollable presets, Row 2 = 3-col dialog bar */
+    .studio-stage-footer {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .studio-footer-presets {
+        flex-wrap: nowrap;
+        gap: 0.25rem;
+        max-width: 100%;
+        overflow: auto hidden;
+        scrollbar-width: none;
+        width: 100%;
+    }
+
+    .studio-footer-presets .mud-button-root {
+        flex-shrink: 0;
+        min-width: 0;
+        padding-inline: 0.5rem;
+        white-space: nowrap;
+    }
+
+    .studio-footer-dialogs {
+        display: grid;
+        gap: 0.4rem;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .studio-footer-dialogs .mud-button-root {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .studio-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Put the interactive cropper canvas FIRST on mobile, with tools directly below */
+    .studio-stage {
+        min-height: 0;
+        order: 1;
+    }
+
+    .studio-tool-rail {
+        border-bottom: 1px solid var(--mud-palette-lines-default);
+        border-right: none;
+        border-top: 1px solid var(--mud-palette-lines-default);
+        flex-flow: row wrap;
+        gap: 0.15rem;
+        justify-content: center;
+        order: 2;
+        overflow: visible;
+        padding: 0.3rem 0.4rem;
+    }
+
+    .studio-tool-rail > * {
+        flex-shrink: 0;
+    }
+
+    .studio-tool-rail .studio-rail-divider {
+        background-color: var(--mud-palette-lines-default);
+        height: 22px;
+        margin: 0 0.2rem !important;
+        width: 1px;
+    }
+
+    .studio-inspector {
+        order: 3;
+    }
+
+    .studio-canvas-viewport {
+        padding: 0.45rem;
+    }
+
+    .studio-page-root .img-container,
+    .studio-page-root .img-container > cropper-canvas {
+        height: clamp(260px, 46vh, 390px);
+        min-height: 240px;
+    }
+
+    .studio-inspector-scroll {
+        padding: 0.55rem;
+    }
+
+    .studio-dialog-body {
+        max-height: calc(100dvh - 190px);
+    }
+}
+
+/* ==========================================================================
+    SMALL MOBILE / MINI / FOLD COVER SCREENS (270px - 360px)
+    ========================================================================== */
+@media (max-width: 360px) {
+    .studio-menubar,
+    .studio-options-bar,
+    .studio-stage-footer {
+        gap: 0.25rem;
+        padding: 0.25rem 0.3rem;
+    }
+
+    .studio-brand-title {
+        font-size: 0.8rem;
+    }
+
+    .studio-options-label {
+        font-size: 0.65rem;
+    }
+
+    .studio-options-group .mud-button-root {
+        font-size: 0.7rem;
+        min-width: 0;
+        padding: 0.15rem 0.35rem;
+    }
+
+    .studio-tab-btn {
+        font-size: 0.65rem;
+        padding: 0.35rem 0.1rem;
+    }
+
+    .studio-export-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .studio-canvas-viewport {
+        padding: 0.25rem;
+    }
+
+    .studio-page-root .img-container,
+    .studio-page-root .img-container > cropper-canvas {
+        height: 220px;
+        min-height: 200px;
+    }
+
+    .studio-inspector-scroll {
+        gap: 0.5rem;
+        padding: 0.35rem;
+    }
+}
+
+.aspect-ratio-grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+
+.aspect-ratio-current-field {
+    min-width: 72px;
+}
+
+.dimensions-inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+    gap: 0.75rem;
+}
+
+.advanced-selection-header {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+}
+
+.advanced-selection-toolbar,
+.advanced-selection-limits-grid,
+.selection-dimension-grid {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.advanced-selection-toolbar {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+
+.advanced-selection-limits-grid {
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 125px), 1fr));
+}
+
+.selection-card-list {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+.selection-card {
+    background: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-primary) 4%);
+    min-width: 0;
+    overflow: hidden;
+}
+
+.selection-card-header,
+.selection-card-body {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.selection-card-header {
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.selection-card-body {
+    align-items: stretch;
+    flex-direction: column;
+}
+
+.selection-card-preview {
+    align-items: center;
+    border: 2px solid var(--cropper-advanced-selection-color);
+    color: #fff;
+    display: flex;
+    height: 76px;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    text-shadow: 0 1px 2px #000;
+    width: 100%;
+}
+
+.selection-card-preview span {
+    background: rgb(0 0 0 / 45%);
+    border-radius: 999px;
+    padding: 0.125rem 0.375rem;
+    position: absolute;
+    z-index: 1;
+}
+
+.selection-card-preview .studio-selection-viewer {
+    display: block;
+    height: 100%;
+    width: 100%;
+}
+
+.selection-card-viewer {
+    align-items: center;
+    background-color: var(--mud-palette-background-gray);
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    overflow: hidden;
+    width: 100%;
+}
+
+.selection-preview-circle {
+    border-radius: 50%;
+}
+
+.selection-preview-pentagon {
+    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+}
+
+.selection-preview-arrow {
+    clip-path: polygon(40% 0%, 40% 40%, 100% 40%, 100% 60%, 40% 60%, 40% 100%, 0% 50%);
+}
+
+.selection-card-controls {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.selection-dimension-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+}
+
+.cropped-image-quality-grid {
+    align-items: start;
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+
+.live-selection-card {
+    height: auto !important;
+    min-width: 0;
+    overflow: hidden;
+    width: 100%;
+}
+
+.live-selection-tag {
+    background-color: color-mix(in srgb, var(--mud-palette-primary), transparent 88%);
+    border-radius: 4px;
+    color: var(--mud-palette-primary);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.35rem;
+}
+
+.live-preview-tray {
+    background-color: color-mix(in srgb, var(--mud-palette-surface), var(--mud-palette-background-gray) 45%);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--mud-default-borderradius);
+    overflow: hidden;
+    width: 100%;
+}
+
+.related-image-btn {
+    border-radius: var(--mud-default-borderradius);
+    min-width: 0;
+    overflow: hidden;
+}
+
+.img-preview {
+    align-items: center;
+    background-color: var(--mud-palette-background-gray);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    display: flex;
+    justify-content: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-align: center;
+}
+
+.img-preview img {
+    max-width: 100%;
+}
+
+.preview-lg {
+    height: 8.5em;
+    max-width: 100%;
+    width: min(15em, 100%);
+}
+
+.preview-md {
+    height: 4.25em;
+    max-width: 100%;
+    width: min(7.5em, 100%);
+}
+
+.preview-sm {
+    height: 2.15em;
+    width: 3.8em;
+}
+
+.preview-xs {
+    height: 1.125em;
+    margin-right: 0;
+    width: 2em;
+}
+
+@media (max-width: 360px) {
+    .preview-lg {
+        height: 6.5em;
+        width: min(11.5em, 100%);
+    }
+
+    .preview-md {
+        height: 3.5em;
+        width: 6.2em;
+    }
+}
+
+.cropper-data-panels .data-panel-surface {
+    background-color: var(--mud-palette-background);
+}
+
+.cropper-data-panels .data-card-body-cropper {
+    min-height: 430px;
+}
+
+.cropper-data-panels .data-card-body-cropbox {
+    min-height: 250px;
+}
+
+.cropper-data-panels .data-card-body-container {
+    min-height: 130px;
+}
+
+.cropper-data-panels .data-card-body-image {
+    min-height: 610px;
+}
+
+.cropper-data-panels .data-card-body-canvas {
+    min-height: 370px;
+}
+
+.zoom-limits-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+    gap: 0.75rem;
+}
+
+.zoom-metric-field {
+    min-width: 72px;
+}

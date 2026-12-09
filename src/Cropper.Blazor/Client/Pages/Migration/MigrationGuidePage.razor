@@ -1,0 +1,272 @@
+@page "/migration"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+
+@using Cropper.Blazor.Client.Components.Docs
+@using Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Migration Guide (v1 to v2) - Cropper.Blazor"
+           Overview="Complete migration guide from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js v2 custom elements), including options, methods, events, ViewModes, zero-copy uploads, and non-blocking async receivers."
+           Keywords="@(
+               new[]
+               {
+                   "Cropper.Blazor migration",
+                   "Cropper.Blazor v1 to v2",
+                   "Cropper.js v2 Blazor",
+                   "CroppedCanvasReceiver",
+                   "ImageReceiver",
+                   "IUrlImageInterop",
+                   "ViewMode migration"
+               })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Migration Guide: v1 to v2"
+                    SubTitle="Upgrade from Cropper.Blazor v1 (Cropper.js 1.x) to Cropper.Blazor v2 (Cropper.js v2 Web Components, zero-copy file inputs, and non-blocking async receivers)." />
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Official Cropper.js v2 Documentation">
+                <Description>
+                    Cropper.Blazor v2 wraps the official <MudLink Href="https://github.com/fengyuanchen/cropperjs" Target="_blank" rel="noopener">Cropper.js v2</MudLink> Web Components library.
+                    Consult the <MudLink Href="https://fengyuanchen.github.io/cropperjs/migration.html" Target="_blank" rel="noopener">official Cropper.js Migration Guide</MudLink> and element API references alongside this Blazor guide:
+                </Description>
+            </SectionHeader>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/migration.html" Target="_blank" Variant="Variant.Outlined" Color="Color.Primary">Official Migration Guide</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/" Target="_blank" Variant="Variant.Outlined" Color="Color.Secondary">API Index</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-element.html" Target="_blank" Variant="Variant.Outlined">cropper-element</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-canvas.html" Target="_blank" Variant="Variant.Outlined">cropper-canvas</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-image.html" Target="_blank" Variant="Variant.Outlined">cropper-image</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-shade.html" Target="_blank" Variant="Variant.Outlined">cropper-shade</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-handle.html" Target="_blank" Variant="Variant.Outlined">cropper-handle</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-selection.html" Target="_blank" Variant="Variant.Outlined">cropper-selection</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-grid.html" Target="_blank" Variant="Variant.Outlined">cropper-grid</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-crosshair.html" Target="_blank" Variant="Variant.Outlined">cropper-crosshair</MudChip>
+                <MudChip T="string" Href="https://fengyuanchen.github.io/cropperjs/api/cropper-viewer.html" Target="_blank" Variant="Variant.Outlined">cropper-viewer</MudChip>
+            </div>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Breaking Changes Overview">
+                <Description>
+                    Cropper.Blazor v2 wraps <b>Cropper.js v2</b> custom elements with Shadow DOM encapsulation, non-blocking asynchronous background receivers (<CodeInline>CroppedCanvasReceiver</CodeInline> and unified <CodeInline>ImageReceiver</CodeInline>), strongly-typed element options, and zero-copy / chunked URL streaming services.
+                </Description>
+            </SectionHeader>
+            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Class="mt-3">
+                <b>Color legend:</b>
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Text">v1 Removed / Blocking</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">v2 Non-Blocking / Zero-Copy</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Text">Blazor Server 32 KB Safe</MudChip>
+            </MudAlert>
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Class="mt-3">
+                <thead>
+                    <tr>
+                        <th>Area</th>
+                        <th>v1 (Cropper.js 1.x)</th>
+                        <th>v2 (Cropper.js v2)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>Stylesheet</b></td>
+                        <td><CodeInline Class="docs-code-error">cropper.min.css</CodeInline> required in <CodeInline>&lt;head&gt;</CodeInline></td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Removed</MudChip> Shadow DOM encapsulates core styles automatically</td>
+                    </tr>
+                    <tr>
+                        <td><b>Custom Shape CSS</b></td>
+                        <td><CodeInline Class="docs-code-error">.cropper-crop-box .cropper-face</CodeInline></td>
+                        <td><CodeInline Class="docs-code-primary">cropper-selection</CodeInline>, <CodeInline Class="docs-code-primary">SelectionBorderRadius</CodeInline>, &amp; <CodeInline Class="docs-code-primary">ShadeBorderRadius</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><b>Blocking Exports</b></td>
+                        <td><CodeInline Class="docs-code-error">GetCroppedCanvasDataURLAsync</CodeInline> / <CodeInline Class="docs-code-error">toDataURL</CodeInline></td>
+                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline> (1-RTT zero-copy <CodeInline>blob:</CodeInline> via <CodeInline>GetObjectUrlAsync()</CodeInline>) &amp; <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> (bounded-backpressure <CodeInline>ImageReceiver</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><b>Canvas References</b></td>
+                        <td><CodeInline Class="docs-code-error">GetCroppedCanvasAsync</CodeInline>, <CodeInline Class="docs-code-error">GetSelectionCanvasReferenceByIndexAsync</CodeInline></td>
+                        <td><CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> (callback with optional <CodeInline>onError</CodeInline>, or cancelable pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><b>URL / File Streaming &amp; Replace</b></td>
+                        <td>Blocking <CodeInline Class="docs-code-error">GetImageUsingStreamingAsync</CodeInline>, forwarding shims, &amp; unused <CodeInline Class="docs-code-error">hasSameSize</CodeInline> parameter</td>
+                        <td>Inject <CodeInline Class="docs-code-primary">IUrlImageInterop</CodeInline> (<CodeInline>GetImageFromInputElementInBackgroundAsync</CodeInline> / <CodeInline>GetImageUsingStreamingInBackgroundAsync</CodeInline> / <CodeInline>RevokeObjectUrlAsync</CodeInline> / <CodeInline>RevokeObjectUrlFromElementAsync</CodeInline>) &amp; <CodeInline Class="docs-code-primary">ReplaceAsync(url)</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceFromInputElementInBackgroundAsync</CodeInline> / <CodeInline Class="docs-code-primary">ReplaceInBackgroundAsync</CodeInline> (opt-in <CodeInline>revokePreviousBlobUrl</CodeInline>, default <CodeInline>false</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><b>Removed Dead v1 Options &amp; Globals</b></td>
+                        <td><CodeInline Class="docs-code-error">Responsive</CodeInline>, <CodeInline Class="docs-code-error">Restore</CodeInline>, <CodeInline Class="docs-code-error">CheckCrossOrigin</CodeInline>, <CodeInline Class="docs-code-error">CheckOrientation</CodeInline>, <CodeInline Class="docs-code-error">ToggleDragModeOnDblclick</CodeInline>, <CodeInline Class="docs-code-error">MinContainerWidth</CodeInline>, <CodeInline Class="docs-code-error">MinContainerHeight</CodeInline>, <CodeInline Class="docs-code-error">NoConflictAsync</CodeInline>, <CodeInline Class="docs-code-error">SetDefaultsAsync</CodeInline></td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Cleaned up</MudChip> Native CSS sizing &amp; Shadow DOM layout, browser EXIF orientation, and explicit <CodeInline>Options</CodeInline> instances</td>
+                    </tr>
+                    <tr>
+                        <td><b>Async-Only Command API &amp; Disposal</b></td>
+                        <td>Fire-and-forget <CodeInline Class="docs-code-error">void</CodeInline> commands (<CodeInline>Rotate</CodeInline>, <CodeInline>Zoom</CodeInline>, <CodeInline>Reset</CodeInline>, <CodeInline>Destroy</CodeInline>, <CodeInline>SetDragMode</CodeInline>, <CodeInline>SetAspectRatio</CodeInline>, etc.) &amp; sync <CodeInline Class="docs-code-error">IDisposable</CodeInline></td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">ValueTask *Async</MudChip> Every JS interop command returns <CodeInline Class="docs-code-primary">ValueTask</CodeInline> with an <CodeInline>*Async</CodeInline> suffix and optional <CodeInline>CancellationToken</CodeInline> (<CodeInline>await RotateAsync(...)</CodeInline>, <CodeInline>await ZoomAsync(...)</CodeInline>, <CodeInline>await ResetAsync()</CodeInline>, <CodeInline>await DestroyAsync()</CodeInline>, <CodeInline>await SetDragModeAsync(...)</CodeInline>, <CodeInline>await SetAspectRatioAsync(...)</CodeInline>). <CodeInline>CropperComponent</CodeInline> implements <CodeInline Class="docs-code-primary">IAsyncDisposable</CodeInline> only.</td>
+                    </tr>
+                    <tr>
+                        <td><b>Blazor Server SignalR &amp; Teardown</b></td>
+                        <td>Manual chunk sizing required to stay under 32 KB limit &amp; unguarded disconnect disposal</td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Auto 30 KB Base64</MudChip> Base64-aware smart chunking (<CodeInline>22,848 B</CodeInline> raw/chunk + 256 B envelope) automatically protects default 32 KB hubs (override via optional <CodeInline>maximumReceiveChunkSize</CodeInline>; on .NET 6 keep <CodeInline>&lt;= 42 KB</CodeInline> due to <CodeInline>RemoteJSRuntime</CodeInline>'s 32 KB <CodeInline>byte[]</CodeInline> cap). Stream 100 MB+ payloads with flat memory via <CodeInline Class="docs-code-primary">ImageReceiver.CopyToAsync(Stream)</CodeInline> / <CodeInline>GetImageStreamAsync()</CodeInline>. <CodeInline>DisposeAsync</CodeInline> safely handles <CodeInline>JSDisconnectedException</CodeInline>.</td>
+                    </tr>
+                    <tr>
+                        <td><b>ViewMode (0–3)</b></td>
+                        <td>Built-in <CodeInline Class="docs-code-error">viewMode</CodeInline> option</td>
+                        <td>Native <CodeInline Class="docs-code-primary">cropper-image</CodeInline> (<CodeInline>MinFit</CodeInline>, <CodeInline>MaxInset</CodeInline>, <CodeInline>transform</CodeInline>) &amp; <CodeInline Class="docs-code-primary">cropper-selection</CodeInline> (<CodeInline>change</CodeInline>) boundary constraints</td>
+                    </tr>
+                    <tr>
+                        <td><b>Live Previews</b></td>
+                        <td>CSS <CodeInline Class="docs-code-error">.preview</CodeInline> selector</td>
+                        <td><CodeInline Class="docs-code-primary">&lt;CropperViewer&gt;</CodeInline> bound to <CodeInline Class="docs-code-primary">CropperState</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><b>Configuration</b></td>
+                        <td>Single flat option bag</td>
+                        <td>Element-specific option classes (<CodeInline>CanvasElementOptions</CodeInline>, <CodeInline>ImageElementOptions</CodeInline>, <CodeInline>SelectionElementOptions</CodeInline>, <CodeInline>ShadeElementOptions</CodeInline>, <CodeInline>HandleElementOptions</CodeInline>, <CodeInline>GridElementOptions</CodeInline>, <CodeInline>CrosshairElementOptions</CodeInline>) &amp; declarative Blazor components</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="1. Remove cropper.min.css &amp; Update Selection CSS">
+                <Description>
+                    Delete <CodeInline Class="docs-code-error">&lt;link href="_content/Cropper.Blazor/cropper.min.css" rel="stylesheet" /&gt;</CodeInline> from your HTML head and keep <CodeInline Class="docs-code-primary">&lt;script src="_content/Cropper.Blazor/cropper.min.js"&gt;&lt;/script&gt;</CodeInline>.
+                    Update custom circle or polygon selection styles to target <CodeInline Class="docs-code-primary">cropper-selection</CodeInline>:
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(MigrationSelectionCssExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="2. Options &amp; ViewMode Migration (v1 → v2)">
+                <Description>
+                    Following the official Cropper.js migration guide, v1 options map to custom element attributes/properties, and legacy <CodeInline>viewMode</CodeInline> (0–3) is replaced by native <CodeInline>cropper-image</CodeInline> fit/inset properties and cancelable <CodeInline>change</CodeInline> / <CodeInline>transform</CodeInline> boundary events.
+                </Description>
+            </SectionHeader>
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Class="mt-3">
+                <thead>
+                    <tr>
+                        <th>v1 Option / Mode</th>
+                        <th>Cropper.js v2 Element &amp; Property</th>
+                        <th>Cropper.Blazor v2 Equivalent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><CodeInline>viewMode: 0..3</CodeInline></td>
+                        <td><CodeInline>cropper-image</CodeInline> (<CodeInline>minFit</CodeInline>, <CodeInline>maxInset</CodeInline>, <CodeInline>transform</CodeInline>) &amp; <CodeInline>cropper-selection</CodeInline> (<CodeInline>change</CodeInline>)</td>
+                        <td>See <MudLink Href="examples/viewmodes">View Modes example</MudLink> &amp; <MudLink Href="demo">Demo Studio</MudLink></td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline>dragMode</CodeInline></td>
+                        <td><CodeInline>&lt;cropper-handle action="..."&gt;</CodeInline></td>
+                        <td><CodeInline>Options.DragMode</CodeInline> / <CodeInline>HandleElementOptions.Action</CodeInline> (<CodeInline>CropperAction</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline>aspectRatio</CodeInline> / <CodeInline>initialAspectRatio</CodeInline></td>
+                        <td><CodeInline>&lt;cropper-selection aspect-ratio initial-aspect-ratio&gt;</CodeInline></td>
+                        <td><CodeInline>SelectionElementOptions.AspectRatio</CodeInline> / <CodeInline>InitialAspectRatio</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline>autoCropArea</CodeInline></td>
+                        <td><CodeInline>&lt;cropper-selection initial-coverage&gt;</CodeInline></td>
+                        <td><CodeInline>Options.AutoCropArea</CodeInline> / <CodeInline>SelectionElementOptions.InitialCoverage</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline>movable</CodeInline> / <CodeInline>rotatable</CodeInline> / <CodeInline>scalable</CodeInline></td>
+                        <td><CodeInline>&lt;cropper-image translatable rotatable scalable&gt;</CodeInline></td>
+                        <td><CodeInline>ImageElementOptions</CodeInline> (<CodeInline>Translatable</CodeInline>, <CodeInline>Rotatable</CodeInline>, <CodeInline>Scalable</CodeInline>, <CodeInline>Skewable</CodeInline>)</td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline>modal</CodeInline> / <CodeInline>guides</CodeInline> / <CodeInline>center</CodeInline></td>
+                        <td><CodeInline>&lt;cropper-shade&gt;</CodeInline>, <CodeInline>&lt;cropper-grid&gt;</CodeInline>, <CodeInline>&lt;cropper-crosshair&gt;</CodeInline></td>
+                        <td><CodeInline>ShadeElementOptions</CodeInline>, <CodeInline>GridElementOptions</CodeInline>, <CodeInline>CrosshairElementOptions</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline>background</CodeInline> / <CodeInline>wheelZoomRatio</CodeInline></td>
+                        <td><CodeInline>&lt;cropper-canvas background scale-step&gt;</CodeInline></td>
+                        <td><CodeInline>CanvasElementOptions.Background</CodeInline> / <CodeInline>ScaleStep</CodeInline></td>
+                    </tr>
+                    <tr>
+                        <td><CodeInline Class="docs-code-error">responsive</CodeInline>, <CodeInline Class="docs-code-error">restore</CodeInline>, <CodeInline Class="docs-code-error">minContainerWidth</CodeInline>, <CodeInline Class="docs-code-error">minContainerHeight</CodeInline>, <CodeInline Class="docs-code-error">checkCrossOrigin</CodeInline>, <CodeInline Class="docs-code-error">checkOrientation</CodeInline>, <CodeInline Class="docs-code-error">toggleDragModeOnDblclick</CodeInline></td>
+                        <td><i>Removed in Cropper.js v2</i></td>
+                        <td><MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">Removed</MudChip> Use CSS sizing, <CodeInline>InputAttributes</CodeInline>, native browser EXIF orientation, and DOM/Blazor events</td>
+                    </tr>
+                </tbody>
+            </MudSimpleTable>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="3. Switch from Blocking toDataURL to Zero-Copy &amp; Async Receivers">
+                <Description>
+                    Synchronous <CodeInline Class="docs-code-error">toDataURL</CodeInline> calls and obsolete synchronous canvas methods are removed in v2 so image encoding never freezes the Blazor UI thread.
+                </Description>
+            </SectionHeader>
+            <MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Class="my-3">
+                Prefer <CodeInline Class="docs-code-primary">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, <CodeInline Class="docs-code-primary">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>, or <CodeInline Class="docs-code-primary">GetCanvasObjectUrlInBackgroundAsync</CodeInline> with <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline> for 1-RTT zero-copy <CodeInline>blob:</CodeInline> previews;
+                <CodeInline Class="docs-code-primary">GetCroppedCanvasDataInBackgroundAsync</CodeInline> for bounded-backpressure chunked binary bytes (with automatic 30 KB Blazor Server SignalR chunking and end-to-end cancellation);
+                or <CodeInline Class="docs-code-primary">GetCroppedCanvasInBackgroundAsync</CodeInline> (callback with optional <CodeInline>onError</CodeInline>, or pull-based <CodeInline>CroppedCanvasReceiver</CodeInline>) for custom canvas post-processing.
+            </MudAlert>
+            <SectionContent Code="typeof(MigrationAsyncCanvasReceiversExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="4. Non-Blocking Zero-Copy File Import, Replace &amp; Revocation (IUrlImageInterop)">
+                <Description>
+                    Obsolete forwarding helpers and blocking <CodeInline Class="docs-code-error">GetImageUsingStreamingAsync</CodeInline> have been removed. Inject <CodeInline Class="docs-code-primary">IUrlImageInterop</CodeInline> directly and use the unified <CodeInline Class="docs-code-primary">ImageReceiver</CodeInline> APIs — zero-copy <CodeInline>ElementReference</CodeInline> for local <CodeInline>&lt;InputFile&gt;</CodeInline> picks (0 bytes transferred on WASM &amp; Blazor Server) or chunked <CodeInline>ReadableStream</CodeInline> for <CodeInline>IBrowserFile</CodeInline> / .NET <CodeInline>Stream</CodeInline>:
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(MigrationZeroCopyFileImportExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="5. Events Migration &amp; Multi-Instance CorrelationId">
+                <Description>
+                    Cropper.js v1 callbacks map to standard DOM custom events routed cleanly per instance using <CodeInline>Options.CorrelationId</CodeInline>:
+                </Description>
+            </SectionHeader>
+            <MudSimpleTable Dense="true" Hover="true" Outlined="true" Class="mt-3">
+                <thead>
+                    <tr>
+                        <th>v1 Event</th>
+                        <th>Cropper.js v2 Element &amp; Event</th>
+                        <th>Cropper.Blazor Callback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td><CodeInline>ready</CodeInline></td><td><CodeInline>cropper-image</CodeInline> <CodeInline>$ready()</CodeInline></td><td><CodeInline>OnReadyEvent</CodeInline></td></tr>
+                    <tr><td><CodeInline>cropstart</CodeInline></td><td><CodeInline>cropper-canvas</CodeInline> <CodeInline>actionstart</CodeInline></td><td><CodeInline>OnCropStartEvent</CodeInline></td></tr>
+                    <tr><td><CodeInline>cropmove</CodeInline></td><td><CodeInline>cropper-canvas</CodeInline> <CodeInline>actionmove</CodeInline></td><td><CodeInline>OnCropMoveEvent</CodeInline></td></tr>
+                    <tr><td><CodeInline>cropend</CodeInline></td><td><CodeInline>cropper-canvas</CodeInline> <CodeInline>actionend</CodeInline></td><td><CodeInline>OnCropEndEvent</CodeInline></td></tr>
+                    <tr><td><CodeInline>crop</CodeInline></td><td><CodeInline>cropper-canvas</CodeInline> <CodeInline>action</CodeInline> / <CodeInline>cropper-selection</CodeInline> <CodeInline>change</CodeInline></td><td><CodeInline>OnCropEvent</CodeInline></td></tr>
+                    <tr><td><CodeInline>zoom</CodeInline></td><td><CodeInline>cropper-canvas</CodeInline> <CodeInline>action</CodeInline> (<CodeInline>scale</CodeInline>) / <CodeInline>cropper-image</CodeInline> <CodeInline>transform</CodeInline></td><td><CodeInline>OnZoomEvent</CodeInline></td></tr>
+                </tbody>
+            </MudSimpleTable>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="6. Live Previews with CropperViewer &amp; Multi-Selection">
+                <Description>
+                    Replace CSS <CodeInline Class="docs-code-error">.preview</CodeInline> snapshots with <CodeInline Class="docs-code-primary">&lt;CropperViewer&gt;</CodeInline>, and explore multi-selection shapes, typed element options, and native event-driven ViewModes on the <MudLink Href="demo">Demo</MudLink>, <MudLink Href="examples/viewmodes">View Modes</MudLink>, and <MudLink Href="examples/cropping">Cropping Examples</MudLink> pages.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(MigrationViewerAndMultiSelectionExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="7. Declarative Multi-Selection &amp; Standalone Custom Elements">
+                <Description>
+                    Compose Cropper.js v2 elements in two complementary ways: nest multiple <CodeInline Class="docs-code-primary">&lt;CropperSelectionElement&gt;</CodeInline>
+                    children (each with its own <CodeInline>&lt;CropperGridElement&gt;</CodeInline> and <CodeInline>&lt;CropperCrosshairElement&gt;</CodeInline>)
+                    inside <CodeInline>&lt;CropperComponent&gt;</CodeInline>, or assemble standalone <CodeInline>&lt;CropperCanvas&gt;</CodeInline>,
+                    <CodeInline>&lt;CropperImage&gt;</CodeInline>, <CodeInline>&lt;CropperSelection&gt;</CodeInline>, and <CodeInline>&lt;CropperViewer&gt;</CodeInline>
+                    wrappers directly in Razor with <CodeInline>@@ref</CodeInline> commands (<CodeInline>RotateAsync</CodeInline>, <CodeInline>CenterAsync</CodeInline>,
+                    <CodeInline>GetCanvasObjectUrlAsync</CodeInline>) and typed <CodeInline>OnTransform</CodeInline> / <CodeInline>OnChange</CodeInline> callbacks.
+                    See live interactive demos on the <MudLink Href="examples/elements">Elements</MudLink> page.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(MigrationElementsCompositionExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>

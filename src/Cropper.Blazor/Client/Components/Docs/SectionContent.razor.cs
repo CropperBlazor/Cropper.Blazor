@@ -1,4 +1,6 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Collections.Concurrent;
+using System.Collections.Frozen;
+using System.Text.RegularExpressions;
 using System.Web;
 using Cropper.Blazor.Client.Models;
 using Microsoft.AspNetCore.Components;
@@ -7,8 +9,11 @@ using MudBlazor.Utilities;
 
 namespace Cropper.Blazor.Client.Components.Docs;
 
-public partial class SectionContent : IBrowserViewportObserver
+public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 {
+    private static readonly FrozenDictionary<string, string> ResourceNameMap = BuildResourceNameMap();
+    private static readonly ConcurrentDictionary<string, string> RawHtmlCache = new(StringComparer.Ordinal);
+
     [Inject] protected IJsApiService? JsApiService { get; set; }
     [Inject] IBrowserViewportService BreakpointService { get; set; } = null!;
 
@@ -50,7 +55,7 @@ public partial class SectionContent : IBrowserViewportObserver
     [Parameter] public bool ShowCode { get; set; } = true;
     [Parameter] public bool Block { get; set; }
     [Parameter] public bool FullWidth { get; set; }
-    [Parameter] public Type Code { get; set; }
+    [Parameter] public Type? Code { get; set; }
     [Parameter] public string HighLight { get; set; } = string.Empty;
     [Parameter] public IEnumerable<CodeFile>? Codes { get; set; } = null;
     [Parameter] public RenderFragment ChildContent { get; set; } = null!;
@@ -60,8 +65,38 @@ public partial class SectionContent : IBrowserViewportObserver
     public string ActiveCode = string.Empty;
 
     private bool IsVerticalAlign = false;
+    private string? CachedCodeKey;
+    private string? CachedHighLight;
+    private bool CachedIsOnlySingleSectionCode;
+    private MarkupString CachedCodeMarkup;
 
     Guid IBrowserViewportObserver.Id { get; } = Guid.NewGuid();
+
+    private static FrozenDictionary<string, string> BuildResourceNameMap()
+    {
+        const string suffix = "Code.html";
+        Dictionary<string, string> map = new(StringComparer.Ordinal);
+
+        foreach (string resourceName in typeof(SectionContent).Assembly.GetManifestResourceNames())
+        {
+            if (!resourceName.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            int withoutSuffixLength = resourceName.Length - suffix.Length;
+            int lastDot = resourceName.LastIndexOf('.', withoutSuffixLength - 1);
+            if (lastDot < 0)
+            {
+                continue;
+            }
+
+            string codeName = resourceName.Substring(lastDot + 1, withoutSuffixLength - lastDot - 1);
+            map.TryAdd(codeName, resourceName);
+        }
+
+        return map.ToFrozenDictionary(StringComparer.Ordinal);
+    }
 
     protected override void OnParametersSet()
     {
@@ -114,68 +149,84 @@ public partial class SectionContent : IBrowserViewportObserver
         await JsApiService!.CopyToClipboardAsync(HttpUtility.HtmlDecode(Snippets.GetCode(Code is null ? ActiveCode : Code.Name)));
     }
 
-    RenderFragment CodeComponent(string code) => builder =>
+    private MarkupString GetCodeMarkup()
+    {
+        if (string.Equals(CachedCodeKey, ActiveCode, StringComparison.Ordinal) &&
+            string.Equals(CachedHighLight, HighLight, StringComparison.Ordinal) &&
+            CachedIsOnlySingleSectionCode == IsOnlySingleSectionCode)
+        {
+            return CachedCodeMarkup;
+        }
+
+        string markup = BuildCodeMarkup(ActiveCode);
+        CachedCodeKey = ActiveCode;
+        CachedHighLight = HighLight;
+        CachedIsOnlySingleSectionCode = IsOnlySingleSectionCode;
+        CachedCodeMarkup = new MarkupString(markup);
+
+        return CachedCodeMarkup;
+    }
+
+    private string BuildCodeMarkup(string code)
     {
         try
         {
-            string? key = typeof(SectionContent).Assembly.GetManifestResourceNames().FirstOrDefault(x => x.Contains($".{code}Code.html"));
-
-            if (key is null)
+            if (!ResourceNameMap.TryGetValue(code, out string? key))
             {
                 throw new KeyNotFoundException($"'.{code}Code.html' code not exist");
             }
 
-            using (var stream = typeof(SectionContent).Assembly.GetManifestResourceStream(key))
-            using (var reader = new StreamReader(stream))
+            string read = RawHtmlCache.GetOrAdd(code, _ =>
             {
-                var read = reader.ReadToEnd();
-
-                if (!string.IsNullOrEmpty(HighLight))
+                using Stream? stream = typeof(SectionContent).Assembly.GetManifestResourceStream(key);
+                if (stream is null)
                 {
-                    if (HighLight.Contains(','))
-                    {
-                        var highlights = HighLight.Split(",");
-
-                        foreach (var value in highlights)
-                        {
-                            read = Regex.Replace(read, $"{value}(?=\\s|\")", $"<mark>$&</mark>");
-                        }
-                    }
-                    else
-                    {
-                        read = Regex.Replace(read, $"{HighLight}(?=\\s|\")", $"<mark>$&</mark>");
-                    }
+                    throw new KeyNotFoundException($"'.{code}Code.html' stream not found");
                 }
 
-                if (IsOnlySingleSectionCode)
+                using StreamReader reader = new(stream);
+                return reader.ReadToEnd();
+            });
+
+            if (!string.IsNullOrEmpty(HighLight))
+            {
+                if (HighLight.Contains(','))
                 {
-                    builder.AddMarkupContent(0, HttpUtility.HtmlDecode(read));
+                    foreach (string value in HighLight.Split(','))
+                    {
+                        read = Regex.Replace(read, $"{value}(?=\\s|\")", "<mark>$&</mark>");
+                    }
                 }
                 else
                 {
-                    builder.AddMarkupContent(0, read);
+                    read = Regex.Replace(read, $"{HighLight}(?=\\s|\")", "<mark>$&</mark>");
                 }
             }
+
+            return IsOnlySingleSectionCode ? HttpUtility.HtmlDecode(read) : read;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"{ex.Message}, {ex.StackTrace}");
+            return string.Empty;
         }
-    };
+    }
 
     public async Task NotifyBrowserViewportChangeAsync(BrowserViewportEventArgs browserViewportEventArgs)
     {
-        if (browserViewportEventArgs.BrowserWindowSize.Width < 600)
+        bool isVertical = browserViewportEventArgs.BrowserWindowSize.Width < 600;
+        if (IsVerticalAlign == isVertical)
         {
-            IsVerticalAlign = true;
-        }
-        else
-        {
-            IsVerticalAlign = false;
+            return;
         }
 
+        IsVerticalAlign = isVertical;
         await InvokeAsync(StateHasChanged);
     }
 
-    public async ValueTask DisposeAsync() => await BreakpointService.UnsubscribeAsync(this);
+    public async ValueTask DisposeAsync()
+    {
+        await BreakpointService.UnsubscribeAsync(this);
+        GC.SuppressFinalize(this);
+    }
 }

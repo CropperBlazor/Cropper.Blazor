@@ -1,0 +1,202 @@
+---
+name: PR Optional - Examples E2E Tests
+
+concurrency:
+  group: pr-examples-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches-ignore:
+      - master
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  check-run:
+    permissions:
+      contents: read
+      actions: read
+    name: Check Examples E2E execution
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.actor != 'dependabot[bot]' &&
+        (
+          contains(github.event.pull_request.body, '[x] Run Examples E2E tests') ||
+          contains(github.event.pull_request.body, '[X] Run Examples E2E tests')
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_run: ${{ steps.decide.outputs.should_run }}
+    steps:
+      - name: Decide whether Examples E2E should run
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WORKFLOW_FILE: pr-examples-e2e.yml
+          JOB_PREFIX: "Examples E2E ("
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$EVENT_ACTION" != "edited" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          runs_url="repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/runs"
+          if ! runs_json=$(gh api \
+            "${runs_url}?head_sha=${HEAD_SHA}&status=completed&per_page=20"); then
+            echo "::warning::Could not query prior workflow runs; running Examples E2E."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          success_run_ids=$(printf '%s' "$runs_json" | jq -r \
+            --argjson current_id "$GITHUB_RUN_ID" \
+            '.workflow_runs[] | select(.id != $current_id and .conclusion == "success") | .id')
+
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            jobs_url="repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100"
+            jobs_json=$(gh api "$jobs_url") || continue
+            passed_count=$(printf '%s' "$jobs_json" | jq --arg prefix "$JOB_PREFIX" \
+              '[.jobs[] | select((.name | startswith($prefix)) and .conclusion == "success")] | length')
+            non_passed_count=$(printf '%s' "$jobs_json" | jq --arg prefix "$JOB_PREFIX" \
+              '[.jobs[] | select((.name | startswith($prefix)) and .conclusion != "success")] | length')
+            if [ "$passed_count" -gt 0 ] && [ "$non_passed_count" -eq 0 ]; then
+              echo "::notice::Skipping Examples E2E on PR edit: commit ${HEAD_SHA} already passed in run ${run_id}."
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done <<< "$success_run_ids"
+
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+
+  examples-e2e:
+    needs: check-run
+    permissions:
+      contents: read
+    name: Examples E2E (${{ matrix.suite }})
+    if: needs.check-run.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - suite: Examples-Net6-Net8-Mvc7
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net6_To_Net8
+            sdks: |
+              6.0.x
+              7.0.x
+              8.0.x
+              11.0.x
+            tfms: "net6.0 net7.0 net8.0"
+          - suite: Examples-Net9-Net11
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net9_To_Net11
+            sdks: |
+              9.0.x
+              10.0.x
+              11.0.x
+            tfms: "net9.0 net10.0 net11.0"
+          - suite: SmartChunking-Net6-Net7
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
+            sdks: |
+              6.0.x
+              7.0.x
+              11.0.x
+            tfms: "net6.0 net7.0"
+          - suite: SmartChunking-Net8-Net9
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
+            sdks: |
+              8.0.x
+              9.0.x
+              11.0.x
+            tfms: "net8.0 net9.0"
+          - suite: SmartChunking-Net10-Net11
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
+            sdks: |
+              10.0.x
+              11.0.x
+            tfms: "net10.0 net11.0"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDKs
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ matrix.sdks }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj', 'examples/**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: 'npm'
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
+
+      - name: Install npm dependencies and build assets
+        run: |
+          npm install --prefer-offline --no-audit --no-fund
+          npm run build:debug
+        working-directory: src/Cropper.Blazor/Cropper.Blazor
+
+      - name: Restore IntegrationTests
+        run: dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+        working-directory: src/Cropper.Blazor
+
+      - name: Build IntegrationTests and Blazor Server Example once
+        env:
+          TARGET_TFMS: ${{ matrix.tfms }}
+        run: |
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+          read -ra tfms <<< "$TARGET_TFMS"
+          for tfm in "${tfms[@]}"; do
+            dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -f "$tfm" -c Debug
+          done
+        working-directory: src/Cropper.Blazor
+
+      - name: Build MVC Net7 Example once
+        if: ${{ matrix.suite == 'Examples-Net6-Net8-Mvc7' }}
+        run: dotnet build ../../examples/Cropper.MVC.With.Blazor.Server.Net7/Cropper.MVC.With.Blazor.Server.Net7.csproj -c Debug
+        working-directory: src/Cropper.Blazor
+
+      - name: Run Examples E2E (${{ matrix.suite }})
+        env:
+          CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
+          CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS: "15"
+          TEST_FILTER: ${{ matrix.filter }}
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --no-build
+          --filter "$TEST_FILTER"
+          --blame-hang-timeout 10m
+          --verbosity normal
+          -- xUnit.MaxParallelThreads=2
+
+      - name: Upload Selenium failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: selenium-diagnostics-${{ matrix.suite }}
+          path: src/Cropper.Blazor/TestResults/Selenium
+          if-no-files-found: ignore

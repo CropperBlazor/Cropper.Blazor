@@ -1,4 +1,13 @@
-import Cropper from "cropperjs";
+import { ACTION_SCALE } from "cropperjs";
+import type Cropper from "cropperjs";
+import type {
+  CropperCanvas,
+  CropperElement,
+  CropperImage,
+  CropperSelection,
+  CropperShade,
+  CropperViewer,
+} from "cropperjs";
 import type { CropperBlazor as CropperComponentBaseTypes } from "./types/components/cropper-component-base.custom";
 import type { CropperBlazor as CroppedCanvasReceiverTypes } from "./types/components/cropped-canvas-receiver.custom";
 import type { CropperBlazor as ImageReceiverTypes } from "./types/components/image-receiver.custom";
@@ -7,278 +16,819 @@ import type { CropperBlazor as DataOptionsTypes } from "./types/data/cropper-ext
 import type { CropperBlazor as DotNetTypes } from "./types/global/dotnet-global.custom";
 import { CropperBlazor as BlobHelper } from "./helpers/blob-helper";
 import { CropperBlazor as UrlImageHelper } from "./helpers/cropper-url-image-helper";
+import { CropperCanvasInteropCommands } from "./commands/cropperCanvasInteropCommands";
+import { CropperDataInteropCommands } from "./commands/cropperDataInteropCommands";
+import {
+  CropperElementEventCommands,
+  type ElementEventReceiver,
+} from "./commands/cropperElementEventCommands";
+import { CropperElementInteropCommands } from "./commands/cropperElementInteropCommands";
+import { CropperImageInteropCommands } from "./commands/cropperImageInteropCommands";
+import { CropperSelectionInteropCommands } from "./commands/cropperSelectionInteropCommands";
+import {
+  CropperViewerInteropCommands,
+  getCropperSelections,
+} from "./commands/cropperViewerInteropCommands";
+import {
+  CENTER_DIVISOR,
+  CROPPER_DOM_EVENTS,
+  DEFAULT_FILE_INDEX,
+  MATRIX_2D_INDEX,
+} from "./constants/cropperInteropConstants";
+import {
+  clamp,
+  getCropperSelectionCanvasOptions,
+  getJSEventData,
+  getJSEventDataDetail,
+  getRotationInDegrees,
+  getSyntheticEvent,
+  roundNumericProperties,
+} from "./helpers/cropperEventHelpers";
+import { getCanvasAction } from "./helpers/cropperTemplateBuilder";
+import { CropperBackgroundExports } from "./services/cropperBackgroundExports";
+import { CropperDomEventBridge, getSyntheticMouseEvent } from "./services/cropperDomEventBridge";
+import { CropperEventDispatcher } from "./services/cropperEventDispatcher";
+import { CropperInstanceManager } from "./services/cropperInstanceManager";
+import { applyCropperOptions } from "./services/cropperOptionsApplier";
+import type {
+  CropperEventHandlerRegistration,
+  CropperId,
+  CropperRuntimeState,
+  CropperSelectionShape,
+  CropperViewerOptions,
+  LegacyCanvasData,
+  LegacyCroppedCanvasOptions,
+  LegacyCropBoxData,
+  LegacyCropperData,
+  LegacyCropperInstanceOptions,
+  LegacySelectionData,
+  NullableNumber,
+  ZoomEventRatio,
+  ZoomLimits,
+} from "./cropperJsInterop.types";
 
 declare global {
   interface Window {
-    cropper: CropperDecorator;
+    cropper: CropperFacade;
     cropperUrlImageHelper: UrlImageHelper.Helpers.CropperUrlImageHelper;
   }
 }
 
-declare const DotNet: DotNetTypes.Global.DotNetNamespace;
-
-type CropperId = string;
-
-export class CropperDecorator {
-  private cropperInstances: Record<CropperId, Cropper> = {};
+export class CropperFacade {
+  private readonly state: CropperRuntimeState = {
+    instances: new Map<CropperId, Cropper>(),
+    eventHandlers: new Map<CropperId, CropperEventHandlerRegistration[]>(),
+    instanceOptions: new Map<CropperId, LegacyCropperInstanceOptions>(),
+    viewers: new WeakMap<HTMLElement, CropperViewer>(),
+    zoomLimits: new Map<CropperId, ZoomLimits>(),
+    zoomEventRatios: new Map<CropperId, ZoomEventRatio>(),
+    pendingTimers: new Map<CropperId, Set<ReturnType<typeof setTimeout>>>(),
+  };
+  private readonly instanceManager = new CropperInstanceManager({
+    state: this.state,
+    applyOptions: (id, options) => this.applyOptions(id, options),
+    registerEvents: (id, imageObject, correlationId) =>
+      this.registerEvents(id, imageObject, correlationId),
+    unregisterEvents: (id) => this.domEventBridge.unregisterEvents(id),
+  });
+  private readonly eventDispatcher = new CropperEventDispatcher({
+    hasInstance: (id) => this.state.instances.has(id),
+    getCropperParts: (id) => this.instanceManager.getCropperParts(id),
+    getData: (id, rounded) => this.getData(id, rounded),
+    getZoomEventRatios: (id) => this.state.zoomEventRatios.get(id),
+    getImageZoomRatio: (image) => CropperFacade.getImageZoomRatio(image),
+    clampZoomRatio: (id, ratio) => this.clampZoomRatio(id, ratio),
+  });
+  private readonly domEventBridge = new CropperDomEventBridge({
+    eventHandlers: this.state.eventHandlers,
+    isCurrentInstance: (id, instance) => this.state.instances.get(id) === instance,
+    getCropperParts: (id) => this.instanceManager.getCropperParts(id),
+    tryGetCropperParts: (id) => this.instanceManager.tryGetCropperParts(id),
+    getInstanceOptions: (id) => this.state.instanceOptions.get(id),
+    getLimitedSelection: (id, selection) => this.getLimitedSelection(id, selection),
+    ensureVisibleSelection: (selection) => CropperFacade.ensureVisibleSelection(selection),
+    getImageZoomRatio: (image) => CropperFacade.getImageZoomRatio(image),
+    clampZoomRatio: (id, ratio) => this.clampZoomRatio(id, ratio),
+    eventDispatcher: this.eventDispatcher,
+  });
+  private readonly canvasCommands = new CropperCanvasInteropCommands(
+    (id) => this.instanceManager.getCropperParts(id),
+    (action) => getCanvasAction(action),
+  );
+  private readonly imageCommands = new CropperImageInteropCommands(
+    (id) => this.instanceManager.getCropperParts(id),
+    (id) => this.state.instanceOptions.get(id),
+    (id, value) => {
+      this.state.zoomLimits.set(id, value);
+    },
+    (image) => CropperFacade.getImageZoomRatio(image),
+    (id, ratio) => this.clampZoomRatio(id, ratio),
+    (id, canvas, oldRatio, ratio) => this.dispatchZoomEvent(id, canvas, oldRatio, ratio),
+    (type) => getSyntheticEvent(type),
+    (id, task) => this.instanceManager.scheduleInstanceTimeout(id, task),
+  );
+  private readonly selectionCommands = new CropperSelectionInteropCommands(
+    (id) => this.instanceManager.getCropperParts(id),
+    (id) => getCropperSelections(this.instanceManager.getCropperParts(id).instance),
+    (id, selection) => this.getLimitedSelection(id, selection),
+    (selection) => CropperFacade.ensureVisibleSelection(selection),
+    (options, source) => getCropperSelectionCanvasOptions(options, source),
+  );
+  private readonly dataCommands = new CropperDataInteropCommands(
+    (id) => this.instanceManager.getCropperParts(id),
+    (id, selection) => this.getLimitedSelection(id, selection),
+    (selection) => CropperFacade.ensureVisibleSelection(selection),
+    (data) => roundNumericProperties(data),
+    (transform) => getRotationInDegrees(transform),
+    (options, source) => getCropperSelectionCanvasOptions(options, source),
+  );
+  private readonly viewerCommands = new CropperViewerInteropCommands(
+    (id) => this.instanceManager.tryGetCropperParts(id),
+    this.state.viewers,
+  );
+  private readonly backgroundExports = new CropperBackgroundExports(
+    this.dataCommands,
+    this.selectionCommands,
+    (id, url, revokePreviousBlobUrl) => this.replace(id, url, revokePreviousBlobUrl),
+    (blob, receiver, maxChunkSize) => this.readBlobInChunks(blob, receiver, maxChunkSize),
+  );
+  private readonly elementEventCommands = new CropperElementEventCommands();
+  private readonly elementCommands = new CropperElementInteropCommands(this.backgroundExports);
 
   clear(id: CropperId) {
-    return this.cropperInstances[id].clear();
+    const { selection } = this.instanceManager.getCropperParts(id);
+
+    selection.$clear();
+
+    selection.dispatchEvent(getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
   }
 
   crop(id: CropperId) {
-    return this.cropperInstances[id].crop();
+    const { selection } = this.instanceManager.getCropperParts(id);
+
+    CropperFacade.ensureVisibleSelection(selection);
+
+    selection.dispatchEvent(getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
   }
 
   destroy(id: CropperId) {
-    const instance: Cropper = this.cropperInstances[id];
-
-    if (instance) {
-      instance.destroy();
-
-      delete this.cropperInstances[id];
-    }
+    this.instanceManager.destroy(id);
   }
 
   disable(id: CropperId) {
-    return this.cropperInstances[id].disable();
+    this.canvasCommands.disable(id);
   }
 
   enable(id: CropperId) {
-    return this.cropperInstances[id].enable();
+    this.canvasCommands.enable(id);
   }
 
-  getCanvasData(id: CropperId): Cropper.CanvasData {
-    return this.cropperInstances[id].getCanvasData();
+  getCanvasData(id: CropperId) {
+    return this.dataCommands.getCanvasData(id);
   }
 
-  getContainerData(id: CropperId): Cropper.ContainerData {
-    return this.cropperInstances[id].getContainerData();
+  getContainerData(id: CropperId) {
+    return this.dataCommands.getContainerData(id);
   }
 
   getCropBoxData(id: CropperId) {
-    return this.cropperInstances[id].getCropBoxData();
+    return this.dataCommands.getCropBoxData(id);
   }
 
-  getCroppedCanvas(id: CropperId, options: Cropper.GetCroppedCanvasOptions) {
-    options.maxWidth ??= Infinity;
-    options.maxHeight ??= Infinity;
-
-    return this.cropperInstances[id].getCroppedCanvas(options);
-  }
-
-  async getCroppedCanvasInBackground(
+  getCanvasInBackground(
     id: CropperId,
-    options: Cropper.GetCroppedCanvasOptions,
+    options: LegacyCroppedCanvasOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
-    setTimeout(async () => {
-      const canvas: HTMLCanvasElement = this.getCroppedCanvas(id, options);
-      const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
-
-      await dotNetCanvasReceiverRef.invokeMethodAsync("ReceiveCanvasReference", jsRef);
-    }, 0);
+    this.backgroundExports.getCanvasInBackground(id, options, dotNetCanvasReceiverRef);
   }
 
-  getCroppedCanvasDataURL(
+  getCroppedCanvasInBackground(
     id: CropperId,
-    options: Cropper.GetCroppedCanvasOptions,
-    type?: string,
-    encoderOptions?: number,
+    options: LegacyCroppedCanvasOptions,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
-    options.maxWidth ??= Infinity;
-    options.maxHeight ??= Infinity;
-
-    return this.cropperInstances[id].getCroppedCanvas(options).toDataURL(type, encoderOptions);
+    this.backgroundExports.getCroppedCanvasInBackground(id, options, dotNetCanvasReceiverRef);
   }
 
-  getData(id: CropperId, rounded?: boolean): Cropper.Data {
-    return this.cropperInstances[id].getData(rounded);
+  getData(id: CropperId, rounded?: boolean) {
+    return this.dataCommands.getData(id, rounded);
   }
 
-  getImageData(id: CropperId): Cropper.ImageData {
-    return this.cropperInstances[id].getImageData();
+  getImageData(id: CropperId) {
+    return this.dataCommands.getImageData(id);
   }
 
-  move(id: CropperId, offsetX: number, offsetY: number) {
-    return this.cropperInstances[id].move(offsetX, offsetY);
+  move(id: CropperId, offsetX: number, offsetY?: number) {
+    return this.imageCommands.move(id, offsetX, offsetY);
   }
 
-  moveTo(id: CropperId, x: number, y: number) {
-    return this.cropperInstances[id].moveTo(x, y);
+  moveTo(id: CropperId, x: number, y?: number) {
+    return this.imageCommands.moveTo(id, x, y);
   }
 
-  replace(id: CropperId, url: string, onlyColorChanged?: boolean) {
-    return this.cropperInstances[id].replace(url, onlyColorChanged);
+  center(id: CropperId, size: string) {
+    return this.imageCommands.center(id, size);
+  }
+
+  replace(id: CropperId, url: string, revokePreviousBlobUrl = false) {
+    this.imageCommands.replace(id, url, revokePreviousBlobUrl);
   }
 
   reset(id: CropperId) {
-    return this.cropperInstances[id].reset();
+    const { image, selection } = this.instanceManager.getCropperParts(id);
+
+    image.$resetTransform();
+    selection.$reset();
   }
 
-  rotate(id: CropperId, degree: number) {
-    return this.cropperInstances[id].rotate(degree);
+  resetSelection(id: CropperId) {
+    return this.selectionCommands.resetSelection(id);
+  }
+
+  centerSelection(id: CropperId) {
+    return this.selectionCommands.centerSelection(id);
+  }
+
+  clearSelection(id: CropperId) {
+    this.selectionCommands.clearSelection(id);
+  }
+
+  renderSelection(id: CropperId) {
+    return this.selectionCommands.renderSelection(id);
+  }
+
+  moveSelection(id: CropperId, x: number, y?: NullableNumber) {
+    return this.selectionCommands.moveSelection(id, x, y);
+  }
+
+  moveSelectionTo(id: CropperId, x: number, y: number) {
+    return this.selectionCommands.moveSelectionTo(id, x, y);
+  }
+
+  resizeSelection(
+    id: CropperId,
+    action: string,
+    offsetX?: NullableNumber,
+    offsetY?: NullableNumber,
+    aspectRatio?: NullableNumber,
+  ) {
+    return this.selectionCommands.resizeSelection(id, action, offsetX, offsetY, aspectRatio);
+  }
+
+  zoomSelection(id: CropperId, scale: number, x?: NullableNumber, y?: NullableNumber) {
+    return this.selectionCommands.zoomSelection(id, scale, x, y);
+  }
+
+  changeSelection(
+    id: CropperId,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
+    return this.selectionCommands.changeSelection(id, x, y, width, height, aspectRatio);
+  }
+
+  changeSelectionByIndex(
+    id: CropperId,
+    index: number,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
+    return this.selectionCommands.changeSelectionByIndex(
+      id,
+      index,
+      x,
+      y,
+      width,
+      height,
+      aspectRatio,
+    );
+  }
+
+  createSelection(id: CropperId, x: number, y: number, width: number, height: number) {
+    this.selectionCommands.createSelection(id, x, y, width, height);
+  }
+
+  removeSelectionByIndex(id: CropperId, index: number) {
+    this.selectionCommands.removeSelectionByIndex(id, index);
+  }
+
+  setSelectionShapeByIndex(id: CropperId, index: number, shape: CropperSelectionShape) {
+    this.selectionCommands.setSelectionShapeByIndex(id, index, shape);
+  }
+
+  replaceImageInBackground(
+    id: CropperId,
+    imageStream: DotNetTypes.Global.DotNetStreamReference,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    maximumReceiveChunkSize?: number,
+    revokePreviousBlobUrl = false,
+  ) {
+    this.backgroundExports.replaceImageInBackground(
+      id,
+      imageStream,
+      dotNetImageReceiverRef,
+      maximumReceiveChunkSize,
+      revokePreviousBlobUrl,
+    );
+  }
+
+  replaceImageFromInputElementInBackground(
+    id: CropperId,
+    inputElement: HTMLInputElement | null,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    fileIndex = DEFAULT_FILE_INDEX,
+    maximumReceiveChunkSize?: number,
+    revokePreviousBlobUrl = false,
+  ) {
+    this.backgroundExports.replaceImageFromInputElementInBackground(
+      id,
+      inputElement,
+      dotNetImageReceiverRef,
+      fileIndex,
+      maximumReceiveChunkSize,
+      revokePreviousBlobUrl,
+    );
+  }
+
+  getSelectionCount(id: CropperId) {
+    return this.selectionCommands.getSelectionCount(id);
+  }
+
+  getSelectionsData(id: CropperId) {
+    return this.selectionCommands.getSelectionsData(id);
+  }
+
+  getSelectionCanvasInBackground(
+    id: CropperId,
+    options: LegacyCroppedCanvasOptions,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
+  ) {
+    this.backgroundExports.getSelectionCanvasInBackground(id, options, dotNetCanvasReceiverRef);
+  }
+
+  getSelectionCanvasByIndexInBackground(
+    id: CropperId,
+    index: number,
+    options: LegacyCroppedCanvasOptions,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
+  ) {
+    this.backgroundExports.getSelectionCanvasByIndexInBackground(
+      id,
+      index,
+      options,
+      dotNetCanvasReceiverRef,
+    );
+  }
+
+  initializeViewer(
+    id: CropperId,
+    viewerElement: HTMLElement | null,
+    selectionIndexOrViewerElementId?: number | string | null,
+    viewerElementIdOrOptions?: string | CropperViewerOptions | null,
+    viewerOptions?: CropperViewerOptions | null,
+  ) {
+    this.viewerCommands.initializeViewer(
+      id,
+      viewerElement,
+      selectionIndexOrViewerElementId,
+      viewerElementIdOrOptions,
+      viewerOptions,
+    );
+  }
+
+  rotate(id: CropperId, degree: number, x?: NullableNumber, y?: NullableNumber) {
+    return this.imageCommands.rotate(id, degree, x, y);
   }
 
   rotateTo(id: CropperId, degree: number) {
-    return this.cropperInstances[id].rotateTo(degree);
+    return this.imageCommands.rotateTo(id, degree);
   }
 
-  scale(id: CropperId, x: number, y: number) {
-    return this.cropperInstances[id].scale(x, y);
+  scale(id: CropperId, x: number, y?: number) {
+    return this.imageCommands.scale(id, x, y);
   }
 
   scaleX(id: CropperId, x: number) {
-    return this.cropperInstances[id].scaleX(x);
+    return this.imageCommands.scaleX(id, x);
   }
 
   scaleY(id: CropperId, y: number) {
-    return this.cropperInstances[id].scaleY(y);
+    return this.imageCommands.scaleY(id, y);
   }
 
   setAspectRatio(id: CropperId, ratio: number) {
-    return this.cropperInstances[id].setAspectRatio(ratio);
+    this.dataCommands.setAspectRatio(id, ratio);
   }
 
-  setCanvasData(id: CropperId, data: Cropper.CanvasData) {
-    return this.cropperInstances[id].setCanvasData(data);
+  setCanvasData(id: CropperId, data: LegacyCanvasData) {
+    return this.dataCommands.setCanvasData(id, data);
   }
 
-  setCropBoxData(id: CropperId, data: Cropper.SetCropBoxDataOptions) {
-    return this.cropperInstances[id].setCropBoxData(data);
+  setCropBoxData(id: CropperId, data: LegacyCropBoxData) {
+    return this.dataCommands.setCropBoxData(id, data);
   }
 
-  setData(id: CropperId, data: Cropper.Data) {
-    return this.cropperInstances[id].setData(data);
+  setData(id: CropperId, data: LegacyCropperData) {
+    this.dataCommands.setData(id, data);
   }
 
-  setDragMode(id: CropperId, mode: Cropper.DragMode) {
-    return this.cropperInstances[id].setDragMode(mode);
+  setAction(id: CropperId, action: string) {
+    this.canvasCommands.setAction(id, action);
   }
 
-  zoom(id: CropperId, ratio: number) {
-    return this.cropperInstances[id].zoom(ratio);
+  setDragMode(id: CropperId, mode: string) {
+    this.canvasCommands.setDragMode(id, mode);
+  }
+
+  changeShade(
+    id: CropperId,
+    x: number,
+    y: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
+  ) {
+    this.canvasCommands.changeShade(id, x, y, width, height);
+  }
+
+  resetShade(id: CropperId) {
+    this.canvasCommands.resetShade(id);
+  }
+
+  renderShade(id: CropperId) {
+    this.canvasCommands.renderShade(id);
+  }
+
+  skew(id: CropperId, x: number, y?: NullableNumber) {
+    return this.imageCommands.skew(id, x, y);
+  }
+
+  translate(id: CropperId, x: number, y?: NullableNumber) {
+    return this.imageCommands.translate(id, x, y);
+  }
+
+  transform(id: CropperId, a: number, b: number, c: number, d: number, e: number, f: number) {
+    return this.imageCommands.transform(id, a, b, c, d, e, f);
+  }
+
+  setTransform(id: CropperId, matrix: number[]) {
+    return this.imageCommands.setTransform(id, matrix);
+  }
+
+  getTransform(id: CropperId): number[] {
+    return this.imageCommands.getTransform(id);
+  }
+
+  resetTransform(id: CropperId) {
+    return this.imageCommands.resetTransform(id);
+  }
+
+  zoom(id: CropperId, ratio: number, x?: NullableNumber, y?: NullableNumber) {
+    return this.imageCommands.zoom(id, ratio, x, y);
   }
 
   zoomTo(id: CropperId, ratio: number, pivotX: number, pivotY: number) {
-    return this.cropperInstances[id].zoomTo(ratio, { x: pivotX, y: pivotY });
+    return this.imageCommands.zoomTo(id, ratio, pivotX, pivotY);
   }
 
-  noConflict() {
-    return Cropper.noConflict();
+  setZoomLimits(id: CropperId, minRatio?: NullableNumber, maxRatio?: NullableNumber) {
+    this.imageCommands.setZoomLimits(id, minRatio, maxRatio);
   }
 
-  setDefaults(options: Cropper.Options) {
-    Cropper.setDefaults(options);
+  setSelectionShape(id: CropperId, shape: CropperSelectionShape) {
+    this.selectionCommands.setSelectionShape(id, shape);
+  }
+
+  // --------------------------
+  // Standalone element commands & events
+  // --------------------------
+
+  elementAddStyles(element: CropperElement | null, styles: string) {
+    this.elementEventCommands.addStyles(element, styles);
+  }
+
+  elementNextTick(element: CropperElement | null) {
+    return this.elementEventCommands.nextTick(element);
+  }
+
+  subscribeElementEvent(
+    element: Element | null,
+    eventType: string,
+    dotNetRef: ElementEventReceiver,
+    methodName: string,
+  ) {
+    this.elementEventCommands.subscribeEvent(element, eventType, dotNetRef, methodName);
+  }
+
+  unsubscribeElementEvent(element: Element | null, eventType?: string | null) {
+    this.elementEventCommands.unsubscribeEvent(element, eventType);
+  }
+
+  canvasElementSetAction(element: CropperCanvas | null, action: string) {
+    this.elementCommands.canvasSetAction(element, action);
+  }
+
+  canvasElementToCanvasInBackground(
+    element: CropperCanvas | null,
+    options: LegacyCroppedCanvasOptions | null | undefined,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
+  ) {
+    this.elementCommands.canvasToCanvasInBackground(element, options, dotNetCanvasReceiverRef);
+  }
+
+  canvasElementToObjectUrlInBackground(
+    element: CropperCanvas | null,
+    options: LegacyCroppedCanvasOptions | null | undefined,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.elementCommands.canvasToObjectUrlInBackground(
+      element,
+      options,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  imageElementCenter(element: CropperImage | null, size?: string | null) {
+    this.elementCommands.imageCenter(element, size);
+  }
+
+  imageElementMove(element: CropperImage | null, offsetX: number, offsetY?: NullableNumber) {
+    this.elementCommands.imageMove(element, offsetX, offsetY);
+  }
+
+  imageElementMoveTo(element: CropperImage | null, x: number, y?: NullableNumber) {
+    this.elementCommands.imageMoveTo(element, x, y);
+  }
+
+  imageElementRotate(
+    element: CropperImage | null,
+    angle: string | number,
+    x?: NullableNumber,
+    y?: NullableNumber,
+  ) {
+    this.elementCommands.imageRotate(element, angle, x, y);
+  }
+
+  imageElementZoom(
+    element: CropperImage | null,
+    scale: number,
+    x?: NullableNumber,
+    y?: NullableNumber,
+  ) {
+    this.elementCommands.imageZoom(element, scale, x, y);
+  }
+
+  imageElementScale(element: CropperImage | null, x: number, y?: NullableNumber) {
+    this.elementCommands.imageScale(element, x, y);
+  }
+
+  imageElementSkew(element: CropperImage | null, x: number, y?: NullableNumber) {
+    this.elementCommands.imageSkew(element, x, y);
+  }
+
+  imageElementTranslate(element: CropperImage | null, x: number, y?: NullableNumber) {
+    this.elementCommands.imageTranslate(element, x, y);
+  }
+
+  imageElementTransform(
+    element: CropperImage | null,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+  ) {
+    this.elementCommands.imageTransform(element, a, b, c, d, e, f);
+  }
+
+  imageElementSetTransform(element: CropperImage | null, matrix: number[]) {
+    this.elementCommands.imageSetTransform(element, matrix);
+  }
+
+  imageElementGetTransform(element: CropperImage | null): number[] {
+    return this.elementCommands.imageGetTransform(element);
+  }
+
+  imageElementResetTransform(element: CropperImage | null) {
+    this.elementCommands.imageResetTransform(element);
+  }
+
+  selectionElementCenter(element: CropperSelection | null) {
+    this.elementCommands.selectionCenter(element);
+  }
+
+  selectionElementMove(element: CropperSelection | null, x: number, y?: NullableNumber) {
+    this.elementCommands.selectionMove(element, x, y);
+  }
+
+  selectionElementMoveTo(element: CropperSelection | null, x: number, y: number) {
+    this.elementCommands.selectionMoveTo(element, x, y);
+  }
+
+  selectionElementResize(
+    element: CropperSelection | null,
+    action: string,
+    offsetX?: NullableNumber,
+    offsetY?: NullableNumber,
+    aspectRatio?: NullableNumber,
+  ) {
+    this.elementCommands.selectionResize(element, action, offsetX, offsetY, aspectRatio);
+  }
+
+  selectionElementZoom(
+    element: CropperSelection | null,
+    scale: number,
+    x?: NullableNumber,
+    y?: NullableNumber,
+  ) {
+    this.elementCommands.selectionZoom(element, scale, x, y);
+  }
+
+  selectionElementChange(
+    element: CropperSelection | null,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    aspectRatio?: NullableNumber,
+  ) {
+    this.elementCommands.selectionChange(element, x, y, width, height, aspectRatio);
+  }
+
+  selectionElementReset(element: CropperSelection | null) {
+    this.elementCommands.selectionReset(element);
+  }
+
+  selectionElementClear(element: CropperSelection | null) {
+    this.elementCommands.selectionClear(element);
+  }
+
+  selectionElementRender(element: CropperSelection | null) {
+    this.elementCommands.selectionRender(element);
+  }
+
+  selectionElementToCanvasInBackground(
+    element: CropperSelection | null,
+    options: LegacyCroppedCanvasOptions | null | undefined,
+    dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
+  ) {
+    this.elementCommands.selectionToCanvasInBackground(element, options, dotNetCanvasReceiverRef);
+  }
+
+  selectionElementToObjectUrlInBackground(
+    element: CropperSelection | null,
+    options: LegacyCroppedCanvasOptions | null | undefined,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.elementCommands.selectionToObjectUrlInBackground(
+      element,
+      options,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  shadeElementChange(
+    element: CropperShade | null,
+    x: number,
+    y: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
+  ) {
+    this.elementCommands.shadeChange(element, x, y, width, height);
+  }
+
+  shadeElementReset(element: CropperShade | null) {
+    this.elementCommands.shadeReset(element);
+  }
+
+  shadeElementRender(element: CropperShade | null) {
+    this.elementCommands.shadeRender(element);
+  }
+
+  get cropperInstances() {
+    return this.state.instances;
+  }
+
+  private clampZoomRatio(id: CropperId, ratio: number) {
+    const limits = this.state.zoomLimits.get(id);
+
+    return (
+      clamp(ratio, limits?.minRatio, limits?.maxRatio) ??
+      /* istanbul ignore next -- clamp only returns undefined when the caller passes undefined; zoom callers always pass a number. */ ratio
+    );
+  }
+
+  private dispatchZoomEvent(id: CropperId, canvas: CropperCanvas, oldRatio: number, ratio: number) {
+    this.state.zoomEventRatios.set(id, { oldRatio, ratio });
+    const bounds = canvas.getBoundingClientRect();
+    const relatedEvent = getSyntheticMouseEvent(CROPPER_DOM_EVENTS.WHEEL, canvas, {
+      bubbles: true,
+      cancelable: true,
+      clientX: bounds.left + bounds.width / CENTER_DIVISOR,
+      clientY: bounds.top + bounds.height / CENTER_DIVISOR,
+      shiftKey: false,
+    });
+
+    canvas.dispatchEvent(
+      new CustomEvent(CROPPER_DOM_EVENTS.ACTION, {
+        bubbles: true,
+        cancelable: true,
+        detail: {
+          action: ACTION_SCALE,
+          oldRatio,
+          ratio,
+          relatedEvent,
+        },
+      }),
+    );
+  }
+
+  private static getImageZoomRatio(image: CropperImage) {
+    const transform = image.$getTransform();
+
+    return Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) || 1;
   }
 
   // --------------------------
   // Event serialization helpers
   // --------------------------
 
-  getJSEventData<T extends EventTarget>(
-    instance:
-      | Cropper.CropperEvent<T>
-      | Cropper.CropEvent<T>
-      | Cropper.CropStartEvent<T>
-      | Cropper.CropMoveEvent<T>
-      | Cropper.CropEndEvent<T>,
+  getJSEventData(
+    instance: Event | CustomEvent,
     correlationId: string | undefined,
+    detail?: DataEventTypes.Data.CropperEventDataJS,
   ): DataEventTypes.Data.CropperJSEventData {
-    return {
-      isTrusted: instance.isTrusted,
-      detail: this.getJSEventDataDetail(instance),
-      type: instance.type,
-      eventPhase: instance.eventPhase,
-      bubbles: instance.bubbles,
-      cancelable: instance.cancelable,
-      defaultPrevented: instance.defaultPrevented,
-      composed: instance.composed,
-      timeStamp: instance.timeStamp,
-      returnValue: instance.returnValue,
-      cancelBubble: instance.cancelBubble,
-      correlationId,
-    };
+    return getJSEventData(instance, correlationId, detail);
   }
 
-  getJSEventDataDetail<T extends EventTarget>(
-    instance:
-      | Cropper.CropperEvent<T>
-      | Cropper.CropEvent<T>
-      | Cropper.CropStartEvent<T>
-      | Cropper.CropMoveEvent<T>
-      | Cropper.CropEndEvent<T>,
-  ): DataEventTypes.Data.CropperEventDataJS {
-    if (instance.type === "zoom") {
-      const zoomEventData: DataEventTypes.Data.CropperEventDataJS = {
-        oldRatio: instance.detail.oldRatio,
-        ratio: instance.detail.ratio,
-        originalEvent: instance.detail.originalEvent
-          ? DotNet.createJSObjectReference(instance.detail.originalEvent)
-          : null,
-      };
-
-      return zoomEventData;
-    } else if (["cropstart", "cropend", "cropmove"].includes(instance.type)) {
-      const cropEventData: DataEventTypes.Data.CropperEventDataJS = {
-        action: instance.detail.action,
-        originalEvent: instance.detail.originalEvent
-          ? DotNet.createJSObjectReference(instance.detail.originalEvent)
-          : null,
-      };
-
-      return cropEventData;
-    }
-
-    return instance.detail;
+  getJSEventDataDetail(instance: Event | CustomEvent): DataEventTypes.Data.CropperEventDataJS {
+    return getJSEventDataDetail(instance);
   }
 
   onReady(
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
-    e: Cropper.ReadyEvent<HTMLImageElement | HTMLCanvasElement>,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("IsReady", this.getJSEventData(e, id));
+    this.eventDispatcher.onReady(imageObject, id);
   }
 
   onCropStart(
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
-    e: Cropper.CropStartEvent<HTMLImageElement | HTMLCanvasElement>,
+    e: Event,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("CropperIsStarted", this.getJSEventData(e, id));
+    this.eventDispatcher.onCropStart(imageObject, e, id);
   }
 
   onCropMove(
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
-    e: Cropper.CropMoveEvent<HTMLImageElement | HTMLCanvasElement>,
+    e: Event,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("CropperIsMoved", this.getJSEventData(e, id));
+    this.eventDispatcher.onCropMove(imageObject, e, id);
   }
 
   onCropEnd(
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
-    e: Cropper.CropEndEvent<HTMLImageElement | HTMLCanvasElement>,
+    e: Event,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("CropperIsEnded", this.getJSEventData(e, id));
+    this.eventDispatcher.onCropEnd(imageObject, e, id);
   }
 
   onCrop(
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
-    e: Cropper.CropEvent<HTMLImageElement | HTMLCanvasElement>,
+    e: Event,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("CropperIsCroped", this.getJSEventData(e, id));
+    this.eventDispatcher.onCrop(imageObject, e, id);
   }
 
   onZoom(
     imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
-    e: Cropper.ZoomEvent<HTMLImageElement | HTMLCanvasElement>,
+    e: Event,
     id: string | undefined,
   ) {
-    imageObject.invokeMethodAsync("CropperIsZoomed", this.getJSEventData(e, id));
+    this.eventDispatcher.onZoom(imageObject, e, id);
   }
 
   initCropper(
@@ -287,40 +837,7 @@ export class CropperDecorator {
     optionsImage: DataOptionsTypes.Data.CropperExtendedOptions,
     imageObject?: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
   ) {
-    if (!image) throw new Error("Parameter 'image' must not be null");
-    if (!optionsImage) throw new Error("Parameter 'optionsImage' must not be null");
-
-    const options: Cropper.Options<HTMLImageElement> | Cropper.Options<HTMLCanvasElement> = {};
-    const correlationId: string | undefined = optionsImage.correlationId;
-
-    if (imageObject) {
-      options.ready = (e: Cropper.ReadyEvent<HTMLImageElement | HTMLCanvasElement>) =>
-        this.onReady(imageObject, e, correlationId);
-      options.cropstart = (e: Cropper.CropStartEvent<HTMLImageElement | HTMLCanvasElement>) =>
-        this.onCropStart(imageObject, e, correlationId);
-      options.cropmove = (e: Cropper.CropMoveEvent<HTMLImageElement | HTMLCanvasElement>) =>
-        this.onCropMove(imageObject, e, correlationId);
-      options.cropend = (e: Cropper.CropEndEvent<HTMLImageElement | HTMLCanvasElement>) =>
-        this.onCropEnd(imageObject, e, correlationId);
-      options.crop = (e: Cropper.CropEvent<HTMLImageElement | HTMLCanvasElement>) =>
-        this.onCrop(imageObject, e, correlationId);
-      options.zoom = (e: Cropper.ZoomEvent<HTMLImageElement | HTMLCanvasElement>) =>
-        this.onZoom(imageObject, e, correlationId);
-    }
-
-    Object.assign(options, optionsImage);
-
-    if (image instanceof HTMLImageElement) {
-      const cropper: Cropper = new Cropper(image, options as Cropper.Options<HTMLImageElement>);
-      this.cropperInstances[id] = cropper;
-    } else if (image instanceof HTMLCanvasElement) {
-      const cropper: Cropper = new Cropper(image, options as Cropper.Options<HTMLCanvasElement>);
-      this.cropperInstances[id] = cropper;
-    } else {
-      throw new Error(
-        `Unsupported element type for Cropper: ${Object.prototype.toString.call(image)}`,
-      );
-    }
+    this.instanceManager.initCropper(id, image, optionsImage, imageObject);
   }
 
   // --------------------------
@@ -339,32 +856,151 @@ export class CropperDecorator {
     );
   }
 
-  sendImageInChunks(
-    cropperComponentId: CropperId,
-    options: Cropper.GetCroppedCanvasOptions,
+  sendCanvasInChunks(
+    canvas: HTMLCanvasElement,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
     maximumReceiveChunkSize?: number,
   ) {
-    options.maxWidth ??= Infinity;
-    options.maxHeight ??= Infinity;
+    this.backgroundExports.sendCanvasInChunks(
+      canvas,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
 
-    const cropperInstance: Cropper = this.cropperInstances[cropperComponentId];
+  sendImageInChunks(
+    cropperComponentId: CropperId,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.backgroundExports.sendImageInChunks(
+      cropperComponentId,
+      options,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
 
-    setTimeout(() => {
-      cropperInstance.getCroppedCanvas(options).toBlob(
-        async (blob) => {
-          await this.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
-        },
-        type,
-        encoderOptions,
-      );
-    }, 0);
+  sendCanvasObjectUrlInBackground(
+    canvas: HTMLCanvasElement,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.backgroundExports.sendCanvasObjectUrlInBackground(
+      canvas,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  sendCroppedCanvasObjectUrlInBackground(
+    cropperComponentId: CropperId,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.backgroundExports.sendCroppedCanvasObjectUrlInBackground(
+      cropperComponentId,
+      options,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  sendSelectionCanvasObjectUrlInBackground(
+    cropperComponentId: CropperId,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.backgroundExports.sendSelectionCanvasObjectUrlInBackground(
+      cropperComponentId,
+      options,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  sendSelectionCanvasObjectUrlByIndexInBackground(
+    cropperComponentId: CropperId,
+    index: number,
+    options: LegacyCroppedCanvasOptions,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.backgroundExports.sendSelectionCanvasObjectUrlByIndexInBackground(
+      cropperComponentId,
+      index,
+      options,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  private applyOptions(id: CropperId, options: DataOptionsTypes.Data.CropperExtendedOptions) {
+    applyCropperOptions(id, options, {
+      getCropperParts: (cropperId) => this.instanceManager.getCropperParts(cropperId),
+      setInstanceOptions: (cropperId, instanceOptions) => {
+        this.state.instanceOptions.set(cropperId, instanceOptions);
+      },
+      setData: (cropperId, data) => this.setData(cropperId, data),
+      initializeViewer: (cropperId, element) => this.initializeViewer(cropperId, element),
+    });
+  }
+
+  private registerEvents(
+    id: CropperId,
+    imageObject: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
+    correlationId: string | undefined,
+  ) {
+    this.domEventBridge.registerEvents(id, imageObject, correlationId);
+  }
+
+  private getLimitedSelection(_id: CropperId, selection: LegacySelectionData) {
+    return {
+      x: selection.x ?? selection.left ?? 0,
+      y: selection.y ?? selection.top ?? 0,
+      width: selection.width ?? 0,
+      height: selection.height ?? 0,
+    };
+  }
+
+  private static ensureVisibleSelection(selection: CropperSelection) {
+    if (!selection.hidden && selection.width > 0 && selection.height > 0) {
+      return;
+    }
+
+    selection.hidden = false;
+    selection.$reset();
   }
 }
 
-if (typeof window !== "undefined") {
-  window.cropper = new CropperDecorator();
-  window.cropperUrlImageHelper = new UrlImageHelper.Helpers.CropperUrlImageHelper();
-}
+export { CropperFacade as CropperDecorator };
+
+window.cropper = new CropperFacade();
+window.cropperUrlImageHelper = new UrlImageHelper.Helpers.CropperUrlImageHelper();

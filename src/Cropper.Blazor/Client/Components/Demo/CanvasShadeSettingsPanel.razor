@@ -1,0 +1,61 @@
+@using Cropper.Blazor.Models
+
+<MudStack Spacing="2">
+    @if (ForDialog)
+    {
+        <div class="d-flex flex-wrap gap-1" data-testid="canvas-dialog-presets">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnDarkShadePreset" data-testid="preset-canvas-dark-shade">Dark Studio Shade</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnLightShadePreset" data-testid="preset-canvas-light-shade">Soft Light Shade</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnTransparentPreset" data-testid="preset-canvas-transparent">Transparent / No Grid</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="OnDisabledPreset" data-testid="preset-canvas-disabled">Disabled</MudButton>
+        </div>
+        <MudDivider />
+    }
+    <MudSwitch T="bool" Label="Background grid" Value="@(Options.Background ?? true)" ValueChanged="OnBackgroundChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-background", "background")" />
+    <MudSwitch T="bool" Label="Shade overlay (modal)" Value="@(Options.Modal ?? true)" ValueChanged="OnModalChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-modal", "modal")" />
+    <MudSwitch T="bool" Label="Disabled" Value="@(Options.Disabled ?? false)" ValueChanged="OnDisabledChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-disabled", "disabled")" />
+    <MudSlider T="decimal" Value="ShadeThemeAlpha" ValueChanged="OnShadeThemeAlphaChanged" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("shade-theme-alpha")">
+        Shade opacity: @ShadeThemeAlpha.ToString("0.00")
+    </MudSlider>
+    <MudExpansionPanels Dense="true" Outlined="true" Elevation="0">
+        <MudExpansionPanel Text="Advanced Canvas & Shade" Expanded="@(!ForDialog)">
+            <MudStack Spacing="2">
+                <MudSwitch T="bool" Label="Canvas hidden" Value="@(Options.CanvasHidden ?? false)" ValueChanged="OnCanvasHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-hidden")" />
+                <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? false)" ValueChanged="OnShadeHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("shade-hidden")" />
+                <MudNumericField T="decimal" Label="Scale step" Value="@(Options.WheelZoomRatio ?? 0.1m)" ValueChanged="OnWheelZoomRatioChanged" Min="0.05m" Max="1m" Step="0.05m" data-testid="@TestId("scale-step")" />
+                <MudTextField T="string" Label="Canvas theme color" Value="@CanvasThemeColor" ValueChanged="OnCanvasThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("canvas-theme-color")" />
+                <MudTextField T="string" Label="Shade theme color" Value="@ShadeThemeColor" ValueChanged="OnShadeThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("shade-theme-color")" />
+                <MudTextField T="string" Label="Shade border radius" Placeholder="e.g. 16px or 50%" Value="@(Options.ShadeBorderRadius ?? string.Empty)" ValueChanged="OnShadeBorderRadiusChanged" data-testid="@TestId("shade-border-radius")" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public Options Options { get; set; } = null!;
+    [Parameter] public bool ForDialog { get; set; }
+    [Parameter] public string CanvasThemeColor { get; set; } = "#3399ff";
+    [Parameter] public string ShadeThemeColor { get; set; } = "#000000";
+    [Parameter] public decimal ShadeThemeAlpha { get; set; } = 0.65m;
+
+    [Parameter] public EventCallback OnDarkShadePreset { get; set; }
+    [Parameter] public EventCallback OnLightShadePreset { get; set; }
+    [Parameter] public EventCallback OnTransparentPreset { get; set; }
+    [Parameter] public EventCallback OnDisabledPreset { get; set; }
+
+    [Parameter] public EventCallback<bool> OnBackgroundChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnModalChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnDisabledChanged { get; set; }
+    [Parameter] public EventCallback<decimal> OnShadeThemeAlphaChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnCanvasHiddenChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnShadeHiddenChanged { get; set; }
+    [Parameter] public EventCallback<decimal> OnWheelZoomRatioChanged { get; set; }
+    [Parameter] public EventCallback<string> OnCanvasThemeColorChanged { get; set; }
+    [Parameter] public EventCallback<string> OnShadeThemeColorChanged { get; set; }
+    [Parameter] public EventCallback<string> OnShadeBorderRadiusChanged { get; set; }
+
+    private string TestId(string suffix) => ForDialog ? $"dialog-{suffix}" : $"v2-main-{suffix}";
+
+    private string TestId(string dialogSuffix, string mainSuffix) => ForDialog ? $"dialog-{dialogSuffix}" : $"v2-main-{mainSuffix}";
+}
+

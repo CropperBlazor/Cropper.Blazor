@@ -1,0 +1,39 @@
+@namespace Cropper.Blazor.Components
+@inherits CropperDeclarativeElementBase
+@code {
+    /// <summary>
+    /// Optional parent selection element when nested inside <see cref="CropperSelectionElement"/>.
+    /// </summary>
+    [CascadingParameter]
+    public CropperSelectionElement? ParentSelection { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        Models.ResizeHandleElementOptions options = new();
+
+        ApplyBaseOptions(options);
+
+        if (ParentSelection is not null)
+        {
+            ParentSelection.SetResizeHandleElementOptions(options);
+        }
+        else
+        {
+            CropperComponent?.SetResizeHandleElementOptions(options);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnDispose()
+    {
+        if (ParentSelection is not null)
+        {
+            ParentSelection.SetResizeHandleElementOptions(null);
+        }
+        else
+        {
+            CropperComponent?.SetResizeHandleElementOptions(null);
+        }
+    }
+}

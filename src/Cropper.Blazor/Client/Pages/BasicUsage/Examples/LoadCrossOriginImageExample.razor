@@ -1,20 +1,27 @@
 ﻿@using Cropper.Blazor.Models
 
-<div class="img-container">
+<div class="cross-origin-cropper-example">
     <CropperComponent Src="cropperblazor.png"
-                      Options="options"
+                      Options="CropperOptions"
                       InputAttributes="InputAttributes" />
 </div>
 
 <style>
-    .img-container {
+    .cross-origin-cropper-example {
         max-height: 300px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .cross-origin-cropper-example cropper-canvas {
+        display: block;
+        height: 300px;
         width: 100%;
     }
 </style>
 
 @code {
-    private Options options;
+    private Options CropperOptions = new();
 
     public Dictionary<string, object> InputAttributes { get; set; } = new Dictionary<string, object>
     {
@@ -23,7 +30,7 @@
 
     protected override void OnInitialized()
     {
-        options = new Options
+        CropperOptions = new Options
         {
 
         };

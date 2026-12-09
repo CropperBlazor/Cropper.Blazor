@@ -1,12 +1,19 @@
 ﻿@using Cropper.Blazor.Models
 
-<div class="img-container">
+<div class="cropper-container-example">
     <CropperComponent Src="cropperblazor.png" Options="new Options()" />
 </div>
 
 <style>
-    .img-container {
+    .cropper-container-example {
         max-height: 300px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .cropper-container-example cropper-canvas {
+        display: block;
+        height: 300px;
         width: 100%;
     }
 </style>

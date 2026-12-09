@@ -1,0 +1,48 @@
+@page "/examples/transforms"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.Transforms.Examples
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Transforms &amp; Commands - Cropper.Blazor"
+           Overview="Exercise Cropper.js v2.3.1 image, selection, and canvas commands in Blazor: RotateAsync, RotateToAsync, ScaleXAsync, SkewAsync, ResetTransformAsync, 2D affine matrix GetTransformAsync, CenterAsync, SetActionAsync, selection positioning, and full-canvas GetCanvasInBackgroundAsync exports."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Transforms",
+                "RotateToAsync",
+                "SkewAsync",
+                "GetTransformAsync",
+                "ResetTransformAsync",
+                "CenterSelectionAsync",
+                "SetActionAsync",
+                "GetCanvasInBackgroundAsync",
+                "CropperImageFit"
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Transforms &amp; Commands"
+                    SubTitle="Drive Cropper.js v2 image affine matrices, fit modes, canvas actions, selection commands, and full-canvas background exports directly from C#." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Image Affine Transforms, Selection Commands &amp; Full Canvas Export">
+                <Description>
+                    Cropper.Blazor v2 exposes the full Cropper.js v2.3.1 command surface on <CodeInline>CropperComponent</CodeInline>:
+                    relative and absolute rotation (<CodeInline>RotateAsync</CodeInline>, <CodeInline>RotateToAsync</CodeInline>),
+                    flipping and skewing (<CodeInline>ScaleXAsync</CodeInline>, <CodeInline>SkewAsync</CodeInline>),
+                    live 6-element 2D affine matrix inspection (<CodeInline>GetTransformAsync</CodeInline> / <CodeInline>ResetTransformAsync</CodeInline>),
+                    image fitting (<CodeInline>CenterAsync(CropperImageFit)</CodeInline>),
+                    canvas pointer actions (<CodeInline>SetActionAsync(CropperAction)</CodeInline>),
+                    selection positioning (<CodeInline>CenterSelectionAsync</CodeInline>, <CodeInline>MoveSelectionAsync</CodeInline>, <CodeInline>ResetSelectionAsync</CodeInline>),
+                    and full-stage rendering via <CodeInline Class="docs-code-warning">GetCanvasInBackgroundAsync</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(ImageTransformsExample)">
+                <ImageTransformsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>

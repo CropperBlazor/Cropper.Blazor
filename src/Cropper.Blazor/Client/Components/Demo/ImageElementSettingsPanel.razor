@@ -1,0 +1,88 @@
+@using Cropper.Blazor.Models
+
+<MudStack Spacing="2">
+    @if (ForDialog)
+    {
+        <div class="d-flex flex-wrap gap-1" data-testid="image-dialog-presets">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnContainPreset" data-testid="preset-image-contain">Fit Contain</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnCoverPreset" data-testid="preset-image-cover">Fit Cover</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnInsetSafePreset" data-testid="preset-image-inset-safe">Inset Safe (20px)</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnZoomCenterPreset" data-testid="preset-image-zoom-center">Zoom Center</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="OnLockedPreset" data-testid="preset-image-locked">Locked</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Default" OnClick="OnResetPreset" data-testid="preset-image-reset">Reset Image</MudButton>
+        </div>
+        <MudDivider />
+    }
+    <MudSelect T="CropperImageFit" Label="Initial fit" Value="@(Options.ImageInitialFit ?? CropperImageFit.Contain)" ValueChanged="OnInitialFitChanged" Dense="true" data-testid="@TestId("image-initial-fit")">
+        @foreach ((CropperImageFit value, string label) in ImageFitOptions)
+        {
+            <MudSelectItem T="CropperImageFit" Value="value">@label</MudSelectItem>
+        }
+    </MudSelect>
+    <div class="d-flex flex-wrap gap-3">
+        <MudSwitch T="bool" Label="Movable" Value="@(Options.Movable ?? true)" ValueChanged="OnMovableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("movable")" />
+        <MudSwitch T="bool" Label="Rotatable" Value="@(Options.Rotatable ?? true)" ValueChanged="OnRotatableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("rotatable")" />
+        <MudSwitch T="bool" Label="Scalable" Value="@(Options.Scalable ?? true)" ValueChanged="OnScalableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("scalable")" />
+        <MudSwitch T="bool" Label="Zoom around center" Value="@(Options.ImageZoomAroundCenter ?? false)" ValueChanged="OnZoomAroundCenterChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("image-zoom-around-center")" />
+    </div>
+    <MudTextField T="string" Label="Min inset" Placeholder="auto, 0, 10px" Value="@(Options.ImageMinInset ?? string.Empty)" ValueChanged="OnMinInsetChanged" data-testid="@TestId("image-min-inset")" />
+    <MudExpansionPanels Dense="true" Outlined="true" Elevation="0">
+        <MudExpansionPanel Text="Advanced Image Options" Expanded="@(!ForDialog)">
+            <MudStack Spacing="2">
+                <MudSwitch T="bool" Label="Hidden" Value="@(Options.ImageHidden ?? false)" ValueChanged="OnHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("image-hidden")" />
+                <MudSwitch T="bool" Label="Skewable" Value="@(Options.Skewable ?? true)" ValueChanged="OnSkewableChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("skewable")" />
+                <MudSelect T="CropperImageFit?" Label="Min fit" Clearable="true" Value="@Options.ImageMinFit" ValueChanged="OnMinFitChanged" Dense="true" data-testid="@TestId("image-min-fit")">
+                    @foreach ((CropperImageFit value, string label) in ImageFitOptions)
+                    {
+                        <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)value)">@label</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="CropperImageFit?" Label="Max fit" Clearable="true" Value="@Options.ImageMaxFit" ValueChanged="OnMaxFitChanged" Dense="true" data-testid="@TestId("image-max-fit")">
+                    @foreach ((CropperImageFit value, string label) in ImageFitOptions)
+                    {
+                        <MudSelectItem T="CropperImageFit?" Value="@((CropperImageFit?)value)">@label</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField T="string" Label="Max inset" Placeholder="auto, 20px, 10%" Value="@(Options.ImageMaxInset ?? string.Empty)" ValueChanged="OnMaxInsetChanged" data-testid="@TestId("image-max-inset")" />
+                <MudTextField T="string" Label="Alt" Value="@(Options.ImageAlt ?? "Cropper.Blazor demo image")" ValueChanged="OnAltChanged" data-testid="@TestId("image-alt")" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public Options Options { get; set; } = null!;
+    [Parameter] public bool ForDialog { get; set; }
+
+    [Parameter] public EventCallback OnContainPreset { get; set; }
+    [Parameter] public EventCallback OnCoverPreset { get; set; }
+    [Parameter] public EventCallback OnInsetSafePreset { get; set; }
+    [Parameter] public EventCallback OnZoomCenterPreset { get; set; }
+    [Parameter] public EventCallback OnLockedPreset { get; set; }
+    [Parameter] public EventCallback OnResetPreset { get; set; }
+
+    [Parameter] public EventCallback<CropperImageFit> OnInitialFitChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnMovableChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnRotatableChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnScalableChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnZoomAroundCenterChanged { get; set; }
+    [Parameter] public EventCallback<string> OnMinInsetChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnHiddenChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnSkewableChanged { get; set; }
+    [Parameter] public EventCallback<CropperImageFit?> OnMinFitChanged { get; set; }
+    [Parameter] public EventCallback<CropperImageFit?> OnMaxFitChanged { get; set; }
+    [Parameter] public EventCallback<string> OnMaxInsetChanged { get; set; }
+    [Parameter] public EventCallback<string> OnAltChanged { get; set; }
+
+    private static readonly (CropperImageFit Value, string Label)[] ImageFitOptions =
+    [
+        (CropperImageFit.Contain, "contain"),
+        (CropperImageFit.Cover, "cover"),
+        (CropperImageFit.Fill, "fill"),
+        (CropperImageFit.None, "none"),
+        (CropperImageFit.ScaleDown, "scale-down")
+    ];
+
+    private string TestId(string suffix) => ForDialog ? $"dialog-{suffix}" : $"v2-main-{suffix}";
+}
+

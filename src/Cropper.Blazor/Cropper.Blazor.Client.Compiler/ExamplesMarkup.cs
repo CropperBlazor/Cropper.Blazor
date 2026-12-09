@@ -3,7 +3,6 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using ColorCode;
-using ColorCode.Styling;
 
 namespace Cropper.Blazor.Client.Compiler
 {

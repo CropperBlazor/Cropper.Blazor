@@ -7,18 +7,19 @@ export namespace CropperBlazor.Global {
     invokeMethodAsync<T>(
       assemblyName: string,
       methodIdentifier: string,
-      ...args: any[]
+      ...args: unknown[]
     ): Promise<T>;
 
-    createJSObjectReference(jsObject: any): JsObjectReference;
+    createJSObjectReference(jsObject: unknown): JsObjectReference;
   }
 
   interface DotNetStreamReference {
     arrayBuffer(): Promise<ArrayBuffer>;
+    stream?(): Promise<ReadableStream<Uint8Array>>;
   }
 
   interface DotNetObjectReference<T> {
-    invokeMethodAsync(methodName: keyof T, ...args: any[]): Promise<any>;
+    invokeMethodAsync(methodName: keyof T, ...args: unknown[]): Promise<unknown>;
   }
 
   interface JsObjectReference {

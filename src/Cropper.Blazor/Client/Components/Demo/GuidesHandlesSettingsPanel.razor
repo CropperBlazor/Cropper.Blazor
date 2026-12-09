@@ -1,0 +1,100 @@
+@using Cropper.Blazor.Models
+
+<MudStack Spacing="2">
+    @if (ForDialog)
+    {
+        <div class="d-flex flex-wrap gap-1" data-testid="guides-dialog-presets">
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnThirdsPreset" data-testid="preset-guides-thirds">Rule of Thirds (3&times;3)</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" OnClick="OnFineGridPreset" data-testid="preset-guides-fine">Fine Grid (6&times;6)</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="OnMinimalPreset" data-testid="preset-guides-minimal">Minimal (No Guides)</MudButton>
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" OnClick="OnHighContrastPreset" data-testid="preset-guides-contrast">High-Contrast Handles</MudButton>
+        </div>
+        <MudDivider />
+    }
+    <div class="d-flex flex-wrap gap-3">
+        <MudSwitch T="bool" Label="Grid" Value="@(Options.Guides ?? true)" ValueChanged="OnGridVisibleChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("grid")" />
+        <MudSwitch T="bool" Label="Crosshair" Value="@(Options.Center ?? true)" ValueChanged="OnCrosshairVisibleChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("crosshair")" />
+        <MudSwitch T="bool" Label="Move handle" Value="@(Options.Highlight ?? true)" ValueChanged="OnMoveHandleVisibleChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("move-handle")" />
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <MudNumericField T="decimal" Label="Grid rows" Value="@(Options.GridRows ?? 3)" ValueChanged="OnGridRowsChanged" Min="0" Max="9" data-testid="@TestId("grid-rows")" />
+        <MudNumericField T="decimal" Label="Grid columns" Value="@(Options.GridColumns ?? 3)" ValueChanged="OnGridColumnsChanged" Min="0" Max="9" data-testid="@TestId("grid-columns")" />
+    </div>
+    <MudExpansionPanels Dense="true" Outlined="true" Elevation="0">
+        <MudExpansionPanel Text="Advanced Guides & Handles" Expanded="@(!ForDialog)">
+            <MudStack Spacing="2">
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Grid (&lt;cropper-grid&gt;)</MudText>
+                <MudSwitch T="bool" Label="Grid hidden" Value="@(Options.GridHidden ?? false)" ValueChanged="OnGridHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("grid-hidden")" />
+                <MudSwitch T="bool" Label="Grid bordered" Value="@(Options.GridBordered ?? true)" ValueChanged="OnGridBorderedChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("grid-bordered")" />
+                <MudSwitch T="bool" Label="Grid covered" Value="@(Options.GridCovered ?? true)" ValueChanged="OnGridCoveredChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("grid-covered")" />
+                <MudTextField T="string" Label="Grid theme color" Value="@GridThemeColor" ValueChanged="OnGridThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("grid-theme-color")" />
+                <MudSlider T="decimal" Value="GridThemeAlpha" ValueChanged="OnGridThemeAlphaChanged" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small">
+                    Grid alpha: @GridThemeAlpha.ToString("0.00")
+                </MudSlider>
+
+                <MudDivider Class="my-1" />
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Crosshair (&lt;cropper-crosshair&gt;)</MudText>
+                <MudSwitch T="bool" Label="Crosshair hidden" Value="@(Options.CrosshairHidden ?? false)" ValueChanged="OnCrosshairHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("crosshair-hidden")" />
+                <MudSwitch T="bool" Label="Crosshair centered" Value="@(Options.CrosshairCentered ?? true)" ValueChanged="OnCrosshairCenteredChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("crosshair-centered")" />
+                <MudTextField T="string" Label="Crosshair theme color" Value="@CrosshairThemeColor" ValueChanged="OnCrosshairThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("crosshair-theme-color")" />
+
+                <MudDivider Class="my-1" />
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">Handles (&lt;cropper-handle&gt;)</MudText>
+                <MudSwitch T="bool" Label="Move handle hidden" Value="@(Options.MoveHandleHidden ?? false)" ValueChanged="OnMoveHandleHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("move-handle-hidden")" />
+                <MudSelect T="CropperAction" Label="Move handle action" Value="@(Options.MoveHandleAction ?? CropperAction.Move)" ValueChanged="OnMoveHandleActionChanged" Dense="true" data-testid="@TestId("move-handle-action")">
+                    <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
+                    <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
+                    <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
+                </MudSelect>
+                <MudSwitch T="bool" Label="Resize handles hidden" Value="@(Options.ResizeHandleHidden ?? false)" ValueChanged="OnResizeHandleHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("resize-handle-hidden")" />
+                <MudTextField T="string" Label="Resize handle color" Value="@ResizeHandleThemeColor" ValueChanged="OnResizeHandleThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("resize-handle-theme-color")" />
+                <MudSwitch T="bool" Label="Plain handle hidden" Value="@(Options.HandleHidden ?? false)" ValueChanged="OnHandleHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("handle-hidden")" />
+                <MudSelect T="CropperAction" Label="Plain handle action" Value="@(Options.HandleAction ?? CropperAction.Select)" ValueChanged="OnHandleActionChanged" Dense="true" data-testid="@TestId("handle-action")">
+                    <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
+                    <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
+                    <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
+                    <MudSelectItem T="CropperAction" Value="CropperAction.Scale">scale</MudSelectItem>
+                </MudSelect>
+                <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? false)" ValueChanged="OnHandlePlainChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("handle-plain")" />
+            </MudStack>
+        </MudExpansionPanel>
+    </MudExpansionPanels>
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public Options Options { get; set; } = null!;
+    [Parameter] public bool ForDialog { get; set; }
+    [Parameter] public string GridThemeColor { get; set; } = "#eeeeee";
+    [Parameter] public decimal GridThemeAlpha { get; set; } = 0.5m;
+    [Parameter] public string CrosshairThemeColor { get; set; } = "#eeeeee";
+    [Parameter] public string ResizeHandleThemeColor { get; set; } = "#3399ff";
+
+    [Parameter] public EventCallback OnThirdsPreset { get; set; }
+    [Parameter] public EventCallback OnFineGridPreset { get; set; }
+    [Parameter] public EventCallback OnMinimalPreset { get; set; }
+    [Parameter] public EventCallback OnHighContrastPreset { get; set; }
+
+    [Parameter] public EventCallback<bool> OnGridVisibleChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnCrosshairVisibleChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnMoveHandleVisibleChanged { get; set; }
+    [Parameter] public EventCallback<decimal> OnGridRowsChanged { get; set; }
+    [Parameter] public EventCallback<decimal> OnGridColumnsChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnGridHiddenChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnGridBorderedChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnGridCoveredChanged { get; set; }
+    [Parameter] public EventCallback<string> OnGridThemeColorChanged { get; set; }
+    [Parameter] public EventCallback<decimal> OnGridThemeAlphaChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnCrosshairHiddenChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnCrosshairCenteredChanged { get; set; }
+    [Parameter] public EventCallback<string> OnCrosshairThemeColorChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnMoveHandleHiddenChanged { get; set; }
+    [Parameter] public EventCallback<CropperAction> OnMoveHandleActionChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnResizeHandleHiddenChanged { get; set; }
+    [Parameter] public EventCallback<string> OnResizeHandleThemeColorChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnHandleHiddenChanged { get; set; }
+    [Parameter] public EventCallback<CropperAction> OnHandleActionChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnHandlePlainChanged { get; set; }
+
+    private string TestId(string suffix) => ForDialog ? $"dialog-{suffix}" : $"v2-main-{suffix}";
+}
+

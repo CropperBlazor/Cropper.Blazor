@@ -6,7 +6,7 @@ namespace Cropper.Blazor.Client.Shared
 {
     public partial class MainLayout : LayoutComponentBase, IDisposable
     {
-        private MudThemeProvider _mudThemeProvider = null!;
+        private MudThemeProvider MudThemeProviderRef = null!;
 
         [Inject]
         private LayoutService LayoutService { get; set; } = null!;
@@ -22,13 +22,13 @@ namespace Cropper.Blazor.Client.Shared
         {
             if (firstRender)
             {
-                var dark = await _mudThemeProvider.GetSystemDarkModeAsync();
+                var dark = await MudThemeProviderRef.GetSystemDarkModeAsync();
 
                 LayoutService.UpdateDarkModeState(dark);
 
                 await LayoutService.ApplyUserPreferencesAsync();
 
-                await _mudThemeProvider.WatchSystemDarkModeAsync(LayoutService.OnSystemModeChangedAsync);
+                await MudThemeProviderRef.WatchSystemDarkModeAsync(LayoutService.OnSystemModeChangedAsync);
 
                 StateHasChanged();
             }
@@ -39,6 +39,7 @@ namespace Cropper.Blazor.Client.Shared
         public void Dispose()
         {
             LayoutService.MajorUpdateOccured -= OnMajorUpdateOccured;
+            GC.SuppressFinalize(this);
         }
 
         private void OnMajorUpdateOccured(object? sender, EventArgs e) => StateHasChanged();
