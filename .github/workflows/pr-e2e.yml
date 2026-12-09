@@ -18,10 +18,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  e2e-tests:
+  check-run:
     permissions:
       contents: read
-    name: Selenium E2E (${{ matrix.suite }})
+      actions: read
+    name: Check E2E execution
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
@@ -32,6 +33,61 @@ jobs:
         )
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_run: ${{ steps.decide.outputs.should_run }}
+    steps:
+      - name: Decide whether E2E should run
+        id: decide
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WORKFLOW_FILE: pr-e2e.yml
+          JOB_PREFIX: "Selenium E2E ("
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$EVENT_ACTION" != "edited" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          runs_url="repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/runs"
+          if ! runs_json=$(gh api \
+            "${runs_url}?head_sha=${HEAD_SHA}&status=completed&per_page=20"); then
+            echo "::warning::Could not query prior workflow runs; running E2E."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          success_run_ids=$(printf '%s' "$runs_json" | jq -r \
+            --argjson current_id "$GITHUB_RUN_ID" \
+            '.workflow_runs[] | select(.id != $current_id and .conclusion == "success") | .id')
+
+          while IFS= read -r run_id; do
+            [ -z "$run_id" ] && continue
+            jobs_url="repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/jobs?per_page=100"
+            jobs_json=$(gh api "$jobs_url") || continue
+            passed_count=$(printf '%s' "$jobs_json" | jq --arg prefix "$JOB_PREFIX" \
+              '[.jobs[] | select((.name | startswith($prefix)) and .conclusion == "success")] | length')
+            non_passed_count=$(printf '%s' "$jobs_json" | jq --arg prefix "$JOB_PREFIX" \
+              '[.jobs[] | select((.name | startswith($prefix)) and .conclusion != "success")] | length')
+            if [ "$passed_count" -gt 0 ] && [ "$non_passed_count" -eq 0 ]; then
+              echo "::notice::Skipping E2E on PR edit: commit ${HEAD_SHA} already passed in run ${run_id}."
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done <<< "$success_run_ids"
+
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+
+  e2e-tests:
+    needs: check-run
+    permissions:
+      contents: read
+    name: Selenium E2E (${{ matrix.suite }})
+    if: needs.check-run.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: true
@@ -39,13 +95,10 @@ jobs:
         include:
           - suite: DocsPageTests-Examples
             filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_
-            multi_tfm: false
           - suite: DocsPageTests-Api
             filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_
-            multi_tfm: false
           - suite: CropperDemoTests
             filter: FullyQualifiedName~CropperDemoTests
-            multi_tfm: false
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -53,22 +106,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET 11
-        if: ${{ !matrix.multi_tfm }}
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            11.0.x
-
-      - name: Setup .NET 11, 10, 9, 8, 7, 6
-        if: ${{ matrix.multi_tfm }}
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            6.0.x
-            7.0.x
-            8.0.x
-            9.0.x
-            10.0.x
             11.0.x
 
       - name: Cache NuGet packages
@@ -93,19 +133,12 @@ jobs:
             ${{ runner.os }}-npm-node24-
 
       - name: Restore Server & IntegrationTests
-        if: ${{ !matrix.multi_tfm }}
         run: |
           dotnet restore Server/Cropper.Blazor.Server.csproj
           dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
         working-directory: src/Cropper.Blazor
 
-      - name: Restore solution (multi-TFM)
-        if: ${{ matrix.multi_tfm }}
-        run: dotnet restore Cropper.Blazor.sln
-        working-directory: src/Cropper.Blazor
-
       - name: Restore dotnet tool
-        if: ${{ !matrix.multi_tfm }}
         run: dotnet tool restore
         working-directory: src/Cropper.Blazor/Client
 
@@ -116,17 +149,9 @@ jobs:
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Build Server & IntegrationTests once
-        if: ${{ !matrix.multi_tfm }}
         run: |
           dotnet build Server/Cropper.Blazor.Server.csproj -c Debug -f net11.0 --no-restore
           dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
-        working-directory: src/Cropper.Blazor
-
-      - name: Build IntegrationTests & Blazor Server Example (multi-TFM)
-        if: ${{ matrix.multi_tfm }}
-        run: |
-          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
-          dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -c Debug
         working-directory: src/Cropper.Blazor
 
       - name: Run Selenium E2E shard (${{ matrix.suite }})

@@ -170,9 +170,13 @@
         overflow-wrap: break-word;
         vertical-align: top;
 
+        &[data-label="Name"] {
+            min-width: 180px;
+        }
+
         .docs-code {
             max-width: 100%;
-            overflow-wrap: anywhere;
+            overflow-wrap: break-word;
             white-space: normal;
         }
     }
@@ -224,6 +228,10 @@
     .docs-api-methods-table .mud-table-root {
         table-layout: fixed;
         width: 100%;
+
+        .docs-code {
+            overflow-wrap: anywhere;
+        }
 
         th:nth-child(1),
         td:nth-child(1) {
@@ -277,6 +285,10 @@
                 letter-spacing: 0.03em;
                 padding-inline-end: 0;
                 text-transform: uppercase;
+            }
+
+            .docs-code {
+                overflow-wrap: anywhere;
             }
         }
     }

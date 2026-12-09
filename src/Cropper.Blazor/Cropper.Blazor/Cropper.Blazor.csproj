@@ -162,10 +162,16 @@
 			Condition="'$(IsCrossTargetingBuild)' == 'true'"
 			BeforeTargets="DispatchToInnerBuilds"
 			Inputs="@(WebpackInputs)"
-			Outputs="wwwroot\cropper.min.js;wwwroot\cropperJsInterop.min.js;wwwroot\blob-helper.d.ts;wwwroot\cropperJsInterop.d.ts;wwwroot\cropper-url-image-helper.d.ts"
+			Outputs="wwwroot\cropper.min.js;wwwroot\cropperJsInterop.min.js;wwwroot\blob-helper.d.ts;wwwroot\cropperJsInterop.d.ts;wwwroot\cropper-url-image-helper.d.ts;obj\$(Configuration)\webpack.stamp"
 			DependsOnTargets="EnsureNpmRestored">
 		<Exec Command="npm run build:debug" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' == 'Debug'" />
 		<Exec Command="npm run build:production" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' != 'Debug'" />
+		<ItemGroup>
+			<_OldWebpackStamps Include="obj\*\webpack.stamp" Exclude="obj\$(Configuration)\webpack.stamp" />
+		</ItemGroup>
+		<Delete Files="@(_OldWebpackStamps)" />
+		<MakeDir Directories="obj\$(Configuration)" />
+		<Touch Files="obj\$(Configuration)\webpack.stamp" AlwaysCreate="true" />
 	</Target>
 
 	<!--
@@ -198,7 +204,6 @@
 	<Target Name="CleanGeneratedFiles" BeforeTargets="Clean" Condition="'$(CleanGeneratedFiles)' != 'false'">
 		<ItemGroup>
 			<FilesToClean Include="./wwwroot/*.d.ts" />
-			<FilesToClean Include="./wwwroot/cropper.min.css" />
 			<FilesToClean Include="./wwwroot/cropper.min.js" />
 			<FilesToClean Include="./wwwroot/cropper.min.js.map" />
 			<FilesToClean Include="./wwwroot/cropperJsInterop.min.js" />
