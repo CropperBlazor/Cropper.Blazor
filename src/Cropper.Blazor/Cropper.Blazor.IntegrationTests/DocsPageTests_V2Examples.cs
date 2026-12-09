@@ -27,10 +27,38 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             DrainBrowserLogs();
             _page.Open("/examples/elements");
 
-            // assert: declarative and standalone cropper canvases render without flexbox collapse, plus standalone viewer
+            // assert: declarative, multi-selection declarative, standalone, and custom-template canvases render without collapse
             WaitForCanvasInContainerReady("elements-declarative-cropper", MinDesktopCanvasWidth);
+            WaitForCanvasInContainerReady("elements-multi-selection-declarative", MinDesktopCanvasWidth, requireSelection: true);
             WaitForCanvasInContainerReady("elements-standalone-canvas", MinDesktopCanvasWidth);
             WaitForStandaloneViewerReady();
+
+            // assert: MultiSelectionDeclarativeExample renders 2 selections + 2 indexed CropperViewer previews
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const host = document.querySelector('[data-testid=\"elements-multi-selection-declarative\"]');" +
+                "if (!host) return false;" +
+                "const selections = Array.from(host.querySelectorAll('cropper-selection'));" +
+                "const viewers = Array.from(host.querySelectorAll('cropper-viewer'));" +
+                "const selectionsReady = selections.length >= 2 && selections.every(s => s.width > 0 && s.height > 0);" +
+                "const viewersReady = viewers.length >= 2 && viewers.every(v => {" +
+                "  const rect = v.getBoundingClientRect();" +
+                "  return rect.width > 0 && rect.height > 0 && (!v.shadowRoot || v.shadowRoot.childElementCount > 0);" +
+                "});" +
+                "return selectionsReady && viewersReady;"));
+
+            // assert: CustomTemplateExample renders wide canvas with its 5x5 custom grid
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const host = document.querySelector('.template-example-container');" +
+                "const canvas = host?.querySelector('cropper-canvas');" +
+                "const image = canvas?.querySelector('cropper-image');" +
+                "const selection = canvas?.querySelector('cropper-selection');" +
+                "const grid = canvas?.querySelector('cropper-grid');" +
+                "const rect = canvas?.getBoundingClientRect();" +
+                "return !!canvas && rect.width > arguments[0] && rect.height > 0" +
+                "  && !!image && image.getBoundingClientRect().height > 0" +
+                "  && !!selection && selection.width > 0 && selection.height > 0" +
+                "  && grid?.getAttribute('rows') === '5' && grid?.getAttribute('columns') === '5';",
+                MinDesktopCanvasWidth));
 
             // act & assert: shade controls work cleanly
             _page.ClickByTestId("elements-shade-change-btn");
@@ -38,6 +66,40 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
 
             _page.ClickByTestId("elements-shade-reset-btn");
             _page.AssertNoBlazorError();
+
+            // act & assert: StandaloneElementsExample @ref actions, OnTransform/OnChange status, and exported preview
+            _page.ClickByTestId("elements-standalone-rotate-btn");
+            string rotatedStatus = _fixture.Wait.Until(_ =>
+            {
+                string text = ReadTestIdText("elements-standalone-status");
+                return text.Contains('[', StringComparison.Ordinal)
+                    && !text.Contains("Waiting for image transform", StringComparison.OrdinalIgnoreCase)
+                    ? text
+                    : null;
+            })!;
+            Assert.Contains("[", rotatedStatus, StringComparison.Ordinal);
+
+            _page.ClickByTestId("elements-standalone-reset-btn");
+            string resetStatus = _fixture.Wait.Until(_ =>
+            {
+                string text = ReadTestIdText("elements-standalone-status");
+                return !string.Equals(text, rotatedStatus, StringComparison.Ordinal)
+                    && text.Contains('[', StringComparison.Ordinal)
+                    ? text
+                    : null;
+            })!;
+            Assert.NotEqual(rotatedStatus, resetStatus);
+
+            _page.ClickByTestId("elements-standalone-center-btn");
+            string centeredStatus = WaitForTestIdTextContains("elements-standalone-status", "x=");
+            Assert.Contains("y=", centeredStatus, StringComparison.OrdinalIgnoreCase);
+
+            _page.ClickByTestId("elements-standalone-export-btn");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const img = document.querySelector('[data-testid=\"elements-standalone-exported-preview\"] img');" +
+                "if (!img) return false;" +
+                "const src = img.getAttribute('src') ?? '';" +
+                "return src.startsWith('blob:') && img.complete && img.naturalWidth > 0;"));
 
             // act & assert: changing viewer resize select updates <cropper-viewer> cleanly
             string selectedResize = SelectNextResizeOption("elements-viewer-resize-select");
@@ -170,6 +232,32 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             string finalLogA = ReadTestIdText("ev-log-a");
             Assert.DoesNotContain("cropper-b", finalLogA, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("cropper-a", logB, StringComparison.OrdinalIgnoreCase);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ReplacingExample_ReplaceAndResetButtonSwitchesImageAndResetsSelection()
+    {
+        _page.RunWithDiagnostics(nameof(ReplacingExample_ReplaceAndResetButtonSwitchesImageAndResetsSelection), () =>
+        {
+            // arrange
+            DrainBrowserLogs();
+            _page.Open("/examples/replacing");
+            _page.WaitForInitializedCropper();
+            Assert.Contains("Landscape-Color.jpg", _page.GetActiveCropperImageSrc(), StringComparison.OrdinalIgnoreCase);
+
+            // act & assert: replace & reset switches image and preserves a valid selection
+            _page.ClickByTestId("replace-url-reset-button");
+            _page.WaitForActiveCropperImageSrcContains("raspberry.jpg");
+            _page.WaitForInitializedCropper();
+
+            // act & assert: second click restores original image and resets cleanly
+            _page.ClickByTestId("replace-url-reset-button");
+            _page.WaitForActiveCropperImageSrcContains("Landscape-Color.jpg");
+            _page.WaitForInitializedCropper();
 
             _page.AssertNoBlazorError();
             _fixture.AssertNoBrowserConsoleErrors();

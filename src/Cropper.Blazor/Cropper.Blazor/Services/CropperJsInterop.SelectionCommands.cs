@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
-using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Services
 {
@@ -18,13 +17,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{TResult}"/> containing the current selections.</returns>
-        public async ValueTask<IReadOnlyList<CropperSelectionData>> GetSelectionsDataAsync(
+        public ValueTask<IReadOnlyList<CropperSelectionData>> GetSelectionsDataAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<IReadOnlyList<CropperSelectionData>>(
+            return InvokeModuleAsync<IReadOnlyList<CropperSelectionData>>(
                 CropperJsInteropMethods.GetSelectionsData,
                 cancellationToken,
                 cropperComponentId);
@@ -36,13 +33,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ResetSelectionAsync(
+        public ValueTask ResetSelectionAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ResetSelection,
                 cancellationToken,
                 cropperComponentId);
@@ -54,13 +49,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask CenterSelectionAsync(
+        public ValueTask CenterSelectionAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.CenterSelection,
                 cancellationToken,
                 cropperComponentId);
@@ -72,13 +65,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ClearSelectionAsync(
+        public ValueTask ClearSelectionAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ClearSelection,
                 cancellationToken,
                 cropperComponentId);
@@ -90,13 +81,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask RenderSelectionAsync(
+        public ValueTask RenderSelectionAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.RenderSelection,
                 cancellationToken,
                 cropperComponentId);
@@ -110,15 +99,13 @@ namespace Cropper.Blazor.Services
         /// <param name="y">The optional relative offset distance on the y-axis.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask MoveSelectionAsync(
+        public ValueTask MoveSelectionAsync(
             [NotNull] Guid cropperComponentId,
             decimal x,
             decimal? y = null,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.MoveSelection,
                 cancellationToken,
                 cropperComponentId,
@@ -134,15 +121,13 @@ namespace Cropper.Blazor.Services
         /// <param name="y">The y-axis coordinate.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask MoveSelectionToAsync(
+        public ValueTask MoveSelectionToAsync(
             [NotNull] Guid cropperComponentId,
             decimal x,
             decimal y,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.MoveSelectionTo,
                 cancellationToken,
                 cropperComponentId,
@@ -160,7 +145,7 @@ namespace Cropper.Blazor.Services
         /// <param name="aspectRatio">The optional aspect ratio for this resize operation.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ResizeSelectionAsync(
+        public ValueTask ResizeSelectionAsync(
             [NotNull] Guid cropperComponentId,
             CropperAction action,
             decimal? offsetX = null,
@@ -168,9 +153,7 @@ namespace Cropper.Blazor.Services
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ResizeSelection,
                 cancellationToken,
                 cropperComponentId,
@@ -189,16 +172,14 @@ namespace Cropper.Blazor.Services
         /// <param name="y">The optional zoom center y-axis coordinate.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ZoomSelectionAsync(
+        public ValueTask ZoomSelectionAsync(
             [NotNull] Guid cropperComponentId,
             decimal scale,
             decimal? x = null,
             decimal? y = null,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ZoomSelection,
                 cancellationToken,
                 cropperComponentId,
@@ -218,7 +199,7 @@ namespace Cropper.Blazor.Services
         /// <param name="aspectRatio">The optional selection aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ChangeSelectionAsync(
+        public ValueTask ChangeSelectionAsync(
             [NotNull] Guid cropperComponentId,
             decimal x,
             decimal y,
@@ -227,9 +208,7 @@ namespace Cropper.Blazor.Services
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ChangeSelection,
                 cancellationToken,
                 cropperComponentId,
@@ -250,7 +229,7 @@ namespace Cropper.Blazor.Services
         /// <param name="height">The selection height.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask CreateSelectionAsync(
+        public ValueTask CreateSelectionAsync(
             [NotNull] Guid cropperComponentId,
             decimal x,
             decimal y,
@@ -258,9 +237,7 @@ namespace Cropper.Blazor.Services
             decimal height,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.CreateSelection,
                 cancellationToken,
                 cropperComponentId,
@@ -277,14 +254,12 @@ namespace Cropper.Blazor.Services
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask RemoveSelectionByIndexAsync(
+        public ValueTask RemoveSelectionByIndexAsync(
             [NotNull] Guid cropperComponentId,
             int selectionIndex,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.RemoveSelectionByIndex,
                 cancellationToken,
                 cropperComponentId,
@@ -303,7 +278,7 @@ namespace Cropper.Blazor.Services
         /// <param name="aspectRatio">The optional selection aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask ChangeSelectionByIndexAsync(
+        public ValueTask ChangeSelectionByIndexAsync(
             [NotNull] Guid cropperComponentId,
             int selectionIndex,
             decimal x,
@@ -313,9 +288,7 @@ namespace Cropper.Blazor.Services
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ChangeSelectionByIndex,
                 cancellationToken,
                 cropperComponentId,
@@ -334,14 +307,12 @@ namespace Cropper.Blazor.Services
         /// <param name="shape">The selection figure (for example <c>"default"</c>, <c>"circle"</c>, <c>"pentagon"</c>).</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask SetSelectionShapeAsync(
+        public ValueTask SetSelectionShapeAsync(
             [NotNull] Guid cropperComponentId,
             string shape,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SetSelectionShape,
                 cancellationToken,
                 cropperComponentId,
@@ -356,15 +327,13 @@ namespace Cropper.Blazor.Services
         /// <param name="shape">The selection figure.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask SetSelectionShapeByIndexAsync(
+        public ValueTask SetSelectionShapeByIndexAsync(
             [NotNull] Guid cropperComponentId,
             int selectionIndex,
             string shape,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SetSelectionShapeByIndex,
                 cancellationToken,
                 cropperComponentId,
@@ -378,13 +347,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{TResult}"/> containing selection count.</returns>
-        public async ValueTask<int> GetSelectionCountAsync(
+        public ValueTask<int> GetSelectionCountAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<int>(
+            return InvokeModuleAsync<int>(
                 CropperJsInteropMethods.GetSelectionCount,
                 cancellationToken,
                 cropperComponentId);

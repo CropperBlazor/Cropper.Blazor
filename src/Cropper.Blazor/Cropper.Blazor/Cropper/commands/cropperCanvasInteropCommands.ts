@@ -1,6 +1,6 @@
-import { CropperCanvas, CropperShade } from "cropperjs";
+import type { CropperCanvas, CropperShade } from "cropperjs";
 import { CROPPER_ATTRIBUTES, CROPPER_SELECTORS } from "../constants/cropperInteropConstants";
-import { CropperId, CropperInstanceParts, NullableNumber } from "../cropperJsInterop.types";
+import type { CropperId, CropperInstanceParts, NullableNumber } from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
 type GetCanvasAction = (action: string | null | undefined) => string;

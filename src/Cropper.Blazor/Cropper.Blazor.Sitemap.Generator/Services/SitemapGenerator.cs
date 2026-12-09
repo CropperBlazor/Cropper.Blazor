@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.Sitemap.Generator.Services
 {
-    internal class SitemapGenerator
+    internal sealed class SitemapGenerator
     {
         public List<SitemapEntry> GenerateSitemapEntries(string baseUrl = "https://cropperblazor.github.io")
         {

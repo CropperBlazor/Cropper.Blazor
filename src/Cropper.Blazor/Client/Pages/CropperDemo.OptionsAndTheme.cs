@@ -1,18 +1,68 @@
 using System.Globalization;
-using System.Reflection;
 using Cropper.Blazor.Models;
 
 namespace Cropper.Blazor.Client.Pages
 {
     public partial class CropperDemo
     {
+        private readonly record struct BooleanOptionAccessor(
+            string Name,
+            Func<Options, bool?> Getter,
+            Action<Options, bool?> Setter);
+
+        private static readonly BooleanOptionAccessor[] BooleanOptionProperties =
+        [
+            new(nameof(Options.AutoCrop), static o => o.AutoCrop, static (o, v) => o.AutoCrop = v),
+            new(nameof(Options.Background), static o => o.Background, static (o, v) => o.Background = v),
+            new(nameof(Options.Center), static o => o.Center, static (o, v) => o.Center = v),
+            new(nameof(Options.CropBoxMovable), static o => o.CropBoxMovable, static (o, v) => o.CropBoxMovable = v),
+            new(nameof(Options.CropBoxResizable), static o => o.CropBoxResizable, static (o, v) => o.CropBoxResizable = v),
+            new(nameof(Options.Disabled), static o => o.Disabled, static (o, v) => o.Disabled = v),
+            new(nameof(Options.Guides), static o => o.Guides, static (o, v) => o.Guides = v),
+            new(nameof(Options.Highlight), static o => o.Highlight, static (o, v) => o.Highlight = v),
+            new(nameof(Options.Modal), static o => o.Modal, static (o, v) => o.Modal = v),
+            new(nameof(Options.Movable), static o => o.Movable, static (o, v) => o.Movable = v),
+            new(nameof(Options.Rotatable), static o => o.Rotatable, static (o, v) => o.Rotatable = v),
+            new(nameof(Options.Scalable), static o => o.Scalable, static (o, v) => o.Scalable = v),
+            new(nameof(Options.Skewable), static o => o.Skewable, static (o, v) => o.Skewable = v),
+            new(nameof(Options.Keyboard), static o => o.Keyboard, static (o, v) => o.Keyboard = v),
+            new(nameof(Options.Outlined), static o => o.Outlined, static (o, v) => o.Outlined = v),
+            new(nameof(Options.ZoomOnTouch), static o => o.ZoomOnTouch, static (o, v) => o.ZoomOnTouch = v),
+            new(nameof(Options.ZoomOnWheel), static o => o.ZoomOnWheel, static (o, v) => o.ZoomOnWheel = v),
+            new(nameof(Options.Zoomable), static o => o.Zoomable, static (o, v) => o.Zoomable = v),
+            new(nameof(Options.CanvasHidden), static o => o.CanvasHidden, static (o, v) => o.CanvasHidden = v),
+            new(nameof(Options.ImageHidden), static o => o.ImageHidden, static (o, v) => o.ImageHidden = v),
+            new(nameof(Options.ImageZoomAroundCenter), static o => o.ImageZoomAroundCenter, static (o, v) => o.ImageZoomAroundCenter = v),
+            new(nameof(Options.ShadeHidden), static o => o.ShadeHidden, static (o, v) => o.ShadeHidden = v),
+            new(nameof(Options.HandleHidden), static o => o.HandleHidden, static (o, v) => o.HandleHidden = v),
+            new(nameof(Options.HandlePlain), static o => o.HandlePlain, static (o, v) => o.HandlePlain = v),
+            new(nameof(Options.SelectionHidden), static o => o.SelectionHidden, static (o, v) => o.SelectionHidden = v),
+            new(nameof(Options.SelectionDynamic), static o => o.SelectionDynamic, static (o, v) => o.SelectionDynamic = v),
+            new(nameof(Options.SelectionLinked), static o => o.SelectionLinked, static (o, v) => o.SelectionLinked = v),
+            new(nameof(Options.SelectionResizeAroundCenter), static o => o.SelectionResizeAroundCenter, static (o, v) => o.SelectionResizeAroundCenter = v),
+            new(nameof(Options.SelectionZoomAroundCenter), static o => o.SelectionZoomAroundCenter, static (o, v) => o.SelectionZoomAroundCenter = v),
+            new(nameof(Options.SelectionMultiple), static o => o.SelectionMultiple, static (o, v) => o.SelectionMultiple = v),
+            new(nameof(Options.SelectionPrecise), static o => o.SelectionPrecise, static (o, v) => o.SelectionPrecise = v),
+            new(nameof(Options.GridHidden), static o => o.GridHidden, static (o, v) => o.GridHidden = v),
+            new(nameof(Options.GridBordered), static o => o.GridBordered, static (o, v) => o.GridBordered = v),
+            new(nameof(Options.GridCovered), static o => o.GridCovered, static (o, v) => o.GridCovered = v),
+            new(nameof(Options.CrosshairHidden), static o => o.CrosshairHidden, static (o, v) => o.CrosshairHidden = v),
+            new(nameof(Options.CrosshairCentered), static o => o.CrosshairCentered, static (o, v) => o.CrosshairCentered = v),
+            new(nameof(Options.MoveHandleHidden), static o => o.MoveHandleHidden, static (o, v) => o.MoveHandleHidden = v),
+            new(nameof(Options.ResizeHandleHidden), static o => o.ResizeHandleHidden, static (o, v) => o.ResizeHandleHidden = v)
+        ];
+
+        private static readonly Dictionary<string, Action<Options, bool?>> BooleanOptionSetters =
+            BooleanOptionProperties.ToDictionary(
+                static entry => entry.Name,
+                static entry => entry.Setter,
+                StringComparer.Ordinal);
+
         public async Task OptionsChecked(string property, bool? newValue)
         {
-            Type type = Options.GetType();
-            PropertyInfo? propertyInfo = type!.GetProperty(property);
-            if (propertyInfo != null)
+            if (BooleanOptionSetters.TryGetValue(property, out Action<Options, bool?>? setter))
             {
-                propertyInfo.SetValue(Options, newValue, null);
+                setter(Options, newValue);
                 if (CropperComponent is not null)
                 {
                     await CropperComponent.DestroyAsync();

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 
@@ -32,6 +32,18 @@ namespace Cropper.Blazor.Testing
 #endif
         }
 
+        public static void ReRender<TComponent>(
+            this IRenderedComponent<TComponent> component,
+            Action<ComponentParameterCollectionBuilder<TComponent>> parameters)
+            where TComponent : IComponent
+        {
+#if NET8_0_OR_GREATER
+            component.Render(parameters);
+#else
+            component.SetParametersAndRender(parameters);
+#endif
+        }
+
         public static void DisposeTestContext(this TestContext testContext)
         {
 #if NET6_0 || NET7_0
@@ -39,6 +51,16 @@ namespace Cropper.Blazor.Testing
 #endif
 
             testContext.Dispose();
+        }
+    }
+
+    public sealed class BunitContextScope : IDisposable
+    {
+        public TestContext Context { get; } = new();
+
+        public void Dispose()
+        {
+            Context.DisposeTestContext();
         }
     }
 }

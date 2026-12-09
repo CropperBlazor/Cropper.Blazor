@@ -1,0 +1,450 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Bunit;
+using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
+using Cropper.Blazor.Events;
+using Cropper.Blazor.Models;
+using Cropper.Blazor.Services;
+using Cropper.Blazor.Testing;
+using FluentAssertions;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
+using Moq;
+using Xunit;
+
+namespace Cropper.Blazor.UnitTests.Components
+{
+    public class CropperElements_CommandsAndEvents_Should : BunitTestBase
+    {
+        private readonly Mock<ICropperJsInterop> _mockInterop;
+
+        public CropperElements_CommandsAndEvents_Should()
+        {
+            _mockInterop = new Mock<ICropperJsInterop>();
+            _testContext.Services.AddSingleton(_mockInterop.Object);
+        }
+
+        [Fact]
+        public void Render_InputAttributes_Only_When_AdditionalAttributes_Is_Null()
+        {
+            // arrange
+            Dictionary<string, object> inputAttributes = new()
+            {
+                { "data-only-input", "yes" }
+            };
+
+            // act
+            IRenderedComponent<CropperShade> shade = _testContext.GetIRenderedComponent<CropperShade>(p => p
+                .Add(s => s.InputAttributes, inputAttributes));
+
+            // assert
+            shade.MarkupMatches("<cropper-shade data-only-input=\"yes\"></cropper-shade>");
+
+            // Also cover empty InputAttributes dictionary branch
+            IRenderedComponent<CropperShade> emptyInputShade = _testContext.GetIRenderedComponent<CropperShade>(p => p
+                .Add(s => s.InputAttributes, new Dictionary<string, object>()));
+            emptyInputShade.MarkupMatches("<cropper-shade></cropper-shade>");
+        }
+
+        [Fact]
+        public async Task Invoke_Base_Element_Commands_AddStyles_And_NextTick()
+        {
+            // arrange
+            IRenderedComponent<CropperGrid> grid = _testContext.GetIRenderedComponent<CropperGrid>();
+
+            // act
+            await grid.Instance.AddStylesAsync(":host { opacity: 0.5; }");
+            await grid.Instance.NextTickAsync();
+
+            // assert
+            _mockInterop.Verify(
+                i => i.ElementAddStylesAsync(grid.Instance.ElementReference, ":host { opacity: 0.5; }", It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.ElementNextTickAsync(grid.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task Throw_InvalidOperationException_When_Interop_Not_Registered()
+        {
+            // arrange
+            using BunitContextScope contextWithoutDi = new();
+            IRenderedComponent<CropperCanvas> canvas = contextWithoutDi.Context.GetIRenderedComponent<CropperCanvas>();
+
+            // act
+            Func<Task> act = async () => await canvas.Instance.AddStylesAsync("body {}");
+
+            // assert
+            await act.Should().ThrowAsync<InvalidOperationException>();
+        }
+
+        [Fact]
+        public async Task Validate_Image_Export_Parameters_On_Canvas_And_Selection()
+        {
+            // arrange
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+            IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>();
+
+            // act
+            Func<Task> negativeQuality = async () => await canvas.Instance.GetCanvasObjectUrlAsync(number: -0.1f);
+            Func<Task> highQuality = async () => await canvas.Instance.GetCanvasObjectUrlAsync(number: 1.5f);
+            Func<Task> invalidChunk = async () => await selection.Instance.GetCanvasObjectUrlAsync(maximumReceiveChunkSize: 0);
+
+            // assert
+            await negativeQuality.Should().ThrowAsync<ArgumentException>();
+            await highQuality.Should().ThrowAsync<ArgumentException>();
+            await invalidChunk.Should().ThrowAsync<ArgumentOutOfRangeException>();
+        }
+
+        [Fact]
+        public async Task Invoke_CropperCanvas_Commands_And_Exports()
+        {
+            // arrange
+            GetCroppedCanvasOptions options = new() { Width = 300m, Height = 200m };
+            Mock<IJSObjectReference> mockCanvasRef = new();
+
+            _mockInterop
+                .Setup(i => i.CanvasElementToCanvasInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (_, _, receiverRef, _) =>
+                    {
+                        await receiverRef.Value.ReceiveCanvasReference(mockCanvasRef.Object);
+                    });
+
+            _mockInterop
+                .Setup(i => i.CanvasElementToObjectUrlInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    "image/png",
+                    1f,
+                    It.IsAny<CancellationToken>(),
+                    null))
+                .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
+                    {
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes("blob:https://localhost/canvas-1"));
+                    });
+
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+
+            // act
+            await canvas.Instance.SetActionAsync(CropperAction.Select);
+            using CroppedCanvasReceiver receiver = await canvas.Instance.GetCanvasInBackgroundAsync(options);
+            CroppedCanvas croppedCanvas = await receiver.GetCroppedCanvasAsync();
+            string objectUrl = await canvas.Instance.GetCanvasObjectUrlAsync(options);
+
+            // assert
+            _mockInterop.Verify(
+                i => i.CanvasElementSetActionAsync(canvas.Instance.ElementReference, CropperAction.Select, It.IsAny<CancellationToken>()),
+                Times.Once());
+            croppedCanvas.JSRuntimeObjectRef.Should().BeSameAs(mockCanvasRef.Object);
+            objectUrl.Should().Be("blob:https://localhost/canvas-1");
+        }
+
+        [Fact]
+        public async Task Release_Resources_When_ObjectUrl_Export_Fails()
+        {
+            // arrange
+            _mockInterop
+                .Setup(i => i.CanvasElementToObjectUrlInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<GetCroppedCanvasOptions?>(),
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<float>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()))
+                .ThrowsAsync(new JSException("Export failed"));
+
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+
+            // act
+            Func<Task> act = async () => await canvas.Instance.GetCanvasObjectUrlAsync();
+
+            // assert
+            await act.Should().ThrowAsync<JSException>().WithMessage("Export failed");
+        }
+
+        [Fact]
+        public async Task Subscribe_Invoke_Unsubscribe_And_Dispose_CropperCanvas_Events()
+        {
+            // arrange
+            List<string> received = new();
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.OnActionStart, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => received.Add("start")))
+                .Add(c => c.OnActionMove, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => received.Add("move")))
+                .Add(c => c.OnAction, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => received.Add("action")))
+                .Add(c => c.OnActionEnd, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => received.Add("end"))));
+
+            JSEventData<CropperCanvasActionEvent> eventData = new();
+
+            // act
+            await canvas.Instance.HandleActionStartAsync(eventData);
+            await canvas.Instance.HandleActionMoveAsync(eventData);
+            await canvas.Instance.HandleActionAsync(eventData);
+            await canvas.Instance.HandleActionEndAsync(eventData);
+
+            // Re-render removing OnActionMove and OnActionEnd to exercise partial unsubscription & already-subscribed skip
+            canvas.ReRender(p => p
+                .Add(c => c.OnActionStart, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => received.Add("start")))
+                .Add(c => c.OnActionMove, default(EventCallback<JSEventData<CropperCanvasActionEvent>>))
+                .Add(c => c.OnAction, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => received.Add("action")))
+                .Add(c => c.OnActionEnd, default(EventCallback<JSEventData<CropperCanvasActionEvent>>)));
+
+            // Dispose twice to verify idempotency and full event unsubscription
+            await canvas.Instance.DisposeAsync();
+            await canvas.Instance.DisposeAsync();
+
+            // assert
+            received.Should().Equal("start", "move", "action", "end");
+            _mockInterop.Verify(
+                i => i.SubscribeElementEventAsync(
+                    canvas.Instance.ElementReference,
+                    CropperDomEvents.ActionStart,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperCanvas.HandleActionStartAsync),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, "actionmove", It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, CropperDomEvents.ActionEnd, It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, null, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task Invoke_CropperImage_Commands_And_OnTransform_Event()
+        {
+            // arrange
+            double[] expectedMatrix = { 1d, 0d, 0d, 1d, 10d, 20d };
+            _mockInterop
+                .Setup(i => i.ImageElementGetTransformAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(expectedMatrix);
+
+            bool transformReceived = false;
+            IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>(p => p
+                .Add(i => i.OnTransform, EventCallback.Factory.Create<JSEventData<CropperImageTransformEvent>>(this, _ => transformReceived = true)));
+
+            // act
+            await image.Instance.CenterAsync("cover");
+            await image.Instance.MoveAsync(10m, -5m);
+            await image.Instance.MoveToAsync(20m, 30m);
+            await image.Instance.RotateAsync(45m, 10m, 20m);
+            await image.Instance.ZoomAsync(0.2m, 50m, 60m);
+            await image.Instance.ScaleAsync(1.5m, 2m);
+            await image.Instance.SkewAsync(0.1m, 0.2m);
+            await image.Instance.TranslateAsync(5m, -5m);
+            await image.Instance.TransformAsync(1d, 0d, 0d, 1d, 2d, 3d);
+            await image.Instance.SetTransformAsync(expectedMatrix);
+            double[] actualMatrix = await image.Instance.GetTransformAsync();
+            await image.Instance.ResetTransformAsync();
+            await image.Instance.HandleTransformAsync(new JSEventData<CropperImageTransformEvent>());
+
+            // Re-render without OnTransform to cover empty subscription branch
+            image.ReRender(p => p.Add(i => i.OnTransform, default(EventCallback<JSEventData<CropperImageTransformEvent>>)));
+
+            // assert
+            actualMatrix.Should().Equal(expectedMatrix);
+            transformReceived.Should().BeTrue();
+            _mockInterop.Verify(i => i.ImageElementCenterAsync(image.Instance.ElementReference, "cover", It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementMoveAsync(image.Instance.ElementReference, 10m, -5m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementMoveToAsync(image.Instance.ElementReference, 20m, 30m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementRotateAsync(image.Instance.ElementReference, "45deg", 10m, 20m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementZoomAsync(image.Instance.ElementReference, 0.2m, 50m, 60m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementScaleAsync(image.Instance.ElementReference, 1.5m, 2m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementSkewAsync(image.Instance.ElementReference, 0.1m, 0.2m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementTranslateAsync(image.Instance.ElementReference, 5m, -5m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementTransformAsync(image.Instance.ElementReference, 1d, 0d, 0d, 1d, 2d, 3d, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementSetTransformAsync(image.Instance.ElementReference, expectedMatrix, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementResetTransformAsync(image.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(
+                i => i.SubscribeElementEventAsync(
+                    image.Instance.ElementReference,
+                    CropperDomEvents.Transform,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperImage.HandleTransformAsync),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(image.Instance.ElementReference, CropperDomEvents.Transform, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task Invoke_CropperSelection_Commands_Exports_And_OnChange_Event()
+        {
+            // arrange
+            GetCroppedCanvasOptions options = new() { Width = 150m, Height = 150m };
+            Mock<IJSObjectReference> mockCanvasRef = new();
+
+            _mockInterop
+                .Setup(i => i.SelectionElementToCanvasInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (_, _, receiverRef, _) =>
+                    {
+                        await receiverRef.Value.ReceiveCanvasReference(mockCanvasRef.Object);
+                    });
+
+            _mockInterop
+                .Setup(i => i.SelectionElementToObjectUrlInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    "image/png",
+                    1f,
+                    It.IsAny<CancellationToken>(),
+                    null))
+                .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
+                    {
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes("blob:https://localhost/selection-1"));
+                    });
+
+            bool changeReceived = false;
+            IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>(p => p
+                .Add(s => s.OnChange, EventCallback.Factory.Create<JSEventData<CropperSelectionChangeEvent>>(this, _ => changeReceived = true)));
+
+            // act
+            await selection.Instance.CenterAsync();
+            await selection.Instance.MoveAsync(10m, 20m);
+            await selection.Instance.MoveToAsync(30m, 40m);
+            await selection.Instance.ResizeAsync(CropperAction.ResizeNorthEast, 5m, -5m, 1m);
+            await selection.Instance.ZoomAsync(0.15m, 25m, 35m);
+            await selection.Instance.ChangeAsync(1m, 2m, 100m, 80m, 1.25m);
+            await selection.Instance.ResetAsync();
+            await selection.Instance.ClearAsync();
+            await selection.Instance.RenderAsync();
+            using CroppedCanvasReceiver receiver = await selection.Instance.GetCanvasInBackgroundAsync(options);
+            CroppedCanvas croppedCanvas = await receiver.GetCroppedCanvasAsync();
+            string objectUrl = await selection.Instance.GetCanvasObjectUrlAsync(options);
+            await selection.Instance.HandleChangeAsync(new JSEventData<CropperSelectionChangeEvent>());
+
+            // Re-render without OnChange to cover empty subscription branch
+            selection.ReRender(p => p.Add(s => s.OnChange, default(EventCallback<JSEventData<CropperSelectionChangeEvent>>)));
+
+            // assert
+            changeReceived.Should().BeTrue();
+            croppedCanvas.JSRuntimeObjectRef.Should().BeSameAs(mockCanvasRef.Object);
+            objectUrl.Should().Be("blob:https://localhost/selection-1");
+            _mockInterop.Verify(i => i.SelectionElementCenterAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementMoveAsync(selection.Instance.ElementReference, 10m, 20m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementMoveToAsync(selection.Instance.ElementReference, 30m, 40m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementResizeAsync(selection.Instance.ElementReference, CropperAction.ResizeNorthEast, 5m, -5m, 1m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementZoomAsync(selection.Instance.ElementReference, 0.15m, 25m, 35m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementChangeAsync(selection.Instance.ElementReference, 1m, 2m, 100m, 80m, 1.25m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementResetAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementClearAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementRenderAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+        }
+
+        [Fact]
+        public async Task Invoke_CropperShade_Commands()
+        {
+            // arrange
+            IRenderedComponent<CropperShade> shade = _testContext.GetIRenderedComponent<CropperShade>();
+
+            // act
+            await shade.Instance.ChangeAsync(10m, 20m, 120m, 90m);
+            await shade.Instance.ResetAsync();
+            await shade.Instance.RenderAsync();
+
+            // assert
+            _mockInterop.Verify(i => i.ShadeElementChangeAsync(shade.Instance.ElementReference, 10m, 20m, 120m, 90m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ShadeElementResetAsync(shade.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ShadeElementRenderAsync(shade.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
+        }
+
+        [Fact]
+        public async Task Cache_Attributes_And_Gate_Event_Sync_Behind_Dirty_Flag()
+        {
+            // arrange
+            Dictionary<string, object> inputAttributes = new() { { "data-cached", "1" } };
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.InputAttributes, inputAttributes)
+                .Add(c => c.OnActionStart, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => { })));
+
+            // act: re-render via StateHasChanged without parameter changes (dirty flag stays false),
+            // then re-render with the same attribute reference, then clear attributes back to null.
+            await canvas.InvokeAsync(() => canvas.Render());
+            canvas.ReRender(p => p
+                .Add(c => c.InputAttributes, inputAttributes)
+                .Add(c => c.OnActionStart, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => { })));
+            canvas.ReRender(p => p
+                .Add(c => c.InputAttributes, (IReadOnlyDictionary<string, object>?)null)
+                .Add(c => c.OnActionStart, default(EventCallback<JSEventData<CropperCanvasActionEvent>>)));
+
+            // assert
+            canvas.MarkupMatches("<cropper-canvas></cropper-canvas>");
+            _mockInterop.Verify(
+                i => i.SubscribeElementEventAsync(
+                    canvas.Instance.ElementReference,
+                    CropperDomEvents.ActionStart,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperCanvas.HandleActionStartAsync),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, CropperDomEvents.ActionStart, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task Subscribe_Only_Single_CropperCanvas_ActionEnd_Event_And_Handle_Null_Options_And_Precanceled_Receiver()
+        {
+            // arrange
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.OnActionEnd, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => { })));
+
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>(p => p
+                .Add(c => c.Src, "image.png")
+                .Add(c => c.Options, null!));
+
+            using CancellationTokenSource canceledCts = new();
+            canceledCts.Cancel();
+
+            // act
+            await cropper.Instance.InitCropperAsync();
+            using ImageReceiver receiver = await ImageReceiver.InvokeWithReceiverAsync(
+                _ => ValueTask.CompletedTask,
+                canceledCts.Token);
+
+            // assert
+            receiver.IsCanceled.Should().BeTrue();
+            _mockInterop.Verify(
+                i => i.SubscribeElementEventAsync(
+                    canvas.Instance.ElementReference,
+                    CropperDomEvents.ActionEnd,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperCanvas.HandleActionEndAsync),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+            _mockInterop.Verify(
+                i => i.InitCropperAsync(
+                    cropper.Instance.CropperComponentId,
+                    It.IsAny<ElementReference>(),
+                    It.Is<Options>(o => o != null),
+                    It.IsAny<DotNetObjectReference<Base.ICropperComponentBase>>(),
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+    }
+}

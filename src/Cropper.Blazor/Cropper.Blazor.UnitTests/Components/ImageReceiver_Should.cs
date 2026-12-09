@@ -452,6 +452,35 @@ namespace Cropper.Blazor.UnitTests.Components
             await act.Should().ThrowAsync<OperationCanceledException>();
         }
 
+        [Fact]
+        public void Constructor_Should_Register_Cancellation_Callback_When_Token_CanBeCanceled()
+        {
+            // arrange
+            using CancellationTokenSource cts = new();
+            using ImageReceiver receiver = new(onCompleted: null, cts.Token);
+
+            // act
+            cts.Cancel();
+
+            // assert
+            receiver.IsCanceled.Should().BeTrue();
+        }
+
+        [Fact]
+        public void Cancel_After_CompleteImageTransfer_Should_Swallow_ObjectDisposedException()
+        {
+            // arrange
+            using ImageReceiver receiver = new();
+            receiver.CompleteImageTransfer();
+
+            // act
+            Action act = () => receiver.Cancel();
+
+            // assert
+            act.Should().NotThrow();
+            receiver.IsCanceled.Should().BeTrue();
+        }
+
         private sealed class HashingSinkStream : Stream
         {
             private readonly System.Security.Cryptography.IncrementalHash _hash =

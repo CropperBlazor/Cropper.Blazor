@@ -34,6 +34,9 @@ module.exports = defineConfig([
                 { argsIgnorePattern: '^_' },
             ],
             '@typescript-eslint/no-explicit-any': 'error',
+            '@typescript-eslint/consistent-type-imports': 'error',
+            '@typescript-eslint/no-shadow': 'error',
+            '@typescript-eslint/no-non-null-assertion': 'error',
             '@typescript-eslint/naming-convention': [
                 'error',
                 {
@@ -84,12 +87,52 @@ module.exports = defineConfig([
             complexity: ['error', 15],
             'max-depth': ['error', 4],
             eqeqeq: ['error', 'smart'],
+            curly: ['error', 'all'],
+            'no-unreachable': 'error',
+            'no-constant-condition': ['error', { checkLoops: false }],
+            'no-unused-expressions': 'error',
             'no-var': 'error',
             'prefer-const': 'error',
             'no-console': ['error', { allow: ['error', 'warn'] }],
 
             // Prettier integration
             'prettier/prettier': 'error',
+        },
+    },
+
+    {
+        files: [
+            'Cropper/**/*.{ts,tsx,mts,cts}',
+            'test-utils/**/*.{ts,tsx,mts,cts}',
+        ],
+        ignores: ['Cropper/**/*.d.ts'],
+        languageOptions: {
+            parser: tsParser,
+            parserOptions: {
+                projectService: true,
+                tsconfigRootDir: __dirname,
+            },
+        },
+        rules: {
+            '@typescript-eslint/no-floating-promises': 'error',
+            '@typescript-eslint/no-misused-promises': 'error',
+            '@typescript-eslint/require-await': 'error',
+        },
+    },
+
+    {
+        files: ['Cropper/**/*.ts'],
+        ignores: [
+            'Cropper/**/*.d.ts',
+            'Cropper/**/*.test.ts',
+            'Cropper/**/*.spec.ts',
+            'Cropper/cropperJsInterop.ts',
+        ],
+        rules: {
+            'max-lines': [
+                'warn',
+                { max: 500, skipBlankLines: true, skipComments: true },
+            ],
         },
     },
 
@@ -101,11 +144,16 @@ module.exports = defineConfig([
     },
 
     {
-        files: ['Cropper/**/*.test.ts', 'Cropper/**/*.spec.ts'],
+        files: ['Cropper/**/*.test.ts', 'Cropper/**/*.spec.ts', 'test-utils/**/*.ts'],
         rules: {
             '@typescript-eslint/no-explicit-any': 'off',
+            '@typescript-eslint/no-non-null-assertion': 'off',
+            '@typescript-eslint/no-floating-promises': 'off',
+            '@typescript-eslint/no-misused-promises': 'off',
+            '@typescript-eslint/require-await': 'off',
             complexity: 'off',
             'max-depth': 'off',
+            'max-lines': 'off',
             'no-console': 'off',
         },
     },

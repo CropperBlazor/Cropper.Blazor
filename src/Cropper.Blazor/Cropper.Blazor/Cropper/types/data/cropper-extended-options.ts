@@ -1,4 +1,4 @@
-﻿import { CropperOptions } from "cropperjs";
+﻿import type { CropperOptions } from "cropperjs";
 
 export namespace CropperBlazor.Data {
   type CropperAction =
@@ -104,6 +104,10 @@ export namespace CropperBlazor.Data {
     y?: number | null;
     zoomable?: boolean | null;
     zoomAroundCenter?: boolean | null;
+    gridOptions?: GridElementOptions | null;
+    crosshairOptions?: CrosshairElementOptions | null;
+    moveHandleOptions?: HandleElementOptions | null;
+    resizeHandleOptions?: ResizeHandleElementOptions | null;
   };
 
   type GridElementOptions = {
@@ -195,6 +199,7 @@ export namespace CropperBlazor.Data {
     selectionMinInset?: string | null;
     selectionMultiple?: boolean | null;
     selectionOptions?: SelectionElementOptions | null;
+    selectionsOptions?: SelectionElementOptions[] | null;
     selectionPrecise?: boolean | null;
     selectionResizeAroundCenter?: boolean | null;
     selectionZoomAroundCenter?: boolean | null;

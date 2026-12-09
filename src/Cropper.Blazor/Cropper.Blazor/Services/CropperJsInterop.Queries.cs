@@ -17,13 +17,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{CanvasData}"/> representing result canvas data asynchronous operation.</returns>
-        public async ValueTask<CanvasData> GetCanvasDataAsync(
+        public ValueTask<CanvasData> GetCanvasDataAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<CanvasData>(
+            return InvokeModuleAsync<CanvasData>(
                 CropperJsInteropMethods.GetCanvasData,
                 cancellationToken,
                 cropperComponentId);
@@ -35,13 +33,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{ContainerData}"/> representing result container data asynchronous operation.</returns>
-        public async ValueTask<ContainerData> GetContainerDataAsync(
+        public ValueTask<ContainerData> GetContainerDataAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<ContainerData>(
+            return InvokeModuleAsync<ContainerData>(
                 CropperJsInteropMethods.GetContainerData,
                 cancellationToken,
                 cropperComponentId);
@@ -53,13 +49,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{CropBoxData}"/> representing result crop box data asynchronous operation.</returns>
-        public async ValueTask<CropBoxData> GetCropBoxDataAsync(
+        public ValueTask<CropBoxData> GetCropBoxDataAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<CropBoxData>(
+            return InvokeModuleAsync<CropBoxData>(
                 CropperJsInteropMethods.GetCropBoxData,
                 cancellationToken,
                 cropperComponentId);
@@ -73,15 +67,13 @@ namespace Cropper.Blazor.Services
         /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
-        public async ValueTask GetCanvasInBackgroundAsync(
+        public ValueTask GetCanvasInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions? getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.GetCanvasInBackground,
                 cancellationToken,
                 cropperComponentId,
@@ -97,15 +89,13 @@ namespace Cropper.Blazor.Services
         /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{CroppedCanvas}"/> representing result canvas asynchronous operation.</returns>
-        public async ValueTask GetCroppedCanvasInBackgroundAsync(
+        public ValueTask GetCroppedCanvasInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.GetCroppedCanvasInBackground,
                 cancellationToken,
                 cropperComponentId,
@@ -121,15 +111,13 @@ namespace Cropper.Blazor.Services
         /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
-        public async ValueTask GetSelectionCanvasInBackgroundAsync(
+        public ValueTask GetSelectionCanvasInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.GetSelectionCanvasInBackground,
                 cancellationToken,
                 cropperComponentId,
@@ -146,16 +134,14 @@ namespace Cropper.Blazor.Services
         /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
-        public async ValueTask GetSelectionCanvasByIndexInBackgroundAsync(
+        public ValueTask GetSelectionCanvasByIndexInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             int selectionIndex,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.GetSelectionCanvasByIndexInBackground,
                 cancellationToken,
                 cropperComponentId,
@@ -174,7 +160,7 @@ namespace Cropper.Blazor.Services
         /// <param name="maximumReceiveChunkSize">The maximum size of each image chunk to receive, in bytes.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
-        public async ValueTask GetCanvasDataInBackgroundAsync(
+        public ValueTask GetCanvasDataInBackgroundAsync(
             [NotNull] IJSObjectReference canvasReference,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
@@ -182,16 +168,16 @@ namespace Cropper.Blazor.Services
             int? maximumReceiveChunkSize,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SendCanvasInChunks,
                 cancellationToken,
                 canvasReference,
                 imageReceiverReference,
                 type,
                 number,
-                ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize));
+                effectiveMaximumReceiveChunkSize);
         }
 
         /// <summary>
@@ -205,7 +191,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
-        public async ValueTask GetCanvasObjectUrlInBackgroundAsync(
+        public ValueTask GetCanvasObjectUrlInBackgroundAsync(
             [NotNull] IJSObjectReference canvasReference,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
@@ -215,9 +201,7 @@ namespace Cropper.Blazor.Services
         {
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SendCanvasObjectUrlInBackground,
                 cancellationToken,
                 canvasReference,
@@ -234,14 +218,12 @@ namespace Cropper.Blazor.Services
         /// <param name="rounded">Indicate if round the data values or not.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{CropperData}"/> representing result cropped data asynchronous operation.</returns>
-        public async ValueTask<CropperData> GetDataAsync(
+        public ValueTask<CropperData> GetDataAsync(
             [NotNull] Guid cropperComponentId,
             bool rounded,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<CropperData>(
+            return InvokeModuleAsync<CropperData>(
                 CropperJsInteropMethods.GetData,
                 cancellationToken,
                 cropperComponentId,
@@ -254,13 +236,11 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{ImageData}"/> representing result image data asynchronous operation.</returns>
-        public async ValueTask<ImageData> GetImageDataAsync(
+        public ValueTask<ImageData> GetImageDataAsync(
             [NotNull] Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await _jsRuntime!.InvokeAsync<ImageData>(
+            return InvokeModuleAsync<ImageData>(
                 CropperJsInteropMethods.GetImageData,
                 cancellationToken,
                 cropperComponentId);
@@ -284,7 +264,7 @@ namespace Cropper.Blazor.Services
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask GetCroppedCanvasDataInBackgroundAsync(
+        public ValueTask GetCroppedCanvasDataInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
@@ -293,9 +273,9 @@ namespace Cropper.Blazor.Services
             int? maximumReceiveChunkSize,
             CancellationToken cancellationToken = default)
         {
-            await TryLoadModuleAsync(cancellationToken);
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await _jsRuntime.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SendImageInChunks,
                 cancellationToken,
                 cropperComponentId,
@@ -303,7 +283,7 @@ namespace Cropper.Blazor.Services
                 imageReceiverReference,
                 type,
                 number,
-                ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize));
+                effectiveMaximumReceiveChunkSize);
         }
 
         /// <summary>
@@ -318,7 +298,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
-        public async ValueTask GetCroppedCanvasObjectUrlInBackgroundAsync(
+        public ValueTask GetCroppedCanvasObjectUrlInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
@@ -329,9 +309,7 @@ namespace Cropper.Blazor.Services
         {
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SendCroppedCanvasObjectUrlInBackground,
                 cancellationToken,
                 cropperComponentId,
@@ -354,7 +332,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
-        public async ValueTask GetSelectionCanvasObjectUrlInBackgroundAsync(
+        public ValueTask GetSelectionCanvasObjectUrlInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
@@ -365,9 +343,7 @@ namespace Cropper.Blazor.Services
         {
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SendSelectionCanvasObjectUrlInBackground,
                 cancellationToken,
                 cropperComponentId,
@@ -391,7 +367,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
-        public async ValueTask GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+        public ValueTask GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             int selectionIndex,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
@@ -403,9 +379,7 @@ namespace Cropper.Blazor.Services
         {
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SendSelectionCanvasObjectUrlByIndexInBackground,
                 cancellationToken,
                 cropperComponentId,

@@ -129,6 +129,7 @@ export const CROPPER_DOM_EVENTS = {
   ACTION_MOVE: "actionmove",
   ACTION_END: "actionend",
   CHANGE: "change",
+  TRANSFORM: "transform",
   WHEEL: "wheel",
   POINTER_MOVE: "pointermove",
 } as const;
@@ -185,6 +186,7 @@ export const INTEROP_ERROR_MESSAGES = {
   INVALID_INPUT_ELEMENT: "A valid file input element with selected files is required.",
   CANVAS_BLOB_FAILED: "Failed to create image Blob from canvas.",
   VIEWER_ELEMENT_NOT_FOUND: "Viewer element was not found.",
+  ELEMENT_NOT_FOUND: "Cropper custom element was not found.",
   NULL_IMAGE_PARAMETER: "Parameter 'image' must not be null",
   NULL_OPTIONS_PARAMETER: "Parameter 'optionsImage' must not be null",
   selectionNotFound: (index: number): string => `Selection at index ${index} was not found.`,
@@ -201,4 +203,13 @@ export function isBlobUrl(url: string | null | undefined): url is string {
     typeof url === "string" &&
     url.slice(0, BLOB_URL_PREFIX.length).toLowerCase() === BLOB_URL_PREFIX
   );
+}
+
+export function scheduleMacrotask(
+  task: () => void | Promise<void>,
+  delayMs = BACKGROUND_TASK_DELAY_MS,
+): ReturnType<typeof setTimeout> {
+  return setTimeout(() => {
+    void task();
+  }, delayMs);
 }

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
@@ -75,6 +75,19 @@ namespace Cropper.Blazor.Services
         ValueTask<string> GetImageObjectUrlFromInputElementAsync(
             ElementReference inputFileElement,
             int fileIndex = 0,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null);
+
+        /// <summary>
+        /// Streams the raw bytes of the selected file on an HTML <c>&lt;input type="file"&gt;</c> element in chunks
+        /// in the background via <see cref="ImageReceiver"/> without blocking the UI thread.
+        /// </summary>
+        /// <param name="inputElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering file chunks to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the streamed file byte chunks.</returns>
+        ValueTask<ImageReceiver> ReadInputFileInChunksInBackgroundAsync(
+            ElementReference inputElement,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 

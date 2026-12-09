@@ -41,14 +41,14 @@ namespace Cropper.Blazor.UnitTests.Components
             await firstState.NotifyCropperInitializedAsync(firstCropper.Instance);
 
             // act: switch to second state, then notify first state again (must not invoke viewer)
-            UpdateViewerParameters(viewer, parameters => parameters
+            viewer.ReRender(parameters => parameters
                 .Add(p => p.CropperState, secondState));
 
             await firstState.NotifyCropperInitializedAsync(firstCropper.Instance);
             await secondState.NotifyCropperInitializedAsync(secondCropper.Instance);
 
             // act: clear state to null, then notify second state again (must not invoke viewer)
-            UpdateViewerParameters(viewer, parameters => parameters
+            viewer.ReRender(parameters => parameters
                 .Add(p => p.CropperState, null));
 
             await secondState.NotifyCropperInitializedAsync(secondCropper.Instance);
@@ -171,15 +171,71 @@ namespace Cropper.Blazor.UnitTests.Components
             actStandalone3.Should().NotThrow();
         }
 
-        private static void UpdateViewerParameters(
-            IRenderedComponent<CropperViewer> viewer,
-            Action<ComponentParameterCollectionBuilder<CropperViewer>> parameterBuilder)
+        [Fact]
+        public async Task Should_Initialize_In_OnAfterRenderAsync_When_CropperState_Already_Initialized_And_Skip_Duplicate_Notify()
         {
-#if NET8_0_OR_GREATER
-            viewer.Render(parameterBuilder);
-#else
-            viewer.SetParametersAndRender(parameterBuilder);
-#endif
+            // arrange
+            CropperState state = new();
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>();
+            await state.NotifyCropperInitializedAsync(cropper.Instance);
+
+            // act
+            IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.CropperState, state));
+
+            // Re-render with an attribute that does not affect ShouldReinitialize
+            viewer.ReRender(parameters => parameters
+                .Add(p => p.Class, "updated-preview"));
+
+            // assert
+            _mockCropperJsInterop.Verify(
+                c => c.InitializeViewerAsync(
+                    cropper.Instance.CropperComponentId,
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>(),
+                    null),
+                Times.Once());
+            await viewer.Instance.DisposeAsync();
+        }
+
+        [Fact]
+        public async Task Should_Skip_Initialize_When_Not_Rendered_Or_Interop_Missing()
+        {
+            // arrange
+            CropperState state = new();
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>();
+
+            // Unrendered viewer subscribed via OnParametersSet -> IsElementRendered is false
+            TestableCropperViewer unrenderedViewer = new(state);
+            unrenderedViewer.InvokeOnParametersSet();
+
+            // act & assert (unrendered path)
+            await state.NotifyCropperInitializedAsync(cropper.Instance);
+            _mockCropperJsInterop.Verify(
+                c => c.InitializeViewerAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()),
+                Times.Never());
+            await unrenderedViewer.DisposeAsync();
+
+            // Rendered viewer without ICropperJsInterop registered -> cropperJsInterop is null
+            using BunitContextScope bareScope = new();
+            IRenderedComponent<CropperViewer> bareViewer = bareScope.Context.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.CropperState, state));
+            bareViewer.Markup.Should().Contain("<div");
+            await bareViewer.Instance.DisposeAsync();
+        }
+
+        private sealed class TestableCropperViewer : CropperViewer
+        {
+            public TestableCropperViewer(CropperState state)
+            {
+                CropperState = state;
+            }
+
+            public void InvokeOnParametersSet() => OnParametersSet();
         }
     }
 }

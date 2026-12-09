@@ -71,7 +71,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
-        public async ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
+        public ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
             Stream imageStream,
             bool leaveOpen = true,
             CancellationToken cancellationToken = default,
@@ -84,12 +84,10 @@ namespace Cropper.Blazor.Services
 
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await ImageReceiver.InvokeWithStreamReceiverAsync(
+            return ImageReceiver.InvokeWithStreamReceiverAsync(
                 imageStream,
                 leaveOpen,
-                (dotnetImageStream, receiverReference) => _jsRuntime.InvokeVoidAsync(
+                (dotnetImageStream, receiverReference) => InvokeModuleVoidAsync(
                     CropperJsInteropMethods.GetImageUsingStreamingInBackground,
                     cancellationToken,
                     dotnetImageStream,
@@ -108,7 +106,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
-        public async ValueTask<ImageReceiver> GetImageFromInputElementInBackgroundAsync(
+        public ValueTask<ImageReceiver> GetImageFromInputElementInBackgroundAsync(
             ElementReference inputFileElement,
             int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
@@ -121,10 +119,8 @@ namespace Cropper.Blazor.Services
 
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
-            await TryLoadModuleAsync(cancellationToken);
-
-            return await ImageReceiver.InvokeWithReceiverAsync(
-                receiverReference => _jsRuntime.InvokeVoidAsync(
+            return ImageReceiver.InvokeWithReceiverAsync(
+                receiverReference => InvokeModuleVoidAsync(
                     CropperJsInteropMethods.GetImageFromInputElementInBackground,
                     cancellationToken,
                     inputFileElement,
@@ -160,6 +156,32 @@ namespace Cropper.Blazor.Services
         }
 
         /// <summary>
+        /// Streams the raw bytes of the selected file on an HTML <c>&lt;input type="file"&gt;</c> element in chunks
+        /// in the background via <see cref="ImageReceiver"/> without blocking the UI thread.
+        /// </summary>
+        /// <param name="inputElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering file chunks to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the streamed file byte chunks.</returns>
+        public ValueTask<ImageReceiver> ReadInputFileInChunksInBackgroundAsync(
+            ElementReference inputElement,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
+        {
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
+            return ImageReceiver.InvokeWithReceiverAsync(
+                receiverReference => InvokeModuleVoidAsync(
+                    CropperJsInteropMethods.ReadInputFileInChunks,
+                    cancellationToken,
+                    inputElement,
+                    receiverReference,
+                    CropperInteropDefaults.DefaultFileIndex,
+                    effectiveMaximumReceiveChunkSize),
+                cancellationToken);
+        }
+
+        /// <summary>
         /// Releases a previously created browser Object URL (<c>blob:</c>) in a non-blocking, zero-copy manner.
         /// Performs a zero-interop fast-path no-op when <paramref name="url"/> is null, empty, or does not start with <c>blob:</c>,
         /// and safely ignores circuit teardown exceptions during Blazor Server disposal.
@@ -167,24 +189,20 @@ namespace Cropper.Blazor.Services
         /// <param name="url">A string representing an object URL.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask RevokeObjectUrlAsync(
+        public ValueTask RevokeObjectUrlAsync(
             string? url,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(url) || !url.StartsWith(CropperInteropDefaults.BlobUrlPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                return;
+                return ValueTask.CompletedTask;
             }
 
-            await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
-            {
-                await TryLoadModuleAsync(cancellationToken);
-
-                await _jsRuntime.InvokeVoidAsync(
+            return SafeJsInterop.TryIgnoreDisconnectAsync(
+                () => InvokeModuleVoidAsync(
                     CropperJsInteropMethods.RevokeObjectUrl,
                     cancellationToken,
-                    url);
-            });
+                    url));
         }
 
         /// <summary>
@@ -196,24 +214,20 @@ namespace Cropper.Blazor.Services
         /// <param name="element">The <see cref="ElementReference"/> pointing to the DOM element whose <c>blob:</c> <c>src</c> should be revoked.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask RevokeObjectUrlFromElementAsync(
+        public ValueTask RevokeObjectUrlFromElementAsync(
             ElementReference element,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrEmpty(element.Id))
             {
-                return;
+                return ValueTask.CompletedTask;
             }
 
-            await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
-            {
-                await TryLoadModuleAsync(cancellationToken);
-
-                await _jsRuntime.InvokeVoidAsync(
+            return SafeJsInterop.TryIgnoreDisconnectAsync(
+                () => InvokeModuleVoidAsync(
                     CropperJsInteropMethods.RevokeObjectUrlFromElement,
                     cancellationToken,
-                    element);
-            });
+                    element));
         }
     }
 }

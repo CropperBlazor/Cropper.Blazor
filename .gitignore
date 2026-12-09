@@ -53,5 +53,8 @@ src/Cropper.Blazor/Cropper.Blazor/wwwroot/*.d.ts
 .playwright-mcp/
 
 # Local-only IDE and Spec-Kit specs (kept locally, not tracked in Git)
-.vscode/
+.vscode/*
+!.vscode/mcp.json
+src/Cropper.Blazor/.vscode/*
+!src/Cropper.Blazor/.vscode/mcp.json
 src/Cropper.Blazor/specs/

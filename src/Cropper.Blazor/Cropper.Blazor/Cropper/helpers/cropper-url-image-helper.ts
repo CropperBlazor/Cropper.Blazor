@@ -1,29 +1,19 @@
 ﻿import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import {
-  BACKGROUND_TASK_DELAY_MS,
   CROPPER_ATTRIBUTES,
   DEFAULT_FILE_INDEX,
   IMAGE_RECEIVER_METHODS,
   INTEROP_ERROR_MESSAGES,
   isBlobUrl,
+  scheduleMacrotask,
 } from "../constants/cropperInteropConstants";
 import { CropperBlazor as BlobHelper } from "./blob-helper";
+import { safeInvokeError } from "./dotNetInteropHelpers";
+
+const TEXT_ENCODER = new TextEncoder();
 
 export namespace CropperBlazor.Helpers {
-  async function safeNotifyUrlImageError(
-    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
-    error: unknown,
-  ): Promise<void> {
-    try {
-      const message = error instanceof Error ? error.message : String(error);
-
-      await dotNetImageReceiverRef.invokeMethodAsync(IMAGE_RECEIVER_METHODS.HANDLE_ERROR, message);
-    } catch {
-      // Receiver may already be disposed or the Blazor circuit disconnected.
-    }
-  }
-
   export class CropperUrlImageHelper {
     async getImageUsingStreaming(
       imageStream: DotNetTypes.Global.DotNetStreamReference,
@@ -104,7 +94,7 @@ export namespace CropperBlazor.Helpers {
       dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
       maximumReceiveChunkSize?: number,
     ): Promise<boolean> {
-      const encoded: Uint8Array = new TextEncoder().encode(text);
+      const encoded: Uint8Array = TEXT_ENCODER.encode(text);
 
       return await BlobHelper.Helpers.sendSingleChunkAndComplete(
         encoded,
@@ -113,16 +103,16 @@ export namespace CropperBlazor.Helpers {
       );
     }
 
-    getImageUsingStreamingInBackground(
-      imageStream: DotNetTypes.Global.DotNetStreamReference,
+    private streamObjectUrlInBackground(
+      resolveObjectUrl: () => Promise<string> | string,
       dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
       maximumReceiveChunkSize?: number,
     ): void {
-      setTimeout(async () => {
+      scheduleMacrotask(async () => {
         let createdObjectUrl: string | null = null;
 
         try {
-          createdObjectUrl = await this.getImageUsingStreaming(imageStream);
+          createdObjectUrl = await resolveObjectUrl();
 
           const accepted = await this.sendTextToImageReceiver(
             createdObjectUrl,
@@ -138,9 +128,21 @@ export namespace CropperBlazor.Helpers {
             this.revokeObjectUrl(createdObjectUrl);
           }
 
-          await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
+          await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
         }
-      }, BACKGROUND_TASK_DELAY_MS);
+      });
+    }
+
+    getImageUsingStreamingInBackground(
+      imageStream: DotNetTypes.Global.DotNetStreamReference,
+      dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+      maximumReceiveChunkSize?: number,
+    ): void {
+      this.streamObjectUrlInBackground(
+        () => this.getImageUsingStreaming(imageStream),
+        dotNetImageReceiverRef,
+        maximumReceiveChunkSize,
+      );
     }
 
     getImageFromInputElementInBackground(
@@ -149,29 +151,11 @@ export namespace CropperBlazor.Helpers {
       fileIndex = DEFAULT_FILE_INDEX,
       maximumReceiveChunkSize?: number,
     ): void {
-      setTimeout(async () => {
-        let createdObjectUrl: string | null = null;
-
-        try {
-          createdObjectUrl = this.getObjectUrlFromInputElement(inputElement, fileIndex);
-
-          const accepted = await this.sendTextToImageReceiver(
-            createdObjectUrl,
-            dotNetImageReceiverRef,
-            maximumReceiveChunkSize,
-          );
-
-          if (!accepted) {
-            this.revokeObjectUrl(createdObjectUrl);
-          }
-        } catch (error) {
-          if (createdObjectUrl) {
-            this.revokeObjectUrl(createdObjectUrl);
-          }
-
-          await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
-        }
-      }, BACKGROUND_TASK_DELAY_MS);
+      this.streamObjectUrlInBackground(
+        () => this.getObjectUrlFromInputElement(inputElement, fileIndex),
+        dotNetImageReceiverRef,
+        maximumReceiveChunkSize,
+      );
     }
 
     readInputFileInChunks(
@@ -180,7 +164,7 @@ export namespace CropperBlazor.Helpers {
       fileIndex = DEFAULT_FILE_INDEX,
       maximumReceiveChunkSize?: number,
     ): void {
-      setTimeout(async () => {
+      scheduleMacrotask(async () => {
         try {
           const file: File = this.getFileFromInputElement(inputElement, fileIndex);
 
@@ -190,9 +174,9 @@ export namespace CropperBlazor.Helpers {
             maximumReceiveChunkSize,
           );
         } catch (error) {
-          await safeNotifyUrlImageError(dotNetImageReceiverRef, error);
+          await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
         }
-      }, BACKGROUND_TASK_DELAY_MS);
+      });
     }
 
     revokeObjectUrl(url: string | null | undefined): void {
@@ -200,9 +184,9 @@ export namespace CropperBlazor.Helpers {
         return;
       }
 
-      setTimeout(() => {
+      scheduleMacrotask(() => {
         URL.revokeObjectURL(url);
-      }, BACKGROUND_TASK_DELAY_MS);
+      });
     }
 
     revokeObjectUrlFromElement(element: Element | null | undefined): void {

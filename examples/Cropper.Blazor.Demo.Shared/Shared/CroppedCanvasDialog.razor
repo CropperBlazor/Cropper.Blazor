@@ -1,3 +1,4 @@
+@using Cropper.Blazor.Demo.Shared.Extensions
 @using Cropper.Blazor.Services
 @using MudBlazor
 @implements IAsyncDisposable
@@ -48,21 +49,9 @@
             return;
         }
 
-        if (RevokeOnDispose && !string.IsNullOrEmpty(Src))
+        if (RevokeOnDispose)
         {
-            try
-            {
-                await UrlImageInterop.RevokeObjectUrlAsync(Src);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
+            await UrlImageInterop.TryRevokeObjectUrlAsync(Src);
         }
 
         GC.SuppressFinalize(this);

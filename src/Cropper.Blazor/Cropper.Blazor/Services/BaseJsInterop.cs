@@ -58,7 +58,7 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="Task"/> representing any asynchronous operation.</returns>
         public async Task TryLoadModuleAsync(CancellationToken cancellationToken = default)
         {
-            if (Module is not null)
+            if (Module is not null || Volatile.Read(ref DisposedState) != 0)
             {
                 return;
             }
@@ -69,11 +69,6 @@ namespace Cropper.Blazor.Services
 
             lock (_loadModuleLock)
             {
-                if (Module is not null)
-                {
-                    return;
-                }
-
                 if (LoadModuleTask is null || LoadModuleTask.IsFaulted || LoadModuleTask.IsCanceled)
                 {
                     LoadModuleTask = LoadModuleCoreAsync();
@@ -131,6 +126,41 @@ namespace Cropper.Blazor.Services
 
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Ensures the JavaScript module is loaded and invokes the specified void JavaScript function.
+        /// </summary>
+        /// <param name="identifier">An identifier for the function to invoke.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="args">JSON-serializable arguments.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous invocation.</returns>
+        protected async ValueTask InvokeModuleVoidAsync(
+            string identifier,
+            CancellationToken cancellationToken,
+            params object?[] args)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            await _jsRuntime.InvokeVoidAsync(identifier, cancellationToken, args);
+        }
+
+        /// <summary>
+        /// Ensures the JavaScript module is loaded and invokes the specified JavaScript function.
+        /// </summary>
+        /// <typeparam name="TValue">The JSON-serializable return type.</typeparam>
+        /// <param name="identifier">An identifier for the function to invoke.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="args">JSON-serializable arguments.</param>
+        /// <returns>An instance of <typeparamref name="TValue"/> obtained by JSON-deserializing the return value.</returns>
+        protected async ValueTask<TValue> InvokeModuleAsync<TValue>(
+            string identifier,
+            CancellationToken cancellationToken,
+            params object?[] args)
+        {
+            await TryLoadModuleAsync(cancellationToken);
+
+            return await _jsRuntime.InvokeAsync<TValue>(identifier, cancellationToken, args);
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Bunit;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using Cropper.Blazor.Testing;
@@ -39,6 +40,19 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             result.Should().BeFalse();
+        }
+
+        [Fact]
+        public void ResolveMaximumReceiveChunkSize_Should_Handle_All_Branches()
+        {
+            // arrange
+            TestBaseJsInterop blazorServerService = new(new RemoteJSRuntime(), NavigationManager, new CropperJsInteropOptions());
+            TestBaseJsInterop wasmService = new(_testContext.JSInterop.JSRuntime, NavigationManager, new CropperJsInteropOptions());
+
+            // act & assert
+            blazorServerService.InvokeResolveMaximumReceiveChunkSize(null).Should().Be(30 * 1024);
+            blazorServerService.InvokeResolveMaximumReceiveChunkSize(4096).Should().Be(4096);
+            wasmService.InvokeResolveMaximumReceiveChunkSize(null).Should().BeNull();
         }
 
         [Fact]
@@ -132,6 +146,21 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task TryLoadModuleAsync_Should_Succeed_With_Cancelable_Token()
+        {
+            // arrange
+            Mock<IJSObjectReference> mockModule = new();
+            await using TestBaseJsInterop service = CreateServiceWithModule(mockModule.Object);
+            using CancellationTokenSource cts = new();
+
+            // act
+            await service.TryLoadModuleAsync(cts.Token);
+
+            // assert
+            service.IsBlazorServer.Should().BeFalse();
+        }
+
+        [Fact]
         public async Task DisposeAsync_Should_Ignore_Teardown_Exceptions()
         {
             // arrange
@@ -189,6 +218,27 @@ namespace Cropper.Blazor.UnitTests.Services
             mockModule.Verify(m => m.DisposeAsync(), Times.Once());
         }
 
+        [Fact]
+        public async Task InvokeModuleVoidAsync_And_InvokeModuleAsync_Should_Load_Module_And_Invoke_Js()
+        {
+            // arrange
+            await using TestBaseJsInterop service = new(_testContext.JSInterop.JSRuntime, NavigationManager, new CropperJsInteropOptions());
+
+            _testContext.JSInterop.SetupModule("http://localhost/_content/Cropper.Blazor/cropperJsInterop.min.js");
+            _testContext.JSInterop.SetupVoid("cropper.testVoid", "arg1").SetVoidResult();
+            _testContext.JSInterop.Setup<int>("cropper.testResult", 42).SetResult(99);
+
+            // act
+            await service.CallInvokeModuleVoidAsync("cropper.testVoid", CancellationToken.None, "arg1");
+            int result = await service.CallInvokeModuleAsync<int>("cropper.testResult", CancellationToken.None, 42);
+
+            // assert
+            result.Should().Be(99);
+            _testContext.JSInterop.VerifyInvoke("import", 1);
+            _testContext.JSInterop.VerifyInvoke("cropper.testVoid", 1);
+            _testContext.JSInterop.VerifyInvoke("cropper.testResult", 1);
+        }
+
         private TestBaseJsInterop CreateServiceWithModule(IJSObjectReference module)
         {
             Mock<IJSRuntime> mockJsRuntime = new();
@@ -207,6 +257,15 @@ namespace Cropper.Blazor.UnitTests.Services
                 ICropperJsInteropOptions cropperJsInteropOptions) : base(jsRuntime, navigationManager, cropperJsInteropOptions)
             {
             }
+
+            public int? InvokeResolveMaximumReceiveChunkSize(int? maximumReceiveChunkSize = null) =>
+                ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
+            public ValueTask CallInvokeModuleVoidAsync(string identifier, CancellationToken cancellationToken, params object?[] args) =>
+                InvokeModuleVoidAsync(identifier, cancellationToken, args);
+
+            public ValueTask<TValue> CallInvokeModuleAsync<TValue>(string identifier, CancellationToken cancellationToken, params object?[] args) =>
+                InvokeModuleAsync<TValue>(identifier, cancellationToken, args);
         }
 
         private sealed class RemoteJSRuntime : IJSRuntime

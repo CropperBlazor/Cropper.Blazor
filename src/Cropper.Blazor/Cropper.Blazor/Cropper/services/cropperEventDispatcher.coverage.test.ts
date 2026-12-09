@@ -113,4 +113,18 @@ describe("CropperEventDispatcher coverage", () => {
     state.currentImageRatio = 0;
     dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: {} }), "c1");
   });
+
+  it("swallows rejected invokeMethodAsync promises safely when Blazor circuit disconnects", async () => {
+    const { dispatcher } = createDispatcherHarness();
+    const dotNet = {
+      invokeMethodAsync: vi.fn().mockRejectedValue(new Error("circuit disconnected")),
+    } as any;
+
+    dispatcher.onReady(dotNet, "c1");
+    dispatcher.onCropStart(dotNet, new Event("actionstart"), "c1");
+    dispatcher.onCropEnd(dotNet, new Event("actionend"), "c1");
+    await Promise.resolve();
+
+    expect(dotNet.invokeMethodAsync).toHaveBeenCalledTimes(3);
+  });
 });

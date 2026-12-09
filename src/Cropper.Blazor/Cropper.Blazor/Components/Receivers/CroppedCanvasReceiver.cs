@@ -14,17 +14,13 @@ namespace Cropper.Blazor.Components
     /// Supports both pull-based consumption via <see cref="GetCroppedCanvasAsync"/> and callback-based delivery,
     /// with end-to-end cancellation and leak-free disposal of late-arriving JS canvas references.
     /// </summary>
-    public sealed class CroppedCanvasReceiver : IDisposable
+    public sealed class CroppedCanvasReceiver : CropperReceiverBase
     {
         private readonly Func<CroppedCanvas, CancellationToken, Task>? _onReceive;
         private readonly Func<ImageProcessingException, Task>? _onError;
         private readonly CancellationToken _cancellationToken;
         private readonly TaskCompletionSource<CroppedCanvas> _canvasCompletionSource =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private CancellationTokenRegistration CancellationRegistration;
-        private Action? OnCompleted;
-        private int CanceledState;
-        private int DisposedState;
 
         /// <summary>
         /// Provides the metadata of Cropped Canvas.
@@ -32,20 +28,11 @@ namespace Cropper.Blazor.Components
         public CroppedCanvas? CroppedCanvas { get; private set; }
 
         /// <summary>
-        /// Gets the exception that occurred during background canvas processing in JavaScript, if any.
-        /// </summary>
-        public ImageProcessingException? ImageProcessingException { get; private set; }
-
-        /// <summary>
-        /// Gets a value indicating whether the receiver has been canceled or disposed.
-        /// </summary>
-        public bool IsCanceled => Volatile.Read(ref CanceledState) != 0;
-
-        /// <summary>
         /// Initializes a new instance of the <see cref="CroppedCanvasReceiver"/> class for pull-based consumption
         /// via <see cref="GetCroppedCanvasAsync"/>.
         /// </summary>
         public CroppedCanvasReceiver()
+            : this(onReceive: null, cancellationToken: default, onCompleted: null, onError: null)
         {
         }
 
@@ -75,16 +62,43 @@ namespace Cropper.Blazor.Components
             CancellationToken cancellationToken,
             Action? onCompleted,
             Func<ImageProcessingException, Task>? onError = null)
+            : base(onCompleted)
         {
             _onReceive = onReceive;
             _onError = onError;
             _cancellationToken = cancellationToken;
-            OnCompleted = onCompleted;
+            RegisterCancellationToken(cancellationToken);
+        }
 
-            if (cancellationToken.CanBeCanceled)
+        /// <summary>
+        /// Creates a <see cref="CroppedCanvasReceiver"/> with a managed <see cref="DotNetObjectReference{CroppedCanvasReceiver}"/>,
+        /// executes <paramref name="invokeJsAsync"/>, and guarantees disposal when delivery completes, cancels, or initiation fails.
+        /// </summary>
+        internal static async ValueTask<CroppedCanvasReceiver> InvokeWithReceiverAsync(
+            Func<CroppedCanvas, CancellationToken, Task>? onReceive,
+            CancellationToken cancellationToken,
+            Func<DotNetObjectReference<CroppedCanvasReceiver>, ValueTask> invokeJsAsync,
+            Func<ImageProcessingException, Task>? onError = null)
+        {
+            CroppedCanvasReceiver receiver = new(
+                onReceive,
+                cancellationToken,
+                onCompleted: null,
+                onError: onError);
+            DotNetObjectReference<CroppedCanvasReceiver> receiverReference = DotNetObjectReference.Create(receiver);
+            receiver.SetOnCompleted(receiverReference.Dispose);
+
+            try
             {
-                CancellationRegistration = cancellationToken.Register(static state => ((CroppedCanvasReceiver)state!).Cancel(), this);
+                await invokeJsAsync(receiverReference);
             }
+            catch
+            {
+                receiver.Cancel();
+                throw;
+            }
+
+            return receiver;
         }
 
         /// <summary>
@@ -101,7 +115,7 @@ namespace Cropper.Blazor.Components
             {
                 await SafeJsInterop.TryIgnoreDisconnectAsync(() => jsRuntimeObjectRef.DisposeAsync());
 
-                Complete();
+                ReleaseInteropResources();
                 return;
             }
 
@@ -117,7 +131,7 @@ namespace Cropper.Blazor.Components
             }
             finally
             {
-                Complete();
+                ReleaseInteropResources();
             }
         }
 
@@ -147,7 +161,7 @@ namespace Cropper.Blazor.Components
             }
             finally
             {
-                Complete();
+                ReleaseInteropResources();
             }
         }
 
@@ -167,35 +181,10 @@ namespace Cropper.Blazor.Components
             return await _canvasCompletionSource.Task.WaitAsync(cancellationToken);
         }
 
-        /// <summary>
-        /// Cancels waiting for the cropped canvas and releases internal interop references.
-        /// </summary>
-        public void Cancel()
+        /// <inheritdoc />
+        protected override void OnCanceled()
         {
-            if (Interlocked.Exchange(ref CanceledState, 1) == 0)
-            {
-                _canvasCompletionSource.TrySetCanceled(_cancellationToken);
-            }
-
-            Complete();
-        }
-
-        /// <summary>
-        /// Cancels any pending canvas delivery and releases managed interop resources.
-        /// </summary>
-        public void Dispose()
-        {
-            if (Interlocked.Exchange(ref DisposedState, 1) == 0)
-            {
-                Cancel();
-                GC.SuppressFinalize(this);
-            }
-        }
-
-        internal void Complete()
-        {
-            CancellationRegistration.Dispose();
-            Interlocked.Exchange(ref OnCompleted, null)?.Invoke();
+            _canvasCompletionSource.TrySetCanceled(_cancellationToken);
         }
     }
 }

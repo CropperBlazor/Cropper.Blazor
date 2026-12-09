@@ -4,6 +4,7 @@
 		<ImplicitUsings>disable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
+		<DefaultItemExcludes>$(DefaultItemExcludes);coverage\**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<PropertyGroup>

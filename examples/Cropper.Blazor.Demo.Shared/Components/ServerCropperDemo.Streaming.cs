@@ -6,7 +6,6 @@ using Cropper.Blazor.Exceptions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Demo.Shared.Components
 {
@@ -107,16 +106,10 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
                 if (HasSelectedZeroCopyFile)
                 {
-                    using ImageReceiver receiver = new();
-                    using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
-
-                    await CropperJsInterop.TryLoadModuleAsync();
-                    await JSRuntime!.InvokeVoidAsync(
-                        "window.cropperUrlImageHelper.readInputFileInChunks",
+                    using ImageReceiver receiver = await UrlImageInterop.ReadInputFileInChunksInBackgroundAsync(
                         inputElement,
-                        receiverRef,
-                        0,
-                        effectiveChunkLimit);
+                        cancellationToken: default,
+                        maximumReceiveChunkSize: effectiveChunkLimit);
 
                     totalBytes = await receiver.CopyToAsync(sink);
 

@@ -11,9 +11,9 @@
             {
                 "Cropper.Blazor Multi-Selection",
                 "Multiple selections",
-                "CreateSelection",
-                "RemoveSelectionByIndex",
-                "SetSelectionShapeByIndex",
+                "CreateSelectionAsync",
+                "RemoveSelectionByIndexAsync",
+                "SetSelectionShapeByIndexAsync",
                 "GetSelectionCanvasObjectUrlByIndexInBackgroundAsync",
                 "CropperViewer SelectionIndex"
             })" />
@@ -29,8 +29,8 @@
                 <Description>
                     Enable multiple selections via <CodeInline>SelectionElementOptions.Multiple = true</CodeInline> and cap the total count with
                     <CodeInline>Options.SelectionMaximumCount</CodeInline>. Programmatically add or remove regions using
-                    <CodeInline>CreateSelection</CodeInline> and <CodeInline>RemoveSelectionByIndex</CodeInline>, style individual selections with
-                    <CodeInline>SetSelectionShapeByIndex</CodeInline>, bind live preview cards with
+                    <CodeInline>CreateSelectionAsync</CodeInline> and <CodeInline>RemoveSelectionByIndexAsync</CodeInline>, style individual selections with
+                    <CodeInline>SetSelectionShapeByIndexAsync</CodeInline>, bind live preview cards with
                     <CodeInline>&lt;CropperViewer SelectionIndex="index" ActiveSelectionVersion="_selectionVersion" /&gt;</CodeInline>,
                     and export every selection in one click using
                     <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>.

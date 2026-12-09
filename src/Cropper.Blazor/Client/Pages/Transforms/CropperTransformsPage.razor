@@ -5,17 +5,17 @@
 @using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Transforms &amp; Commands - Cropper.Blazor"
-           Overview="Exercise Cropper.js v2.3.1 image, selection, and canvas commands in Blazor: Rotate, RotateTo, ScaleX, Skew, ResetTransform, 2D affine matrix GetTransformAsync, Center, SetAction, selection positioning, and full-canvas GetCanvasInBackgroundAsync exports."
+           Overview="Exercise Cropper.js v2.3.1 image, selection, and canvas commands in Blazor: RotateAsync, RotateToAsync, ScaleXAsync, SkewAsync, ResetTransformAsync, 2D affine matrix GetTransformAsync, CenterAsync, SetActionAsync, selection positioning, and full-canvas GetCanvasInBackgroundAsync exports."
            Keywords="@(
             new []
             {
                 "Cropper.Blazor Transforms",
-                "RotateTo",
-                "Skew",
+                "RotateToAsync",
+                "SkewAsync",
                 "GetTransformAsync",
-                "ResetTransform",
-                "CenterSelection",
-                "SetAction",
+                "ResetTransformAsync",
+                "CenterSelectionAsync",
+                "SetActionAsync",
                 "GetCanvasInBackgroundAsync",
                 "CropperImageFit"
             })" />
@@ -30,12 +30,12 @@
             <SectionHeader Title="Image Affine Transforms, Selection Commands &amp; Full Canvas Export">
                 <Description>
                     Cropper.Blazor v2 exposes the full Cropper.js v2.3.1 command surface on <CodeInline>CropperComponent</CodeInline>:
-                    relative and absolute rotation (<CodeInline>Rotate</CodeInline>, <CodeInline>RotateTo</CodeInline>),
-                    flipping and skewing (<CodeInline>ScaleX</CodeInline>, <CodeInline>Skew</CodeInline>),
-                    live 6-element 2D affine matrix inspection (<CodeInline>GetTransformAsync</CodeInline> / <CodeInline>ResetTransform</CodeInline>),
-                    image fitting (<CodeInline>Center(CropperImageFit)</CodeInline>),
-                    canvas pointer actions (<CodeInline>SetAction(CropperAction)</CodeInline>),
-                    selection positioning (<CodeInline>CenterSelection</CodeInline>, <CodeInline>MoveSelection</CodeInline>, <CodeInline>ResetSelection</CodeInline>),
+                    relative and absolute rotation (<CodeInline>RotateAsync</CodeInline>, <CodeInline>RotateToAsync</CodeInline>),
+                    flipping and skewing (<CodeInline>ScaleXAsync</CodeInline>, <CodeInline>SkewAsync</CodeInline>),
+                    live 6-element 2D affine matrix inspection (<CodeInline>GetTransformAsync</CodeInline> / <CodeInline>ResetTransformAsync</CodeInline>),
+                    image fitting (<CodeInline>CenterAsync(CropperImageFit)</CodeInline>),
+                    canvas pointer actions (<CodeInline>SetActionAsync(CropperAction)</CodeInline>),
+                    selection positioning (<CodeInline>CenterSelectionAsync</CodeInline>, <CodeInline>MoveSelectionAsync</CodeInline>, <CodeInline>ResetSelectionAsync</CodeInline>),
                     and full-stage rendering via <CodeInline Class="docs-code-warning">GetCanvasInBackgroundAsync</CodeInline>.
                 </Description>
             </SectionHeader>

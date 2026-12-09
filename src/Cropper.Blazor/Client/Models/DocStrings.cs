@@ -78,9 +78,15 @@ namespace Cropper.Blazor.Client.Models
             return field.GetValue(null) as string;
         }
 
-        public static string GetSaveTypename(Type t) => Regex.Replace(t.ConvertToCSharpSource(), @"[\.]", "_").Replace("<T>", "").TrimEnd('_');
+        public static string GetSaveTypename(Type t) => DotRegex().Replace(t.ConvertToCSharpSource(), "_").Replace("<T>", "").TrimEnd('_');
 
-        private static string GetSaveMethodIdentifier(MethodInfo method) => Regex.Replace((method.ToString() ?? string.Empty)
-            .Replace("Cropper.Blazor.Docs.Models.T", "T"), "[^A-Za-z0-9_]", "_");  // method signature
+        private static string GetSaveMethodIdentifier(MethodInfo method) => NonIdentifierCharRegex().Replace((method.ToString() ?? string.Empty)
+            .Replace("Cropper.Blazor.Docs.Models.T", "T"), "_");  // method signature
+
+        [GeneratedRegex(@"[\.]")]
+        private static partial Regex DotRegex();
+
+        [GeneratedRegex("[^A-Za-z0-9_]")]
+        private static partial Regex NonIdentifierCharRegex();
     }
 }

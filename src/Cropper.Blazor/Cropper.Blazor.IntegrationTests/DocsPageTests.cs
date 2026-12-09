@@ -412,6 +412,38 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
         });
     }
 
+    [Fact]
+    public void AboutPage_RendersCoreTeamAndProjectLinksWithoutErrors()
+    {
+        _page.RunWithDiagnostics(nameof(AboutPage_RendersCoreTeamAndProjectLinksWithoutErrors), () =>
+        {
+            // act
+            _page.Open("/about");
+
+            // assert
+            _page.WaitForText("Core Team");
+            Assert.True(_page.HasLinkHref("github.com/CropperBlazor/Cropper.Blazor"));
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void ReleasesPage_RendersHeaderAndReleaseStateWithoutErrors()
+    {
+        _page.RunWithDiagnostics(nameof(ReleasesPage_RendersHeaderAndReleaseStateWithoutErrors), () =>
+        {
+            // act
+            _page.Open("/releases");
+
+            // assert
+            _page.WaitForText("Releases");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "return document.querySelectorAll('.docs-github-releases .release-card, .releases-error-container').length > 0;"));
+            Assert.True(_page.HasLinkHref("github.com/CropperBlazor/Cropper.Blazor/releases"));
+            _page.AssertNoBlazorError();
+        });
+    }
+
     private void WaitForImageNaturalWidth(string imageTestId)
     {
         _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(

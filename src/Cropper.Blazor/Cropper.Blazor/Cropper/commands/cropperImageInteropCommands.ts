@@ -1,13 +1,13 @@
-import { CropperCanvas, CropperImage } from "cropperjs";
+import type { CropperCanvas, CropperImage } from "cropperjs";
 import {
-  BACKGROUND_TASK_DELAY_MS,
   CROPPER_ATTRIBUTES,
   CROPPER_DOM_EVENTS,
   DEGREES_IN_HALF_CIRCLE,
   isBlobUrl,
   MATRIX_2D_INDEX,
+  scheduleMacrotask,
 } from "../constants/cropperInteropConstants";
-import {
+import type {
   CropperId,
   CropperInstanceParts,
   LegacyCropperInstanceOptions,
@@ -37,6 +37,9 @@ export class CropperImageInteropCommands {
     private readonly clampZoomRatio: ClampZoomRatio,
     private readonly dispatchZoomEvent: DispatchZoomEvent,
     private readonly getSyntheticEvent: GetSyntheticEvent,
+    private readonly scheduleTimeout: (id: CropperId, task: () => void) => void = (_id, task) => {
+      scheduleMacrotask(task);
+    },
   ) {}
 
   center(id: CropperId, size: string) {
@@ -64,9 +67,9 @@ export class CropperImageInteropCommands {
     image.src = url;
 
     if (revokePreviousBlobUrl && isBlobUrl(previousSrc) && previousSrc !== url) {
-      setTimeout(() => {
+      this.scheduleTimeout(id, () => {
         URL.revokeObjectURL(previousSrc);
-      }, BACKGROUND_TASK_DELAY_MS);
+      });
     }
   }
 

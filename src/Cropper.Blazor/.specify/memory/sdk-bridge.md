@@ -9,7 +9,7 @@ This document explains **how `Cropper.Blazor` connects to the original `cropperj
 `Cropper.Blazor/package.json` depends directly on the official `cropperjs` v2 package (`cropperjs` 2.3.1).
 `Cropper.Blazor/webpack.config.js` bundles:
 1. **`wwwroot/cropper.min.js`** — the vendor chunk containing `cropperjs/dist/cropper.esm.js` (registers the standard Custom Elements v1 web components).
-2. **`wwwroot/cropperJsInterop.min.js`** — the `Cropper.Blazor` TypeScript interop module exporting `CropperDecorator` on `window.cropper` and `CropperUrlImageHelper` on `window.cropperUrlImageHelper`, plus bundled `.d.ts` declarations (`cropperJsInterop.d.ts`, `blob-helper.d.ts`, `cropper-url-image-helper.d.ts`).
+2. **`wwwroot/cropperJsInterop.min.js`** — the `Cropper.Blazor` TypeScript interop module exporting `CropperFacade` (with backward-compatible `CropperDecorator` alias) on `window.cropper` and `CropperUrlImageHelper` on `window.cropperUrlImageHelper`, plus bundled `.d.ts` declarations (`cropperJsInterop.d.ts`, `blob-helper.d.ts`, `cropper-url-image-helper.d.ts`).
 
 Because Cropper.js v2 encapsulates all core component styles inside **Shadow DOM**, `cropper.min.css` is no longer built or required.
 
@@ -36,7 +36,7 @@ import Cropper, {
 ### Phase B: Instance Creation (`initCropper`)
 1. When the rendered `<img>` fires `onload` (or manually for `CropperComponentType.Canvas`), `CropperComponent` calls:
    `ICropperJsInterop.InitCropperAsync(CropperComponentId, ElementReference, Options, DotNetObjectReference<ICropperComponentBase>)`
-2. `CropperDecorator.initCropper(id, element, options, dotNetRef)` in `cropperJsInterop.ts`:
+2. `CropperFacade.initCropper(id, element, options, dotNetRef)` in `cropperJsInterop.ts`:
    - Instantiates `createCropper(element, cropperOptions)` from the official SDK, generating the Shadow-DOM-backed Web Components tree:
      ```html
      <cropper-canvas>
@@ -61,7 +61,7 @@ import Cropper, {
    - Registers DOM event listeners on `<cropper-canvas>`, `<cropper-image>`, and `<cropper-selection>` and notifies `CropperState.NotifyCropperInitializedAsync(...)` so attached `<CropperViewer>` components bind immediately.
 
 ### Phase C: Modular Command Dispatch (5 TS Command Classes)
-`CropperDecorator` delegates all runtime operations to 5 single-responsibility command modules:
+`CropperFacade` delegates all runtime operations to single-responsibility command and service modules:
 1. **`CropperCanvasInteropCommands`** (`cropperCanvasInteropCommands.ts`): `setDragMode`, `enable`, `disable`, canvas action handle (`ACTION_SELECT` default allows zero selections).
 2. **`CropperImageInteropCommands`** (`cropperImageInteropCommands.ts`): `move`, `moveTo`, `rotate`, `rotateTo`, `scale`, `scaleX`, `scaleY`, `zoom`, `zoomTo`, `center` (`contain`/`cover`), `setZoomLimits`.
 3. **`CropperSelectionInteropCommands`** (`cropperSelectionInteropCommands.ts`): `changeSelection`, `changeSelectionByIndex`, `centerSelection`, `resetSelection`, `clearSelection`, `moveSelectionTo`, `createSelection`, `removeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`.
@@ -70,7 +70,7 @@ import Cropper, {
 
 ### Phase D: Event Bridge & `correlationId` Isolation
 - Cropper.js v2 emits DOM `CustomEvent`s (`actionstart`, `actionmove`, `actionend`, `action`, `change`, `transform`).
-- `CropperDecorator` serializes sanitized event details (avoiding circular DOM references) together with `correlationId` and invokes `[JSInvokable]` callbacks on `ICropperComponentBase` (`IsReady`, `CropperIsStarted`, `CropperIsMoved`, `CropperIsEnded`, `CropperIsCroped`, `CropperIsZoomed`).
+- `CropperFacade` serializes sanitized event details (avoiding circular DOM references) together with `correlationId` and invokes `[JSInvokable]` callbacks on `ICropperComponentBase` (`IsReady`, `CropperIsStarted`, `CropperIsMoved`, `CropperIsEnded`, `CropperIsCroped`, `CropperIsZoomed`).
 - Because every instance holds its own `Guid` key and `correlationId`, multiple `<CropperComponent>` instances on one page never cross-talk.
 
 ### Phase E: Non-Blocking Async Export Pipeline

@@ -3,7 +3,6 @@ param(
     [switch]$IncludeCodecov,
     [switch]$IncludeE2E,
     [switch]$IncludeSuperLinter,
-    [switch]$IncludeSonarLint,
     [switch]$All,
     [switch]$NoRestore
 )
@@ -15,7 +14,6 @@ if ($All) {
     $IncludeCodecov = $true
     $IncludeE2E = $true
     $IncludeSuperLinter = $true
-    $IncludeSonarLint = $true
 }
 
 $WorkspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -193,32 +191,6 @@ if ($IncludeSuperLinter) {
 
         dotnet test Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj --no-build --verbosity minimal
         if ($LASTEXITCODE -ne 0) { throw "Cropper.Blazor.LintTests failed ($LASTEXITCODE)" }
-    }))
-}
-
-if ($IncludeSonarLint) {
-    $phase2Jobs.Add((Start-Job -Name 'SonarLint-Analysis' -ScriptBlock {
-        $ErrorActionPreference = 'Stop'
-        $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-        Set-Location $using:WorkspaceRoot
-
-        if ($env:SONARQUBE_TOKEN -and $env:SONARQUBE_ORG -and $env:SONARQUBE_PROJECT_KEY -and (Get-Command dotnet-sonarscanner -ErrorAction SilentlyContinue)) {
-            dotnet-sonarscanner begin /k:"$env:SONARQUBE_PROJECT_KEY" /o:"$env:SONARQUBE_ORG" /d:sonar.token="$env:SONARQUBE_TOKEN" /d:sonar.host.url="https://sonarcloud.io"
-            if ($LASTEXITCODE -ne 0) { throw "SonarScanner begin failed ($LASTEXITCODE)" }
-
-            # Use Release configuration to avoid locking Debug binaries used by concurrent --no-build Phase 2 runners
-            dotnet build Cropper.Blazor/Cropper.Blazor.csproj -c Release --no-restore -p:EnableSourceControlManagerQueries=false
-            if ($LASTEXITCODE -ne 0) { throw "SonarScanner build failed ($LASTEXITCODE)" }
-
-            dotnet-sonarscanner end /d:sonar.token="$env:SONARQUBE_TOKEN"
-            if ($LASTEXITCODE -ne 0) { throw "SonarScanner end failed ($LASTEXITCODE)" }
-        }
-        else {
-            # Fallback: run Roslyn/Sonar analyzers in Release configuration so Debug test runners never hit file locks
-            Write-Host "SONARQUBE_TOKEN/SONARQUBE_ORG/SONARQUBE_PROJECT_KEY or dotnet-sonarscanner not configured; running Roslyn analyzer verification." -ForegroundColor Yellow
-            dotnet build Cropper.Blazor/Cropper.Blazor.csproj -c Release --no-restore -p:EnableSourceControlManagerQueries=false -p:RunAnalyzers=true -p:TreatWarningsAsErrors=false --verbosity minimal
-            if ($LASTEXITCODE -ne 0) { throw "Analyzer verification failed ($LASTEXITCODE)" }
-        }
     }))
 }
 

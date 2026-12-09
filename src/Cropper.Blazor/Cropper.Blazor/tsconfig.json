@@ -1,6 +1,13 @@
 {
   "compilerOptions": {
     "strict": true,
+    "isolatedModules": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "forceConsistentCasingInFileNames": true,
     "noEmitOnError": true,
     "removeComments": true,
     "sourceMap": true,

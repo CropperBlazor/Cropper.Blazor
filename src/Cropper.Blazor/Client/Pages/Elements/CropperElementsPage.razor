@@ -67,7 +67,7 @@
                                 <td><CodeInline>&lt;cropper-shade&gt;</CodeInline></td>
                                 <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperShade">CropperShade</MudLink></td>
                                 <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CropperShadeElement">CropperShadeElement</MudLink></td>
-                                <td>Dimmed overlay framing the active selection cutout, programmable with <CodeInline>ChangeShade</CodeInline> / <CodeInline>ResetShade</CodeInline>.</td>
+                                <td>Dimmed overlay framing the active selection cutout, programmable with <CodeInline>ChangeShadeAsync</CodeInline> / <CodeInline>ResetShadeAsync</CodeInline>.</td>
                             </tr>
                             <tr>
                                 <td><CodeInline>&lt;cropper-handle&gt;</CodeInline></td>
@@ -107,12 +107,28 @@
                 <Description>
                     Nest declarative <CodeInline>*Element</CodeInline> components inside <CodeInline>&lt;CropperComponent&gt;</CodeInline>
                     to configure canvas, image, shade, handles, selection, grid, crosshair, and resize handles without building a large
-                    <CodeInline>Options</CodeInline> object in C#. Use <CodeInline>ChangeShade</CodeInline> and <CodeInline>ResetShade</CodeInline>
+                    <CodeInline>Options</CodeInline> object in C#. Use <CodeInline>ChangeShadeAsync</CodeInline> and <CodeInline>ResetShadeAsync</CodeInline>
                     to update the shade cutout dynamically at runtime.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(DeclarativeElementsExample)">
                 <DeclarativeElementsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Multiple Declarative Selections inside CropperComponent">
+                <Description>
+                    Add multiple <CodeInline>&lt;CropperSelectionElement&gt;</CodeInline> children inside a single
+                    <CodeInline>&lt;CropperComponent&gt;</CodeInline> to define independent crop regions declaratively.
+                    Nest <CodeInline>&lt;CropperGridElement&gt;</CodeInline>, <CodeInline>&lt;CropperCrosshairElement&gt;</CodeInline>,
+                    <CodeInline>&lt;CropperHandleElement&gt;</CodeInline>, and <CodeInline>&lt;CropperResizeHandleElement&gt;</CodeInline>
+                    inside each <CodeInline>&lt;CropperSelectionElement&gt;</CodeInline> to customize per-selection overlays and bind
+                    separate <CodeInline>&lt;CropperViewer SelectionIndex="..." /&gt;</CodeInline> previews via <CodeInline>CropperState</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(MultiSelectionDeclarativeExample)">
+                <MultiSelectionDeclarativeExample />
             </SectionContent>
         </DocsPageSection>
 
@@ -124,8 +140,12 @@
                     <CodeInline>&lt;CropperSelection&gt;</CodeInline>, <CodeInline>&lt;CropperGrid&gt;</CodeInline>,
                     <CodeInline>&lt;CropperCrosshair&gt;</CodeInline>, and <CodeInline>&lt;CropperViewer&gt;</CodeInline>
                     directly in Razor without <CodeInline>&lt;CropperComponent&gt;</CodeInline>.
-                    Each wrapper automatically loads the Cropper.js v2 custom element bundle and binds <CodeInline>Selection="#standalone-selection"</CodeInline>
-                    with live <CodeInline>CropperViewerResize</CodeInline> switching.
+                    Capture <CodeInline>@@ref</CodeInline> references on <CodeInline>&lt;CropperImage&gt;</CodeInline> and
+                    <CodeInline>&lt;CropperSelection&gt;</CodeInline> to invoke typed C# commands (<CodeInline>RotateAsync</CodeInline>,
+                    <CodeInline>ResetTransformAsync</CodeInline>, <CodeInline>CenterAsync</CodeInline>, and zero-copy
+                    <CodeInline>GetCanvasObjectUrlAsync</CodeInline>), subscribe to <CodeInline>OnTransform</CodeInline> and
+                    <CodeInline>OnChange</CodeInline> <CodeInline>EventCallback</CodeInline>s, and pair multiple selections with
+                    selector-targeted <CodeInline>&lt;CropperViewer Selection="#..." /&gt;</CodeInline> previews.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(StandaloneElementsExample)">

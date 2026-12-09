@@ -1,4 +1,3 @@
-using System.Reflection;
 using Cropper.Blazor.Client.Components.Demo;
 using Cropper.Blazor.Client.Enums;
 using Cropper.Blazor.Client.Extensions;
@@ -24,9 +23,6 @@ namespace Cropper.Blazor.Client.Pages
 {
     public partial class CropperDemo : IAsyncDisposable
     {
-        private static readonly PropertyInfo[] BooleanOptionProperties =
-            typeof(Options).GetProperties().Where(p => p.PropertyType == typeof(bool?)).ToArray();
-
         public CropperComponent? CropperComponent = null!;
         private InputFile? ImportInputFile;
         private InputFile? ReplaceInputFile;

@@ -24,9 +24,9 @@ namespace Cropper.Blazor.Converters
                 throw new JsonException($"Unable to convert token type {reader.TokenType} to {typeof(TEnum).Name}.");
             }
 
-            string? value = reader.GetString();
+            string value = reader.GetString()!;
 
-            if (value is not null && EnumsByValue.TryGetValue(value, out TEnum enumValue))
+            if (EnumsByValue.TryGetValue(value, out TEnum enumValue))
             {
                 return enumValue;
             }
@@ -50,7 +50,7 @@ namespace Cropper.Blazor.Converters
                 .ToDictionary(
                     value => value,
                     value => typeof(TEnum)
-                        .GetField(value.ToString())?
+                        .GetField(value.ToString())!
                         .GetCustomAttribute<EnumMemberAttribute>()?
                         .Value ?? value.ToString());
         }

@@ -9,6 +9,7 @@ import {
   ZOOM_RATIO_EPSILON,
 } from "../constants/cropperInteropConstants";
 import { getJSEventData, getSyntheticJSEventData } from "../helpers/cropperEventHelpers";
+import { safeInvokeDotNetAsync } from "../helpers/dotNetInteropHelpers";
 
 type CropperComponentRef =
   DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>;
@@ -53,37 +54,56 @@ export interface CropperEventDispatcherDeps {
 }
 
 export class CropperEventDispatcher {
-  private readonly cropDispatchState: Record<CropperId, CropDispatchState> = {};
-  private readonly moveDispatchState: Record<CropperId, MoveDispatchState> = {};
+  private readonly cropDispatchState = new Map<CropperId, CropDispatchState>();
+  private readonly moveDispatchState = new Map<CropperId, MoveDispatchState>();
 
   constructor(private readonly deps: CropperEventDispatcherDeps) {}
 
   onReady(imageObject: CropperComponentRef, id: string | undefined): void {
-    imageObject.invokeMethodAsync(
+    safeInvokeDotNetAsync(
+      imageObject,
       CROPPER_EVENT_METHODS.READY,
       getSyntheticJSEventData(CROPPER_LEGACY_EVENTS.READY, id),
     );
   }
 
   onCropStart(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
-    imageObject.invokeMethodAsync(CROPPER_EVENT_METHODS.START, getJSEventData(e, id));
+    safeInvokeDotNetAsync(imageObject, CROPPER_EVENT_METHODS.START, getJSEventData(e, id));
   }
 
-  onCropMove(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
+  onCropMove(
+    imageObject: CropperComponentRef,
+    e: Event,
+    id: string | undefined,
+    correlationId: string | undefined = id,
+  ): void {
     if (!id || typeof requestAnimationFrame !== "function") {
-      imageObject.invokeMethodAsync(CROPPER_EVENT_METHODS.MOVE, getJSEventData(e, id));
+      safeInvokeDotNetAsync(
+        imageObject,
+        CROPPER_EVENT_METHODS.MOVE,
+        getJSEventData(e, correlationId),
+      );
       return;
     }
 
-    const state = (this.moveDispatchState[id] ??= {
-      framePending: false,
-      rafId: null,
-      pendingArgs: null,
-    });
+    let state = this.moveDispatchState.get(id);
+
+    if (!state) {
+      state = {
+        framePending: false,
+        rafId: null,
+        pendingArgs: null,
+      };
+      this.moveDispatchState.set(id, state);
+    }
 
     if (!state.framePending) {
       state.framePending = true;
-      imageObject.invokeMethodAsync(CROPPER_EVENT_METHODS.MOVE, getJSEventData(e, id));
+      safeInvokeDotNetAsync(
+        imageObject,
+        CROPPER_EVENT_METHODS.MOVE,
+        getJSEventData(e, correlationId),
+      );
       state.rafId = requestAnimationFrame(() => {
         state.framePending = false;
         state.rafId = null;
@@ -91,38 +111,49 @@ export class CropperEventDispatcher {
         state.pendingArgs = null;
 
         if (pending && this.deps.hasInstance(id)) {
-          pending.imageObject.invokeMethodAsync(
+          safeInvokeDotNetAsync(
+            pending.imageObject,
             CROPPER_EVENT_METHODS.MOVE,
             getJSEventData(pending.event, pending.correlationId),
           );
         }
       });
     } else {
-      state.pendingArgs = { imageObject, event: e, correlationId: id };
+      state.pendingArgs = { imageObject, event: e, correlationId };
     }
   }
 
   onCropEnd(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
-    imageObject.invokeMethodAsync(CROPPER_EVENT_METHODS.END, getJSEventData(e, id));
+    safeInvokeDotNetAsync(imageObject, CROPPER_EVENT_METHODS.END, getJSEventData(e, id));
   }
 
-  onCrop(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
+  onCrop(
+    imageObject: CropperComponentRef,
+    e: Event,
+    id: string | undefined,
+    correlationId: string | undefined = id,
+  ): void {
     if (!id || typeof requestAnimationFrame !== "function") {
-      this.dispatchCropNow(imageObject, e, id);
+      this.dispatchCropNow(imageObject, e, id, undefined, correlationId);
       return;
     }
 
-    const state = (this.cropDispatchState[id] ??= {
-      framePending: false,
-      rafId: null,
-      lastSignature: null,
-      pendingArgs: null,
-    });
+    let state = this.cropDispatchState.get(id);
+
+    if (!state) {
+      state = {
+        framePending: false,
+        rafId: null,
+        lastSignature: null,
+        pendingArgs: null,
+      };
+      this.cropDispatchState.set(id, state);
+    }
 
     if (!state.framePending) {
       state.framePending = true;
       state.lastSignature = null;
-      this.dispatchCropNow(imageObject, e, id, state);
+      this.dispatchCropNow(imageObject, e, id, state, correlationId);
       state.rafId = requestAnimationFrame(() => {
         state.framePending = false;
         state.rafId = null;
@@ -130,13 +161,19 @@ export class CropperEventDispatcher {
         state.pendingArgs = null;
 
         if (pending && this.deps.hasInstance(id)) {
-          this.dispatchCropNow(pending.imageObject, pending.event, pending.correlationId, state);
+          this.dispatchCropNow(
+            pending.imageObject,
+            pending.event,
+            id,
+            state,
+            pending.correlationId,
+          );
         }
 
         state.lastSignature = null;
       });
     } else {
-      state.pendingArgs = { imageObject, event: e, correlationId: id };
+      state.pendingArgs = { imageObject, event: e, correlationId };
     }
   }
 
@@ -145,6 +182,7 @@ export class CropperEventDispatcher {
     e: Event,
     id: string | undefined,
     state?: { lastSignature: string | null },
+    correlationId: string | undefined = id,
   ): void {
     const rawDetail = this.deps.getData(id ?? "", false);
     const signature = `${rawDetail.x}|${rawDetail.y}|${rawDetail.width}|${rawDetail.height}|${rawDetail.rotate}|${rawDetail.scaleX}|${rawDetail.scaleY}`;
@@ -158,10 +196,19 @@ export class CropperEventDispatcher {
     }
 
     const detail = rawDetail as unknown as DataEventTypes.Data.CropperEventDataJS;
-    imageObject.invokeMethodAsync(CROPPER_EVENT_METHODS.CROP, getJSEventData(e, id, detail));
+    safeInvokeDotNetAsync(
+      imageObject,
+      CROPPER_EVENT_METHODS.CROP,
+      getJSEventData(e, correlationId, detail),
+    );
   }
 
-  onZoom(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
+  onZoom(
+    imageObject: CropperComponentRef,
+    e: Event,
+    id: string | undefined,
+    correlationId: string | undefined = id,
+  ): void {
     const detail = (e as CustomEvent).detail;
     const image = id ? this.deps.getCropperParts(id).image : undefined;
     const cachedRatios = id ? this.deps.getZoomEventRatios(id) : undefined;
@@ -182,9 +229,10 @@ export class CropperEventDispatcher {
       ratio,
     );
 
-    imageObject.invokeMethodAsync(
+    safeInvokeDotNetAsync(
+      imageObject,
       CROPPER_EVENT_METHODS.ZOOM,
-      getJSEventData(e, id, {
+      getJSEventData(e, correlationId, {
         oldRatio,
         ratio,
         originalEvent: detail?.relatedEvent ?? detail?.originalEvent ?? null,
@@ -259,7 +307,7 @@ export class CropperEventDispatcher {
   }
 
   cancelPendingDispatches(id: CropperId): void {
-    const cropState = this.cropDispatchState[id];
+    const cropState = this.cropDispatchState.get(id);
     if (
       cropState?.rafId !== null &&
       cropState?.rafId !== undefined &&
@@ -267,9 +315,9 @@ export class CropperEventDispatcher {
     ) {
       cancelAnimationFrame(cropState.rafId);
     }
-    delete this.cropDispatchState[id];
+    this.cropDispatchState.delete(id);
 
-    const moveState = this.moveDispatchState[id];
+    const moveState = this.moveDispatchState.get(id);
     if (
       moveState?.rafId !== null &&
       moveState?.rafId !== undefined &&
@@ -277,6 +325,6 @@ export class CropperEventDispatcher {
     ) {
       cancelAnimationFrame(moveState.rafId);
     }
-    delete this.moveDispatchState[id];
+    this.moveDispatchState.delete(id);
   }
 }

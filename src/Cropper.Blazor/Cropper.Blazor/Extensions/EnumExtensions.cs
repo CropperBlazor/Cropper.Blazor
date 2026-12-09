@@ -1,4 +1,7 @@
-﻿using System;
+using System;
+#if NET8_0_OR_GREATER
+using System.Collections.Frozen;
+#endif
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -24,7 +27,11 @@ namespace Cropper.Blazor.Extensions
 
         private static class EnumStringCache<T> where T : Enum
         {
+#if NET8_0_OR_GREATER
+            internal static readonly FrozenDictionary<T, string?> Values = BuildMap().ToFrozenDictionary();
+#else
             internal static readonly Dictionary<T, string?> Values = BuildMap();
+#endif
 
             private static Dictionary<T, string?> BuildMap()
             {

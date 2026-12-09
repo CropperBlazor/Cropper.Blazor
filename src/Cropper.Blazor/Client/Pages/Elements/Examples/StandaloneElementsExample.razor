@@ -1,22 +1,38 @@
+@using System.Globalization
 @using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
 @using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@inject IUrlImageInterop UrlImageInterop
+@implements IAsyncDisposable
 
 <div class="standalone-example-container" data-testid="elements-standalone-canvas">
     <div class="standalone-layout">
         <div class="standalone-canvas-column">
             <CropperCanvas Class="standalone-cropper-canvas" Background="true">
-                <CropperImage Src="images/Mushrooms.jpg"
+                <CropperImage @ref="ImageRef"
+                              Src="images/Mushrooms.jpg"
                               Alt="Standalone elements demo"
                               Rotatable="true"
                               Scalable="true"
-                              Translatable="true" />
+                              Translatable="true"
+                              OnTransform="OnImageTransform" />
                 <CropperShade Hidden="true" />
                 <CropperHandle Action="CropperAction.Select" Plain="true" />
-                <CropperSelection id="standalone-selection"
-                                  InitialCoverage="0.6m"
+
+                <CropperSelection @ref="PrimarySelectionRef"
+                                  id="standalone-selection"
+                                  X="24"
+                                  Y="24"
+                                  Width="168"
+                                  Height="168"
+                                  AspectRatio="1m"
+                                  Multiple="true"
                                   Movable="true"
                                   Resizable="true"
-                                  Outlined="true">
+                                  Outlined="true"
+                                  Active="true"
+                                  OnChange="OnPrimarySelectionChange">
                     <CropperGrid Rows="3"
                                  Columns="3"
                                  Covered="true"
@@ -28,7 +44,71 @@
                     <CropperHandle Action="CropperAction.ResizeSouthEast" />
                     <CropperHandle Action="CropperAction.ResizeSouthWest" />
                 </CropperSelection>
+
+                <CropperSelection id="standalone-secondary-selection"
+                                  X="220"
+                                  Y="56"
+                                  Width="160"
+                                  Height="100"
+                                  AspectRatio="1.6m"
+                                  BorderRadius="12px"
+                                  Multiple="true"
+                                  Movable="true"
+                                  Resizable="true"
+                                  Outlined="true"
+                                  ThemeColor="#10b981">
+                    <CropperGrid Rows="2"
+                                 Columns="2"
+                                 Covered="true"
+                                 Bordered="true" />
+                    <CropperCrosshair Centered="true" />
+                    <CropperHandle Action="CropperAction.Move" />
+                    <CropperHandle Action="CropperAction.ResizeNorthEast" />
+                    <CropperHandle Action="CropperAction.ResizeNorthWest" />
+                    <CropperHandle Action="CropperAction.ResizeSouthEast" />
+                    <CropperHandle Action="CropperAction.ResizeSouthWest" />
+                </CropperSelection>
             </CropperCanvas>
+
+            <div class="standalone-actions-row">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-rotate-btn"
+                           OnClick="RotateImageAsync">
+                    Rotate +45°
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-reset-btn"
+                           OnClick="ResetImageTransformAsync">
+                    Reset Transform
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-center-btn"
+                           OnClick="CenterPrimarySelectionAsync">
+                    Center Primary
+                </MudButton>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-export-btn"
+                           OnClick="ExportPrimaryObjectUrlAsync">
+                    Export Object URL
+                </MudButton>
+            </div>
+
+            <div class="standalone-status-strip" data-testid="elements-standalone-status">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    <b>OnTransform:</b> @ImageTransformStatus
+                </MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    <b>OnChange (#standalone-selection):</b> @SelectionChangeStatus
+                </MudText>
+            </div>
         </div>
 
         <div class="standalone-viewer-column">
@@ -47,11 +127,41 @@
                 </select>
             </div>
 
-            <div class="standalone-viewer-frame">
-                <CropperViewer Selection="#standalone-selection"
-                               Resize="@ViewerResize"
-                               Class="standalone-cropper-viewer" />
+            <div class="standalone-viewer-group">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    Primary Viewer (#standalone-selection)
+                </MudText>
+                <div class="standalone-viewer-frame">
+                    <CropperViewer Selection="#standalone-selection"
+                                   Resize="@ViewerResize"
+                                   Class="standalone-cropper-viewer" />
+                </div>
             </div>
+
+            <div class="standalone-viewer-group">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    Secondary Viewer (#standalone-secondary-selection)
+                </MudText>
+                <div class="standalone-viewer-frame">
+                    <CropperViewer Selection="#standalone-secondary-selection"
+                                   Resize="@ViewerResize"
+                                   Class="standalone-cropper-viewer" />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(ExportedObjectUrl))
+            {
+                <div class="standalone-viewer-group" data-testid="elements-standalone-exported-preview">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        Zero-Copy Export (GetCanvasObjectUrlAsync)
+                    </MudText>
+                    <div class="standalone-viewer-frame">
+                        <img src="@ExportedObjectUrl"
+                             alt="Exported standalone selection preview"
+                             class="standalone-exported-img" />
+                    </div>
+                </div>
+            }
         </div>
     </div>
 </div>
@@ -87,7 +197,26 @@
         width: 100%;
     }
 
-    .standalone-control-group {
+    .standalone-actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .standalone-status-strip {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px 12px;
+        width: 100%;
+    }
+
+    .standalone-control-group,
+    .standalone-viewer-group {
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -123,15 +252,18 @@
         border-radius: 6px;
         display: flex;
         justify-content: center;
-        min-height: 180px;
+        min-height: 120px;
         overflow: hidden;
-        padding: 12px;
+        padding: 10px;
         width: 100%;
     }
 
-    .standalone-cropper-viewer {
+    .standalone-cropper-viewer,
+    .standalone-exported-img {
         display: block;
-        max-height: 220px;
+        max-height: 150px;
+        max-width: 100%;
+        object-fit: contain;
         width: 100%;
     }
 
@@ -147,6 +279,87 @@
 </style>
 
 @code {
+    private CropperImage? ImageRef;
+    private CropperSelection? PrimarySelectionRef;
     private CropperViewerResize ViewerResize = CropperViewerResize.Both;
-}
+    private string ImageTransformStatus = "Waiting for image transform…";
+    private string SelectionChangeStatus = "Waiting for selection change…";
+    private string? ExportedObjectUrl;
 
+    private async Task RotateImageAsync()
+    {
+        if (ImageRef is not null)
+        {
+            await ImageRef.RotateAsync(45);
+        }
+    }
+
+    private async Task ResetImageTransformAsync()
+    {
+        if (ImageRef is not null)
+        {
+            await ImageRef.ResetTransformAsync();
+        }
+    }
+
+    private async Task CenterPrimarySelectionAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.CenterAsync();
+        }
+    }
+
+    private async Task ExportPrimaryObjectUrlAsync()
+    {
+        if (PrimarySelectionRef is null)
+        {
+            return;
+        }
+
+        string? previousUrl = ExportedObjectUrl;
+        ExportedObjectUrl = await PrimarySelectionRef.GetCanvasObjectUrlAsync(
+            new GetCroppedCanvasOptions { MaxWidth = 512, MaxHeight = 512 });
+
+        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+    }
+
+    private void OnImageTransform(JSEventData<CropperImageTransformEvent> args)
+    {
+        double[]? matrix = args.Detail?.Matrix;
+
+        if (matrix is { Length: >= 6 })
+        {
+            ImageTransformStatus = string.Format(
+                CultureInfo.InvariantCulture,
+                "[{0:F2}, {1:F2}, {2:F2}, {3:F2}, {4:F1}, {5:F1}]",
+                matrix[0],
+                matrix[1],
+                matrix[2],
+                matrix[3],
+                matrix[4],
+                matrix[5]);
+        }
+    }
+
+    private void OnPrimarySelectionChange(JSEventData<CropperSelectionChangeEvent> args)
+    {
+        CropperSelectionChangeEvent? detail = args.Detail;
+
+        if (detail is not null)
+        {
+            SelectionChangeStatus = string.Format(
+                CultureInfo.InvariantCulture,
+                "x={0:F0}, y={1:F0}, {2:F0}×{3:F0}",
+                detail.X ?? 0m,
+                detail.Y ?? 0m,
+                detail.Width ?? 0m,
+                detail.Height ?? 0m);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(ExportedObjectUrl);
+    }
+}

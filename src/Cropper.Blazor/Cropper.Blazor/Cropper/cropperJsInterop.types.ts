@@ -1,4 +1,5 @@
-import Cropper, { CropperCanvas, CropperImage, CropperSelection, CropperViewer } from "cropperjs";
+import type Cropper from "cropperjs";
+import type { CropperCanvas, CropperImage, CropperSelection, CropperViewer } from "cropperjs";
 
 export type CropperId = string;
 
@@ -112,12 +113,13 @@ export type ZoomEventRatio = {
 };
 
 export type CropperRuntimeState = {
-  instances: Record<CropperId, Cropper>;
-  eventHandlers: Record<CropperId, CropperEventHandlerRegistration[]>;
-  instanceOptions: Record<CropperId, LegacyCropperInstanceOptions>;
+  instances: Map<CropperId, Cropper>;
+  eventHandlers: Map<CropperId, CropperEventHandlerRegistration[]>;
+  instanceOptions: Map<CropperId, LegacyCropperInstanceOptions>;
   viewers: WeakMap<HTMLElement, CropperViewer>;
-  zoomLimits: Record<CropperId, ZoomLimits>;
-  zoomEventRatios: Record<CropperId, ZoomEventRatio>;
+  zoomLimits: Map<CropperId, ZoomLimits>;
+  zoomEventRatios: Map<CropperId, ZoomEventRatio>;
+  pendingTimers: Map<CropperId, Set<ReturnType<typeof setTimeout>>>;
 };
 
 export type CropperViewerOptions = {

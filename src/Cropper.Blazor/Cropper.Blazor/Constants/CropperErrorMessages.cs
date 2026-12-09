@@ -13,6 +13,7 @@ namespace Cropper.Blazor.Constants
         public const string ConflictingModulePathOptions = "IsActiveGlobalPath and IsActiveBaseUri cannot both be enabled at the same time.";
         public const string EmptyGlobalPathToCropperModule = "GlobalPathToCropperModule must be non-empty when IsActiveGlobalPath is enabled.";
         public const string EmptyDefaultInternalPathToCropperModule = "DefaultInternalPathToCropperModule must be non-empty.";
+        public const string CropperJsInteropNotRegistered = "ICropperJsInterop is not registered in the service container. Call services.AddCropper() during application startup.";
     }
 }
 

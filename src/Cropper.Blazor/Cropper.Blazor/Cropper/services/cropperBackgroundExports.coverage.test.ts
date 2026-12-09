@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BLOB_URL_PREFIX, isBlobUrl } from "../constants/cropperInteropConstants";
-import { CropperBackgroundExports, getErrorMessage } from "./cropperBackgroundExports";
+import { getErrorMessage } from "../helpers/dotNetInteropHelpers";
+import { CropperBackgroundExports } from "./cropperBackgroundExports";
 import {
   createMockCanvas,
   stubObjectUrls,

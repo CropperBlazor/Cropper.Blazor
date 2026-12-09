@@ -295,17 +295,23 @@ interface LegacyEventProperties {
   readonly cancelBubble: boolean;
 }
 
-export function getJSEventData(
-  instance: Event | CustomEvent,
-  correlationId: string | undefined,
-  detail?: DataEventTypes.Data.CropperEventDataJS,
-): DataEventTypes.Data.CropperJSEventData {
+export interface SerializedBaseEvent {
+  isTrusted: boolean;
+  eventPhase: number;
+  bubbles: boolean;
+  cancelable: boolean;
+  defaultPrevented: boolean;
+  composed: boolean;
+  timeStamp: number;
+  returnValue: boolean;
+  cancelBubble: boolean;
+}
+
+export function serializeBaseEvent(instance: Event | CustomEvent): SerializedBaseEvent {
   const legacyEvent = instance as unknown as LegacyEventProperties;
 
   return {
     isTrusted: instance.isTrusted,
-    detail: detail ?? getJSEventDataDetail(instance),
-    type: getLegacyEventName(instance),
     eventPhase: instance.eventPhase,
     bubbles: instance.bubbles,
     cancelable: instance.cancelable,
@@ -314,6 +320,18 @@ export function getJSEventData(
     timeStamp: instance.timeStamp,
     returnValue: legacyEvent.returnValue,
     cancelBubble: legacyEvent.cancelBubble,
+  };
+}
+
+export function getJSEventData(
+  instance: Event | CustomEvent,
+  correlationId: string | undefined,
+  detail?: DataEventTypes.Data.CropperEventDataJS,
+): DataEventTypes.Data.CropperJSEventData {
+  return {
+    ...serializeBaseEvent(instance),
+    detail: detail ?? getJSEventDataDetail(instance),
+    type: getLegacyEventName(instance),
     correlationId,
   };
 }

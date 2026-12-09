@@ -10,6 +10,8 @@ namespace Cropper.Blazor.UnitTests.Events
         [Theory]
         [InlineData("select", ActionEvent.Crop)]
         [InlineData("crop", ActionEvent.Crop)]
+        [InlineData("Crop", ActionEvent.Crop)]
+        [InlineData("MOVE", ActionEvent.Move)]
         [InlineData("move", ActionEvent.Move)]
         [InlineData("scale", ActionEvent.Zoom)]
         [InlineData("zoom", ActionEvent.Zoom)]
@@ -24,6 +26,7 @@ namespace Cropper.Blazor.UnitTests.Events
         [InlineData("transform", ActionEvent.All)]
         [InlineData("all", ActionEvent.All)]
         [InlineData("none", ActionEvent.None)]
+        [InlineData("", ActionEvent.None)]
         public void Deserialize_CropperJsActionValues(string action, ActionEvent expectedAction)
         {
             // arrange
@@ -34,6 +37,16 @@ namespace Cropper.Blazor.UnitTests.Events
 
             // assert
             Assert.Equal(expectedAction, result!.ActionEvent);
+        }
+
+        [Theory]
+        [InlineData("{\"action\":123}")]
+        [InlineData("{\"action\":null}")]
+        [InlineData("{\"action\":\"unknown-action\"}")]
+        public void Throw_JsonException_On_Invalid_Or_NonString_ActionValue(string json)
+        {
+            // act & assert
+            Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Event>(json));
         }
 
         [Theory]
@@ -50,6 +63,7 @@ namespace Cropper.Blazor.UnitTests.Events
         [InlineData(ActionEvent.Sw, "sw-resize")]
         [InlineData(ActionEvent.All, "transform")]
         [InlineData(ActionEvent.None, "none")]
+        [InlineData((ActionEvent)999, "none")]
         public void Serialize_CropperJsActionValues(ActionEvent action, string expectedAction)
         {
             // arrange

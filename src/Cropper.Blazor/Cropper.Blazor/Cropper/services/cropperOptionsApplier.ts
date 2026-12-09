@@ -8,6 +8,7 @@ import type {
 } from "../cropperJsInterop.types";
 import {
   CROPPER_DEFAULTS,
+  CROPPER_ELEMENT_TAGS,
   CROPPER_SELECTORS,
   DEFAULT_SCALE_STEP,
 } from "../constants/cropperInteropConstants";
@@ -15,6 +16,8 @@ import {
   getCanvasAction,
   getInitialCoverage,
   getSelectionMoveAction,
+  pickOptionOrDefault,
+  resolveSelectionOptions,
 } from "../helpers/cropperTemplateBuilder";
 
 export interface CropperOptionsApplierCallbacks {
@@ -76,8 +79,8 @@ export function applyCropperOptions(
 
   applyCanvasOptions(canvas, options);
   applyImageOptions(image, options);
-  applySelectionOptions(selection, options);
-  applyChildElementOptions(canvas, selection, options);
+  applyShadeAndPlainHandleOptions(canvas, options);
+  applySelectionsAndChildren(canvas, selection, options);
 
   if (options.minCanvasWidth) {
     canvas.style.minWidth = `${options.minCanvasWidth}px`;
@@ -85,14 +88,6 @@ export function applyCropperOptions(
 
   if (options.minCanvasHeight) {
     canvas.style.minHeight = `${options.minCanvasHeight}px`;
-  }
-
-  if (options.minCropBoxWidth) {
-    selection.style.minWidth = `${options.minCropBoxWidth}px`;
-  }
-
-  if (options.minCropBoxHeight) {
-    selection.style.minHeight = `${options.minCropBoxHeight}px`;
   }
 
   const initialData = options.data ?? options.setDataOptions;
@@ -111,14 +106,6 @@ function pickOption<T>(
   secondary: T | null | undefined,
 ): T | null | undefined {
   return primary ?? secondary;
-}
-
-function pickOptionOrDefault<T>(
-  primary: T | null | undefined,
-  secondary: T | null | undefined,
-  fallback: T,
-): T {
-  return primary ?? secondary ?? fallback;
 }
 
 function applyCanvasOptions(
@@ -344,12 +331,51 @@ function applyHandleChildOptions(
   }
 }
 
-function applyChildElementOptions(
-  canvas: CropperCanvas,
+function applySingleSelectionWithChildren(
   selection: CropperSelection,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): void {
-  applyShadeAndPlainHandleOptions(canvas, options);
+  applySelectionOptions(selection, options);
   applyGridAndCrosshairOptions(selection, options);
   applyHandleChildOptions(selection, options);
+
+  if (options.minCropBoxWidth) {
+    selection.style.minWidth = `${options.minCropBoxWidth}px`;
+  }
+
+  if (options.minCropBoxHeight) {
+    selection.style.minHeight = `${options.minCropBoxHeight}px`;
+  }
+}
+
+function applySelectionsAndChildren(
+  canvas: CropperCanvas,
+  fallbackSelection: CropperSelection,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+): void {
+  const selectionsOptions = options.selectionsOptions;
+
+  if (selectionsOptions && selectionsOptions.length > 0) {
+    const selectionElements = Array.from(
+      canvas.querySelectorAll(CROPPER_ELEMENT_TAGS.SELECTION),
+    ) as CropperSelection[];
+
+    selectionsOptions.forEach((selectionOpts, index) => {
+      const targetSelection = selectionElements[index];
+
+      if (targetSelection) {
+        applySingleSelectionWithChildren(
+          targetSelection,
+          resolveSelectionOptions(options, selectionOpts),
+        );
+      }
+    });
+
+    return;
+  }
+
+  applySingleSelectionWithChildren(
+    fallbackSelection,
+    resolveSelectionOptions(options, options.selectionOptions),
+  );
 }

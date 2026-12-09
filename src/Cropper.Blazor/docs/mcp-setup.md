@@ -13,6 +13,15 @@
 | **`chrome-devtools`** | `chrome-devtools-mcp` (Chrome DevTools team open source) | Live DOM/Shadow DOM inspection, animation frame profiling, SRI/network debugging | None required |
 | **`sequential-thinking`** | `@modelcontextprotocol/server-sequential-thinking` (Anthropic open source) | Structured Spec-Driven Development (SDD) reasoning for architecture & multi-layer refactors | None required |
 | **`figma`** | `https://mcp.figma.com/mcp` | Optional design-token & layout inspection when working from Figma specs | Optional `FIGMA_ACCESS_TOKEN` |
+| **`mobbin`** | `https://mcp.mobbin.com/mcp` | Optional real-app UI pattern benchmarking & targeted single-screen redesigns | Mobbin OAuth sign-in |
+| **`microsoft-learn`** | `https://learn.microsoft.com/api/mcp` | Official .NET, Blazor, WASM, MSBuild & Roslyn analyzer documentation | None required |
+| **`nuget`** | `NuGet.Mcp.Server` | NuGet package version & dependency inspection | None required |
+| **`eslint`** | `@eslint/mcp` | Structured TypeScript/ESLint diagnostics on modified files | None required |
+
+## Git Tracking Policy
+
+- **Committed**: `src/Cropper.Blazor/.agents/mcp_config.json`, `src/Cropper.Blazor/.vscode/mcp.json` (sanitized, secret-free), and `src/Cropper.Blazor/docs/mcp-setup.md`.
+- **Ignored**: `.playwright-mcp/` and all other `.vscode/*` personal IDE settings.
 
 ## Security Policy
 

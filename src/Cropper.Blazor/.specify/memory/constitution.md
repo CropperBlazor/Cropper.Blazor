@@ -8,7 +8,7 @@
 ## 1. Core Architectural Principles
 
 1. **Cropper.js v2 Native Custom-Element Architecture**
-   - Wrap Cropper.js v2 (`cropper-canvas`, `cropper-image`, `cropper-shade`, `cropper-handle`, `cropper-selection`, `cropper-grid`, `cropper-crosshair`, `cropper-viewer`) using the modular `Cropper.Blazor` interop architecture (`CropperDecorator` + command classes + Blazor element wrappers).
+   - Wrap Cropper.js v2 (`cropper-canvas`, `cropper-image`, `cropper-shade`, `cropper-handle`, `cropper-selection`, `cropper-grid`, `cropper-crosshair`, `cropper-viewer`) using the modular `Cropper.Blazor` interop architecture (`CropperFacade` + command classes + Blazor element wrappers).
    - Keep core JS interop modular across focused command classes (`cropperCanvasInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperViewerInteropCommands.ts`).
    - Implement ViewMode / boundary-limiting behaviors in client-side examples using native Cropper.js custom element events (`cropper-image` / `cropper-selection`), not bloated core interop hacks.
    - Always propagate and verify event `correlationId` values so multiple `CropperComponent` instances never cross-talk.

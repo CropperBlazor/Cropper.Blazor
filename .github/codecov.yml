@@ -4,12 +4,20 @@ comment:
   behavior: "new"
   show_carryforward_flags: true
 
+ignore:
+  - "src/Cropper.Blazor/Client/**"
+  - "src/Cropper.Blazor/examples/**"
+  - "src/Cropper.Blazor/Cropper.Blazor.Testing/**"
+  - "**/*.test.ts"
+  - "**/*.coverage.test.ts"
+
 coverage:
   precision: 2
   status:
     project:
       default:
-        target: 80%
+        target: 100%
+        threshold: 0%
       dotnet:
         flags:
           - DotNet
@@ -19,12 +27,13 @@ coverage:
       typescript:
         flags:
           - TypeScript
-        target: 6%
+        target: 100%
         threshold: 0%
 
     patch:
       default:
-        target: 6%
+        target: 100%
+        threshold: 0%
       dotnet:
         flags:
           - DotNet
@@ -34,5 +43,48 @@ coverage:
       typescript:
         flags:
           - TypeScript
-        target: 6%
+        target: 100%
         threshold: 0%
+
+component_management:
+  default_rules:
+    statuses:
+      - type: project
+        target: 100%
+        threshold: 0%
+  individual_components:
+    - component_id: csharp_components
+      name: C# Components
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Components/**"
+    - component_id: csharp_services
+      name: C# Services & Interop
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Services/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/ModuleOptions/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/Base/**"
+    - component_id: csharp_models_events
+      name: C# Models, Events & Exceptions
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Models/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/Events/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/Exceptions/**"
+    - component_id: csharp_utilities
+      name: C# Converters, Extensions & Constants
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Converters/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/Extensions/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/Constants/**"
+    - component_id: ts_commands
+      name: TypeScript Commands
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Cropper/commands/**"
+    - component_id: ts_services
+      name: TypeScript Services
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Cropper/services/**"
+    - component_id: ts_helpers_constants
+      name: TypeScript Helpers & Constants
+      paths:
+        - "src/Cropper.Blazor/Cropper.Blazor/Cropper/helpers/**"
+        - "src/Cropper.Blazor/Cropper.Blazor/Cropper/constants/**"

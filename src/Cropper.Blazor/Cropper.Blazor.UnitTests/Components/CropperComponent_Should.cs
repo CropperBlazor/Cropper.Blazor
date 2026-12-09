@@ -432,7 +432,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
                 await cropperComponent.Instance.ReplaceAsync(newUrlImage);
                 _mockCropperJsInterop.Verify(c => c.ReplaceAsync(cropperComponentId, newUrlImage, cancellationToken), Times.Once());
-                cropperComponent.Instance.Src.Should().BeEquivalentTo(newUrlImage);
+                cropperComponent.Instance.Src.Should().BeEquivalentTo(imageSrcAttributeValue);
 
                 cropperComponent.Instance.IsReady(cropReadyEvent);
                 countCallsOnCropReadyEventHandler.Should().Be(1);

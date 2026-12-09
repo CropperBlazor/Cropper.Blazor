@@ -25,6 +25,9 @@ namespace Cropper.Blazor.Extensions
             catch (ObjectDisposedException)
             {
             }
+            catch (InvalidOperationException)
+            {
+            }
         }
 
         internal static async Task TryIgnoreDisconnectAsync(Func<Task> action)
@@ -45,6 +48,9 @@ namespace Cropper.Blazor.Extensions
             {
             }
             catch (ObjectDisposedException)
+            {
+            }
+            catch (InvalidOperationException)
             {
             }
         }

@@ -26,7 +26,7 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
                                  v
 +-------------------------------------------------------------------+
 | TypeScript Interop Layer (Cropper.Blazor/Cropper/)                |
-| - CropperDecorator (cropperJsInterop.ts)                          |
+| - CropperFacade (cropperJsInterop.ts)                             |
 | - Command Classes:                                                |
 |   * CropperCanvasInteropCommands                                  |
 |   * CropperImageInteropCommands                                   |
@@ -48,7 +48,7 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
 
 ## 2. TypeScript Interop Layer (`Cropper.Blazor/Cropper/`)
 
-- **`cropperJsInterop.ts` (`CropperDecorator`)**:
+- **`cropperJsInterop.ts` (`CropperFacade`)**:
   - Manages active cropper instances in a map keyed by `CropperId` (`Guid` string).
   - Initializes Cropper.js v2 custom elements (`cropper-canvas`, `cropper-image`, `cropper-shade`, `cropper-handle`, `cropper-selection`, `cropper-grid`, `cropper-crosshair`) from `Options` and wires DOM events back to `DotNetObjectReference<ICropperComponentBase>` with `correlationId`.
   - Exposes non-blocking background canvas, zero-copy Object URL, replacement, and smart-chunk-streaming methods:

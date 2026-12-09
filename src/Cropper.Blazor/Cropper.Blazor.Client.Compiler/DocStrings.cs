@@ -159,7 +159,7 @@ namespace Cropper.Blazor.Client.Compiler
             return success;
         }
 
-        private static string GetSaveTypename(Type t) => Regex.Replace(t.ConvertToCSharpSource(), @"[\.,<>]", "_").TrimEnd('_');
+        private static string GetSaveTypename(Type t) => SaveTypenameRegex().Replace(t.ConvertToCSharpSource(), "_").TrimEnd('_');
 
         /* Methods can be overloaded so the method name doesn't identify it uniquely. Instead of method name we need the method signature.
          * Currently the return type of a method is also used, but probably it can be removed.
@@ -167,7 +167,7 @@ namespace Cropper.Blazor.Client.Compiler
          * Alternatively we could use the format similar to this used in XML documentation - it will be even better because I think it is
          * less likely to be changed in the future. See XmlDocumentation.cs for a method computing identifiers.
          */
-        private static string GetSaveMethodIdentifier(MethodInfo method) => Regex.Replace(method.ToString(), "[^A-Za-z0-9_]", "_");
+        private static string GetSaveMethodIdentifier(MethodInfo method) => SaveMethodIdentifierRegex().Replace(method.ToString(), "_");
 
         private static Type GetBaseDefinitionClass(MethodInfo m) => m.GetBaseDefinition().DeclaringType;
 
@@ -286,13 +286,22 @@ namespace Cropper.Blazor.Client.Compiler
         private static string NormalizeWord(string doc)
         {
             //string.Join(" ", doc.Split(new string[] { " " }, StringSplitOptions.RemoveEmptyEntries));
-            return Regex.Replace(doc, @"\s+", " ");
+            return WhitespaceRegex().Replace(doc, " ");
         }
 
         private static string EscapeDescription(string doc)
         {
             return doc.Replace("\"", "\"\"");
         }
+
+        [GeneratedRegex(@"[\.,<>]")]
+        private static partial Regex SaveTypenameRegex();
+
+        [GeneratedRegex("[^A-Za-z0-9_]")]
+        private static partial Regex SaveMethodIdentifierRegex();
+
+        [GeneratedRegex(@"\s+")]
+        private static partial Regex WhitespaceRegex();
 
         [GeneratedRegex("<paramref name=\"([^\"]+)\"\\s*/>")]
         private static partial Regex ParamRefRegex();

@@ -26,7 +26,10 @@
                 <Description>
                     In Cropper.Blazor v2, bind a declarative <CodeInline>&lt;CropperViewer CropperState="cropperState" /&gt;</CodeInline>
                     directly to <CodeInline>&lt;CropperComponent CropperState="cropperState" /&gt;</CodeInline> for live Shadow DOM previews
-                    with zero CSS selector wiring and zero snapshot polling.
+                    with zero CSS selector wiring and zero snapshot polling. When composing standalone custom elements, you can also target any
+                    <CodeInline>&lt;CropperSelection id="my-selection" /&gt;</CodeInline> directly with
+                    <CodeInline>&lt;CropperViewer Selection="#my-selection" Resize="CropperViewerResize.Both" /&gt;</CodeInline>
+                    (see <MudLink Href="/examples/elements">Elements Composition</MudLink>).
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(UsesCropperViewerPreviewExample)">

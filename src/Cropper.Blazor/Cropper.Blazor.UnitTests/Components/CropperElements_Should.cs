@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
@@ -225,6 +226,78 @@ namespace Cropper.Blazor.UnitTests.Components
                 act1.Should().NotThrow();
                 act2.Should().NotThrow();
                 act3.Should().NotThrow();
+            }
+            finally
+            {
+                contextWithDi.DisposeTestContext();
+            }
+        }
+
+        [Fact]
+        public void Merge_InputAttributes_And_AdditionalAttributes_With_InputAttributes_Precedence()
+        {
+            // arrange
+            Dictionary<string, object> inputAttributes = new()
+            {
+                { "data-shared", "from-input" },
+                { "data-input-only", "input-val" }
+            };
+
+            // act
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.InputAttributes, inputAttributes)
+                .AddUnmatched("data-shared", "from-additional")
+                .AddUnmatched("data-additional-only", "additional-val"));
+
+            // assert
+            canvas.MarkupMatches(
+                "<cropper-canvas data-shared=\"from-input\" data-additional-only=\"additional-val\" data-input-only=\"input-val\"></cropper-canvas>");
+        }
+
+        [Fact]
+        public async Task Render_CropperHandleElement_With_Move_Target_And_Skip_ReRender()
+        {
+            // arrange
+            TestContext contextWithDi = new();
+
+            try
+            {
+                Mock<ICropperJsInterop> mockInterop = new();
+                Options? capturedOptions = null;
+                mockInterop
+                    .Setup(c => c.InitCropperAsync(
+                        It.IsAny<Guid>(),
+                        It.IsAny<ElementReference>(),
+                        It.IsAny<Options>(),
+                        It.IsAny<DotNetObjectReference<Base.ICropperComponentBase>>(),
+                        It.IsAny<CancellationToken>()))
+                    .Callback<Guid, ElementReference, Options, DotNetObjectReference<Base.ICropperComponentBase>, CancellationToken>(
+                        (_, _, opts, _, _) => capturedOptions = opts)
+                    .Returns(ValueTask.CompletedTask);
+                contextWithDi.Services.AddSingleton(mockInterop.Object);
+
+                // act
+                IRenderedComponent<CropperComponent> cropper = contextWithDi.GetIRenderedComponent<CropperComponent>(p => p
+                    .Add(c => c.Src, "test.png")
+                    .AddChildContent<CropperHandleElement>(h => h
+                        .Add(x => x.Target, CropperHandleElementTarget.Move)
+                        .Add(x => x.Action, CropperAction.Move)
+                        .Add(x => x.Plain, true)));
+                await cropper.Instance.InitCropperAsync();
+
+                IRenderedComponent<CropperHandleElement> handleElement = cropper.FindComponent<CropperHandleElement>();
+#if NET8_0_OR_GREATER
+                handleElement.Render(h => h.Add(x => x.Plain, false));
+#else
+                handleElement.SetParametersAndRender(h => h.Add(x => x.Plain, false));
+#endif
+
+                // assert
+                capturedOptions.Should().NotBeNull();
+                capturedOptions!.MoveHandleOptions.Should().NotBeNull();
+                capturedOptions.MoveHandleOptions!.Action.Should().Be(CropperAction.Move);
+                capturedOptions.MoveHandleOptions.Plain.Should().BeTrue();
+                handleElement.Instance.Plain.Should().BeFalse();
             }
             finally
             {

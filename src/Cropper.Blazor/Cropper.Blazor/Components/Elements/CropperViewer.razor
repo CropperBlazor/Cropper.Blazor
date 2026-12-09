@@ -1,0 +1,21 @@
+@namespace Cropper.Blazor.Components
+@inherits CropperElementBase
+
+@if (IsStandalone)
+{
+    <cropper-viewer @ref="ElementReference"
+                    class="@Class"
+                    selection="@Selection"
+                    resize="@ResizeAttribute"
+                    slottable="@SlottableAttribute"
+                    theme-color="@ThemeColor"
+                    hidden="@Hidden"
+                    shadow-root-mode="@ShadowRootMode"
+                    @attributes="@Attributes">
+        @ChildContent
+    </cropper-viewer>
+}
+else
+{
+    <div @ref="ElementReference" class="@Class" @attributes="@Attributes">@ChildContent</div>
+}

@@ -1,10 +1,11 @@
-import { CropperSelection, CropperViewer } from "cropperjs";
+import { CropperViewer } from "cropperjs";
+import type { CropperSelection } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
   INTEROP_ERROR_MESSAGES,
 } from "../constants/cropperInteropConstants";
-import {
+import type {
   CropperId,
   CropperInstanceParts,
   CropperViewerOptions,
@@ -143,28 +144,66 @@ export class CropperViewerInteropCommands {
       return;
     }
 
-    if (options.resize) {
-      viewer.setAttribute(CROPPER_ATTRIBUTES.RESIZE, options.resize);
-    }
+    CropperViewerInteropCommands.syncStringAttribute(
+      viewer,
+      CROPPER_ATTRIBUTES.RESIZE,
+      options.resize,
+    );
+    CropperViewerInteropCommands.syncBooleanStringAttribute(
+      viewer,
+      CROPPER_ATTRIBUTES.SLOTTABLE,
+      options.slottable,
+    );
+    CropperViewerInteropCommands.syncStringAttribute(
+      viewer,
+      CROPPER_ATTRIBUTES.THEME_COLOR,
+      options.themeColor,
+    );
+    CropperViewerInteropCommands.syncStringAttribute(
+      viewer,
+      CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE,
+      options.shadowRootMode,
+    );
+    CropperViewerInteropCommands.syncPresenceAttribute(
+      viewer,
+      CROPPER_ATTRIBUTES.HIDDEN,
+      options.hidden,
+    );
+  }
 
-    if (options.slottable !== undefined && options.slottable !== null) {
-      viewer.setAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, String(options.slottable));
+  private static syncStringAttribute(
+    viewer: CropperViewer,
+    name: string,
+    value: string | null | undefined,
+  ): void {
+    if (value) {
+      viewer.setAttribute(name, value);
+    } else if (value === null || value === "") {
+      viewer.removeAttribute(name);
     }
+  }
 
-    if (options.themeColor) {
-      viewer.setAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, options.themeColor);
+  private static syncBooleanStringAttribute(
+    viewer: CropperViewer,
+    name: string,
+    value: boolean | null | undefined,
+  ): void {
+    if (value !== undefined && value !== null) {
+      viewer.setAttribute(name, String(value));
+    } else if (value === null) {
+      viewer.removeAttribute(name);
     }
+  }
 
-    if (options.shadowRootMode) {
-      viewer.setAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, options.shadowRootMode);
-    }
-
-    if (options.hidden !== undefined && options.hidden !== null) {
-      if (options.hidden) {
-        viewer.setAttribute(CROPPER_ATTRIBUTES.HIDDEN, "");
-      } else {
-        viewer.removeAttribute(CROPPER_ATTRIBUTES.HIDDEN);
-      }
+  private static syncPresenceAttribute(
+    viewer: CropperViewer,
+    name: string,
+    value: boolean | null | undefined,
+  ): void {
+    if (value === true) {
+      viewer.setAttribute(name, "");
+    } else if (value === false || value === null) {
+      viewer.removeAttribute(name);
     }
   }
 

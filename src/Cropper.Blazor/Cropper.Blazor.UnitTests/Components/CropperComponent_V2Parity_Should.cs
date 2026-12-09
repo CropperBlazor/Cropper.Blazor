@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Models;
+using Cropper.Blazor.Testing;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -314,6 +317,164 @@ namespace Cropper.Blazor.UnitTests.Components
             existingCanvasUrl.Should().Be("blob:canvas");
             croppedBytes.Should().Equal(expectedBytes);
             replacedUrl.Should().Be("blob:replaced");
+        }
+
+        [Fact]
+        public async Task Should_Delegate_Remaining_Selection_And_Image_Commands()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
+            CropperComponent instance = cropperComponent.Instance;
+            Guid cropperId = GetCropperId(cropperComponent);
+            IReadOnlyList<CropperSelectionData> expectedSelections = new[]
+            {
+                new CropperSelectionData { X = 1m, Y = 2m, Width = 50m, Height = 60m, Active = true }
+            };
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionsDataAsync(cropperId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(expectedSelections);
+
+            // act
+            await instance.ResetSelectionAsync();
+            await instance.CenterSelectionAsync();
+            await instance.ClearSelectionAsync();
+            await instance.MoveSelectionToAsync(10m, 20m);
+            await instance.ChangeSelectionAsync(5m, 10m, 100m, 80m, 1.25m);
+            await instance.RemoveSelectionByIndexAsync(1);
+            IReadOnlyList<CropperSelectionData> actualSelections = await instance.GetSelectionsDataAsync();
+            await instance.CenterAsync("contain");
+
+            // assert
+            actualSelections.Should().BeEquivalentTo(expectedSelections);
+            _mockCropperJsInterop.Verify(c => c.ResetSelectionAsync(cropperId, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.CenterSelectionAsync(cropperId, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ClearSelectionAsync(cropperId, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.MoveSelectionToAsync(cropperId, 10m, 20m, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ChangeSelectionAsync(cropperId, 5m, 10m, 100m, 80m, 1.25m, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.RemoveSelectionByIndexAsync(cropperId, 1, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.GetSelectionsDataAsync(cropperId, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.CenterAsync(cropperId, "contain", default), Times.Once());
+        }
+
+        [Fact]
+        public async Task Should_Delegate_SelectionCanvas_InBackground_Pull_Overloads_And_Cancel_On_Error()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
+            CropperComponent instance = cropperComponent.Instance;
+            Guid cropperId = GetCropperId(cropperComponent);
+            GetCroppedCanvasOptions options = new() { Width = 200m };
+            Mock<IJSObjectReference> mockCanvasRef = new();
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionCanvasInBackgroundAsync(
+                    cropperId,
+                    options,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (_, _, receiverRef, _) => await receiverRef.Value.ReceiveCanvasReference(mockCanvasRef.Object));
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetSelectionCanvasByIndexInBackgroundAsync(
+                    cropperId,
+                    1,
+                    options,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns<Guid, int, GetCroppedCanvasOptions, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
+                    async (_, _, _, receiverRef, _) => await receiverRef.Value.ReceiveCanvasReference(mockCanvasRef.Object));
+
+            _mockCropperJsInterop
+                .Setup(c => c.GetCanvasInBackgroundAsync(
+                    cropperId,
+                    options,
+                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
+                    It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new InvalidOperationException("JS interop failed"));
+
+            // act
+            using CroppedCanvasReceiver selectionReceiver = await instance.GetSelectionCanvasInBackgroundAsync(options);
+            CroppedCanvas selectionCanvas = await selectionReceiver.GetCroppedCanvasAsync();
+
+            using CroppedCanvasReceiver indexedReceiver = await instance.GetSelectionCanvasByIndexInBackgroundAsync(1, options);
+            CroppedCanvas indexedCanvas = await indexedReceiver.GetCroppedCanvasAsync();
+
+            using CancellationTokenSource cts = new();
+            Func<Task> failedAct = async () => await instance.GetCanvasInBackgroundAsync(options, cts.Token);
+
+            // assert
+            selectionCanvas.JSRuntimeObjectRef.Should().BeSameAs(mockCanvasRef.Object);
+            indexedCanvas.JSRuntimeObjectRef.Should().BeSameAs(mockCanvasRef.Object);
+            await failedAct.Should().ThrowAsync<InvalidOperationException>().WithMessage("JS interop failed");
+        }
+
+        [Fact]
+        public async Task Should_Handle_InitCropper_NullElement_And_CropperState_Notification()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> errorCropper = _testContext.GetIRenderedComponent<CropperComponent>(p => p
+                .Add(c => c.IsErrorLoadImage, true));
+
+            CropperState cropperState = new();
+            bool notified = false;
+            cropperState.CropperInitialized += _ =>
+            {
+                notified = true;
+                return ValueTask.CompletedTask;
+            };
+
+            // act
+            await errorCropper.Instance.InitCropperAsync();
+            IRenderedComponent<CropperComponent> statefulCropper = _testContext.GetIRenderedComponent<CropperComponent>(p => p
+                .Add(c => c.Src, "test.png")
+                .Add(c => c.CropperState, cropperState));
+            await statefulCropper.Instance.InitCropperAsync();
+
+            // assert
+            notified.Should().BeTrue();
+            cropperState.CropperComponent.Should().BeSameAs(statefulCropper.Instance);
+        }
+
+        [Fact]
+        public async Task Should_Cancel_ImageReceiver_When_Background_Replace_Invocation_Throws()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
+            CropperComponent instance = cropperComponent.Instance;
+            Guid cropperId = GetCropperId(cropperComponent);
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            using MemoryStream stream = new(new byte[] { 1, 2, 3 });
+
+            _mockCropperJsInterop
+                .Setup(c => c.ReplaceImageFromInputElementInBackgroundAsync(
+                    cropperId,
+                    inputElement,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    0,
+                    It.IsAny<CancellationToken>(),
+                    null,
+                    false))
+                .ThrowsAsync(new InvalidOperationException("Input replace failed"));
+
+            _mockCropperJsInterop
+                .Setup(c => c.ReplaceImageInBackgroundAsync(
+                    cropperId,
+                    It.IsAny<DotNetStreamReference>(),
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    It.IsAny<CancellationToken>(),
+                    null,
+                    false))
+                .ThrowsAsync(new InvalidOperationException("Stream replace failed"));
+
+            // act
+            Func<Task> inputAct = async () => await instance.ReplaceFromInputElementInBackgroundAsync(inputElement);
+            Func<Task> streamAct = async () => await instance.ReplaceInBackgroundAsync(stream);
+
+            // assert
+            await inputAct.Should().ThrowAsync<InvalidOperationException>().WithMessage("Input replace failed");
+            await streamAct.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stream replace failed");
         }
     }
 }

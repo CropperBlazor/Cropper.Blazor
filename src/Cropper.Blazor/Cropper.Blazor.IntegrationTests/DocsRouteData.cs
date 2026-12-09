@@ -14,7 +14,11 @@ public sealed class ExamplePageRoutes : IEnumerable<object[]>
         "/examples/zooming",
         "/examples/cropping",
         "/examples/replacing",
-        "/examples/rebuild"
+        "/examples/rebuild",
+        "/examples/elements",
+        "/examples/multiselection",
+        "/examples/transforms",
+        "/examples/events"
     ];
 
     public IEnumerator<object[]> GetEnumerator()

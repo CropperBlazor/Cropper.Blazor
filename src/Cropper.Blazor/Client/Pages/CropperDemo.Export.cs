@@ -79,35 +79,18 @@ namespace Cropper.Blazor.Client.Pages
             GetCroppedCanvasOptions options = CreateCroppedCanvasOptions(4096, 4096);
             string? activeShape = SelectionItems.FirstOrDefault(item => item.Active)?.Shape;
             CropperFace targetFace = ParseCropperFace(activeShape, CropperFace);
-            Stopwatch stopwatch = Stopwatch.StartNew();
-            IsExportingInBackground = true;
 
-            try
-            {
-                if (targetFace == CropperFace.Default)
-                {
-                    string mimeType = GetCroppedImageMimeType();
-                    ImageReceiver imageReceiver = await CropperComponent.GetSelectionCanvasObjectUrlInBackgroundAsync(
-                        options,
-                        mimeType,
-                        GetCroppedImageQuality());
-
-                    ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, mimeType, sourceLabel: "Active selection", stopwatch: stopwatch);
-                    return;
-                }
-
-                await CropperComponent.GetSelectionCanvasInBackgroundAsync(
+            await ExportSelectionShapeAwareAsync(
+                targetFace,
+                label: "Active selection",
+                getObjectUrlAsync: (mimeType, quality) => CropperComponent.GetSelectionCanvasObjectUrlInBackgroundAsync(
                     options,
-                    async (croppedCanvas, ct) =>
-                    {
-                        await StreamCanvasWithFaceAsync(croppedCanvas, targetFace, "Active selection", stopwatch, ct);
-                    },
-                    onError: HandleBackgroundExportErrorAsync);
-            }
-            catch (Exception ex)
-            {
-                await HandleBackgroundExportErrorAsync(ex);
-            }
+                    mimeType,
+                    quality),
+                getCanvasAsync: onReady => CropperComponent.GetSelectionCanvasInBackgroundAsync(
+                    options,
+                    onReady,
+                    onError: HandleBackgroundExportErrorAsync));
         }
 
         private async Task ExportSelectionByIndexInBackgroundAsync((int SelectionIndex, string? Shape) request)
@@ -128,6 +111,28 @@ namespace Cropper.Blazor.Client.Pages
             GetCroppedCanvasOptions options = CreateCroppedCanvasOptions(4096, 4096);
             CropperFace targetFace = ParseCropperFace(request.Shape, CropperFace.Default);
             string label = $"Selection #{request.SelectionIndex + 1}";
+
+            await ExportSelectionShapeAwareAsync(
+                targetFace,
+                label,
+                getObjectUrlAsync: (mimeType, quality) => CropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                    request.SelectionIndex,
+                    options,
+                    mimeType,
+                    quality),
+                getCanvasAsync: onReady => CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync(
+                    request.SelectionIndex,
+                    options,
+                    onReady,
+                    onError: HandleBackgroundExportErrorAsync));
+        }
+
+        private async Task ExportSelectionShapeAwareAsync(
+            CropperFace targetFace,
+            string label,
+            Func<string, float, ValueTask<ImageReceiver>> getObjectUrlAsync,
+            Func<Func<CroppedCanvas, CancellationToken, Task>, ValueTask<CroppedCanvasReceiver>> getCanvasAsync)
+        {
             Stopwatch stopwatch = Stopwatch.StartNew();
             IsExportingInBackground = true;
 
@@ -136,24 +141,16 @@ namespace Cropper.Blazor.Client.Pages
                 if (targetFace == CropperFace.Default)
                 {
                     string mimeType = GetCroppedImageMimeType();
-                    ImageReceiver imageReceiver = await CropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
-                        request.SelectionIndex,
-                        options,
-                        mimeType,
-                        GetCroppedImageQuality());
+                    ImageReceiver imageReceiver = await getObjectUrlAsync(mimeType, GetCroppedImageQuality());
 
                     ProcessAndOpenCroppedCanvasObjectUrlDialog(imageReceiver, mimeType, sourceLabel: label, stopwatch: stopwatch);
                     return;
                 }
 
-                await CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync(
-                    request.SelectionIndex,
-                    options,
-                    async (croppedCanvas, ct) =>
-                    {
-                        await StreamCanvasWithFaceAsync(croppedCanvas, targetFace, label, stopwatch, ct);
-                    },
-                    onError: HandleBackgroundExportErrorAsync);
+                await getCanvasAsync(async (croppedCanvas, ct) =>
+                {
+                    await StreamCanvasWithFaceAsync(croppedCanvas, targetFace, label, stopwatch, ct);
+                });
             }
             catch (Exception ex)
             {

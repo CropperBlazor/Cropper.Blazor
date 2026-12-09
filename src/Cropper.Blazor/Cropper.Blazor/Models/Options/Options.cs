@@ -484,6 +484,13 @@ namespace Cropper.Blazor.Models
         public SelectionElementOptions? SelectionOptions { get; set; }
 
         /// <summary>
+        /// Configure multiple ordered Cropper.js v2 <c>cropper-selection</c> elements.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        [JsonPropertyName("selectionsOptions")]
+        public List<SelectionElementOptions>? SelectionsOptions { get; set; }
+
+        /// <summary>
         /// Configure the Cropper.js v2 <c>cropper-grid</c> element.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -821,6 +828,16 @@ namespace Cropper.Blazor.Models
         [JsonPropertyName("correlationId")]
         public string? CorrelationId { get; set; } = "Cropper.Blazor";
 
-        internal Options Clone() => (Options)MemberwiseClone();
+        internal Options Clone()
+        {
+            Options clone = (Options)MemberwiseClone();
+
+            if (SelectionsOptions is not null)
+            {
+                clone.SelectionsOptions = new List<SelectionElementOptions>(SelectionsOptions);
+            }
+
+            return clone;
+        }
     }
 }

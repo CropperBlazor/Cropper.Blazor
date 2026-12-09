@@ -43,27 +43,14 @@
 		<SolutionDir Condition=" '$(SolutionDir)' == '' ">$(MSBuildThisFileDirectory)../</SolutionDir>
 	</PropertyGroup>
 
-	<!--Binary path for the code generator-->
-	<Choose>
-		<When Condition="'$(TargetFramework)' == 'netstandard2.1'">
-			<PropertyGroup>
-				<BinDocsCompiler>$(SolutionDir)Cropper.Blazor.Client.Compiler/bin/Debug/netcoreapp3.1/Cropper.Blazor.Client.Compiler.dll</BinDocsCompiler>
-			</PropertyGroup>
-		</When>
-		<Otherwise>
-			<PropertyGroup>
-				<BinDocsCompiler>$(SolutionDir)Cropper.Blazor.Client.Compiler/bin/Debug/net11.0/Cropper.Blazor.Client.Compiler.dll</BinDocsCompiler>
-			</PropertyGroup>
-		</Otherwise>
-	</Choose>
-
-	<!--Project path for code generator-->
+	<!--Binary and project paths for the docs code generator-->
 	<PropertyGroup>
-		<ProjectDocsCompiler>dotnet run --configuration release --project "$(SolutionDir)Cropper.Blazor.Client.Compiler/Cropper.Blazor.Client.Compiler.csproj"</ProjectDocsCompiler>
+		<BinDocsCompiler>$(SolutionDir)Cropper.Blazor.Client.Compiler/bin/$(Configuration)/net11.0/Cropper.Blazor.Client.Compiler.dll</BinDocsCompiler>
+		<ProjectDocsCompiler>dotnet run --configuration $(Configuration) --project "$(SolutionDir)Cropper.Blazor.Client.Compiler/Cropper.Blazor.Client.Compiler.csproj"</ProjectDocsCompiler>
 	</PropertyGroup>
 
-	<!--Execute the code generator-->
-	<Target Name="CompileDocs" BeforeTargets="BeforeBuild">
+	<!--Execute the code generator (skip during IDE design-time builds to avoid MSB5021 cancellations)-->
+	<Target Name="CompileDocs" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
 		<!--Command-line for the code generator-->
 		<Message Text="Generating Docs" Importance="high" />
 		<Exec Command="dotnet &quot;$(BinDocsCompiler)&quot;" Condition="Exists('$(BinDocsCompiler)')" />
@@ -71,7 +58,7 @@
 	</Target>
 
 	<!--This file contains any ExampleCode that is new and needs including in the build -->
-	<Target Name="ReadFromFile" DependsOnTargets="CompileDocs">
+	<Target Name="ReadFromFile" DependsOnTargets="CompileDocs" Condition="'$(DesignTimeBuild)' != 'true' and Exists('NewFilesToBuild.txt')">
 		<ItemGroup>
 			<NewFiles Include="NewFilesToBuild.txt" />
 		</ItemGroup>
@@ -82,7 +69,7 @@
 
 	<!--Add Content that is being generated as part of the build cycle-->
 	<!--We need to do this because the project is not yet aware of files that were generated after the build started-->
-	<Target Name="IncludeGeneratedFiles" BeforeTargets="BeforeBuild" DependsOnTargets="CompileDocs;ReadFromFile">
+	<Target Name="IncludeGeneratedFiles" BeforeTargets="BeforeBuild" DependsOnTargets="CompileDocs;ReadFromFile" Condition="'$(DesignTimeBuild)' != 'true'">
 		<ItemGroup>
 			<_NewCompiledSnippets Include="Models\Snippets.generated.cs" Exclude="@(Compile)" />
 			<_NewCompiledDocsStrings Include="Models\DocStrings.generated.cs" Exclude="@(Compile)" />
@@ -123,12 +110,12 @@
 		<Delete Files="@(FilesToClean)" />
 	</Target>
 
-	<!--Excubo  webcompiler -  used for scss and js compilation-->
-	<Target Name="ToolRestore">
+	<!--Excubo webcompiler - used for scss and js compilation (skip during IDE design-time builds)-->
+	<Target Name="ToolRestore" Condition="'$(DesignTimeBuild)' != 'true'">
 		<Exec Command="dotnet tool restore" StandardOutputImportance="high" />
 	</Target>
 
-	<Target Name="WebCompiler" DependsOnTargets="ToolRestore">
+	<Target Name="WebCompiler" DependsOnTargets="ToolRestore" Condition="'$(DesignTimeBuild)' != 'true'">
 		<Message Text="Running webcompiler" Importance="high" />
 		<!--Compile and minify scss-->
 		<Exec Command="dotnet webcompiler ./Styles/Cropper.Blazor.Client.scss -c excubowebcompiler.json" StandardOutputImportance="high" StandardErrorImportance="high" />
@@ -140,7 +127,7 @@
 	</Target>
 
 	<!--Output of Excubo webcompiler-->
-	<Target Name="IncludeGeneratedStaticFiles" DependsOnTargets="WebCompiler" BeforeTargets="BeforeBuild">
+	<Target Name="IncludeGeneratedStaticFiles" DependsOnTargets="WebCompiler" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/Cropper.Blazor.Client.min.css')" Text="Missing Cropper.Blazor.Client.min.css in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/service-worker.min.js')" Text="Missing service-worker.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/service-worker.published.min.js')" Text="Missing service-worker.published.min.js in wwwroot" />

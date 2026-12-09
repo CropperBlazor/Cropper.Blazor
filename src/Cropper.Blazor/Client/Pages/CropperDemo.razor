@@ -2,11 +2,9 @@
 @layout LandingLayout
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 0.9)]
 
-@using System.Reflection
 @using Cropper.Blazor.Client.Components.Demo
 @using Cropper.Blazor.Client.Enums
 @using Cropper.Blazor.Components
-@using Cropper.Blazor.Extensions
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
@@ -531,10 +529,10 @@
                         </MudExpansionPanel>
                         <MudExpansionPanel Text="All Boolean Options">
                             <MudList T="bool" ReadOnly="false" Dense="true">
-                                @foreach (PropertyInfo item in BooleanOptionProperties)
+                                @foreach (BooleanOptionAccessor item in BooleanOptionProperties)
                                 {
                                     <MudListItem @key="item.Name">
-                                        <MudCheckBox Label="@item.Name" Size="Size.Small" Dense="true" TriState="true" Value="(bool?)item.GetValue(Options, null)"
+                                        <MudCheckBox Label="@item.Name" Size="Size.Small" Dense="true" TriState="true" Value="item.Getter(Options)"
                                                      ValueChanged="@((bool? newValue) => OptionsChecked((item.Name, newValue)))" />
                                     </MudListItem>
                                 }

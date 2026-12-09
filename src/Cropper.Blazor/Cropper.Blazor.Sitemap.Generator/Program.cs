@@ -44,7 +44,7 @@ public class Program
             }
         }
 
-        if (duplicatedUrls.Any())
+        if (duplicatedUrls.Count > 0)
         {
             throw new ArgumentException($"Duplicated URLs: {string.Join(", ", duplicatedUrls)}");
         }

@@ -1,4 +1,5 @@
-import { ACTION_SELECT, CropperSelection } from "cropperjs";
+import type { CropperSelection } from "cropperjs";
+import { ACTION_SELECT } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
@@ -6,7 +7,7 @@ import {
   CROPPER_SELECTORS,
 } from "../constants/cropperInteropConstants";
 import type { CropperCanvasDimensionSource } from "../helpers/cropperEventHelpers";
-import {
+import type {
   CropperId,
   CropperInstanceParts,
   CropperSelectionData,
@@ -291,7 +292,10 @@ export class CropperSelectionInteropCommands {
     }));
   }
 
-  async selectionToCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
+  selectionToCanvas(
+    id: CropperId,
+    options: LegacyCroppedCanvasOptions,
+  ): Promise<HTMLCanvasElement> {
     const { image, selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);

@@ -37,6 +37,11 @@ dotnet test Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj
 # Verify both .NET and TypeScript coverage
 $env:CODECOV_RUN_JS_TESTS = 'true'
 dotnet test Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj
+
+# Optionally validate local Codecov CLI upload (requires CODECOV_TOKEN)
+$env:CODECOV_VERIFY_UPLOAD = 'true'
+$env:CODECOV_TOKEN = '<your-token>'
+dotnet test Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj
 ```
 
 Or run the automated parallel pipeline (generates coverage + runs `Cropper.Blazor.Codecov`):

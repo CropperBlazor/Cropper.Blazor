@@ -201,5 +201,36 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(minimalTpl).toContain('action="rotate"');
       expect(minimalTpl).toContain("active");
     });
+
+    it("renders multiple selectionsOptions with indexed IDs and per-selection nested child options", () => {
+      const multiTpl = buildCropperTemplate({
+        correlationId: "multi-1",
+        selectionsOptions: [
+          {
+            x: 10,
+            y: 20,
+            width: 100,
+            height: 80,
+            active: true,
+            gridOptions: { rows: 4, columns: 4 },
+            crosshairOptions: { centered: false },
+            moveHandleOptions: { action: "move" },
+            resizeHandleOptions: { themeColor: "#abc" },
+          },
+          {
+            x: 150,
+            y: 60,
+            width: 90,
+            height: 90,
+            resizable: false,
+          },
+        ],
+      } as any);
+
+      expect(multiTpl).toContain('id="cropper-selection-multi-1"');
+      expect(multiTpl).toContain('id="cropper-selection-multi-1-1"');
+      expect(multiTpl).toContain('rows="4"');
+      expect(multiTpl).toContain('theme-color="#abc"');
+    });
   });
 });

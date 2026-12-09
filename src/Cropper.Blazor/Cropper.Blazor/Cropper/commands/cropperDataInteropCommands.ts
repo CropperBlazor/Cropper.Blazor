@@ -1,6 +1,6 @@
 import { DEGREES_IN_HALF_CIRCLE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
 import type { CropperCanvasDimensionSource } from "../helpers/cropperEventHelpers";
-import {
+import type {
   CropperId,
   CropperInstanceParts,
   LegacyCanvasData,
@@ -72,13 +72,13 @@ export class CropperDataInteropCommands {
     };
   }
 
-  async getCanvas(id: CropperId, options?: LegacyCroppedCanvasOptions) {
+  getCanvas(id: CropperId, options?: LegacyCroppedCanvasOptions): Promise<HTMLCanvasElement> {
     const { canvas } = this.getParts(id);
 
     return canvas.$toCanvas(this.getSelectionCanvasOptions(options));
   }
 
-  async getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions) {
+  getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions): Promise<HTMLCanvasElement> {
     const { image, selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);

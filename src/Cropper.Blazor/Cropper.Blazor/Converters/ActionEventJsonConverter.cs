@@ -1,4 +1,8 @@
 using System;
+#if NET8_0_OR_GREATER
+using System.Collections.Frozen;
+#endif
+using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cropper.Blazor.Events;
@@ -7,6 +11,8 @@ namespace Cropper.Blazor.Converters
 {
     internal sealed class ActionEventJsonConverter : JsonConverter<ActionEvent>
     {
+        private static readonly IReadOnlyDictionary<string, ActionEvent> ActionEventsByName = CreateActionEventsByName();
+
         public override ActionEvent Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String)
@@ -16,24 +22,22 @@ namespace Cropper.Blazor.Converters
 
             string? value = reader.GetString();
 
-            return value switch
+            if (string.IsNullOrEmpty(value))
             {
-                "select" or "crop" => ActionEvent.Crop,
-                "move" => ActionEvent.Move,
-                "scale" or "zoom" => ActionEvent.Zoom,
-                "e-resize" or "e" => ActionEvent.E,
-                "s-resize" or "s" => ActionEvent.S,
-                "w-resize" or "w" => ActionEvent.W,
-                "n-resize" or "n" => ActionEvent.N,
-                "ne-resize" or "ne" => ActionEvent.Ne,
-                "nw-resize" or "nw" => ActionEvent.Nw,
-                "se-resize" or "se" => ActionEvent.Se,
-                "sw-resize" or "sw" => ActionEvent.Sw,
-                "transform" or "all" => ActionEvent.All,
-                "none" or null or "" => ActionEvent.None,
-                _ when Enum.TryParse(value, ignoreCase: true, out ActionEvent actionEvent) => actionEvent,
-                _ => throw new JsonException($"Unable to convert value '{value}' to {nameof(ActionEvent)}."),
-            };
+                return ActionEvent.None;
+            }
+
+            if (ActionEventsByName.TryGetValue(value, out ActionEvent mappedActionEvent))
+            {
+                return mappedActionEvent;
+            }
+
+            if (Enum.TryParse(value, ignoreCase: true, out ActionEvent parsedActionEvent))
+            {
+                return parsedActionEvent;
+            }
+
+            throw new JsonException($"Unable to convert value '{value}' to {nameof(ActionEvent)}.");
         }
 
         public override void Write(Utf8JsonWriter writer, ActionEvent value, JsonSerializerOptions options)
@@ -57,6 +61,43 @@ namespace Cropper.Blazor.Converters
             };
 
             writer.WriteStringValue(action);
+        }
+
+        private static IReadOnlyDictionary<string, ActionEvent> CreateActionEventsByName()
+        {
+            Dictionary<string, ActionEvent> map = new(StringComparer.Ordinal)
+            {
+                ["select"] = ActionEvent.Crop,
+                ["crop"] = ActionEvent.Crop,
+                ["move"] = ActionEvent.Move,
+                ["scale"] = ActionEvent.Zoom,
+                ["zoom"] = ActionEvent.Zoom,
+                ["e-resize"] = ActionEvent.E,
+                ["e"] = ActionEvent.E,
+                ["s-resize"] = ActionEvent.S,
+                ["s"] = ActionEvent.S,
+                ["w-resize"] = ActionEvent.W,
+                ["w"] = ActionEvent.W,
+                ["n-resize"] = ActionEvent.N,
+                ["n"] = ActionEvent.N,
+                ["ne-resize"] = ActionEvent.Ne,
+                ["ne"] = ActionEvent.Ne,
+                ["nw-resize"] = ActionEvent.Nw,
+                ["nw"] = ActionEvent.Nw,
+                ["se-resize"] = ActionEvent.Se,
+                ["se"] = ActionEvent.Se,
+                ["sw-resize"] = ActionEvent.Sw,
+                ["sw"] = ActionEvent.Sw,
+                ["transform"] = ActionEvent.All,
+                ["all"] = ActionEvent.All,
+                ["none"] = ActionEvent.None,
+            };
+
+#if NET8_0_OR_GREATER
+            return map.ToFrozenDictionary(StringComparer.Ordinal);
+#else
+            return map;
+#endif
         }
     }
 }

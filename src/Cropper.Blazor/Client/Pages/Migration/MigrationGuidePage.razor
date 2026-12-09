@@ -253,5 +253,20 @@
             <SectionContent Code="typeof(MigrationViewerAndMultiSelectionExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
         </DocsPageSection>
 
+        <DocsPageSection>
+            <SectionHeader Title="7. Declarative Multi-Selection &amp; Standalone Custom Elements">
+                <Description>
+                    Compose Cropper.js v2 elements in two complementary ways: nest multiple <CodeInline Class="docs-code-primary">&lt;CropperSelectionElement&gt;</CodeInline>
+                    children (each with its own <CodeInline>&lt;CropperGridElement&gt;</CodeInline> and <CodeInline>&lt;CropperCrosshairElement&gt;</CodeInline>)
+                    inside <CodeInline>&lt;CropperComponent&gt;</CodeInline>, or assemble standalone <CodeInline>&lt;CropperCanvas&gt;</CodeInline>,
+                    <CodeInline>&lt;CropperImage&gt;</CodeInline>, <CodeInline>&lt;CropperSelection&gt;</CodeInline>, and <CodeInline>&lt;CropperViewer&gt;</CodeInline>
+                    wrappers directly in Razor with <CodeInline>@@ref</CodeInline> commands (<CodeInline>RotateAsync</CodeInline>, <CodeInline>CenterAsync</CodeInline>,
+                    <CodeInline>GetCanvasObjectUrlAsync</CodeInline>) and typed <CodeInline>OnTransform</CodeInline> / <CodeInline>OnChange</CodeInline> callbacks.
+                    See live interactive demos on the <MudLink Href="examples/elements">Elements</MudLink> page.
+                </Description>
+            </SectionHeader>
+            <SectionContent Code="typeof(MigrationElementsCompositionExample)" ShowCode="true" IsOnlySingleSectionCode="true" />
+        </DocsPageSection>
+
     </DocsPageContent>
 </DocsPage>

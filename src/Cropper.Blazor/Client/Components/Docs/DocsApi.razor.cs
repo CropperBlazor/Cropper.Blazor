@@ -325,7 +325,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
                 var constructors = Type.GetConstructors();
 
-                if (!constructors.Any())
+                if (constructors.Length == 0)
                 {
                     return info.GetValue(Activator.CreateInstance(Type), null);
                 }

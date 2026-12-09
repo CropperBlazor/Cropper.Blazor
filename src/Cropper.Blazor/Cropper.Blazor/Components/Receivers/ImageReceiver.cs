@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -17,14 +18,12 @@ namespace Cropper.Blazor.Components
     /// supporting bounded backpressure, end-to-end cancellation, non-blocking chunked transfer,
     /// error handling, and leak-free disposal.
     /// </summary>
-    public sealed class ImageReceiver : IDisposable
+    public sealed class ImageReceiver : CropperReceiverBase
     {
         private readonly Channel<byte[]> _channel;
         private readonly CancellationTokenSource _disposeCts = new();
-        private CancellationTokenRegistration CancellationRegistration;
-        private Action? OnCompleted;
-        private int CanceledState;
-        private int DisposedState;
+        private readonly CancellationToken _disposeToken;
+        private readonly Func<string, Task>? _onStringReceived;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ImageReceiver"/> class with the default bounded channel capacity.
@@ -51,28 +50,64 @@ namespace Cropper.Blazor.Components
         /// <param name="onCompleted">An optional cleanup callback executed once upon transfer completion.</param>
         /// <param name="cancellationToken">Optional cancellation token linked to the transfer lifecycle.</param>
         /// <param name="capacity">Maximum number of buffered chunks before backpressure is applied to JavaScript.</param>
+        /// <param name="onStringReceived">Optional asynchronous callback invoked when a UTF-8 string payload is decoded.</param>
         internal ImageReceiver(
             Action? onCompleted,
             CancellationToken cancellationToken = default,
-            int capacity = CropperInteropDefaults.DefaultImageReceiverChannelCapacity)
+            int capacity = CropperInteropDefaults.DefaultImageReceiverChannelCapacity,
+            Func<string, Task>? onStringReceived = null)
+            : base(onCompleted)
         {
             if (capacity <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(capacity), CropperErrorMessages.InvalidChannelCapacity);
             }
 
+            _onStringReceived = onStringReceived;
+            _disposeToken = _disposeCts.Token;
             _channel = Channel.CreateBounded<byte[]>(
                 new BoundedChannelOptions(capacity)
                 {
                     SingleReader = true,
                     FullMode = BoundedChannelFullMode.Wait
                 });
-            OnCompleted = onCompleted;
+            RegisterCancellationToken(cancellationToken);
+        }
 
-            if (cancellationToken.CanBeCanceled)
+        /// <summary>
+        /// Validates image export quality and optional maximum receive chunk size parameters.
+        /// </summary>
+        /// <param name="number">Quality factor between 0 and 1.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
+        internal static void ValidateExportParameters(float number, int? maximumReceiveChunkSize = null)
+        {
+            if (number < CropperInteropDefaults.MinimumImageQuality || number > CropperInteropDefaults.MaximumImageQuality)
             {
-                CancellationRegistration = cancellationToken.Register(static state => ((ImageReceiver)state!).Cancel(), this);
+                throw new ArgumentException(
+                    string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.InvalidImageQualityFormat, number),
+                    nameof(number));
             }
+
+            if (maximumReceiveChunkSize is <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximumReceiveChunkSize),
+                    maximumReceiveChunkSize,
+                    CropperErrorMessages.InvalidMaximumReceiveChunkSize);
+            }
+        }
+
+        /// <summary>
+        /// Invokes a background JS export that streams an Object URL into a temporary <see cref="ImageReceiver"/>
+        /// and returns the resulting UTF-8 Object URL string.
+        /// </summary>
+        internal static async ValueTask<string> InvokeForObjectUrlAsync(
+            Func<DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync,
+            CancellationToken cancellationToken = default)
+        {
+            using ImageReceiver receiver = await InvokeWithReceiverAsync(invokeJsAsync, cancellationToken);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
         }
 
         /// <summary>
@@ -81,11 +116,15 @@ namespace Cropper.Blazor.Components
         /// </summary>
         internal static async ValueTask<ImageReceiver> InvokeWithReceiverAsync(
             Func<DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Func<string, Task>? onStringReceived = null)
         {
-            DotNetObjectReference<ImageReceiver>? receiverReference = null;
-            ImageReceiver receiver = new(() => receiverReference?.Dispose(), cancellationToken);
-            receiverReference = DotNetObjectReference.Create(receiver);
+            ImageReceiver receiver = new(
+                onCompleted: null,
+                cancellationToken,
+                onStringReceived: onStringReceived);
+            DotNetObjectReference<ImageReceiver> receiverReference = DotNetObjectReference.Create(receiver);
+            receiver.SetOnCompleted(receiverReference.Dispose);
 
             try
             {
@@ -108,18 +147,20 @@ namespace Cropper.Blazor.Components
             Stream imageStream,
             bool leaveOpen,
             Func<DotNetStreamReference, DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            Func<string, Task>? onStringReceived = null)
         {
             DotNetStreamReference dotnetImageStream = new(imageStream, leaveOpen);
-            DotNetObjectReference<ImageReceiver>? receiverReference = null;
-
-            ImageReceiver receiver = new(() =>
+            ImageReceiver receiver = new(
+                onCompleted: null,
+                cancellationToken,
+                onStringReceived: onStringReceived);
+            DotNetObjectReference<ImageReceiver> receiverReference = DotNetObjectReference.Create(receiver);
+            receiver.SetOnCompleted(() =>
             {
-                receiverReference?.Dispose();
+                receiverReference.Dispose();
                 dotnetImageStream.Dispose();
-            }, cancellationToken);
-
-            receiverReference = DotNetObjectReference.Create(receiver);
+            });
 
             try
             {
@@ -133,16 +174,6 @@ namespace Cropper.Blazor.Components
 
             return receiver;
         }
-
-        /// <summary>
-        /// Gets the exception that occurred during image processing.
-        /// </summary>
-        public ImageProcessingException? ImageProcessingException { get; private set; }
-
-        /// <summary>
-        /// Gets a value indicating whether the receiver has been canceled or disposed.
-        /// </summary>
-        public bool IsCanceled => Volatile.Read(ref CanceledState) != 0;
 
         /// <summary>
         /// Handles an image processing error invoked from JavaScript.
@@ -177,17 +208,13 @@ namespace Cropper.Blazor.Components
             {
                 try
                 {
-                    await _channel.Writer.WriteAsync(chunk, _disposeCts.Token);
+                    await _channel.Writer.WriteAsync(chunk, _disposeToken);
                 }
                 catch (OperationCanceledException)
                 {
                     return false;
                 }
                 catch (ChannelClosedException)
-                {
-                    return false;
-                }
-                catch (ObjectDisposedException)
                 {
                     return false;
                 }
@@ -224,24 +251,11 @@ namespace Cropper.Blazor.Components
             ReleaseInteropResources();
         }
 
-        /// <summary>
-        /// Cancels the pending transfer and releases internal interop resources so JavaScript aborts streaming immediately.
-        /// </summary>
-        public void Cancel()
+        /// <inheritdoc />
+        protected override void OnCanceled()
         {
-            if (Interlocked.Exchange(ref CanceledState, 1) == 0)
-            {
-                try
-                {
-                    _disposeCts.Cancel();
-                }
-                catch (ObjectDisposedException)
-                {
-                }
-            }
-
+            _disposeCts.Cancel();
             _channel.Writer.TryComplete();
-            ReleaseInteropResources();
         }
 
         /// <summary>
@@ -323,26 +337,33 @@ namespace Cropper.Blazor.Components
                         if (multiChunkBuffer is null)
                         {
                             multiChunkBuffer = new MemoryStream(firstChunk.Length + chunk.Length);
-                            multiChunkBuffer.Write(firstChunk, 0, firstChunk.Length);
+                            await multiChunkBuffer.WriteAsync(firstChunk, 0, firstChunk.Length, cancellationToken);
                         }
 
-                        multiChunkBuffer.Write(chunk, 0, chunk.Length);
+                        await multiChunkBuffer.WriteAsync(chunk, 0, chunk.Length, cancellationToken);
                     }
                 }
 
                 ThrowIfFailedOrCanceled(cancellationToken);
 
+                string result;
+
                 if (multiChunkBuffer is not null)
                 {
-                    if (multiChunkBuffer.TryGetBuffer(out ArraySegment<byte> segment) && segment.Array is not null)
-                    {
-                        return Encoding.UTF8.GetString(segment.Array, segment.Offset, segment.Count);
-                    }
-
-                    return Encoding.UTF8.GetString(multiChunkBuffer.ToArray());
+                    multiChunkBuffer.TryGetBuffer(out ArraySegment<byte> segment);
+                    result = Encoding.UTF8.GetString(segment.Array!, segment.Offset, segment.Count);
+                }
+                else
+                {
+                    result = firstChunk is null ? string.Empty : Encoding.UTF8.GetString(firstChunk);
                 }
 
-                return firstChunk is null ? string.Empty : Encoding.UTF8.GetString(firstChunk);
+                if (_onStringReceived is not null)
+                {
+                    await _onStringReceived(result);
+                }
+
+                return result;
             }
             finally
             {
@@ -393,17 +414,10 @@ namespace Cropper.Blazor.Components
             }
         }
 
-        /// <summary>
-        /// Cancels any active transfer and releases all managed interop and cancellation resources.
-        /// </summary>
-        public void Dispose()
+        /// <inheritdoc />
+        protected override void DisposeManagedResources()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) == 0)
-            {
-                Cancel();
-                _disposeCts.Dispose();
-                GC.SuppressFinalize(this);
-            }
+            _disposeCts.Dispose();
         }
 
         private void ThrowIfFailedOrCanceled(CancellationToken cancellationToken)
@@ -419,12 +433,6 @@ namespace Cropper.Blazor.Components
             {
                 throw new OperationCanceledException();
             }
-        }
-
-        private void ReleaseInteropResources()
-        {
-            CancellationRegistration.Dispose();
-            Interlocked.Exchange(ref OnCompleted, null)?.Invoke();
         }
     }
 }

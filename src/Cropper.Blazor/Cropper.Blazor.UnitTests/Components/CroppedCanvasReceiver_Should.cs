@@ -180,5 +180,24 @@ namespace Cropper.Blazor.UnitTests.Components
             await receiver.ReceiveCanvasReference(mockJsRef.Object);
             mockJsRef.Verify(r => r.DisposeAsync(), Times.Once);
         }
+
+        [Fact]
+        public void Internal_Constructor_Should_Register_Cancellation_Callback_When_Token_CanBeCanceled()
+        {
+            // arrange
+            using CancellationTokenSource cts = new();
+            bool completed = false;
+            using CroppedCanvasReceiver receiver = new(
+                onReceive: null,
+                cts.Token,
+                onCompleted: () => completed = true);
+
+            // act
+            cts.Cancel();
+
+            // assert
+            receiver.IsCanceled.Should().BeTrue();
+            completed.Should().BeTrue();
+        }
     }
 }

@@ -303,6 +303,71 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_ReadInputFileInChunksInBackgroundAsync()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            byte[] expectedPayload = Encoding.UTF8.GetBytes("chunked-file-bytes");
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.readInputFileInChunks", invocation =>
+                {
+                    if (invocation.Arguments.Count == 4
+                        && invocation.Arguments[0] is ElementReference
+                        && invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> receiverRef
+                        && invocation.Arguments[2] is int idx && idx == 0
+                        && invocation.Arguments[3] is null)
+                    {
+                        receiverRef.Value.CompleteImageTransferWithChunkAsync(expectedPayload).AsTask().GetAwaiter().GetResult();
+                        return true;
+                    }
+
+                    return false;
+                })
+                .SetVoidResult();
+
+            SetupCropperModule();
+
+            // act
+            using ImageReceiver receiver = await _urlImageInterop.ReadInputFileInChunksInBackgroundAsync(inputElement);
+            using MemoryStream ms = await receiver.GetImageChunkStreamAsync();
+
+            // assert
+            ms.ToArray().Should().Equal(expectedPayload);
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.readInputFileInChunks", 1);
+        }
+
+        [Fact]
+        public async Task Verify_ReadInputFileInChunksInBackgroundAsync_Forwards_ChunkSize_And_Validates()
+        {
+            // arrange
+            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            const int explicitChunkSize = 8192;
+
+            _testContext.JSInterop
+                .SetupVoid("cropperUrlImageHelper.readInputFileInChunks", invocation =>
+                    invocation.Arguments.Count == 4 &&
+                    Equals(invocation.Arguments[2], 0) &&
+                    Equals(invocation.Arguments[3], explicitChunkSize))
+                .SetVoidResult();
+
+            SetupCropperModule();
+
+            // act
+            using ImageReceiver receiver = await _urlImageInterop.ReadInputFileInChunksInBackgroundAsync(
+                inputElement,
+                maximumReceiveChunkSize: explicitChunkSize);
+            Func<Task> invalidChunkAct = async () => await _urlImageInterop.ReadInputFileInChunksInBackgroundAsync(
+                inputElement,
+                maximumReceiveChunkSize: 0);
+
+            // assert
+            receiver.CompleteImageTransfer();
+            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.readInputFileInChunks", 1);
+            await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+        }
+
+        [Fact]
         public async Task Verify_DisposeAsync()
         {
             // arrange

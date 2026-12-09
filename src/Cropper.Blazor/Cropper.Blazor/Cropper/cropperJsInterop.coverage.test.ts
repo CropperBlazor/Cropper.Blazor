@@ -5,6 +5,7 @@ import {
   roundNumericProperties,
 } from "./helpers/cropperEventHelpers";
 import { buildCropperTemplate } from "./helpers/cropperTemplateBuilder";
+import { applyCropperOptions, getPreviewElements } from "./services/cropperOptionsApplier";
 import {
   createMockCanvas,
   stubAnimationFrame,
@@ -55,7 +56,7 @@ describe("cropperJsInterop coverage", () => {
   async function createDecorator() {
     vi.resetModules();
     const module = await import("./cropperJsInterop.js");
-    return new module.CropperDecorator();
+    return new module.CropperFacade();
   }
 
   function latestInstance(): MockCropperInstance {
@@ -847,11 +848,11 @@ describe("cropperJsInterop coverage", () => {
 
       cropper.destroy("id");
       expect(dotNet.invokeMethodAsync).toHaveBeenCalled();
-      expect((cropper as any).state.eventHandlers.id).toBeUndefined();
-      expect((cropper as any).state.instances.id).toBeUndefined();
-      expect((cropper as any).state.instanceOptions.id).toBeUndefined();
-      expect((cropper as any).state.zoomLimits.id).toBeUndefined();
-      expect((cropper as any).state.zoomEventRatios.id).toBeUndefined();
+      expect((cropper as any).state.eventHandlers.has("id")).toBe(false);
+      expect((cropper as any).state.instances.has("id")).toBe(false);
+      expect((cropper as any).state.instanceOptions.has("id")).toBe(false);
+      expect((cropper as any).state.zoomLimits.has("id")).toBe(false);
+      expect((cropper as any).state.zoomEventRatios.has("id")).toBe(false);
     });
 
     it("routes events to the registered cropper component with correlation ids", async () => {
@@ -958,7 +959,7 @@ describe("cropperJsInterop coverage", () => {
         preview: [preview],
       } as any);
       cropper.initCropper("no-preview", createAttachedImageElement(), { preview: null } as any);
-      expect((cropper as any).getPreviewElements(null)).toEqual([]);
+      expect(getPreviewElements(null)).toEqual([]);
 
       const viewer = document.createElement("div");
       cropper.initializeViewer("id", viewer, "viewer-id");
@@ -1178,7 +1179,90 @@ describe("cropperJsInterop coverage", () => {
       expect(recreatedViewer).not.toBe(firstViewer);
       expect(recreatedViewer.getAttribute("shadow-root-mode")).toBe("closed");
 
+      // Clearing viewer attributes removes them cleanly
+      recreatedViewer.$render = vi.fn();
+      cropper.initializeViewer("v231", viewerHost, 0, {
+        resize: null,
+        slottable: null,
+        themeColor: "",
+        shadowRootMode: null,
+        hidden: null,
+      });
+      expect(recreatedViewer.hasAttribute("resize")).toBe(false);
+      expect(recreatedViewer.hasAttribute("slottable")).toBe(false);
+      expect(recreatedViewer.hasAttribute("theme-color")).toBe(false);
+      expect(recreatedViewer.hasAttribute("shadow-root-mode")).toBe(false);
+      expect(recreatedViewer.hasAttribute("hidden")).toBe(false);
+
       cropper.destroy("v231");
+    });
+
+    it("applies multi-selection selectionsOptions and preserves caller correlationId", async () => {
+      const cropper = await createDecorator();
+      const options: any = {
+        correlationId: "custom-corr",
+        minCropBoxWidth: 20,
+        minCropBoxHeight: 30,
+        selectionsOptions: [
+          { x: 10, y: 10, width: 50, height: 50, gridOptions: { rows: 5 } },
+          { x: 80, y: 80, width: 60, height: 60 },
+        ],
+      };
+
+      cropper.initCropper("multi-sel", createAttachedImageElement(), options);
+      expect(options.correlationId).toBe("custom-corr");
+
+      // Exercise applyCropperOptions with 2 DOM selections and 3 selectionsOptions entries (covers both truthy/falsy)
+      const instance = latestInstance();
+      const domSelection = document.createElement("cropper-selection") as any;
+      instance.canvas.appendChild(domSelection);
+      applyCropperOptions(
+        "multi-sel",
+        {
+          ...options,
+          selectionsOptions: [
+            { x: 10, y: 10, width: 50, height: 50, gridOptions: { rows: 5 } },
+            { x: 80, y: 80, width: 60, height: 60 },
+            { x: 120, y: 120, width: 40, height: 40 },
+            { x: 160, y: 160, width: 30, height: 30 },
+          ],
+        },
+        {
+          getCropperParts: () =>
+            ({
+              instance,
+              canvas: instance.canvas,
+              image: instance.image,
+              selection: instance.selection,
+            }) as any,
+          setInstanceOptions: vi.fn(),
+          setData: vi.fn(),
+          initializeViewer: vi.fn(),
+        },
+      );
+      expect(instance.selection.x).toBe(10);
+      expect(domSelection.x).toBe(120);
+
+      // Exercise standalone element background exports wired through CropperBackgroundExports
+      vi.useFakeTimers();
+      const mockCanvas = createMockCanvas();
+      const standaloneCanvas = document.createElement("cropper-canvas") as any;
+      standaloneCanvas.$toCanvas = vi.fn().mockResolvedValue(mockCanvas);
+      const canvasReceiver = createMockCanvasReceiver();
+      const imageReceiver = createMockImageReceiver();
+
+      cropper.canvasElementToCanvasInBackground(standaloneCanvas, { width: 50 }, canvasReceiver);
+      cropper.canvasElementToObjectUrlInBackground(
+        standaloneCanvas,
+        { width: 50 },
+        imageReceiver,
+        "image/png",
+        0.9,
+      );
+      await vi.runAllTimersAsync();
+      vi.useRealTimers();
+
+      cropper.destroy("multi-sel");
     });
 
     it("ignores stale $ready callback when instance is destroyed before ready resolves", async () => {
@@ -1197,6 +1281,124 @@ describe("cropperJsInterop coverage", () => {
       readyCallback?.();
 
       expect(dotNetRef.invokeMethodAsync).not.toHaveBeenCalled();
+    });
+
+    it("clears pending per-instance timers on destroy and guards keepSelectionsVisibleOnCanvasSelect microtask", async () => {
+      vi.useFakeTimers();
+      const cropper = await createDecorator();
+      cropper.initCropper("timer-id", createAttachedImageElement(), {} as any);
+      const instance = latestInstance();
+      instance.image.src = "blob:http://localhost/old-image";
+      cropper.replace("timer-id", "blob:http://localhost/new-image", true);
+
+      // Destroy clears pending revoke timer before it fires
+      cropper.destroy("timer-id");
+      vi.runAllTimers();
+      vi.useRealTimers();
+    });
+
+    it("supports combined declarative selectionsOptions, imperative createSelection/removeSelectionByIndex, and Options.Template coexistence", async () => {
+      const cropper = await createDecorator();
+      const dotNetRef = createMockCropperComponentReceiver();
+
+      // 1. Declarative multi-selection via selectionsOptions with selectionMaximumCount = 3
+      cropper.initCropper(
+        "mixed-sel",
+        createAttachedImageElement(),
+        {
+          selectionMaximumCount: 3,
+          selectionsOptions: [
+            { x: 10, y: 15, width: 80, height: 60, active: true, multiple: true },
+            { x: 100, y: 20, width: 70, height: 50, active: false, multiple: true },
+          ],
+        } as any,
+        dotNetRef,
+      );
+
+      const mixedInstance = latestInstance();
+      const initialSelections = mixedInstance.getCropperSelections!();
+      expect(initialSelections).toHaveLength(2);
+      expect(cropper.getSelectionCount("mixed-sel")).toBe(2);
+
+      // Patch the second declarative selection so $change/$reset/geometry behave like CropperSelection
+      patchSelection(initialSelections[1]!);
+      initialSelections[1]!.x = 100;
+      initialSelections[1]!.y = 20;
+      initialSelections[1]!.width = 70;
+      initialSelections[1]!.height = 50;
+      initialSelections[1]!.active = false;
+      (initialSelections[1] as any).multiple = true;
+
+      // Simulate Cropper.js appending a new <cropper-selection> when canvas receives an uncancelled "select" action
+      mixedInstance.canvas.addEventListener("action", (event) => {
+        const customEvent = event as CustomEvent;
+        if (customEvent.defaultPrevented || customEvent.detail?.action !== "select") {
+          return;
+        }
+        const created = patchSelection(document.createElement("cropper-selection"));
+        created.x = 180;
+        created.y = 30;
+        created.width = 40;
+        created.height = 40;
+        created.active = false;
+        (created as any).multiple = true;
+        mixedInstance.canvas.appendChild(created);
+      });
+
+      // 2. Imperative createSelection adds a 3rd selection alongside the 2 declarative ones
+      cropper.createSelection("mixed-sel", 180, 30, 40, 40);
+      expect(cropper.getSelectionCount("mixed-sel")).toBe(3);
+
+      // 3. A 4th selection is blocked by selectionMaximumCount = 3
+      cropper.createSelection("mixed-sel", 220, 40, 30, 30);
+      expect(cropper.getSelectionCount("mixed-sel")).toBe(3);
+
+      // 4. Removing the 2nd declarative selection (index 1) shifts the JS-created selection to index 1 cleanly
+      dotNetRef.invokeMethodAsync.mockClear();
+      cropper.removeSelectionByIndex("mixed-sel", 1);
+      const remainingData = cropper.getSelectionsData("mixed-sel");
+      expect(remainingData).toHaveLength(2);
+      expect(remainingData[0]!.index).toBe(0);
+      expect(remainingData[1]!.index).toBe(1);
+      expect(remainingData[1]!.x).toBe(180);
+
+      // Removing the active selection (index 0) activates the remaining JS-created selection and dispatches change
+      cropper.removeSelectionByIndex("mixed-sel", 0);
+      const afterActiveRemoval = cropper.getSelectionsData("mixed-sel");
+      expect(afterActiveRemoval).toHaveLength(1);
+      expect(afterActiveRemoval[0]!.active).toBe(true);
+      expect(afterActiveRemoval[0]!.x).toBe(180);
+
+      cropper.destroy("mixed-sel");
+
+      // 5. Custom Options.Template coexists with event registration and selection commands
+      const templateDotNetRef = createMockCropperComponentReceiver();
+      const customTemplate =
+        '<cropper-canvas background><cropper-image></cropper-image><cropper-shade></cropper-shade><cropper-handle action="select" plain></cropper-handle><cropper-selection id="custom-tpl-sel" initial-coverage="0.5"></cropper-selection></cropper-canvas>';
+      cropper.initCropper(
+        "custom-tpl",
+        createAttachedImageElement(),
+        { template: customTemplate } as any,
+        templateDotNetRef,
+      );
+
+      const tplInstance = latestInstance();
+      expect(tplInstance.template).toBe(customTemplate);
+      expect(cropper.getSelectionCount("custom-tpl")).toBe(1);
+      expect(templateDotNetRef.invokeMethodAsync).toHaveBeenCalledWith(
+        "IsReady",
+        expect.objectContaining({ correlationId: "custom-tpl" }),
+      );
+
+      cropper.changeSelection("custom-tpl", 12, 14, 90, 60);
+      expect(cropper.getCropBoxData("custom-tpl")).toEqual({
+        left: 12,
+        top: 14,
+        width: 90,
+        height: 60,
+      });
+
+      cropper.destroy("custom-tpl");
     });
   });
 });

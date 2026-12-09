@@ -1,4 +1,5 @@
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Demo.Shared.Extensions;
 using Cropper.Blazor.Demo.Shared.Shared;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Events.CropEndEvent;
@@ -185,27 +186,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
             return string.Empty;
         }
 
-        private async Task SafeConsoleLogAsync(string message)
-        {
-            if (JSRuntime is null)
-            {
-                return;
-            }
-
-            try
-            {
-                await JSRuntime.InvokeVoidAsync("console.log", message);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-        }
+        private Task SafeConsoleLogAsync(string message) =>
+            JSRuntime.TryInvokeVoidAsync("console.log", message).AsTask();
 
         public void OnCropEvent(JSEventData<CropEvent> cropEvent)
         {
@@ -293,27 +275,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
             await TryRevokeObjectUrlAsync(Src);
         }
 
-        private async ValueTask TryRevokeObjectUrlAsync(string? url)
-        {
-            if (string.IsNullOrEmpty(url))
-            {
-                return;
-            }
-
-            try
-            {
-                await UrlImageInterop.RevokeObjectUrlAsync(url);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-        }
+        private ValueTask TryRevokeObjectUrlAsync(string? url) =>
+            UrlImageInterop.TryRevokeObjectUrlAsync(url);
 
         public async ValueTask DisposeAsync()
         {

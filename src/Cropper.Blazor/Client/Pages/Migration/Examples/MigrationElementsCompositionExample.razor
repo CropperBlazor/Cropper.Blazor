@@ -1,0 +1,84 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@inject IUrlImageInterop UrlImageInterop
+@implements IAsyncDisposable
+
+@* Way A: Declarative multi-selection inside CropperComponent *@
+<CropperComponent Src="images/Mushrooms.jpg"
+                  CropperState="@_cropperState"
+                  Options="_options">
+    <CropperSelectionElement X="20" Y="20" Width="160" Height="160" Multiple="true" Movable="true" Resizable="true" Outlined="true">
+        <CropperGridElement Rows="3" Columns="3" Bordered="true" Covered="true" />
+        <CropperCrosshairElement Centered="true" />
+    </CropperSelectionElement>
+    <CropperSelectionElement X="210" Y="40" Width="180" Height="120" Multiple="true" Movable="true" Resizable="true" Outlined="true">
+        <CropperGridElement Rows="2" Columns="2" Bordered="true" Covered="true" />
+        <CropperCrosshairElement Centered="true" />
+    </CropperSelectionElement>
+</CropperComponent>
+
+@* Way B: Standalone custom elements with @ref commands & typed EventCallbacks *@
+<button type="button" @onclick="RotateAndExportAsync">Rotate +45° &amp; Export Object URL</button>
+<CropperCanvas Background="true">
+    <CropperImage @ref="ImageRef"
+                  Src="images/Mushrooms.jpg"
+                  Rotatable="true"
+                  Scalable="true"
+                  Translatable="true"
+                  OnTransform="OnImageTransform" />
+    <CropperSelection @ref="SelectionRef"
+                      id="migration-standalone-selection"
+                      InitialCoverage="0.6m"
+                      Movable="true"
+                      Resizable="true"
+                      Outlined="true"
+                      OnChange="OnSelectionChange">
+        <CropperGrid Rows="3" Columns="3" Bordered="true" Covered="true" />
+        <CropperCrosshair Centered="true" />
+    </CropperSelection>
+</CropperCanvas>
+<CropperViewer Selection="#migration-standalone-selection" />
+
+@code {
+    private readonly CropperState _cropperState = new();
+    private readonly Options _options = new();
+    private CropperImage? ImageRef;
+    private CropperSelection? SelectionRef;
+    private string? ExportedObjectUrl;
+
+    private async Task RotateAndExportAsync()
+    {
+        if (ImageRef is not null)
+        {
+            await ImageRef.RotateAsync(45);
+        }
+
+        if (SelectionRef is not null)
+        {
+            await SelectionRef.CenterAsync();
+            string? previousUrl = ExportedObjectUrl;
+            ExportedObjectUrl = await SelectionRef.GetCanvasObjectUrlAsync();
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+        }
+    }
+
+    private void OnImageTransform(JSEventData<CropperImageTransformEvent> args)
+    {
+        double[]? matrix = args.Detail?.Matrix;
+        _ = matrix;
+    }
+
+    private void OnSelectionChange(JSEventData<CropperSelectionChangeEvent> args)
+    {
+        decimal? width = args.Detail?.Width;
+        _ = width;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(ExportedObjectUrl);
+    }
+}

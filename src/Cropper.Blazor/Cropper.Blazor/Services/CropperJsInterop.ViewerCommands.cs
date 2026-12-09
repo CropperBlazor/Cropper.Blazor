@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Services
 {
@@ -19,15 +18,13 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask InitializeViewerAsync(
+        public ValueTask InitializeViewerAsync(
             [NotNull] Guid cropperComponentId,
             [NotNull] ElementReference viewerElement,
             CancellationToken cancellationToken = default,
             int? selectionIndex = null)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.InitializeViewer,
                 cancellationToken,
                 cropperComponentId,
@@ -44,16 +41,14 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public async ValueTask InitializeViewerAsync(
+        public ValueTask InitializeViewerAsync(
             [NotNull] Guid cropperComponentId,
             [NotNull] ElementReference viewerElement,
             ViewerElementOptions? viewerOptions,
             CancellationToken cancellationToken = default,
             int? selectionIndex = null)
         {
-            await TryLoadModuleAsync(cancellationToken);
-
-            await _jsRuntime!.InvokeVoidAsync(
+            return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.InitializeViewer,
                 cancellationToken,
                 cropperComponentId,

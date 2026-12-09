@@ -1,0 +1,69 @@
+@namespace Cropper.Blazor.Components
+@inherits CropperDeclarativeElementBase
+@code {
+    /// <summary>
+    /// Optional parent selection element when nested inside <see cref="CropperSelectionElement"/>.
+    /// </summary>
+    [CascadingParameter]
+    public CropperSelectionElement? ParentSelection { get; set; }
+
+    /// <summary>
+    /// Selects which Cropper.js handle element receives these options.
+    /// </summary>
+    [Parameter]
+    public CropperHandleElementTarget Target { get; set; } = CropperHandleElementTarget.Plain;
+
+    /// <summary>
+    /// Set the Cropper.js action performed by the handle.
+    /// </summary>
+    [Parameter]
+    public Models.CropperAction? Action { get; set; }
+
+    /// <summary>
+    /// Render the handle as a plain handle.
+    /// </summary>
+    [Parameter]
+    public bool? Plain { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        Models.HandleElementOptions options = new()
+        {
+            Action = Action,
+            Plain = Plain
+        };
+
+        ApplyBaseOptions(options);
+
+        if (ParentSelection is not null)
+        {
+            ParentSelection.SetMoveHandleElementOptions(options);
+        }
+        else if (Target == CropperHandleElementTarget.Move)
+        {
+            CropperComponent?.SetMoveHandleElementOptions(options);
+        }
+        else
+        {
+            CropperComponent?.SetHandleElementOptions(options);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnDispose()
+    {
+        if (ParentSelection is not null)
+        {
+            ParentSelection.SetMoveHandleElementOptions(null);
+        }
+        else if (Target == CropperHandleElementTarget.Move)
+        {
+            CropperComponent?.SetMoveHandleElementOptions(null);
+        }
+        else
+        {
+            CropperComponent?.SetHandleElementOptions(null);
+        }
+    }
+}
