@@ -28,6 +28,12 @@ public partial class SectionHeader
 
     [Parameter] public RenderFragment? Description { get; set; }
 
+    private static readonly Dictionary<string, object> EmptyTitleAttributes = new() { ["id"] = string.Empty };
+
+    private string FallbackSectionId = string.Empty;
+    private string? CachedTitleId;
+    private Dictionary<string, object> TitleAttributes = EmptyTitleAttributes;
+
     public ElementReference SectionReference;
 
     public DocsSectionLink? SectionInfo { get; set; }
@@ -38,6 +44,7 @@ public partial class SectionHeader
 
         if (DocsPage == null || Section == null || string.IsNullOrWhiteSpace(Title))
         {
+            FallbackSectionId = Guid.NewGuid().ToString();
             return;
         }
 
@@ -52,6 +59,20 @@ public partial class SectionHeader
         SectionInfo = new DocsSectionLink { Id = id, Title = Title, };
     }
 
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrEmpty(TitleId))
+        {
+            CachedTitleId = null;
+            TitleAttributes = EmptyTitleAttributes;
+        }
+        else if (!string.Equals(CachedTitleId, TitleId, StringComparison.Ordinal))
+        {
+            CachedTitleId = TitleId;
+            TitleAttributes = new Dictionary<string, object> { ["id"] = TitleId };
+        }
+    }
+
     protected override void OnAfterRender(bool firstRender)
     {
         base.OnAfterRender(firstRender);
@@ -62,7 +83,7 @@ public partial class SectionHeader
         }
     }
 
-    private string GetSectionId() => SectionInfo?.Id ?? Guid.NewGuid().ToString();
+    private string GetSectionId() => SectionInfo?.Id ?? FallbackSectionId;
 
     private Typo GetTitleTypo()
     {

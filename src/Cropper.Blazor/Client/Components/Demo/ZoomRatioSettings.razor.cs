@@ -107,15 +107,16 @@ namespace Cropper.Blazor.Client.Components.Demo
 
             decimal currentZoomRatio = currentImageData.Width / currentImageData.NaturalWidth;
 
-            if (MinZoomRatio is not null && MinZoomRatio > currentZoomRatio)
+            decimal? targetZoom = MinZoomRatio is not null && MinZoomRatio > currentZoomRatio
+                ? MinZoomRatio
+                : MaxZoomRatio is not null && currentZoomRatio > MaxZoomRatio
+                    ? MaxZoomRatio
+                    : null;
+
+            if (targetZoom is not null)
             {
                 ContainerData containerData = await CropperComponent.GetContainerDataAsync();
-                await CropperComponent.ZoomToAsync((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
-            }
-            else if (MaxZoomRatio is not null && currentZoomRatio > MaxZoomRatio)
-            {
-                ContainerData containerData = await CropperComponent.GetContainerDataAsync();
-                await CropperComponent.ZoomToAsync((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
+                await CropperComponent.ZoomToAsync(targetZoom.Value, containerData.Width / 2, containerData.Height / 2);
             }
         }
 

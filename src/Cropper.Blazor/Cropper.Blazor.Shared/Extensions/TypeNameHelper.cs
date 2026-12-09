@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text;
 
 namespace Cropper.Blazor.Shared.Extensions
@@ -5,7 +6,7 @@ namespace Cropper.Blazor.Shared.Extensions
     // Adapted from https://github.com/aspnet/Common/blob/dev/shared/Microsoft.Extensions.TypeNameHelper.Sources/TypeNameHelper.cs
     public static class TypeNameHelper
     {
-        private static readonly Dictionary<Type, string> BuiltInTypeNames = new()
+        internal static readonly FrozenDictionary<Type, string> BuiltInTypeNames = new Dictionary<Type, string>
         {
             { typeof(void), "void" },
             { typeof(bool), "bool" },
@@ -23,7 +24,7 @@ namespace Cropper.Blazor.Shared.Extensions
             { typeof(uint), "uint" },
             { typeof(ulong), "ulong" },
             { typeof(ushort), "ushort" }
-        };
+        }.ToFrozenDictionary();
 
         public static string GetTypeDisplayName(this Type type) => GetTypeDisplay(type, false);
 

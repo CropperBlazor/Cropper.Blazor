@@ -172,5 +172,123 @@ internal sealed class DocsPage : BasePageObject
         input.SendKeys(value);
         input.SendKeys(Keys.Tab);
     }
+
+    public void WaitForCanvasInContainerReady(string containerTestId, int minWidth, bool requireSelection = false)
+    {
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const host = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
+            "if (!host) return false;" +
+            "const canvas = host.matches('cropper-canvas') ? host : host.querySelector('cropper-canvas');" +
+            "if (!canvas) return false;" +
+            "const rect = canvas.getBoundingClientRect();" +
+            "const image = canvas.querySelector('cropper-image');" +
+            "const selection = canvas.querySelector('cropper-selection');" +
+            "const imageReady = !image || image.getBoundingClientRect().height > 0;" +
+            "const selectionReady = arguments[2] ? (!!selection && selection.width > 0 && selection.height > 0) : (!selection || (selection.width > 0 && selection.height > 0));" +
+            "return rect.width > arguments[1] && rect.height > 0 && imageReady && selectionReady;",
+            containerTestId,
+            minWidth,
+            requireSelection));
+    }
+
+    public void WaitForStandaloneViewerReady()
+    {
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const viewers = Array.from(document.querySelectorAll('cropper-viewer'));" +
+            "return viewers.some(viewer => {" +
+            "  const rect = viewer.getBoundingClientRect();" +
+            "  return rect.width > 0 && rect.height > 0 && (!viewer.shadowRoot || viewer.shadowRoot.childElementCount > 0);" +
+            "});"));
+    }
+
+    public string SelectNextResizeOption(string selectTestId)
+    {
+        IWebElement host = Fixture.WaitForClickable(By.CssSelector($"[data-testid='{selectTestId}']"));
+        IWebElement selectElement = string.Equals(host.TagName, "select", StringComparison.OrdinalIgnoreCase)
+            ? host
+            : host.FindElement(By.CssSelector("select"));
+
+        ScrollIntoView(selectElement);
+        string currentValue = selectElement.GetAttribute("value") ?? string.Empty;
+
+        string? nextValue = selectElement.FindElements(By.TagName("option"))
+            .Select(option => option.GetAttribute("value") ?? string.Empty)
+            .FirstOrDefault(value => !string.IsNullOrEmpty(value) && !string.Equals(value, currentValue, StringComparison.OrdinalIgnoreCase));
+
+        Xunit.Assert.False(string.IsNullOrEmpty(nextValue), $"Expected select '{selectTestId}' to have at least one alternate option.");
+        Fixture.ExecuteScript<object?>(
+            "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
+            selectElement,
+            nextValue!);
+        return nextValue!;
+    }
+
+    public void WaitForCountCondition(string testId, int? minExclusive, int? minInclusive, int? exactExpected)
+    {
+        Fixture.Wait.Until(_ =>
+        {
+            string? digits = Fixture.ExecuteScript<string>(
+                "const el = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
+                "const match = el ? (el.textContent ?? '').match(/\\d+/) : null;" +
+                "return match ? match[0] : '';",
+                testId);
+
+            if (!int.TryParse(digits, out int count))
+            {
+                return false;
+            }
+
+            if (exactExpected.HasValue)
+            {
+                return count == exactExpected.Value;
+            }
+
+            if (minExclusive.HasValue)
+            {
+                return count > minExclusive.Value;
+            }
+
+            if (minInclusive.HasValue)
+            {
+                return count >= minInclusive.Value;
+            }
+
+            return true;
+        });
+    }
+
+    public int ReadFirstIntegerFromTestId(string testId)
+    {
+        string digits = Fixture.ExecuteScript<string>(
+            "const el = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
+            "const match = el ? (el.textContent ?? '').match(/\\d+/) : null;" +
+            "return match ? match[0] : '';",
+            testId) ?? string.Empty;
+
+        Xunit.Assert.True(int.TryParse(digits, out int value), $"Could not parse integer from '[data-testid=\"{testId}\"]'.");
+        return value;
+    }
+
+    public string WaitForLoadedBlobImageByTestId(string imageTestId)
+    {
+        return Fixture.Wait.Until(_ =>
+        {
+            string? src = Fixture.ExecuteScript<string>(
+                "const img = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
+                "if (!img) return '';" +
+                "const value = img.getAttribute('src') ?? '';" +
+                "return value.startsWith('blob:') && img.complete && img.naturalWidth > 0 ? value : '';",
+                imageTestId);
+
+            return string.IsNullOrEmpty(src) ? null : src;
+        })!;
+    }
+
+    public long GetApiNameColumnWidth()
+    {
+        return Fixture.ExecuteScript<long>(
+            "const cell = document.querySelector('.docs-content-api td[data-label=\"Name\"]');" +
+            "return cell ? Math.round(cell.getBoundingClientRect().width) : 0;");
+    }
 }
 

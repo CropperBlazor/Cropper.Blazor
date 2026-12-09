@@ -115,7 +115,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj', 'examples/**/*.csproj') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
@@ -123,14 +123,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
+          cache: 'npm'
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
 
       - name: Restore Server & IntegrationTests
         run: |
@@ -144,7 +138,7 @@ jobs:
 
       - name: Build Cropper.Blazor npm assets
         run: |
-          npm install --no-audit --no-fund
+          npm ci --prefer-offline --no-audit --no-fund
           npm run build:debug
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 

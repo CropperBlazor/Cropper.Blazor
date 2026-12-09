@@ -102,33 +102,33 @@ public class LayoutService
 
     public BasePage GetDocsBasePage(string uri)
     {
-        Uri webUri = new(uri);
+        string path = new Uri(uri).AbsolutePath;
 
-        if (webUri.AbsolutePath.Contains("/demo"))
+        if (path.Contains("/demo", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Demo;
         }
-        else if (webUri.AbsolutePath.Contains("/examples"))
+        else if (path.Contains("/examples", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Examples;
         }
-        else if (webUri.AbsolutePath.Contains("/api"))
+        else if (path.Contains("/api", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Api;
         }
-        else if (webUri.AbsolutePath.Contains("/migration"))
+        else if (path.Contains("/migration", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Migration;
         }
-        else if (webUri.AbsolutePath.Contains("/about"))
+        else if (path.Contains("/about", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.About;
         }
-        else if (webUri.AbsolutePath.Contains("/releases"))
+        else if (path.Contains("/releases", StringComparison.OrdinalIgnoreCase))
         {
             return BasePage.Releases;
         }
-        else if (webUri.AbsolutePath == "/")
+        else if (path.Equals("/", StringComparison.Ordinal))
         {
             return BasePage.Home;
         }

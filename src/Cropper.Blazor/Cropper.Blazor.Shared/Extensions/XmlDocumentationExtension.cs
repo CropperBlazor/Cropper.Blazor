@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -8,7 +9,7 @@ namespace Cropper.Blazor.Shared.Extensions
     public static partial class XmlDocumentationExtension
     {
         private static readonly object AssemblyLoadLock = new();
-        private static readonly HashSet<Assembly> LoadedAssemblies = new();
+        private static readonly ConcurrentDictionary<Assembly, byte> LoadedAssemblies = new();
         private static readonly ConcurrentDictionary<string, string> LoadedXmlDocumentation = new(StringComparer.Ordinal);
 
         [GeneratedRegex("`.*")]
@@ -28,7 +29,7 @@ namespace Cropper.Blazor.Shared.Extensions
         {
             foreach (var propertyInfo in GetPropertyInfos(type))
             {
-                if (propertyInfo.GetCustomAttributes(typeof(TAttribute), true).Length > 0)
+                if (propertyInfo.IsDefined(typeof(TAttribute), true))
                 {
                     yield return propertyInfo;
                 }
@@ -104,9 +105,14 @@ namespace Cropper.Blazor.Shared.Extensions
 
         public static void LoadXmlDocumentation(Assembly assembly)
         {
+            if (LoadedAssemblies.ContainsKey(assembly))
+            {
+                return;
+            }
+
             lock (AssemblyLoadLock)
             {
-                if (LoadedAssemblies.Contains(assembly))
+                if (LoadedAssemblies.ContainsKey(assembly))
                 {
                     return;
                 }
@@ -128,7 +134,7 @@ namespace Cropper.Blazor.Shared.Extensions
                     LoadXmlDocumentation(streamReader);
                 }
 
-                LoadedAssemblies.Add(assembly);
+                LoadedAssemblies.TryAdd(assembly, 0);
             }
         }
 
@@ -194,48 +200,22 @@ namespace Cropper.Blazor.Shared.Extensions
 
             LoadXmlDocumentation(methodInfo.DeclaringType.Assembly);
 
-            var typeGenericMap = new Dictionary<string, int>();
-            var tempTypeGeneric = 0;
-            Array.ForEach(methodInfo.DeclaringType.GetGenericArguments(), x => typeGenericMap[x.Name] = tempTypeGeneric++);
+            string memberNameString = methodInfo.Name.StartsWith("get_", StringComparison.Ordinal)
+                ? methodInfo.Name[4..]
+                : methodInfo.Name;
+            Type? conversionReturnType = methodInfo.Name is "op_Implicit" or "op_Explicit"
+                ? methodInfo.ReturnType
+                : null;
 
-            var methodGenericMap = new Dictionary<string, int>();
-            var tempMethodGeneric = 0;
-            Array.ForEach(methodInfo.GetGenericArguments(), x => methodGenericMap.Add(x.Name, tempMethodGeneric++));
+            string key = BuildMethodDocumentationKey(
+                methodInfo.DeclaringType,
+                isProperty ? "P:" : "M:",
+                memberNameString,
+                methodInfo.GetGenericArguments(),
+                methodInfo.GetParameters(),
+                conversionReturnType);
 
-            var parameterInfos = methodInfo.GetParameters();
-
-            var memberTypePrefix = isProperty ? "P:" : "M:";
-            var declarationTypeString = GetXmlDocumentationFormattedString(methodInfo.DeclaringType, false, typeGenericMap, methodGenericMap);
-            var memberNameString = methodInfo.Name;
-
-            if (memberNameString.StartsWith("get_"))
-            {
-                memberNameString = memberNameString.Replace("get_", string.Empty);
-            }
-
-            var methodGenericArgumentsString =
-                methodGenericMap.Count > 0 ?
-                "``" + methodGenericMap.Count :
-                string.Empty;
-            var parametersString =
-                parameterInfos.Length > 0 ?
-                "(" + string.Join(",", parameterInfos.Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))) + ")" :
-                string.Empty;
-
-            var key =
-                memberTypePrefix +
-                declarationTypeString +
-                "." +
-                memberNameString +
-                methodGenericArgumentsString +
-                parametersString;
-
-            if (methodInfo.Name is "op_Implicit" or "op_Explicit")
-            {
-                key += "~" + GetXmlDocumentationFormattedString(methodInfo.ReturnType, true, typeGenericMap, methodGenericMap);
-            }
-
-            LoadedXmlDocumentation.TryGetValue(key, out var documentation);
+            LoadedXmlDocumentation.TryGetValue(key, out string? documentation);
             return documentation;
         }
 
@@ -252,39 +232,73 @@ namespace Cropper.Blazor.Shared.Extensions
 
             LoadXmlDocumentation(constructorInfo.DeclaringType.Assembly);
 
-            var typeGenericMap = new Dictionary<string, int>();
-            var tempTypeGeneric = 0;
-            Array.ForEach(constructorInfo.DeclaringType.GetGenericArguments(), x => typeGenericMap[x.Name] = tempTypeGeneric++);
+            string key = BuildMethodDocumentationKey(
+                constructorInfo.DeclaringType,
+                "M:",
+                "#ctor",
+                Type.EmptyTypes,
+                constructorInfo.GetParameters());
 
-            // constructors don't support generic types so this will always be empty
-            var methodGenericMap = new Dictionary<string, int>();
+            LoadedXmlDocumentation.TryGetValue(key, out string? documentation);
+            return documentation;
+        }
 
-            var parameterInfos = constructorInfo.GetParameters();
+        private static IReadOnlyDictionary<string, int> CreateGenericArgumentMap(Type[] genericArguments)
+        {
+            if (genericArguments.Length == 0)
+            {
+                return FrozenDictionary<string, int>.Empty;
+            }
 
-            var memberTypePrefix = "M:";
-            var declarationTypeString = GetXmlDocumentationFormattedString(constructorInfo.DeclaringType, false, typeGenericMap, methodGenericMap);
-            var memberNameString = "#ctor";
-            var parametersString =
-                parameterInfos.Length > 0 ?
-                "(" + string.Join(",", parameterInfos.Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))) + ")" :
-                string.Empty;
+            Dictionary<string, int> map = new(genericArguments.Length, StringComparer.Ordinal);
+            for (int i = 0; i < genericArguments.Length; i++)
+            {
+                map[genericArguments[i].Name] = i;
+            }
 
-            var key =
+            return map;
+        }
+
+        private static string BuildMethodDocumentationKey(
+            Type declaringType,
+            string memberTypePrefix,
+            string memberNameString,
+            Type[] methodGenericArguments,
+            ParameterInfo[] parameterInfos,
+            Type? conversionReturnType = null)
+        {
+            IReadOnlyDictionary<string, int> typeGenericMap = CreateGenericArgumentMap(declaringType.GetGenericArguments());
+            IReadOnlyDictionary<string, int> methodGenericMap = CreateGenericArgumentMap(methodGenericArguments);
+
+            string declarationTypeString = GetXmlDocumentationFormattedString(declaringType, false, typeGenericMap, methodGenericMap);
+            string methodGenericArgumentsString = methodGenericMap.Count > 0
+                ? "``" + methodGenericMap.Count
+                : string.Empty;
+            string parametersString = parameterInfos.Length > 0
+                ? "(" + string.Join(",", parameterInfos.Select(x => GetXmlDocumentationFormattedString(x.ParameterType, true, typeGenericMap, methodGenericMap))) + ")"
+                : string.Empty;
+
+            string key =
                 memberTypePrefix +
                 declarationTypeString +
                 "." +
                 memberNameString +
+                methodGenericArgumentsString +
                 parametersString;
 
-            LoadedXmlDocumentation.TryGetValue(key, out var documentation);
-            return documentation;
+            if (conversionReturnType is not null)
+            {
+                key += "~" + GetXmlDocumentationFormattedString(conversionReturnType, true, typeGenericMap, methodGenericMap);
+            }
+
+            return key;
         }
 
         public static string GetXmlDocumentationFormattedString(
             Type type,
             bool isMethodParameter,
-            Dictionary<string, int> typeGenericMap,
-            Dictionary<string, int> methodGenericMap)
+            IReadOnlyDictionary<string, int> typeGenericMap,
+            IReadOnlyDictionary<string, int> methodGenericMap)
         {
             if (type.IsGenericParameter)
             {

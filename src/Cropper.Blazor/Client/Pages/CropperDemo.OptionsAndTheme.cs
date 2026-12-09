@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using Cropper.Blazor.Models;
 
@@ -52,8 +53,8 @@ namespace Cropper.Blazor.Client.Pages
             new(nameof(Options.ResizeHandleHidden), static o => o.ResizeHandleHidden, static (o, v) => o.ResizeHandleHidden = v)
         ];
 
-        private static readonly Dictionary<string, Action<Options, bool?>> BooleanOptionSetters =
-            BooleanOptionProperties.ToDictionary(
+        private static readonly FrozenDictionary<string, Action<Options, bool?>> BooleanOptionSetters =
+            BooleanOptionProperties.ToFrozenDictionary(
                 static entry => entry.Name,
                 static entry => entry.Setter,
                 StringComparer.Ordinal);

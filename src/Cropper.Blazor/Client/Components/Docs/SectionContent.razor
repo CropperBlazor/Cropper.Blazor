@@ -1,12 +1,4 @@
-﻿@using System;
-@using System.IO;
-@using System.Linq;
-@using System.Text.RegularExpressions;
-@using System.Threading.Tasks;
-@using Cropper.Blazor.Client.Extensions;
-@using Cropper.Blazor.Client.Models;
-@using Microsoft.AspNetCore.Components;
-@using MudBlazor;
+﻿@using MudBlazor;
 
 @if (((Codes != null && Codes.Any()) || ChildContent != null) && !IsOnlySingleSectionCode)
 {
@@ -58,7 +50,7 @@
 {
     <SectionCode SourceClassName="@SourceClassName" CopyTextToClipboard="CopyTextToClipboardAsync">
         <CodeComponent>
-            @CodeComponent(ActiveCode)
+            @GetCodeMarkup()
         </CodeComponent>
     </SectionCode>
 }

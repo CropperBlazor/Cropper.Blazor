@@ -1,4 +1,6 @@
-﻿using System.Reflection;
+﻿using System.Collections.Concurrent;
+using System.Collections.Frozen;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Cropper.Blazor.Shared.Extensions;
 
@@ -7,6 +9,8 @@ namespace Cropper.Blazor.Client.Models
     // this is needed for the api docs 
     public static partial class DocStrings
     {
+        private static readonly Lazy<FrozenDictionary<string, string>> DocStringsMap = new(BuildDocStringsMap);
+        private static readonly ConcurrentDictionary<Type, string> SaveTypenameCache = new();
         /* To speed up the method, run it in this way:
          *   string saveTypename = DocStrings.GetSaveTypename(type);  // calculate it only once
          *   DocStrings.GetMemberDescription(saveTypename, member);
@@ -66,19 +70,29 @@ namespace Cropper.Blazor.Client.Models
             return GetDocStrings(name);
         }
 
-        private static string? GetDocStrings(string name)
+        private static FrozenDictionary<string, string> BuildDocStringsMap()
         {
-            var field = typeof(DocStrings).GetField(name, BindingFlags.Public | BindingFlags.Static | BindingFlags.GetField);
+            FieldInfo[] fields = typeof(DocStrings).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.GetField);
+            Dictionary<string, string> map = new(fields.Length, StringComparer.Ordinal);
 
-            if (field == null)
+            foreach (FieldInfo field in fields)
             {
-                return null;
+                if (field.GetValue(null) is string value)
+                {
+                    map[field.Name] = value;
+                }
             }
 
-            return field.GetValue(null) as string;
+            return map.ToFrozenDictionary(StringComparer.Ordinal);
         }
 
-        public static string GetSaveTypename(Type t) => DotRegex().Replace(t.ConvertToCSharpSource(), "_").Replace("<T>", "").TrimEnd('_');
+        private static string? GetDocStrings(string name) =>
+            DocStringsMap.Value.TryGetValue(name, out string? value) ? value : null;
+
+        public static string GetSaveTypename(Type t) =>
+            SaveTypenameCache.GetOrAdd(
+                t,
+                static type => DotRegex().Replace(type.ConvertToCSharpSource(), "_").Replace("<T>", string.Empty, StringComparison.Ordinal).TrimEnd('_'));
 
         private static string GetSaveMethodIdentifier(MethodInfo method) => NonIdentifierCharRegex().Replace((method.ToString() ?? string.Empty)
             .Replace("Cropper.Blazor.Docs.Models.T", "T"), "_");  // method signature

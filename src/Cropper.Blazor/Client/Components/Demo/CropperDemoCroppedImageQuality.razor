@@ -17,15 +17,15 @@
             <MudSelectItem Value="@("#ffffff")">White (#ffffff)</MudSelectItem>
             <MudSelectItem Value="@("#000000")">Black (#000000)</MudSelectItem>
         </MudSelect>
-        <MudNumericField T="double" Label="Quality" Min="0.1" Max="1" Step="0.05" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageQuality" ValueChanged="SetCroppedImageQualityAsync" data-testid="cropped-image-quality" />
+        <MudNumericField T="double" Label="Quality" Min="0.1" Max="1" Step="0.05" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageQuality" ValueChanged="CroppedImageQualityChanged" data-testid="cropped-image-quality" />
         <MudSelect T="ImageSmoothingQuality" Label="Smoothing" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageSmoothingQuality" ValueChanged="CroppedImageSmoothingQualityChanged" data-testid="cropped-image-smoothing-quality" data-current-smoothing-quality="@CroppedImageSmoothingQuality">
             <MudSelectItem Value="ImageSmoothingQuality.Low" data-testid="cropped-image-smoothing-quality-low">Low</MudSelectItem>
             <MudSelectItem Value="ImageSmoothingQuality.Medium" data-testid="cropped-image-smoothing-quality-medium">Medium</MudSelectItem>
             <MudSelectItem Value="ImageSmoothingQuality.High" data-testid="cropped-image-smoothing-quality-high">High</MudSelectItem>
         </MudSelect>
-        <MudNumericField T="decimal?" Label="Min width" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMinimumWidth" ValueChanged="SetCroppedImageMinimumWidthAsync" data-testid="cropped-image-min-width" />
-        <MudNumericField T="decimal?" Label="Max width" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMaximumWidth" ValueChanged="SetCroppedImageMaximumWidthAsync" data-testid="cropped-image-max-width" />
-        <MudNumericField T="decimal?" Label="Min height" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMinimumHeight" ValueChanged="SetCroppedImageMinimumHeightAsync" data-testid="cropped-image-min-height" />
-        <MudNumericField T="decimal?" Label="Max height" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMaximumHeight" ValueChanged="SetCroppedImageMaximumHeightAsync" data-testid="cropped-image-max-height" />
+        <MudNumericField T="decimal?" Label="Min width" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMinimumWidth" ValueChanged="CroppedImageMinimumWidthChanged" data-testid="cropped-image-min-width" />
+        <MudNumericField T="decimal?" Label="Max width" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMaximumWidth" ValueChanged="CroppedImageMaximumWidthChanged" data-testid="cropped-image-max-width" />
+        <MudNumericField T="decimal?" Label="Min height" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMinimumHeight" ValueChanged="CroppedImageMinimumHeightChanged" data-testid="cropped-image-min-height" />
+        <MudNumericField T="decimal?" Label="Max height" Min="0" Immediate="true" Format="0.####" Margin="Margin.Dense" ShrinkLabel="true" Value="CroppedImageMaximumHeight" ValueChanged="CroppedImageMaximumHeightChanged" data-testid="cropped-image-max-height" />
     </div>
 </MudPaper>

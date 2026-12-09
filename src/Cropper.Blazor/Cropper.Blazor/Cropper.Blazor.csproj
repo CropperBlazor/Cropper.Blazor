@@ -147,7 +147,7 @@
 	Runs once in the outer cross-targeting build (before DispatchToInnerBuilds)
 	or in a single-TFM build if node_modules is missing.
 	-->
-	<Target Name="EnsureNpmRestored" BeforeTargets="DispatchToInnerBuilds" Condition="( !Exists('$(ProjectDir)node_modules') OR !Exists('$(ProjectDir)package-lock.json') )">
+	<Target Name="EnsureNpmRestored" BeforeTargets="DispatchToInnerBuilds" Condition="( !Exists('$(ProjectDir)node_modules') OR !Exists('$(ProjectDir)package-lock.json') ) AND '$(SkipWebpack)' != 'true'">
 		<Message Importance="high" Text="Restoring dependencies using 'npm'. This may take several minutes..." />
 		<Exec Command="npm install --no-audit --no-fund" WorkingDirectory="$(ProjectDir)" />
 		<Message Importance="high" Text="EnsureNpmRestored ran with build phase: IsCrossTargetingBuild=$(IsCrossTargetingBuild), TargetFramework=$(TargetFramework)" />
@@ -159,7 +159,7 @@
 	during Microsoft.NET.Sdk.Razor static web asset evaluation and NuGet packing.
 	-->
 	<Target Name="RunWebpack"
-			Condition="'$(IsCrossTargetingBuild)' == 'true'"
+			Condition="'$(IsCrossTargetingBuild)' == 'true' AND '$(SkipWebpack)' != 'true'"
 			BeforeTargets="DispatchToInnerBuilds"
 			Inputs="@(WebpackInputs)"
 			Outputs="wwwroot\cropper.min.js;wwwroot\cropperJsInterop.min.js;wwwroot\blob-helper.d.ts;wwwroot\cropperJsInterop.d.ts;wwwroot\cropper-url-image-helper.d.ts;obj\$(Configuration)\webpack.stamp"
@@ -179,7 +179,7 @@
 	or `dotnet build -f net11.0`) when wwwroot/ assets have not been generated yet.
 	-->
 	<Target Name="RunWebpackSingleTarget"
-			Condition="'$(IsCrossTargetingBuild)' != 'true' AND (!Exists('$(ProjectDir)wwwroot\cropper.min.js') OR !Exists('$(ProjectDir)wwwroot\cropperJsInterop.min.js') OR !Exists('$(ProjectDir)wwwroot\blob-helper.d.ts') OR !Exists('$(ProjectDir)wwwroot\cropperJsInterop.d.ts') OR !Exists('$(ProjectDir)wwwroot\cropper-url-image-helper.d.ts'))"
+			Condition="'$(IsCrossTargetingBuild)' != 'true' AND '$(SkipWebpack)' != 'true' AND (!Exists('$(ProjectDir)wwwroot\cropper.min.js') OR !Exists('$(ProjectDir)wwwroot\cropperJsInterop.min.js') OR !Exists('$(ProjectDir)wwwroot\blob-helper.d.ts') OR !Exists('$(ProjectDir)wwwroot\cropperJsInterop.d.ts') OR !Exists('$(ProjectDir)wwwroot\cropper-url-image-helper.d.ts'))"
 			BeforeTargets="ResolveStaticWebAssetsInputs;AssignTargetPaths;BeforeBuild"
 			DependsOnTargets="EnsureNpmRestored">
 		<Exec Command="npm run build:debug" WorkingDirectory="$(ProjectDir)" Condition="'$(Configuration)' == 'Debug'" />

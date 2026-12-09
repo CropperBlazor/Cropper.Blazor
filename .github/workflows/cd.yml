@@ -54,31 +54,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
+          cache: 'npm'
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
 
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
-
-      - name: Install WASM tools Workloads (runtime relinking)
-        run: dotnet workload install wasm-tools --ignore-failed-sources
-
-      - name: Restore Client and Sitemap Generator dependencies
+      - name: Install WASM workload, restore .NET dependencies & install npm dependencies
         run: |
-          dotnet restore Client/Cropper.Blazor.Client.csproj
-          dotnet restore Cropper.Blazor.Sitemap.Generator/Cropper.Blazor.Sitemap.Generator.csproj
-        working-directory: src/Cropper.Blazor
-
-      - name: Restore dotnet tool
-        run: dotnet tool restore
-        working-directory: src/Cropper.Blazor/Client
-
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
+          (
+            dotnet workload install wasm-tools --ignore-failed-sources &&
+            dotnet restore src/Cropper.Blazor/Cropper.Blazor.Sitemap.Generator/Cropper.Blazor.Sitemap.Generator.csproj &&
+            (cd src/Cropper.Blazor/Client && dotnet tool restore)
+          ) &
+          pid1=$!
+          (cd src/Cropper.Blazor/Cropper.Blazor && npm ci --prefer-offline --no-audit --no-fund) &
+          pid2=$!
+          wait "$pid1"
+          wait "$pid2"
 
       - name: Wait for Exit Code 0 for Cropper.Blazor.Sitemap.Generator project
         run: dotnet run -c Release --no-restore

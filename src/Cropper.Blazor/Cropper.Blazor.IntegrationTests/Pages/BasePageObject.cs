@@ -62,6 +62,43 @@ internal abstract class BasePageObject
         Assert.False(hasError, "Blazor unhandled error banner is visible.");
     }
 
+    public void DrainBrowserLogs()
+    {
+        try
+        {
+            _ = Fixture.Driver.Manage().Logs.GetLog(LogType.Browser);
+        }
+        catch (WebDriverException)
+        {
+            // Browser log retrieval is optional depending on driver capabilities.
+        }
+    }
+
+    public string ReadTestIdText(string testId)
+    {
+        return Fixture.ExecuteScript<string>(
+            "const el = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
+            "return el ? (el.textContent ?? '').trim() : '';",
+            testId) ?? string.Empty;
+    }
+
+    public string WaitForTestIdTextContains(string testId, string expectedSubstring)
+    {
+        return Fixture.Wait.Until(_ =>
+        {
+            string text = ReadTestIdText(testId);
+            return text.Contains(expectedSubstring, StringComparison.OrdinalIgnoreCase) ? text : null;
+        })!;
+    }
+
+    public void WaitForNoHorizontalOverflow(string viewportLabel)
+    {
+        bool noOverflow = Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "return document.documentElement.scrollWidth <= window.innerWidth + 2;"));
+
+        Assert.True(noOverflow, $"Expected no horizontal overflow at {viewportLabel}.");
+    }
+
     public void AssertNoConsoleErrorContaining(string text)
     {
         try

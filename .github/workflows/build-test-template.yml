@@ -63,29 +63,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
-
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
-
       - name: Restore unit test project
         run: dotnet restore Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj
         working-directory: src/Cropper.Blazor
 
       - name: Build unit test project
-        run: dotnet build Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
+        run: dotnet build Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj -c "$CONFIGURATION" -p:SkipWebpack=true --no-restore --nologo --verbosity minimal
         working-directory: src/Cropper.Blazor
 
       - name: Test (.NET 6–11 with coverage)
@@ -142,22 +125,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            src/Cropper.Blazor/Cropper.Blazor/package-lock.json
+            src/Cropper.Blazor/Cropper.Blazor.Tests/package-lock.json
 
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
-
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
-
-      - name: Install TypeScript test dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
+      - name: Install npm dependencies (library & tests)
+        run: |
+          (cd src/Cropper.Blazor/Cropper.Blazor && npm ci --prefer-offline --no-audit --no-fund) &
+          pid1=$!
+          (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm ci --prefer-offline --no-audit --no-fund) &
+          pid2=$!
+          wait "$pid1"
+          wait "$pid2"
 
       - name: Run Vitest coverage suite
         run: npm run coverage
@@ -218,26 +198,24 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
+          cache: 'npm'
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
 
       - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --prefer-offline --no-audit --no-fund
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Restore dotnet tool
         run: dotnet tool restore
         working-directory: src/Cropper.Blazor/Client
 
-      - name: Restore solution
-        run: dotnet restore Cropper.Blazor.sln
+      - name: Restore .NET 11 apps and test projects
         working-directory: src/Cropper.Blazor
+        run: |
+          dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          dotnet restore Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj
+          dotnet restore Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj
+          dotnet restore Cropper.Blazor.Sitemap.Generator/Cropper.Blazor.Sitemap.Generator.csproj
 
       - name: Build .NET 11 apps and test projects
         working-directory: src/Cropper.Blazor

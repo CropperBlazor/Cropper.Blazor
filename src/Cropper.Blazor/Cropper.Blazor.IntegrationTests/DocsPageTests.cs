@@ -499,6 +499,9 @@ public sealed class DocsPageTests_ApiPart1 : IClassFixture<SeleniumTestFixture>
     [Theory]
     [InlineData("/api/CropperJsInterop")]
     [InlineData("/api/ICropperJsInterop")]
+    [InlineData("/api/BaseJsInterop")]
+    [InlineData("/api/IBaseJsInterop")]
+    [InlineData("/api/UrlImageInterop")]
     public void ApiPage_ExcludesInternalCropperJsInteropServices(string route)
     {
         _page.RunWithDiagnostics($"ApiPage_Excluded_{route.Replace('/', '_')}", () =>
@@ -508,6 +511,23 @@ public sealed class DocsPageTests_ApiPart1 : IClassFixture<SeleniumTestFixture>
 
             // assert
             _page.WaitForText("The requested contract or component does not exist.");
+        });
+    }
+
+    [Theory]
+    [InlineData("/api/CropperElementBase", "CropperElementBase")]
+    [InlineData("/api/CropperReceiverBase", "CropperReceiverBase")]
+    public void ApiPage_AbstractBaseTypesRenderWithoutError(string route, string expectedText)
+    {
+        _page.RunWithDiagnostics($"ApiPage_Abstract_{expectedText}", () =>
+        {
+            // act
+            _page.Open(route);
+            _page.WaitForText(expectedText);
+
+            // assert
+            _page.AssertNoBlazorError();
+            Assert.True(_page.HasContractMemberSections());
         });
     }
 

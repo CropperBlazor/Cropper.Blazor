@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -7,7 +8,7 @@ namespace Cropper.Blazor.Shared.Extensions
     // Adaptation from : https://stackoverflow.com/questions/1312166/print-full-signature-of-a-method-from-a-methodinfo/1312321
     public static class MethodInfoExtensions
     {
-        private static readonly Dictionary<string, string> ExternalTypeLinks = new(StringComparer.Ordinal)
+        private static readonly FrozenDictionary<string, string> ExternalTypeLinks = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["CancellationToken"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken",
             ["Stream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.stream",
@@ -24,7 +25,29 @@ namespace Cropper.Blazor.Shared.Extensions
             ["RenderFragment"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.renderfragment",
             ["MemoryStream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream",
             ["IJSObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference"
-        };
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
+        private static readonly FrozenDictionary<string, string> BuiltInTypeNameAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["String"] = "string",
+            ["Int16"] = "short",
+            ["Int32"] = "int",
+            ["Int64"] = "long",
+            ["IntPtr"] = "nint",
+            ["UInt16"] = "ushort",
+            ["UInt32"] = "uint",
+            ["UInt64"] = "ulong",
+            ["UIntPtr"] = "nuint",
+            ["Double"] = "double",
+            ["Decimal"] = "decimal",
+            ["Object"] = "object",
+            ["Void"] = "void",
+            ["Boolean"] = "bool",
+            ["SByte"] = "sbyte",
+            ["Char"] = "char",
+            ["Single"] = "float",
+            ["Float"] = "float"
+        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// Return the method signature as a string.
@@ -213,37 +236,22 @@ namespace Cropper.Blazor.Shared.Extensions
 
         public static string GetAliases(string value, Type? type = null)
         {
-            switch (value.ToUpperInvariant())
+            if (type is not null && TypeNameHelper.BuiltInTypeNames.TryGetValue(type, out string? builtInAlias))
             {
-                case "STRING": return "string";
-                case "INT16": return "short";
-                case "INT32": return "int";
-                case "INT64": return "long";
-                case "INTPTR": return "nint";
-                case "UINT16": return "ushort";
-                case "UINT32": return "uint";
-                case "UINT64": return "ulong";
-                case "UINTPTR": return "nuint";
-                case "DOUBLE": return "double";
-                case "DECIMAL": return "decimal";
-                case "OBJECT": return "object";
-                case "VOID": return "void";
-                case "BOOLEAN": return "bool";
-                case "SBYTE": return "sbyte";
-                case "CHAR": return "char";
-                case "FLOAT": return "float";
-                default:
-                    {
-                        if (type != null)
-                        {
-                            return string.IsNullOrWhiteSpace(type.FullName) ? type.Name.RemoveNamespace() : type.FullName.RemoveNamespace();
-                        }
-                        else
-                        {
-                            return value.RemoveNamespace();
-                        }
-                    }
+                return builtInAlias;
             }
+
+            if (BuiltInTypeNameAliases.TryGetValue(value, out string? alias))
+            {
+                return alias;
+            }
+
+            if (type is not null)
+            {
+                return string.IsNullOrWhiteSpace(type.FullName) ? type.Name.RemoveNamespace() : type.FullName.RemoveNamespace();
+            }
+
+            return value.RemoveNamespace();
         }
 
         /// <summary>
@@ -265,7 +273,7 @@ namespace Cropper.Blazor.Shared.Extensions
 
             if (!(type.IsGenericType && type.Name.Contains('`')))
             {
-                return GetAliases(type.Name.ToUpperInvariant(), type);
+                return GetAliases(type.Name, type);
             }
 
             StringBuilder stringBuilder = new(type.Name.Substring(0, type.Name.IndexOf('`')));
@@ -302,16 +310,25 @@ namespace Cropper.Blazor.Shared.Extensions
 
         public static string RemoveNamespace(this string value)
         {
-            var splittedValue = value.Split('.');
-            return splittedValue[splittedValue.Length - 1];
+            int lastDotIndex = value.LastIndexOf('.');
+            return lastDotIndex >= 0 ? value[(lastDotIndex + 1)..] : value;
         }
 
         public static (string enumName, string enumItemName) RemoveNamespaceFromEnumValue(this string value)
         {
-            var splittedValue = value.Split('.');
-            var lengthValue = splittedValue.Length;
+            int lastDotIndex = value.LastIndexOf('.');
+            if (lastDotIndex <= 0)
+            {
+                return (string.Empty, value);
+            }
 
-            return (splittedValue[lengthValue - 2], splittedValue[lengthValue - 1]);
+            int secondLastDotIndex = value.LastIndexOf('.', lastDotIndex - 1);
+            string enumName = secondLastDotIndex >= 0
+                ? value[(secondLastDotIndex + 1)..lastDotIndex]
+                : value[..lastDotIndex];
+            string enumItemName = value[(lastDotIndex + 1)..];
+
+            return (enumName, enumItemName);
         }
 
         public static string GetFormattedReturnSignature(this MethodInfo method, bool callable = false)
@@ -347,6 +364,11 @@ namespace Cropper.Blazor.Shared.Extensions
             if (ExternalTypeLinks.TryGetValue(name, out string? externalHref))
             {
                 return FormatTypeLink(externalHref, name);
+            }
+
+            if (name.IndexOf('<') < 0)
+            {
+                return FormatTypeLink($"api/{name}", name);
             }
 
             // Split the input string by angle brackets '<' and '>'

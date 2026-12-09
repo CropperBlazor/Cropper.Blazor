@@ -1,4 +1,5 @@
-﻿using Cropper.Blazor.Client.Components.Docs;
+﻿using System.Collections.Frozen;
+using Cropper.Blazor.Client.Components.Docs;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
@@ -7,14 +8,15 @@ namespace Cropper.Blazor.Client.Pages
 {
     public partial class DataContract
     {
-        private static readonly HashSet<Type> ExcludedInternalServices =
-        [
-            typeof(CropperJsInterop),
-            typeof(ICropperJsInterop),
-            typeof(BaseJsInterop),
-            typeof(IBaseJsInterop),
-            typeof(UrlImageInterop)
-        ];
+        private static readonly FrozenSet<Type> ExcludedInternalServices =
+            new Type[]
+            {
+                typeof(CropperJsInterop),
+                typeof(ICropperJsInterop),
+                typeof(BaseJsInterop),
+                typeof(IBaseJsInterop),
+                typeof(UrlImageInterop)
+            }.ToFrozenSet();
 
         [Parameter]
         public string Name { get; set; } = string.Empty;

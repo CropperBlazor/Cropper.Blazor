@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Reflection;
 using Cropper.Blazor.Client.Models;
 using Cropper.Blazor.Components;
@@ -13,6 +15,27 @@ namespace Cropper.Blazor.Client.Components.Docs
 {
     public partial class DocsApi
     {
+        private sealed record ApiTypeMetadata(
+            string ClassDescriptionHtml,
+            IReadOnlyList<ApiProperty> Properties,
+            bool ShowPropertiesDescription,
+            IReadOnlyList<ApiProperty> EventCallbacks,
+            IReadOnlyList<ApiMethod> Methods);
+
+        private static readonly ConcurrentDictionary<(Type Type, bool IsContract, bool IsHelper, bool? IsComponentContract), ApiTypeMetadata> MetadataCache = new();
+        private static readonly Dictionary<string, object> ExternalLinkAttributes = new() { ["rel"] = "noopener noreferrer" };
+        private static readonly int[] MobilePageSizeOptions = [5, 10];
+        private static readonly int[] DesktopPageSizeOptions = [10, 20, 50];
+        private static readonly FrozenSet<string> HiddenMethods = FrozenSet.ToFrozenSet(
+        [
+            "ToString",
+            "GetType",
+            "GetHashCode",
+            "Equals",
+            "SetParametersAsync",
+            "ReferenceEquals"
+        ], StringComparer.Ordinal);
+
         [Parameter] public Type? Type { get; set; }
         [Parameter] public bool IsContract { get; set; } = false;
         [Parameter] public bool IsHelper { get; set; } = false;
@@ -21,23 +44,28 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         public DocsPage? DocsPage { get; set; }
 
-        // used for default value getting
-        private object? CompInstance;
-        private readonly List<string> _hiddenMethods =
-        [
-            "ToString",
-            "GetType",
-            "GetHashCode",
-            "Equals",
-            "SetParametersAsync",
-            "ReferenceEquals"
-        ];
+        private ApiTypeMetadata? CurrentMetadata;
 
-        protected override async Task OnParametersSetAsync()
+        protected override void OnParametersSet()
         {
-            CompInstance = Type is null || !Type.IsAssignableTo(typeof(IComponent)) ? null : Activator.CreateInstance(Type);
+            CurrentMetadata = Type is null
+                ? null
+                : MetadataCache.GetOrAdd(
+                    (Type, IsContract, IsHelper, IsComponentContract),
+                    static key => BuildMetadata(key.Type, key.IsContract, key.IsComponentContract));
+        }
 
-            await base.OnParametersSetAsync();
+        private static ApiTypeMetadata BuildMetadata(Type type, bool isContract, bool? isComponentContract)
+        {
+            string saveTypename = DocStrings.GetSaveTypename(type);
+            string classDescription = GetClassDescription(type, saveTypename);
+            string classDescriptionHtml = AnalyseMethodDocumentation(classDescription, "summary");
+
+            (List<ApiProperty> properties, List<ApiProperty> eventCallbacks) = BuildPropertiesAndEventCallbacks(type, saveTypename, isContract, isComponentContract);
+            bool showPropertiesDescription = properties.All(p => !string.IsNullOrWhiteSpace(p.Description));
+            List<ApiMethod> methods = BuildMethods(type, saveTypename, isContract, isComponentContract);
+
+            return new ApiTypeMetadata(classDescriptionHtml, properties, showPropertiesDescription, eventCallbacks, methods);
         }
 
         private (string? Href, string? Desc) GetHrefPageWithDesc()
@@ -66,178 +94,203 @@ namespace Cropper.Blazor.Client.Components.Docs
             return (null, null);
         }
 
-        private IEnumerable<ApiProperty> GetEventCallbacks()
+        private static string GetClassDescription(Type type, string saveTypename)
         {
-            if (Type == null)
+            if (type.IsClass)
             {
-                yield break;
-            }
-
-            string saveTypename = DocStrings.GetSaveTypename(Type);
-
-            if (IsContract)
-            {
-                yield break;
-            }
-            else
-            {
-                IEnumerable<PropertyInfo>? propertyInfos = IsComponentContract == true
-                    ? Type.GetPropertyInfos()
-                    : Type.GetPropertyInfosWithAttribute<ParameterAttribute>();
-                foreach (var info in propertyInfos.OrderBy(x => x.Name))
-                {
-                    if (IsEventCallback(info))
-                    {
-                        yield return new ApiProperty
-                        {
-                            Name = info.Name,
-                            PropertyInfo = info,
-                            Default = string.Empty,
-                            Description = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract) ?? string.Empty,
-                            IsTwoWay = CheckIsTwoWayEventCallback(info),
-                            Type = info.PropertyType,
-                        };
-                    }
-                }
-            }
-        }
-
-        private string GetClassDescription()
-        {
-            if (Type is null)
-            {
-                return string.Empty;
-            }
-
-            if (Type.IsClass)
-            {
-                string saveTypename = DocStrings.GetSaveTypename(Type);
-
                 return DocStrings.GetClassDescription(saveTypename) ?? string.Empty;
             }
-            else if (Type.IsInterface)
+            else if (type.IsInterface)
             {
-                string saveTypename = DocStrings.GetSaveTypename(Type);
-
                 return DocStrings.GetInterfaceDescription(saveTypename) ?? string.Empty;
             }
-            else if (Type.IsEnum)
+            else if (type.IsEnum)
             {
-                return DocStrings.GetEnumDescription(Type.Name) ?? string.Empty;
+                return DocStrings.GetEnumDescription(type.Name) ?? string.Empty;
             }
 
             return string.Empty;
         }
 
-        private IEnumerable<ApiMethod> GetMethods()
+        private static List<ApiMethod> BuildMethods(Type type, string saveTypename, bool isContract, bool? isComponentContract)
         {
-            if (Type == null)
+            if (isContract)
             {
-                yield break;
+                return [];
             }
 
-            string saveTypename = DocStrings.GetSaveTypename(Type);
+            List<ApiMethod> methods = [];
 
-            if (IsContract)
+            foreach (MethodInfo info in type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy | BindingFlags.Static).OrderBy(x => x.Name))
             {
-                yield break;
-            }
-            else
-            {
-                foreach (var info in Type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy | BindingFlags.Static).OrderBy(x => x.Name))
+                if (!HiddenMethods.Contains(info.Name) &&
+                    !info.Name.StartsWith("get_", StringComparison.Ordinal) &&
+                    !info.Name.StartsWith("set_", StringComparison.Ordinal))
                 {
-                    if (!_hiddenMethods.Contains(info.Name) && !info.Name.StartsWith("get_") && !info.Name.StartsWith("set_"))
+                    bool isJsInvokable = info.IsDefined(typeof(JSInvokableAttribute), true);
+                    ObsoleteAttribute? obsoleteAttr = info.GetCustomAttribute<ObsoleteAttribute>(true);
+
+                    methods.Add(new ApiMethod
                     {
-                        bool hasNoJsInvokableAttribute = info.GetCustomAttributes(typeof(JSInvokableAttribute), true).Length == 0;
+                        MethodInfo = info,
+                        IsJsInvokable = isJsInvokable,
+                        WarningSignatureMessage = obsoleteAttr?.Message,
+                        Return = info.ReturnParameter,
+                        Signature = info.GetSignature(),
+                        Parameters = info.GetParameters(),
+                        Documentation = DocStrings.GetMemberDescription(saveTypename, info, isContract, isComponentContract) ?? string.Empty
+                    });
+                }
+            }
 
-                        Attribute? attribute = info
-                            .GetCustomAttribute(typeof(ObsoleteAttribute), true);
-                        string? warningSignatureMessage = null;
+            return methods;
+        }
 
-                        if (attribute != null)
+        private static bool IsEventCallback(PropertyInfo propertyInfo)
+        {
+            string fullName = propertyInfo.PropertyType.FullName ?? string.Empty;
+            string name = propertyInfo.PropertyType.Name;
+
+            return (name.Contains("EventCallback", StringComparison.Ordinal) && fullName.Contains(typeof(EventCallback).Namespace ?? string.Empty, StringComparison.Ordinal))
+                || (name.Contains("Action", StringComparison.Ordinal) && fullName.Contains(typeof(Action).Namespace ?? string.Empty, StringComparison.Ordinal))
+                || (name.Contains("Func", StringComparison.Ordinal) && fullName.Contains(typeof(Func<>).Namespace ?? string.Empty, StringComparison.Ordinal));
+        }
+
+        private static (List<ApiProperty> Properties, List<ApiProperty> EventCallbacks) BuildPropertiesAndEventCallbacks(
+            Type type,
+            string saveTypename,
+            bool isContract,
+            bool? isComponentContract)
+        {
+            List<ApiProperty> properties = [];
+            List<ApiProperty> eventCallbacks = [];
+
+            if (type.IsEnum)
+            {
+                foreach (object info in Enum.GetValues(type))
+                {
+                    string? enumDisplayStatus = Convert.ChangeType(info, type).ToString();
+                    properties.Add(ToApiProperty(type, enumDisplayStatus, ((int)info).ToString()));
+                }
+
+                return (properties, eventCallbacks);
+            }
+
+            IEnumerable<PropertyInfo> propertyInfos = isContract || isComponentContract == true || type.IsInterface
+                ? type.GetPropertyInfos()
+                : type.GetPropertyInfosWithAttribute<ParameterAttribute>();
+
+            bool isOpenJsEventData = type == typeof(JSEventData<>);
+            object? sampleInstance = null;
+            bool sampleInstanceInitialized = false;
+            HashSet<string>? twoWayPropertyNames = null;
+
+            foreach (PropertyInfo info in propertyInfos.OrderBy(x => x.Name))
+            {
+                if (IsEventCallback(info))
+                {
+                    if (!isContract && (isComponentContract == true || info.IsDefined(typeof(ParameterAttribute), true)))
+                    {
+                        eventCallbacks.Add(new ApiProperty
                         {
-                            ObsoleteAttribute obsoleteAttr = (ObsoleteAttribute)attribute;
+                            Name = info.Name,
+                            PropertyInfo = info,
+                            Default = string.Empty,
+                            Description = DocStrings.GetMemberDescription(saveTypename, info, isContract, isComponentContract) ?? string.Empty,
+                            IsTwoWay = info.Name.EndsWith("Changed", StringComparison.Ordinal),
+                            Type = info.PropertyType,
+                        });
+                    }
 
-                            warningSignatureMessage = obsoleteAttr.Message;
-                        }
+                    if (info.Name.EndsWith("Changed", StringComparison.Ordinal) &&
+                        info.PropertyType.Name.Contains("EventCallback", StringComparison.Ordinal) &&
+                        info.IsDefined(typeof(ParameterAttribute), true) &&
+                        !info.IsDefined(typeof(ObsoleteAttribute), true))
+                    {
+                        twoWayPropertyNames ??= new HashSet<string>(StringComparer.Ordinal);
+                        twoWayPropertyNames.Add(info.Name[..^"Changed".Length]);
+                    }
+                }
+                else
+                {
+                    if (!sampleInstanceInitialized)
+                    {
+                        sampleInstance = CreateDefaultSampleInstance(type, isOpenJsEventData);
+                        sampleInstanceInitialized = true;
+                    }
 
-                        yield return new ApiMethod()
-                        {
-                            MethodInfo = info,
-                            IsJsInvokable = !hasNoJsInvokableAttribute,
-                            WarningSignatureMessage = warningSignatureMessage,
-                            Return = info.ReturnParameter,
-                            Signature = info.GetSignature(),
-                            Parameters = info.GetParameters(),
-                            Documentation = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract) ?? string.Empty
-                        };
+                    object? defaultValue = isOpenJsEventData
+                        ? sampleInstance
+                        : sampleInstance is null
+                            ? null
+                            : info.GetValue(sampleInstance);
+
+                    properties.Add(new ApiProperty
+                    {
+                        Name = info.Name,
+                        PropertyInfo = info,
+                        Default = defaultValue,
+                        IsTwoWay = false,
+                        Description = DocStrings.GetMemberDescription(saveTypename, info, isContract, isComponentContract) ?? string.Empty,
+                        Type = info.PropertyType
+                    });
+                }
+            }
+
+            if (twoWayPropertyNames is not null)
+            {
+                foreach (ApiProperty property in properties)
+                {
+                    if (twoWayPropertyNames.Contains(property.Name))
+                    {
+                        property.IsTwoWay = true;
                     }
                 }
             }
+
+            return (properties, eventCallbacks);
         }
 
-        private static bool IsEventCallback(PropertyInfo? propertyInfo)
+        private static object? CreateDefaultSampleInstance(Type type, bool isOpenJsEventData)
         {
-            return (propertyInfo!.PropertyType.Name.Contains("EventCallback") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(EventCallback).Namespace ?? string.Empty))
-                || (propertyInfo!.PropertyType.Name.Contains("Action") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(Action).Namespace ?? string.Empty))
-                || (propertyInfo!.PropertyType.Name.Contains("Func") && (propertyInfo!.PropertyType.FullName ?? "").Contains(typeof(Func<>).Namespace ?? string.Empty));
-        }
-
-        private IEnumerable<ApiProperty> GetProperties()
-        {
-            if (Type == null)
+            if (type.IsInterface || type.IsAbstract)
             {
-                yield break;
+                return null;
             }
 
-            string saveTypename = DocStrings.GetSaveTypename(Type);
-            IEnumerable<PropertyInfo> types = null!;
-
-            if (IsContract || IsComponentContract == true || Type.IsInterface)
+            if (isOpenJsEventData)
             {
-                types = Type
-                    .GetPropertyInfos();
-            }
-            else
-            {
-                types = Type
-                    .GetPropertyInfosWithAttribute<ParameterAttribute>();
+                return new JSEventData<object>();
             }
 
-            if (Type.IsEnum)
+            if (type.IsAssignableTo(typeof(IComponent)))
             {
-                foreach (var info in Enum.GetValues(Type))
-                {
-                    string? enumDisplayStatus = Convert.ChangeType(info, Type).ToString();
-                    yield return ToApiProperty(Type, enumDisplayStatus, ((int)info).ToString());
-                }
+                return Activator.CreateInstance(type);
             }
-            else
-            {
 
-                foreach (var info in types.OrderBy(x => x.Name))
-                {
-                    if (!IsEventCallback(info))
-                    {
-                        yield return ToApiProperty(info, saveTypename);
-                    }
-                }
+            ConstructorInfo[] constructors = type.GetConstructors();
+
+            if (constructors.Length == 0 || constructors.Any(c => c.GetParameters().Length == 0))
+            {
+                return Activator.CreateInstance(type);
             }
-        }
 
-        private ApiProperty ToApiProperty(PropertyInfo info, string saveTypename)
-        {
-            object? defaultValue = GetDefaultValue(info);
-
-            return new ApiProperty
+            if (type == typeof(CroppedCanvas))
             {
-                Name = info.Name,
-                PropertyInfo = info,
-                Default = defaultValue,
-                IsTwoWay = CheckIsTwoWayProperty(info),
-                Description = DocStrings.GetMemberDescription(saveTypename, info, IsContract, IsComponentContract) ?? string.Empty,
-                Type = info.PropertyType
-            };
+                return new CroppedCanvas(default!);
+            }
+
+            if (type == typeof(CroppedCanvasReceiver))
+            {
+                return new CroppedCanvasReceiver(default!, default!);
+            }
+
+            if (type == typeof(ImageProcessingException))
+            {
+                return new ImageProcessingException(default!);
+            }
+
+            throw new InvalidOperationException("Unsupported type");
         }
 
         private static ApiProperty ToApiProperty(Type type, string? enumDisplayStatus, string value)
@@ -252,53 +305,36 @@ namespace Cropper.Blazor.Client.Components.Docs
             };
         }
 
-        private static string AnalyseMethodDocumentation(string documentation, string occurrence, string parameter = "")
+        private static string AnalyseMethodDocumentation(string? documentation, string occurrence, string parameter = "")
         {
-            try
+            if (string.IsNullOrEmpty(documentation))
             {
-                // Define local variable
-                string doublequotes = @"""";
-
-                // Define the start tag and the end tag
-                string endTag = $"</{occurrence}>";
-                string startTag = $"<{occurrence}{(parameter == string.Empty ? "" : " name=" + doublequotes + parameter + doublequotes)}>";
-
-                // Check if the documentation is valid and contains the start tag
-                if (documentation != null && documentation.Contains(startTag))
-                {
-                    // Remove the beginning of the documentation until the start tag
-                    documentation = documentation.Substring(documentation.IndexOf(startTag), documentation.Length - documentation.IndexOf(startTag));
-
-                    // Check if the documentation contains the end tag
-                    if (documentation.Contains(endTag))
-                    {
-                        // Return the extracted information
-                        // If the information is not for summary, ' : ' is only added if there is a non-empty information to be returned
-                        return ((occurrence != "summary" && documentation.Substring(startTag.Length, documentation.IndexOf(endTag) - startTag.Length).Trim() != "" ? "" : "") +
-                            documentation.Substring(startTag.Length, documentation.IndexOf(endTag) - startTag.Length).Trim())
-                            .Replace("&gt;", ">")
-                            .Replace("&lt;", "<");
-                    }
-                }
-            }
-            catch
-            {
-                // ignored
+                return string.Empty;
             }
 
-            return string.Empty;
-        }
+            string startTag = string.IsNullOrEmpty(parameter)
+                ? $"<{occurrence}>"
+                : $"<{occurrence} name=\"{parameter}\">";
 
-        private static bool CheckIsTwoWayEventCallback(PropertyInfo propertyInfo) => propertyInfo.Name.EndsWith("Changed");
+            int startIndex = documentation.IndexOf(startTag, StringComparison.Ordinal);
+            if (startIndex < 0)
+            {
+                return string.Empty;
+            }
 
-        private bool CheckIsTwoWayProperty(PropertyInfo propertyInfo)
-        {
-            PropertyInfo? eventCallbackInfo = Type?.GetProperty(propertyInfo.Name + "Changed");
+            int contentStart = startIndex + startTag.Length;
+            string endTag = $"</{occurrence}>";
+            int endIndex = documentation.IndexOf(endTag, contentStart, StringComparison.Ordinal);
+            if (endIndex < 0)
+            {
+                return string.Empty;
+            }
 
-            return eventCallbackInfo != null &&
-                eventCallbackInfo.PropertyType.Name.Contains("EventCallback") &&
-                eventCallbackInfo.GetCustomAttribute<ParameterAttribute>() != null &&
-                eventCallbackInfo.GetCustomAttribute<ObsoleteAttribute>() == null;
+            return documentation.AsSpan(contentStart, endIndex - contentStart)
+                .Trim()
+                .ToString()
+                .Replace("&gt;", ">", StringComparison.Ordinal)
+                .Replace("&lt;", "<", StringComparison.Ordinal);
         }
 
         private async Task OnPageChanged(int newPage)
@@ -307,62 +343,6 @@ namespace Cropper.Blazor.Client.Components.Docs
             {
                 await DocsPage.ContentNavigation.ScrollToSection(new Uri(NavigationManager.BaseUri + "/api#methods"));
             }
-        }
-
-        private object? GetDefaultValue(PropertyInfo info)
-        {
-            if (Type is null)
-            {
-                return null;
-            }
-
-            if (CompInstance == null)
-            {
-                if (Type.IsInterface || (Type.IsAbstract && Type.IsSealed))
-                {
-                    return null;
-                }
-
-                var constructors = Type.GetConstructors();
-
-                if (constructors.Length == 0)
-                {
-                    return info.GetValue(Activator.CreateInstance(Type), null);
-                }
-
-                ConstructorInfo? parameterlessCtor = constructors.FirstOrDefault(c => c.GetParameters().Length == 0);
-
-                if (parameterlessCtor is not null)
-                {
-                    if (Type == typeof(JSEventData<>))
-                    {
-                        return new JSEventData<object>();
-                    }
-                    else
-                    {
-                        return info.GetValue(Activator.CreateInstance(Type), null);
-                    }
-                }
-
-                if (Type == typeof(CroppedCanvas))
-                {
-                    return info.GetValue(new CroppedCanvas(default!));
-                }
-                else if (Type == typeof(CroppedCanvasReceiver))
-                {
-                    return info.GetValue(new CroppedCanvasReceiver(default!, default!));
-                }
-                else if (Type == typeof(ImageProcessingException))
-                {
-                    return info.GetValue(new ImageProcessingException(default!));
-                }
-                else
-                {
-                    throw new InvalidOperationException("Unsupported type");
-                }
-            }
-
-            return info.GetValue(CompInstance);
         }
 
         #region Grouping properties

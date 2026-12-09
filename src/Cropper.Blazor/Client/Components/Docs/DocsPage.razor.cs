@@ -27,24 +27,9 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         private int CurrentSectionCount;
 
-        public int SectionCount
-        {
-            get
-            {
-                lock (this)
-                {
-                    return CurrentSectionCount;
-                }
-            }
-        }
+        public int SectionCount => Volatile.Read(ref CurrentSectionCount);
 
-        public int IncrementSectionCount()
-        {
-            lock (this)
-            {
-                return CurrentSectionCount++;
-            }
-        }
+        public int IncrementSectionCount() => Interlocked.Increment(ref CurrentSectionCount) - 1;
 
         protected override void OnInitialized()
         {
@@ -52,16 +37,17 @@ namespace Cropper.Blazor.Client.Components.Docs
             RenderQueue.Clear();
             string relativePath = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
 
-            if (relativePath.Contains(NumberSignSymbol) == true)
+            int hashIndex = relativePath.IndexOf(NumberSignSymbol);
+            if (hashIndex >= 0 && hashIndex + 1 < relativePath.Length)
             {
-                Anchor = relativePath.Split(NumberSignSymbol, StringSplitOptions.RemoveEmptyEntries)[1];
+                Anchor = relativePath[(hashIndex + 1)..];
             }
         }
 
         protected override void OnParametersSet()
         {
             Stopwatch = Stopwatch.StartNew();
-            CurrentSectionCount = 0;
+            Volatile.Write(ref CurrentSectionCount, 0);
 
             /*for after this release is done*/
             IsDisplayView = false;
@@ -84,18 +70,11 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         public string GetParentTitle(DocsPageSection section)
         {
-            if (section == null)
+            if (section?.ParentSection is null ||
+                !_sectionMapper.TryGetValue(section.ParentSection, out MudPageContentSection? item))
             {
                 return string.Empty;
             }
-
-            if (section == null || section.ParentSection == null ||
-                _sectionMapper.ContainsKey(section.ParentSection) == false)
-            {
-                return string.Empty;
-            }
-
-            var item = _sectionMapper[section.ParentSection];
 
             return item.Title;
         }
@@ -119,9 +98,9 @@ namespace Cropper.Blazor.Client.Components.Docs
                     {
                         MudPageContentSection? parentInfo = null;
 
-                        if (section.ParentSection != null && _sectionMapper.ContainsKey(section.ParentSection) == true)
+                        if (section.ParentSection is not null)
                         {
-                            parentInfo = _sectionMapper[section.ParentSection];
+                            _sectionMapper.TryGetValue(section.ParentSection, out parentInfo);
                         }
 
                         MudPageContentSection info =

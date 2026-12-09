@@ -44,18 +44,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            src/Cropper.Blazor/Cropper.Blazor/package-lock.json
+            src/Cropper.Blazor/Cropper.Blazor.Tests/package-lock.json
 
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json', 'src/Cropper.Blazor/Cropper.Blazor.Tests/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
-
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
+      - name: Install npm dependencies (library & tests)
+        run: |
+          (cd src/Cropper.Blazor/Cropper.Blazor && npm ci --prefer-offline --no-audit --no-fund) &
+          pid1=$!
+          (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm ci --prefer-offline --no-audit --no-fund) &
+          pid2=$!
+          wait "$pid1"
+          wait "$pid2"
 
       - name: Run ESLint (library eslint.config.cjs)
         run: npm run lint
@@ -64,10 +65,6 @@ jobs:
       - name: TypeScript type check (library)
         run: npx tsc --noEmit
         working-directory: src/Cropper.Blazor/Cropper.Blazor
-
-      - name: Install TypeScript test dependencies
-        run: npm install --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor.Tests
 
       - name: TypeScript type check (tests)
         run: npx tsc --noEmit

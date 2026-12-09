@@ -75,7 +75,6 @@ namespace Cropper.Blazor.Client.Components.Demo
 
             if (MinAspectRatioValue is not null || MaxAspectRatioValue is not null)
             {
-                ContainerData containerData = await CropperComponent.GetContainerDataAsync();
                 CropBoxData cropBoxData = await CropperComponent.GetCropBoxDataAsync();
 
                 if (cropBoxData.Height > 0)
@@ -87,6 +86,7 @@ namespace Cropper.Blazor.Client.Components.Demo
 
                     if (aspectRatio < lowerAspectRatio || aspectRatio > upperAspectRatio)
                     {
+                        ContainerData containerData = await CropperComponent.GetContainerDataAsync();
                         decimal targetAspectRatio = aspectRatio < lowerAspectRatio
                             ? lowerAspectRatio
                             : upperAspectRatio;

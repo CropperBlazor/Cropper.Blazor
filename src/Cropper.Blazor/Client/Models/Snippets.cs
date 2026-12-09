@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Reflection;
 
 namespace Cropper.Blazor.Client.Models
@@ -5,18 +6,28 @@ namespace Cropper.Blazor.Client.Models
     // this is needed for the copy-to-clipboard feature
     public static partial class Snippets
     {
-        public static string GetCode(string component)
-        {
-            FieldInfo? field = typeof(Snippets).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.GetField)
-                .FirstOrDefault(f => f.Name == component);
+        private static readonly Lazy<FrozenDictionary<string, string>> SnippetsMap = new(BuildSnippetsMap);
 
-            if (field == null)
+        private static FrozenDictionary<string, string> BuildSnippetsMap()
+        {
+            FieldInfo[] fields = typeof(Snippets).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.GetField);
+            Dictionary<string, string> map = new(fields.Length, StringComparer.Ordinal);
+
+            foreach (FieldInfo field in fields)
             {
-                return $"Snippet for component '{component}' not found!";
+                if (field.GetValue(null) is string value)
+                {
+                    map[field.Name] = value;
+                }
             }
 
-            return (string?)field.GetValue(null) ?? string.Empty;
+            return map.ToFrozenDictionary(StringComparer.Ordinal);
         }
+
+        public static string GetCode(string component) =>
+            SnippetsMap.Value.TryGetValue(component, out string? value)
+                ? value
+                : $"Snippet for component '{component}' not found!";
 
         public const string InstallScriptManual = @"<script src=""_content/Cropper.Blazor/cropper.min.js""></script>";
 

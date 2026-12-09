@@ -94,31 +94,50 @@ jobs:
       matrix:
         include:
           - suite: Examples-Net6-Net8-Mvc7
-            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net6_Net8_Mvc7
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net6_To_Net8
+            sdks: |
+              6.0.x
+              7.0.x
+              8.0.x
+              11.0.x
+            tfms: "net6.0 net7.0 net8.0"
           - suite: Examples-Net9-Net11
-            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net9_Net11
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net9_To_Net11
+            sdks: |
+              9.0.x
+              10.0.x
+              11.0.x
+            tfms: "net9.0 net10.0 net11.0"
           - suite: SmartChunking-Net6-Net7
             filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
+            sdks: |
+              6.0.x
+              7.0.x
+              11.0.x
+            tfms: "net6.0 net7.0"
           - suite: SmartChunking-Net8-Net9
             filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
+            sdks: |
+              8.0.x
+              9.0.x
+              11.0.x
+            tfms: "net8.0 net9.0"
           - suite: SmartChunking-Net10-Net11
             filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
+            sdks: |
+              10.0.x
+              11.0.x
+            tfms: "net10.0 net11.0"
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Setup .NET 11, 10, 9, 8, 7, 6
+      - name: Setup .NET SDKs
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            6.0.x
-            7.0.x
-            8.0.x
-            9.0.x
-            10.0.x
-            11.0.x
+          dotnet-version: ${{ matrix.sdks }}
 
       - name: Cache NuGet packages
         uses: actions/cache@v5
@@ -132,18 +151,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "24"
-
-      - name: Cache npm dependencies
-        uses: actions/cache@v5
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-node24-${{ hashFiles('src/Cropper.Blazor/Cropper.Blazor/package.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-node24-
+          cache: 'npm'
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
 
       - name: Install npm dependencies and build assets
         run: |
-          npm install --no-audit --no-fund
+          npm ci --prefer-offline --no-audit --no-fund
           npm run build:debug
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
@@ -152,9 +165,14 @@ jobs:
         working-directory: src/Cropper.Blazor
 
       - name: Build IntegrationTests and Blazor Server Example once
+        env:
+          TARGET_TFMS: ${{ matrix.tfms }}
         run: |
           dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
-          dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -c Debug
+          read -ra tfms <<< "$TARGET_TFMS"
+          for tfm in "${tfms[@]}"; do
+            dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -f "$tfm" -c Debug
+          done
         working-directory: src/Cropper.Blazor
 
       - name: Build MVC Net7 Example once

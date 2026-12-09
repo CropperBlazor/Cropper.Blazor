@@ -1,6 +1,5 @@
 using System.Drawing;
 using Cropper.Blazor.IntegrationTests.Pages;
-using OpenQA.Selenium;
 using Xunit;
 
 namespace Cropper.Blazor.IntegrationTests;
@@ -24,14 +23,14 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
         _page.RunWithDiagnostics(nameof(ElementsPage_RendersDeclarativeAndStandaloneElements_AndControlsWork), () =>
         {
             // arrange
-            DrainBrowserLogs();
+            _page.DrainBrowserLogs();
             _page.Open("/examples/elements");
 
             // assert: declarative, multi-selection declarative, standalone, and custom-template canvases render without collapse
-            WaitForCanvasInContainerReady("elements-declarative-cropper", MinDesktopCanvasWidth);
-            WaitForCanvasInContainerReady("elements-multi-selection-declarative", MinDesktopCanvasWidth, requireSelection: true);
-            WaitForCanvasInContainerReady("elements-standalone-canvas", MinDesktopCanvasWidth);
-            WaitForStandaloneViewerReady();
+            _page.WaitForCanvasInContainerReady("elements-declarative-cropper", MinDesktopCanvasWidth);
+            _page.WaitForCanvasInContainerReady("elements-multi-selection-declarative", MinDesktopCanvasWidth, requireSelection: true);
+            _page.WaitForCanvasInContainerReady("elements-standalone-canvas", MinDesktopCanvasWidth);
+            _page.WaitForStandaloneViewerReady();
 
             // assert: MultiSelectionDeclarativeExample renders 2 selections + 2 indexed CropperViewer previews
             _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
@@ -71,7 +70,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             _page.ClickByTestId("elements-standalone-rotate-btn");
             string rotatedStatus = _fixture.Wait.Until(_ =>
             {
-                string text = ReadTestIdText("elements-standalone-status");
+                string text = _page.ReadTestIdText("elements-standalone-status");
                 return text.Contains('[', StringComparison.Ordinal)
                     && !text.Contains("Waiting for image transform", StringComparison.OrdinalIgnoreCase)
                     ? text
@@ -82,7 +81,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             _page.ClickByTestId("elements-standalone-reset-btn");
             string resetStatus = _fixture.Wait.Until(_ =>
             {
-                string text = ReadTestIdText("elements-standalone-status");
+                string text = _page.ReadTestIdText("elements-standalone-status");
                 return !string.Equals(text, rotatedStatus, StringComparison.Ordinal)
                     && text.Contains('[', StringComparison.Ordinal)
                     ? text
@@ -91,7 +90,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             Assert.NotEqual(rotatedStatus, resetStatus);
 
             _page.ClickByTestId("elements-standalone-center-btn");
-            string centeredStatus = WaitForTestIdTextContains("elements-standalone-status", "x=");
+            string centeredStatus = _page.WaitForTestIdTextContains("elements-standalone-status", "x=");
             Assert.Contains("y=", centeredStatus, StringComparison.OrdinalIgnoreCase);
 
             _page.ClickByTestId("elements-standalone-export-btn");
@@ -102,7 +101,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
                 "return src.startsWith('blob:') && img.complete && img.naturalWidth > 0;"));
 
             // act & assert: changing viewer resize select updates <cropper-viewer> cleanly
-            string selectedResize = SelectNextResizeOption("elements-viewer-resize-select");
+            string selectedResize = _page.SelectNextResizeOption("elements-viewer-resize-select");
             _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
                 "const viewers = Array.from(document.querySelectorAll('cropper-viewer'));" +
                 "const expected = String(arguments[0] ?? '').toLowerCase();" +
@@ -124,18 +123,18 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
         _page.RunWithDiagnostics(nameof(MultiSelectionPage_AddsRemovesExportsAndPreviewsMultipleSelections), () =>
         {
             // arrange
-            DrainBrowserLogs();
+            _page.DrainBrowserLogs();
             _page.Open("/examples/multiselection");
             _page.WaitForInitializedCropper();
 
-            WaitForCountCondition("ms-count", minExclusive: null, minInclusive: 2, exactExpected: null);
-            int initialCount = ReadFirstIntegerFromTestId("ms-count");
+            _page.WaitForCountCondition("ms-count", minExclusive: null, minInclusive: 2, exactExpected: null);
+            int initialCount = _page.ReadFirstIntegerFromTestId("ms-count");
             Assert.True(initialCount >= 2, $"Expected at least 2 initial selections, but got {initialCount}.");
 
             // act & assert: add selection increments count
             _page.ClickByTestId("ms-add-btn");
-            WaitForCountCondition("ms-count", minExclusive: initialCount, minInclusive: null, exactExpected: null);
-            int afterAddCount = ReadFirstIntegerFromTestId("ms-count");
+            _page.WaitForCountCondition("ms-count", minExclusive: initialCount, minInclusive: null, exactExpected: null);
+            int afterAddCount = _page.ReadFirstIntegerFromTestId("ms-count");
             Assert.True(afterAddCount > initialCount, $"Expected selection count to increment above {initialCount}, but got {afterAddCount}.");
 
             // act & assert: toggle shape and export all selections as loaded blob: Object URLs
@@ -152,8 +151,8 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
 
             // act & assert: remove selection decrements count cleanly
             _page.ClickByTestId("ms-remove-btn");
-            WaitForCountCondition("ms-count", minExclusive: null, minInclusive: null, exactExpected: afterAddCount - 1);
-            int afterRemoveCount = ReadFirstIntegerFromTestId("ms-count");
+            _page.WaitForCountCondition("ms-count", minExclusive: null, minInclusive: null, exactExpected: afterAddCount - 1);
+            int afterRemoveCount = _page.ReadFirstIntegerFromTestId("ms-count");
             Assert.Equal(afterAddCount - 1, afterRemoveCount);
 
             _page.AssertNoBlazorError();
@@ -167,7 +166,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
         _page.RunWithDiagnostics(nameof(TransformsPage_ExecutesImageAndCanvasCommands_AndExportsFullCanvas), () =>
         {
             // arrange
-            DrainBrowserLogs();
+            _page.DrainBrowserLogs();
             _page.Open("/examples/transforms");
             _page.WaitForInitializedCropper();
 
@@ -179,9 +178,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
 
             string matrixOutput = _fixture.Wait.Until(_ =>
             {
-                string text = _fixture.ExecuteScript<string>(
-                    "const el = document.querySelector('[data-testid=\"tr-matrix-output\"]');" +
-                    "return el ? (el.textContent ?? '').trim() : '';") ?? string.Empty;
+                string text = _page.ReadTestIdText("tr-matrix-output");
 
                 bool hasNumericValues = _fixture.ExecuteScript<bool>(
                     "const matches = String(arguments[0]).match(/-?\\d+(?:\\.\\d+)?/g);" +
@@ -200,7 +197,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
 
             // act & assert: export full canvas as loaded blob: Object URL
             _page.ClickByTestId("tr-full-canvas-btn");
-            string fullCanvasSrc = WaitForLoadedBlobImageByTestId("tr-full-canvas-img");
+            string fullCanvasSrc = _page.WaitForLoadedBlobImageByTestId("tr-full-canvas-img");
             Assert.StartsWith("blob:", fullCanvasSrc, StringComparison.Ordinal);
 
             _page.AssertNoBlazorError();
@@ -214,22 +211,22 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
         _page.RunWithDiagnostics(nameof(EventsPage_IsolatesMultiInstanceEventsByCorrelationId), () =>
         {
             // arrange
-            DrainBrowserLogs();
+            _page.DrainBrowserLogs();
             _page.Open("/examples/events");
-            WaitForCanvasInContainerReady("ev-cropper-a", minWidth: 100, requireSelection: true);
-            WaitForCanvasInContainerReady("ev-cropper-b", minWidth: 100, requireSelection: true);
+            _page.WaitForCanvasInContainerReady("ev-cropper-a", minWidth: 100, requireSelection: true);
+            _page.WaitForCanvasInContainerReady("ev-cropper-b", minWidth: 100, requireSelection: true);
 
             // act & assert: Cropper A action records correlationId in log A without leaking into log B
             _page.ClickByTestId("ev-action-a-btn");
-            string logA = WaitForTestIdTextContains("ev-log-a", "cropper-a");
+            string logA = _page.WaitForTestIdTextContains("ev-log-a", "cropper-a");
             Assert.Contains("cropper-a", logA, StringComparison.OrdinalIgnoreCase);
 
             // act & assert: Cropper B action records correlationId in log B without leaking into log A
             _page.ClickByTestId("ev-action-b-btn");
-            string logB = WaitForTestIdTextContains("ev-log-b", "cropper-b");
+            string logB = _page.WaitForTestIdTextContains("ev-log-b", "cropper-b");
             Assert.Contains("cropper-b", logB, StringComparison.OrdinalIgnoreCase);
 
-            string finalLogA = ReadTestIdText("ev-log-a");
+            string finalLogA = _page.ReadTestIdText("ev-log-a");
             Assert.DoesNotContain("cropper-b", finalLogA, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("cropper-a", logB, StringComparison.OrdinalIgnoreCase);
 
@@ -244,7 +241,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
         _page.RunWithDiagnostics(nameof(ReplacingExample_ReplaceAndResetButtonSwitchesImageAndResetsSelection), () =>
         {
             // arrange
-            DrainBrowserLogs();
+            _page.DrainBrowserLogs();
             _page.Open("/examples/replacing");
             _page.WaitForInitializedCropper();
             Assert.Contains("Landscape-Color.jpg", _page.GetActiveCropperImageSrc(), StringComparison.OrdinalIgnoreCase);
@@ -274,19 +271,23 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             try
             {
                 // arrange & act: desktop viewport
-                DrainBrowserLogs();
+                _page.DrainBrowserLogs();
                 _fixture.Driver.Manage().Window.Size = new Size(1440, 1200);
                 _page.Open("/api");
                 _page.WaitForText("Cropper Component API");
 
-                // assert: desktop has no horizontal overflow
-                WaitForNoHorizontalOverflow("desktop (1440x1200)");
+                // assert: desktop has no horizontal overflow and Name column is not squished
+                _page.WaitForNoHorizontalOverflow("desktop (1440x1200)");
+                long nameColumnWidth = _page.GetApiNameColumnWidth();
+                Assert.True(
+                    nameColumnWidth >= 180,
+                    $"Expected desktop API Name column width >= 180px to prevent mid-word wrapping, but got {nameColumnWidth}px.");
 
                 // act & assert: mobile viewport (440x956) has no horizontal overflow
                 _fixture.Driver.Manage().Window.Size = new Size(440, 956);
                 _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
                     "return window.innerWidth <= 520;"));
-                WaitForNoHorizontalOverflow("mobile (440x956)");
+                _page.WaitForNoHorizontalOverflow("mobile (440x956)");
 
                 _page.AssertNoBlazorError();
                 _fixture.AssertNoBrowserConsoleErrors();
@@ -296,153 +297,5 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
                 _fixture.Driver.Manage().Window.Size = originalSize;
             }
         });
-    }
-
-    private void DrainBrowserLogs()
-    {
-        try
-        {
-            _ = _fixture.Driver.Manage().Logs.GetLog(LogType.Browser);
-        }
-        catch (WebDriverException)
-        {
-            // Browser log retrieval is optional depending on driver capabilities.
-        }
-    }
-
-    private void WaitForCanvasInContainerReady(string containerTestId, int minWidth, bool requireSelection = false)
-    {
-        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-            "const host = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
-            "if (!host) return false;" +
-            "const canvas = host.matches('cropper-canvas') ? host : host.querySelector('cropper-canvas');" +
-            "if (!canvas) return false;" +
-            "const rect = canvas.getBoundingClientRect();" +
-            "const image = canvas.querySelector('cropper-image');" +
-            "const selection = canvas.querySelector('cropper-selection');" +
-            "const imageReady = !image || image.getBoundingClientRect().height > 0;" +
-            "const selectionReady = arguments[2] ? (!!selection && selection.width > 0 && selection.height > 0) : (!selection || (selection.width > 0 && selection.height > 0));" +
-            "return rect.width > arguments[1] && rect.height > 0 && imageReady && selectionReady;",
-            containerTestId,
-            minWidth,
-            requireSelection));
-    }
-
-    private void WaitForStandaloneViewerReady()
-    {
-        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-            "const viewers = Array.from(document.querySelectorAll('cropper-viewer'));" +
-            "return viewers.some(viewer => {" +
-            "  const rect = viewer.getBoundingClientRect();" +
-            "  return rect.width > 0 && rect.height > 0 && (!viewer.shadowRoot || viewer.shadowRoot.childElementCount > 0);" +
-            "});"));
-    }
-
-    private string SelectNextResizeOption(string selectTestId)
-    {
-        IWebElement host = _fixture.WaitForClickable(By.CssSelector($"[data-testid='{selectTestId}']"));
-        IWebElement selectElement = string.Equals(host.TagName, "select", StringComparison.OrdinalIgnoreCase)
-            ? host
-            : host.FindElement(By.CssSelector("select"));
-
-        _page.ScrollIntoView(selectElement);
-        string currentValue = selectElement.GetAttribute("value") ?? string.Empty;
-
-        string? nextValue = selectElement.FindElements(By.TagName("option"))
-            .Select(option => option.GetAttribute("value") ?? string.Empty)
-            .FirstOrDefault(value => !string.IsNullOrEmpty(value) && !string.Equals(value, currentValue, StringComparison.OrdinalIgnoreCase));
-
-        Assert.False(string.IsNullOrEmpty(nextValue), $"Expected select '{selectTestId}' to have at least one alternate option.");
-        _fixture.ExecuteScript<object?>(
-            "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
-            selectElement,
-            nextValue!);
-        return nextValue!;
-    }
-
-    private void WaitForCountCondition(string testId, int? minExclusive, int? minInclusive, int? exactExpected)
-    {
-        _fixture.Wait.Until(_ =>
-        {
-            string? digits = _fixture.ExecuteScript<string>(
-                "const el = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
-                "const match = el ? (el.textContent ?? '').match(/\\d+/) : null;" +
-                "return match ? match[0] : '';",
-                testId);
-
-            if (!int.TryParse(digits, out int count))
-            {
-                return false;
-            }
-
-            if (exactExpected.HasValue)
-            {
-                return count == exactExpected.Value;
-            }
-
-            if (minExclusive.HasValue)
-            {
-                return count > minExclusive.Value;
-            }
-
-            if (minInclusive.HasValue)
-            {
-                return count >= minInclusive.Value;
-            }
-
-            return true;
-        });
-    }
-
-    private int ReadFirstIntegerFromTestId(string testId)
-    {
-        string digits = _fixture.ExecuteScript<string>(
-            "const el = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
-            "const match = el ? (el.textContent ?? '').match(/\\d+/) : null;" +
-            "return match ? match[0] : '';",
-            testId) ?? string.Empty;
-
-        Assert.True(int.TryParse(digits, out int value), $"Could not parse integer from '[data-testid=\"{testId}\"]'.");
-        return value;
-    }
-
-    private string WaitForLoadedBlobImageByTestId(string imageTestId)
-    {
-        return _fixture.Wait.Until(_ =>
-        {
-            string? src = _fixture.ExecuteScript<string>(
-                "const img = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
-                "if (!img) return '';" +
-                "const value = img.getAttribute('src') ?? '';" +
-                "return value.startsWith('blob:') && img.complete && img.naturalWidth > 0 ? value : '';",
-                imageTestId);
-
-            return string.IsNullOrEmpty(src) ? null : src;
-        })!;
-    }
-
-    private string WaitForTestIdTextContains(string testId, string expectedSubstring)
-    {
-        return _fixture.Wait.Until(_ =>
-        {
-            string text = ReadTestIdText(testId);
-            return text.Contains(expectedSubstring, StringComparison.OrdinalIgnoreCase) ? text : null;
-        })!;
-    }
-
-    private string ReadTestIdText(string testId)
-    {
-        return _fixture.ExecuteScript<string>(
-            "const el = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
-            "return el ? (el.textContent ?? '').trim() : '';",
-            testId) ?? string.Empty;
-    }
-
-    private void WaitForNoHorizontalOverflow(string viewportLabel)
-    {
-        bool noOverflow = _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-            "return document.documentElement.scrollWidth <= window.innerWidth + 2;"));
-
-        Assert.True(noOverflow, $"Expected no horizontal overflow on /api at {viewportLabel}.");
     }
 }
