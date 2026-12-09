@@ -127,14 +127,14 @@ jobs:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: |
-            src/Cropper.Blazor/Cropper.Blazor/package-lock.json
-            src/Cropper.Blazor/Cropper.Blazor.Tests/package-lock.json
+            src/Cropper.Blazor/Cropper.Blazor/package.json
+            src/Cropper.Blazor/Cropper.Blazor.Tests/package.json
 
       - name: Install npm dependencies (library & tests)
         run: |
-          (cd src/Cropper.Blazor/Cropper.Blazor && npm ci --prefer-offline --no-audit --no-fund) &
+          (cd src/Cropper.Blazor/Cropper.Blazor && npm install --prefer-offline --no-audit --no-fund) &
           pid1=$!
-          (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm ci --prefer-offline --no-audit --no-fund) &
+          (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm install --prefer-offline --no-audit --no-fund) &
           pid2=$!
           wait "$pid1"
           wait "$pid2"
@@ -199,10 +199,10 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
 
       - name: Install npm dependencies
-        run: npm ci --prefer-offline --no-audit --no-fund
+        run: npm install --prefer-offline --no-audit --no-fund
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Restore dotnet tool

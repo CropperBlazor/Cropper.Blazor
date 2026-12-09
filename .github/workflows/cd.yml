@@ -55,7 +55,7 @@ jobs:
         with:
           node-version: "24"
           cache: 'npm'
-          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
 
       - name: Install WASM workload, restore .NET dependencies & install npm dependencies
         run: |
@@ -65,7 +65,7 @@ jobs:
             (cd src/Cropper.Blazor/Client && dotnet tool restore)
           ) &
           pid1=$!
-          (cd src/Cropper.Blazor/Cropper.Blazor && npm ci --prefer-offline --no-audit --no-fund) &
+          (cd src/Cropper.Blazor/Cropper.Blazor && npm install --prefer-offline --no-audit --no-fund) &
           pid2=$!
           wait "$pid1"
           wait "$pid2"

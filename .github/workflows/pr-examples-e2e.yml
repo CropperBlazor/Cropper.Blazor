@@ -152,11 +152,11 @@ jobs:
         with:
           node-version: "24"
           cache: 'npm'
-          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
 
       - name: Install npm dependencies and build assets
         run: |
-          npm ci --prefer-offline --no-audit --no-fund
+          npm install --prefer-offline --no-audit --no-fund
           npm run build:debug
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 

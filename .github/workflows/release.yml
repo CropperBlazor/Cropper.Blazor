@@ -61,14 +61,14 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package-lock.json
+          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
 
       - name: Restore .NET & npm dependencies
         working-directory: src/Cropper.Blazor/Cropper.Blazor
         run: |
           dotnet restore &
           pid1=$!
-          npm ci --prefer-offline --no-audit --no-fund &
+          npm install --prefer-offline --no-audit --no-fund &
           pid2=$!
           wait "$pid1"
           wait "$pid2"
