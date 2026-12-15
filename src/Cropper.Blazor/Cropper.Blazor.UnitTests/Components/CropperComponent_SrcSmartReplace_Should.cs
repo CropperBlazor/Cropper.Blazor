@@ -26,8 +26,10 @@ namespace Cropper.Blazor.UnitTests.Components
         public void Should_Freeze_InitialImageSrc_And_Replace_In_Place_When_Src_Changes_After_Init()
         {
             // arrange
+            List<string> parentChangedSrcs = new();
             IRenderedComponent<CropperComponent> cropper = RenderCropper(p => p
-                .Add(c => c.Src, "images/initial.jpg"));
+                .Add(c => c.Src, "images/initial.jpg")
+                .Add(c => c.SrcChanged, EventCallback.Factory.Create<string>(this, url => parentChangedSrcs.Add(url))));
             Guid cropperId = GetCropperId(cropper);
             IElement img = cropper.Find("img");
 
@@ -35,11 +37,18 @@ namespace Cropper.Blazor.UnitTests.Components
             img.TriggerEvent("onload", new ProgressEventArgs());
 
             // act
-            cropper.ReRender(p => p.Add(c => c.Src, "images/updated.jpg"));
-            cropper.ReRender(p => p.Add(c => c.Src, "images/updated.jpg"));
-            cropper.ReRender(p => p.Add(c => c.Src, string.Empty));
+            cropper.ReRender(p => p
+                .Add(c => c.Src, "images/updated.jpg")
+                .Add(c => c.SrcChanged, EventCallback.Factory.Create<string>(this, url => parentChangedSrcs.Add(url))));
+            cropper.ReRender(p => p
+                .Add(c => c.Src, "images/updated.jpg")
+                .Add(c => c.SrcChanged, EventCallback.Factory.Create<string>(this, url => parentChangedSrcs.Add(url))));
+            cropper.ReRender(p => p
+                .Add(c => c.Src, string.Empty)
+                .Add(c => c.SrcChanged, EventCallback.Factory.Create<string>(this, url => parentChangedSrcs.Add(url))));
 
-            // assert
+            // assert: parent-driven Src updates must not bounce SrcChanged back to parent
+            parentChangedSrcs.Should().BeEmpty();
             cropper.Find("img").GetAttribute("src").Should().Be("images/initial.jpg");
             _mockCropperJsInterop.Verify(
                 c => c.InitCropperAsync(
@@ -52,6 +61,14 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockCropperJsInterop.Verify(
                 c => c.ReplaceAsync(cropperId, "images/updated.jpg", It.IsAny<CancellationToken>()),
                 Times.Once());
+
+            // act & assert: disconnect during parameter-driven ReplaceAsync is safely ignored
+            _mockCropperJsInterop
+                .Setup(c => c.ReplaceAsync(cropperId, "images/disconnected.jpg", It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"));
+
+            Action actDisconnected = () => cropper.ReRender(p => p.Add(c => c.Src, "images/disconnected.jpg"));
+            actDisconnected.Should().NotThrow();
         }
 
         [Fact]

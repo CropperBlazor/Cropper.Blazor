@@ -83,6 +83,32 @@ describe("cropperEventHelpers coverage", () => {
       );
     });
 
+    it("clips to an inscribed ellipse in beforeDraw when rounded is true", () => {
+      const callOrder: string[] = [];
+      const ctx = {
+        beginPath: vi.fn(() => callOrder.push("beginPath")),
+        ellipse: vi.fn(() => callOrder.push("ellipse")),
+        clip: vi.fn(() => callOrder.push("clip")),
+        fillStyle: "",
+        fillRect: vi.fn(() => callOrder.push("fillRect")),
+      };
+
+      const drawOpts = getCropperSelectionCanvasOptions({
+        rounded: true,
+        fillColor: "#000",
+      });
+
+      drawOpts.beforeDraw(
+        ctx as unknown as CanvasRenderingContext2D,
+        { width: 100, height: 200 } as HTMLCanvasElement,
+      );
+
+      expect(ctx.beginPath).toHaveBeenCalledTimes(1);
+      expect(ctx.ellipse).toHaveBeenCalledWith(50, 100, 50, 100, 0, 0, Math.PI * 2);
+      expect(ctx.clip).toHaveBeenCalledTimes(1);
+      expect(callOrder).toEqual(["beginPath", "ellipse", "clip", "fillRect"]);
+    });
+
     it("supports explicit width-only and height-only constraints without source context", () => {
       expect(getCropperSelectionCanvasOptions({ width: 320 })).toMatchObject({
         width: 320,

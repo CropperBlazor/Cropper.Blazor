@@ -65,6 +65,12 @@ namespace Cropper.Blazor.Components
                     cropperComponentBase,
                     cancellationToken);
 
+                if (Volatile.Read(ref DisposedState) != 0)
+                {
+                    await DestroySafelyAsync();
+                    return;
+                }
+
                 IsInitialized = true;
                 ActiveSrc = Src;
 

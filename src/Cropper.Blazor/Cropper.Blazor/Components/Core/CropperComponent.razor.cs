@@ -199,7 +199,8 @@ namespace Cropper.Blazor.Components
             if (!string.IsNullOrEmpty(Src) && !string.Equals(Src, ActiveSrc, StringComparison.Ordinal))
             {
                 ActiveSrc = Src;
-                return ReplaceAsync(Src).AsTask();
+                return SafeJsInterop.TryIgnoreDisconnectAsync(
+                    () => CropperJsInterop!.ReplaceAsync(CropperComponentId, Src)).AsTask();
             }
 
             return Task.CompletedTask;

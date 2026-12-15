@@ -191,6 +191,20 @@ export function getCropperSelectionCanvasOptions(
     width,
     height,
     beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
+      if (safeOptions.rounded) {
+        context.beginPath();
+        context.ellipse(
+          canvas.width / 2,
+          canvas.height / 2,
+          canvas.width / 2,
+          canvas.height / 2,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        context.clip();
+      }
+
       if (safeOptions.fillColor) {
         context.fillStyle = safeOptions.fillColor;
         context.fillRect(0, 0, canvas.width, canvas.height);

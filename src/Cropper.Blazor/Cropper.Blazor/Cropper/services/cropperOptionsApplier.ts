@@ -158,6 +158,7 @@ function applyImageOptions(
     CROPPER_DEFAULTS.IMAGE_INITIAL_FIT,
   );
   applyOptionalElementOptions(image, {
+    initialCenterSize: opts.initialCenterSize,
     maxFit: pickOption(opts.maxFit, options.imageMaxFit),
     minFit: pickOption(opts.minFit, options.imageMinFit),
     maxInset: pickOption(opts.maxInset, options.imageMaxInset),
@@ -165,6 +166,7 @@ function applyImageOptions(
     crossorigin: opts.crossOrigin,
     loading: opts.loading,
     decoding: opts.decoding,
+    elementtiming: opts.elementtiming,
     fetchpriority: opts.fetchPriority,
     referrerpolicy: opts.referrerPolicy,
     srcset: opts.srcSet,

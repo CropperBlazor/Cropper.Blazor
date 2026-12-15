@@ -123,12 +123,12 @@
             <SectionHeader Title="Min & Max Zoom Ratio">
                 <Description>
                     You can enforce per-instance minimum and/or maximum zoom ratio limits in Cropper.Blazor v2 by calling
-                    <CodeInline Class="docs-code-warning">cropper.setZoomLimits(cropperComponentId, minZoomRatio, maxZoomRatio)</CodeInline>
-                    via <CodeInline>@nameof(IJSRuntime)</CodeInline>.
+                    <CodeInline Class="docs-code-warning">@(nameof(CropperComponent.SetZoomLimitsAsync))(minZoomRatio, maxZoomRatio)</CodeInline>
+                    on <CodeInline>@nameof(CropperComponent)</CodeInline>.
                     <br>
                     When active, wheel and programmatic zoom operations are clamped automatically for that specific cropper instance.
                     <MudAlert Class="my-3" Severity="Severity.Info">
-                        If the current zoom ratio is outside your newly configured bounds, call <CodeInline>@(nameof(CropperComponent.ZoomToAsync))(...)</CodeInline> to bring the image into range before or after calling <CodeInline>cropper.setZoomLimits</CodeInline>.
+                        If the current zoom ratio is outside your newly configured bounds, call <CodeInline>@(nameof(CropperComponent.ZoomToAsync))(...)</CodeInline> to bring the image into range before or after calling <CodeInline>@nameof(CropperComponent.SetZoomLimitsAsync)</CodeInline>.
                     </MudAlert>
                 </Description>
             </SectionHeader>

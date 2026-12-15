@@ -11,6 +11,17 @@ namespace Cropper.Blazor.Components
 {
     public partial class CropperComponent
     {
+        private static void ValidateSelectionIndex(int selectionIndex)
+        {
+            if (selectionIndex < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(selectionIndex),
+                    selectionIndex,
+                    CropperErrorMessages.InvalidSelectionIndex);
+            }
+        }
+
         private static ValueTask<CroppedCanvasReceiver> InvokeCroppedCanvasReceiverAsync(
             Func<CroppedCanvas, CancellationToken, Task>? onReceive,
             CancellationToken cancellationToken,
@@ -99,6 +110,7 @@ namespace Cropper.Blazor.Components
         /// <param name="onReceive">A callback invoked asynchronously when the <see cref="CroppedCanvas"/> reference is received.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="onError">Optional callback invoked asynchronously when JavaScript reports a canvas processing error.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask{CroppedCanvasReceiver}"/> representing the asynchronous operation to retrieve the selection canvas receiver.</returns>
         public ValueTask<CroppedCanvasReceiver> GetSelectionCanvasByIndexInBackgroundAsync(
             int selectionIndex,
@@ -107,6 +119,8 @@ namespace Cropper.Blazor.Components
             CancellationToken cancellationToken = default,
             Func<ImageProcessingException, Task>? onError = null)
         {
+            ValidateSelectionIndex(selectionIndex);
+
             return InvokeCroppedCanvasReceiverAsync(
                 onReceive,
                 cancellationToken,
@@ -224,12 +238,15 @@ namespace Cropper.Blazor.Components
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a selection canvas.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask{CroppedCanvasReceiver}"/> representing the asynchronous operation to retrieve the selection canvas receiver.</returns>
         public ValueTask<CroppedCanvasReceiver> GetSelectionCanvasByIndexInBackgroundAsync(
             int selectionIndex,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             CancellationToken cancellationToken = default)
         {
+            ValidateSelectionIndex(selectionIndex);
+
             return InvokeCroppedCanvasReceiverAsync(
                 onReceive: null,
                 cancellationToken,
@@ -371,13 +388,7 @@ namespace Cropper.Blazor.Components
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
-            if (selectionIndex < 0)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(selectionIndex),
-                    selectionIndex,
-                    CropperErrorMessages.InvalidSelectionIndex);
-            }
+            ValidateSelectionIndex(selectionIndex);
 
             ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
 

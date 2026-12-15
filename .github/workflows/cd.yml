@@ -1,6 +1,9 @@
 ---
 name: Deploy to GitHub Pages
 
+permissions:
+  contents: read
+
 concurrency:
   group: github-pages
   cancel-in-progress: true

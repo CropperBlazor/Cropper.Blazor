@@ -21,7 +21,7 @@ namespace Cropper.Blazor.Models
             DragMode = Models.DragMode.Crop;
 
             HandleAction = CropperAction.Select;
-            HandlePlain = false;
+            HandlePlain = true;
             MoveHandleAction = CropperAction.Move;
 
             // Define the initial aspect ratio of the crop box

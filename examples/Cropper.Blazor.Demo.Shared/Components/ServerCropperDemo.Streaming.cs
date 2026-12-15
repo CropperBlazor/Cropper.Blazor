@@ -156,6 +156,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             IBrowserFile? imageFile = inputFileChangeEventArgs.File;
             if (imageFile is not null)
             {
+                HasSelectedZeroCopyFile = false;
                 await LoadImportedImageAsync(imageFile, useZeroCopyInput: false);
             }
         }

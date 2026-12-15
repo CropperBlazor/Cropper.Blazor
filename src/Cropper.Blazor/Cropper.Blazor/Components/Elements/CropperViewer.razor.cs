@@ -93,6 +93,7 @@ namespace Cropper.Blazor.Components
         /// <inheritdoc />
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
+            await base.OnAfterRenderAsync(firstRender);
             IsElementRendered = true;
 
             if (IsStandalone)
@@ -193,20 +194,17 @@ namespace Cropper.Blazor.Components
         {
             ICropperJsInterop? cropperJsInterop = CropperJsInterop;
 
-            if (!IsElementRendered || cropperJsInterop is null || !ShouldReinitialize(cropperComponent))
+            if (Volatile.Read(ref DisposedState) != 0
+                || !IsElementRendered
+                || cropperJsInterop is null
+                || CropperState is null
+                || !ShouldReinitialize(cropperComponent))
             {
                 return;
             }
 
-            InitializedCropperComponentId = cropperComponent.CropperComponentId;
-            InitializedCropperStateVersion = CropperState!.Version;
-            InitializedActiveSelectionVersion = ActiveSelectionVersion;
-            InitializedSelectionIndex = SelectionIndex;
-            InitializedResize = Resize;
-            InitializedSlottable = Slottable;
-            InitializedThemeColor = ThemeColor;
-            InitializedHidden = Hidden;
-            InitializedShadowRootMode = ShadowRootMode;
+            int targetStateVersion = CropperState.Version;
+            bool initialized = false;
 
             await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
             {
@@ -227,7 +225,22 @@ namespace Cropper.Blazor.Components
                         viewerOptions,
                         selectionIndex: SelectionIndex);
                 }
+
+                initialized = true;
             });
+
+            if (initialized)
+            {
+                InitializedCropperComponentId = cropperComponent.CropperComponentId;
+                InitializedCropperStateVersion = targetStateVersion;
+                InitializedActiveSelectionVersion = ActiveSelectionVersion;
+                InitializedSelectionIndex = SelectionIndex;
+                InitializedResize = Resize;
+                InitializedSlottable = Slottable;
+                InitializedThemeColor = ThemeColor;
+                InitializedHidden = Hidden;
+                InitializedShadowRootMode = ShadowRootMode;
+            }
         }
     }
 }

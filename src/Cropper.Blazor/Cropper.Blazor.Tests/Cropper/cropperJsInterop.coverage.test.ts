@@ -354,6 +354,18 @@ describe("cropperJsInterop coverage", () => {
 
       cropper.setCropBoxData("id", { left: 1, top: 2, width: 20, height: 30 });
       cropper.setCropBoxData("id", {});
+      instance.selection.aspectRatio = 16 / 9;
+      const changeSpy = vi.spyOn(instance.selection, "$change");
+      cropper.setCropBoxData("id", { left: 10, top: 20, width: null, height: null });
+      expect(changeSpy).toHaveBeenCalledWith(10, 20, expect.any(Number), expect.any(Number), 16 / 9, true);
+      changeSpy.mockRestore();
+
+      const setTransformSpy = vi.spyOn(instance.image, "$setTransform");
+      setTransformSpy.mockClear();
+      cropper.setData("id", { x: 1, y: 2, rotate: null, scaleX: null, scaleY: null });
+      expect(setTransformSpy).not.toHaveBeenCalled();
+      setTransformSpy.mockRestore();
+
       cropper.setData("id", {
         x: 1,
         y: 2,
@@ -1217,6 +1229,10 @@ describe("cropperJsInterop coverage", () => {
         "multi-sel",
         {
           ...options,
+          imageOptions: {
+            elementtiming: "hero-cropper",
+            initialCenterSize: "cover",
+          },
           selectionsOptions: [
             { x: 10, y: 10, width: 50, height: 50, gridOptions: { rows: 5 } },
             { x: 80, y: 80, width: 60, height: 60 },
@@ -1237,6 +1253,8 @@ describe("cropperJsInterop coverage", () => {
           initializeViewer: vi.fn(),
         },
       );
+      expect((instance.image as any).elementtiming).toBe("hero-cropper");
+      expect((instance.image as any).initialCenterSize).toBe("cover");
       expect(instance.selection.x).toBe(10);
       expect(domSelection.x).toBe(120);
 

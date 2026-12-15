@@ -248,6 +248,14 @@ namespace Cropper.Blazor.Components
                         eventType,
                         ElementEventReference,
                         methodName));
+
+                if (Volatile.Read(ref DisposedState) != 0)
+                {
+                    await SafeJsInterop.TryIgnoreDisconnectAsync(
+                        () => cropperJsInterop.UnsubscribeElementEventsAsync(ElementReference, eventType));
+                    return;
+                }
+
                 _subscribedEvents.Add(eventType);
             }
 

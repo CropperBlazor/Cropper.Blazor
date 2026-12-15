@@ -470,10 +470,14 @@ namespace Cropper.Blazor.UnitTests.Components
 
                 // act & assert: validation
                 Func<Task> negativeIndexAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(-1, options);
+                Func<Task> negativeCanvasIndexCallbackAct = async () => await cropperComponent.Instance.GetSelectionCanvasByIndexInBackgroundAsync(-1, options, (_, _) => Task.CompletedTask);
+                Func<Task> negativeCanvasIndexPullAct = async () => await cropperComponent.Instance.GetSelectionCanvasByIndexInBackgroundAsync(-1, options);
                 Func<Task> invalidQualityAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, number: 2f);
                 Func<Task> invalidChunkAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, maximumReceiveChunkSize: 0);
 
                 await negativeIndexAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await negativeCanvasIndexCallbackAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await negativeCanvasIndexPullAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
                 await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
             });

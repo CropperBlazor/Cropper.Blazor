@@ -25,7 +25,7 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
             ["ElementReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference",
             ["DotNetStreamReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetstreamreference",
             ["DotNetObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetobjectreference",
-            ["ErrorEventArgs"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web",
+            ["ErrorEventArgs"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web.erroreventargs",
             ["RenderFragment"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.renderfragment",
             ["MemoryStream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream",
             ["IJSObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference"

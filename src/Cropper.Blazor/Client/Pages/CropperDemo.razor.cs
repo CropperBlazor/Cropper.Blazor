@@ -493,10 +493,30 @@ namespace Cropper.Blazor.Client.Pages
             }
         }
 
-        public Task SetCropperFace(CropperFace cropperFace)
+        public async Task SetCropperFace(CropperFace cropperFace)
         {
             CropperFace = cropperFace;
-            return JSRuntime.TryInvokeVoidAsync("cropper.setSelectionShape", CropperComponent!.CropperComponentId, GetCropperFaceValue(cropperFace)).AsTask();
+            if (CropperComponent is null)
+            {
+                return;
+            }
+
+            try
+            {
+                await CropperComponent.SetSelectionShapeAsync(GetCropperFaceValue(cropperFace));
+            }
+            catch (JSException)
+            {
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
 
         private static string GetCropperFaceValue(CropperFace cropperFace) => cropperFace switch

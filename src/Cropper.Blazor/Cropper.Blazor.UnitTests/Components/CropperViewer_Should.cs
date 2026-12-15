@@ -263,6 +263,57 @@ namespace Cropper.Blazor.UnitTests.Components
             await bareStandaloneViewer.Instance.DisposeAsync();
         }
 
+        [Fact]
+        public async Task Should_Skip_Initialize_When_Disposed_Or_CropperState_Cleared_Mid_Notification()
+        {
+            // arrange: first subscriber disposes the viewer before its handler runs in the multicast snapshot
+            CropperState disposeRaceState = new();
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>();
+            IRenderedComponent<CropperViewer>? disposedViewer = null;
+
+            disposeRaceState.CropperInitialized += async _ =>
+            {
+                if (disposedViewer is not null)
+                {
+                    await disposedViewer.Instance.DisposeAsync();
+                }
+            };
+
+            disposedViewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.CropperState, disposeRaceState));
+
+            // arrange: first subscriber clears CropperState before viewer's handler runs in the multicast snapshot
+            CropperState clearedState = new();
+            IRenderedComponent<CropperViewer>? clearedViewer = null;
+
+            clearedState.CropperInitialized += _ =>
+            {
+                if (clearedViewer is not null)
+                {
+                    clearedViewer.ReRender(parameters => parameters.Add(p => p.CropperState, null));
+                }
+
+                return ValueTask.CompletedTask;
+            };
+
+            clearedViewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.CropperState, clearedState));
+
+            // act
+            await disposeRaceState.NotifyCropperInitializedAsync(cropper.Instance);
+            await clearedState.NotifyCropperInitializedAsync(cropper.Instance);
+
+            // assert
+            _mockCropperJsInterop.Verify(
+                c => c.InitializeViewerAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>()),
+                Times.Never());
+            await clearedViewer.Instance.DisposeAsync();
+        }
+
         private sealed class TestableCropperViewer : CropperViewer
         {
             public TestableCropperViewer(CropperState state)

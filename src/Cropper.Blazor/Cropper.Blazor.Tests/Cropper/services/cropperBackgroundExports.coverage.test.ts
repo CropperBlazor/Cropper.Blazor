@@ -159,6 +159,38 @@ describe("CropperBackgroundExports coverage", () => {
     );
   });
 
+  it("disposes created JSObjectReference when ReceiveCanvasReference throws", async () => {
+    const { exportsHelper } = createHarness();
+    const failingReceiver = createMockCanvasReceiver(async (methodName) => {
+      if (methodName === "ReceiveCanvasReference") {
+        throw new Error("receiver disposed");
+      }
+
+      return undefined;
+    });
+
+    exportsHelper.getCroppedCanvasInBackground("id", {}, failingReceiver);
+    await vi.runAllTimersAsync();
+
+    expect(dotNetGlobal.disposeJSObjectReference).toHaveBeenCalledTimes(1);
+    expect(dotNetGlobal.disposeJSObjectReference).toHaveBeenCalledWith(
+      expect.objectContaining({ __jsObjectId: 1 }),
+    );
+    expect(failingReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleCanvasProcessingError",
+      "receiver disposed",
+    );
+
+    // Also cover environments where DotNet.disposeJSObjectReference is absent
+    const dotNetRecord = (globalThis as unknown as Record<string, Record<string, unknown>>).DotNet;
+    dotNetRecord.disposeJSObjectReference = undefined;
+
+    exportsHelper.getCroppedCanvasInBackground("id", {}, failingReceiver);
+    await vi.runAllTimersAsync();
+
+    expect(dotNetGlobal.disposeJSObjectReference).toHaveBeenCalledTimes(1);
+  });
+
   it("streams images, replaces from stream/input, and exports selection object URLs", async () => {
     const { mockCanvas, replaceFn, exportsHelper } = createHarness();
     const imgReceiver = createMockImageReceiver();

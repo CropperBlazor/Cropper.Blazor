@@ -162,8 +162,7 @@ export class CropperDataInteropCommands {
       width: data.width ?? selection.width,
       height: data.height ?? selection.height,
     });
-    const aspectRatio =
-      data.width !== undefined || data.height !== undefined ? NaN : selection.aspectRatio;
+    const aspectRatio = data.width != null || data.height != null ? NaN : selection.aspectRatio;
 
     if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);
@@ -201,7 +200,7 @@ export class CropperDataInteropCommands {
       true,
     );
 
-    if (data.rotate !== undefined || data.scaleX !== undefined || data.scaleY !== undefined) {
+    if (data.rotate != null || data.scaleX != null || data.scaleY != null) {
       const transform = image.$getTransform();
       const radians =
         ((data.rotate ?? this.getRotationInDegrees(transform)) * Math.PI) / DEGREES_IN_HALF_CIRCLE;

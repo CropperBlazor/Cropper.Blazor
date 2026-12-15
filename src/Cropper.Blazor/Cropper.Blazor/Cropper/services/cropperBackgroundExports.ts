@@ -274,15 +274,21 @@ export class CropperBackgroundExports {
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     scheduleMacrotask(async () => {
+      let jsRef: DotNetTypes.Global.JsObjectReference | undefined;
+
       try {
         const canvas: HTMLCanvasElement = await resolveCanvas();
-        const jsRef: DotNetTypes.Global.JsObjectReference = DotNet.createJSObjectReference(canvas);
+        jsRef = DotNet.createJSObjectReference(canvas);
 
         await dotNetCanvasReceiverRef.invokeMethodAsync(
           CANVAS_RECEIVER_METHODS.RECEIVE_CANVAS,
           jsRef,
         );
       } catch (error) {
+        if (jsRef) {
+          DotNet.disposeJSObjectReference?.(jsRef);
+        }
+
         await safeInvokeError(dotNetCanvasReceiverRef, CANVAS_RECEIVER_METHODS.HANDLE_ERROR, error);
       }
     });

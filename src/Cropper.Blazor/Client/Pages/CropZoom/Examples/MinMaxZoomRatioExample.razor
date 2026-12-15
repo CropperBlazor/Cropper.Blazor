@@ -36,8 +36,6 @@
 </MudGrid>
 
 @code {
-    [Inject] private IJSRuntime? JSRuntime { get; set; }
-
     private CropperComponent? CropperComponentRef = null!;
 
     // Setting up initial dimensions of crop area
@@ -126,7 +124,7 @@
 
         try
         {
-            await JSRuntime!.InvokeVoidAsync("cropper.setZoomLimits", CropperComponentRef.CropperComponentId, MinZoomRatio, MaxZoomRatio);
+            await CropperComponentRef.SetZoomLimitsAsync(MinZoomRatio, MaxZoomRatio);
         }
         catch (JSException)
         {

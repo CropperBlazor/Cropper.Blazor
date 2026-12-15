@@ -399,7 +399,7 @@ namespace Cropper.Blazor.Client.Compiler
                 isComponentContract,
                 publishedContractNames);
 
-            bool showPropertiesDescription = properties.All(p => !string.IsNullOrWhiteSpace(p.DescriptionHtml));
+            bool showPropertiesDescription = properties.Any(p => !string.IsNullOrWhiteSpace(p.DescriptionHtml));
 
             CompiledMethod[] methods = BuildMethods(type, isContract, publishedContractNames);
 
@@ -432,12 +432,12 @@ namespace Cropper.Blazor.Client.Compiler
 
             if (type == typeof(CroppedCanvasReceiver))
             {
-                return ("examples/cropping#pull-based-croppedcanvasreceiver", "See 'Pull-Based CroppedCanvasReceiver' and 'Crop a polygon image' examples.");
+                return ("examples/cropping#pull-based-canvas-receiver", "See 'Pull-Based Canvas Receiver' and 'Crop a polygon image' examples.");
             }
 
             if (type == typeof(ImageReceiver))
             {
-                return ("examples/cropping#zero-copy-object-url-export-revocation", "See 'Zero-Copy Object URL Export', 'Replace image', or 'Rebuild cropper' non-blocking ImageReceiver examples.");
+                return ("examples/cropping#zero-copy-object-url-export", "See 'Zero-Copy Object URL Export', 'Replace image', or 'Rebuild cropper' non-blocking ImageReceiver examples.");
             }
 
             if (type.IsAssignableTo(typeof(IComponent)))
@@ -996,10 +996,10 @@ namespace Cropper.Blazor.Client.Compiler
                 .Replace("<see cref=\"T:Microsoft.JSInterop.DotNetObjectReference\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetobjectreference", "DotNetObjectReference"), StringComparison.Ordinal)
                 .Replace("<see cref=\"T:Microsoft.JSInterop.DotNetStreamReference\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetstreamreference", "DotNetStreamReference"), StringComparison.Ordinal)
                 .Replace("<see cref=\"T:System.Threading.Tasks.ValueTask\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask", "ValueTask"), StringComparison.Ordinal)
-                .Replace("<see cref=\"T:System.Threading.Tasks.ValueTask`1\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask", formattedReturnSignature), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.Tasks.ValueTask`1\" />", formattedReturnSignature, StringComparison.Ordinal)
                 .Replace("<see cref=\"T:System.Threading.Tasks.Task\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task", "Task"), StringComparison.Ordinal)
-                .Replace("<see cref=\"T:System.Threading.Tasks.Task`1\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task", formattedReturnSignature), StringComparison.Ordinal)
-                .Replace("<see cref=\"T:System.Nullable`1\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.nullable-1", formattedReturnSignature), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.Tasks.Task`1\" />", formattedReturnSignature, StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Nullable`1\" />", formattedReturnSignature, StringComparison.Ordinal)
                 .Replace("<see cref=\"T:Cropper.Blazor.Events.JSEventData`1\" />", DocMethodInfoExtensions.FormatTypeLink("api/JSEventData", "JSEventData"), StringComparison.Ordinal)
                 .Replace("<see cref=\"T:System.Threading.CancellationToken\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken", "CancellationToken"), StringComparison.Ordinal);
         }

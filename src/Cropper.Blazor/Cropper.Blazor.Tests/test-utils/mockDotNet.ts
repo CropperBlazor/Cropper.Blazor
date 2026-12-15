@@ -107,6 +107,7 @@ export interface MockDotNetGlobalHandle {
   readonly createJSObjectReference: Mock<
     (jsObject: unknown) => { __jsObjectId: number; value: unknown }
   >;
+  readonly disposeJSObjectReference: Mock<(jsObjectReference: { __jsObjectId: number }) => void>;
   readonly invokeMethodAsync: Mock<
     (assemblyName: string, methodIdentifier: string, ...args: unknown[]) => Promise<unknown>
   >;
@@ -122,15 +123,18 @@ export function installMockDotNetGlobal(): MockDotNetGlobalHandle {
     __jsObjectId: nextObjectId++,
     value: jsObject,
   }));
+  const disposeJSObjectReference = vi.fn();
   const invokeMethodAsync = vi.fn(async () => undefined);
 
   globalRecord.DotNet = {
     createJSObjectReference,
+    disposeJSObjectReference,
     invokeMethodAsync,
   };
 
   return {
     createJSObjectReference,
+    disposeJSObjectReference,
     invokeMethodAsync,
     restore() {
       if (previousDotNet === undefined) {

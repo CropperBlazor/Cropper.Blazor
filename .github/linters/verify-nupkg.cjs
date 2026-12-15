@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const releaseDir = process.argv[2]
@@ -25,10 +26,14 @@ const requiredNupkgEntries = [
   'staticwebassets/cropperJsInterop.d.ts',
   'staticwebassets/cropper-url-image-helper.d.ts',
   'build/Microsoft.AspNetCore.StaticWebAssets.targets',
+  'NuGet_README.md',
+  'LICENSE',
+  'NuGet.png',
   ...netVersions.map((v) => `lib/net${v}/Cropper.Blazor.dll`),
+  ...netVersions.map((v) => `lib/net${v}/Cropper.Blazor.xml`),
 ];
 
-function readZipEntryNames(zipPath) {
+function readZipEntries(zipPath) {
   const buf = fs.readFileSync(zipPath);
   const minEocdSize = 22;
   const maxSearchStart = Math.max(0, buf.length - 65557);
@@ -53,25 +58,50 @@ function readZipEntryNames(zipPath) {
     throw new Error(`Corrupt ZIP central directory bounds in ${zipPath}`);
   }
 
-  const entries = [];
+  const entries = new Map();
   let offset = cdOffset;
   while (offset < cdEnd) {
     if (buf.readUInt32LE(offset) !== 0x02014b50) {
       throw new Error(`Invalid ZIP central directory header at byte ${offset} in ${zipPath}`);
     }
 
+    const compressionMethod = buf.readUInt16LE(offset + 10);
+    const compressedSize = buf.readUInt32LE(offset + 20);
     const nameLen = buf.readUInt16LE(offset + 28);
     const extraLen = buf.readUInt16LE(offset + 30);
     const commentLen = buf.readUInt16LE(offset + 32);
+    const localHeaderOffset = buf.readUInt32LE(offset + 42);
     const name = buf
       .toString('utf8', offset + 46, offset + 46 + nameLen)
       .replace(/\\/g, '/');
 
-    entries.push(name);
+    entries.set(name, { compressionMethod, compressedSize, localHeaderOffset });
     offset += 46 + nameLen + extraLen + commentLen;
   }
 
-  return entries;
+  return { buf, entries };
+}
+
+function readZipEntryContent(buf, entryName, meta) {
+  const { compressionMethod, compressedSize, localHeaderOffset } = meta;
+  if (buf.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+    throw new Error(`Invalid ZIP local file header for ${entryName}`);
+  }
+
+  const localNameLen = buf.readUInt16LE(localHeaderOffset + 26);
+  const localExtraLen = buf.readUInt16LE(localHeaderOffset + 28);
+  const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+  const compressedSlice = buf.subarray(dataStart, dataStart + compressedSize);
+
+  if (compressionMethod === 0) {
+    return compressedSlice.toString('utf8');
+  }
+
+  if (compressionMethod === 8) {
+    return zlib.inflateRawSync(compressedSlice).toString('utf8');
+  }
+
+  throw new Error(`Unsupported ZIP compression method ${compressionMethod} for ${entryName}`);
 }
 
 const errors = [];
@@ -108,19 +138,29 @@ if (!fs.existsSync(releaseDir)) {
     errors.push(`NuGet package not found in ${releaseDir}.`);
   } else {
     const nupkgPath = path.join(releaseDir, nupkgFile);
-    const entrySet = new Set(readZipEntryNames(nupkgPath));
+    const { buf, entries } = readZipEntries(nupkgPath);
 
     for (const required of requiredNupkgEntries) {
-      if (!entrySet.has(required)) {
+      if (!entries.has(required)) {
         errors.push(`Missing expected NuGet entry: ${required}`);
       }
     }
 
-    const unexpectedMaps = Array.from(entrySet).filter((entry) =>
+    const unexpectedMaps = Array.from(entries.keys()).filter((entry) =>
       /^staticwebassets\/.*\.map$/i.test(entry),
     );
     for (const mapEntry of unexpectedMaps) {
       errors.push(`Unexpected source map file found in NuGet staticwebassets/: ${mapEntry}`);
+    }
+
+    const minJsEntries = Array.from(entries.entries()).filter(([entry]) =>
+      /^staticwebassets\/cropper.*\.min\.js$/i.test(entry),
+    );
+    for (const [entryName, meta] of minJsEntries) {
+      const content = readZipEntryContent(buf, entryName, meta);
+      if (content.includes('//# sourceMappingURL=data:')) {
+        errors.push(`Inline data-URI source map found in NuGet entry: ${entryName}`);
+      }
     }
 
     if (errors.length === 0) {

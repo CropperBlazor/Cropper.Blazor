@@ -1,6 +1,6 @@
 function reportHelperImageError (dotNetImageReceiverRef, error) {
   const message = error instanceof Error ? error.message : String(error)
-  return dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)
+  return dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() => undefined)
 }
 
 function createEllipseCanvas (sourceCanvas) {
@@ -67,11 +67,16 @@ function streamCanvasResult (canvas, dotNetImageReceiverRef, maximumReceiveChunk
 
       if (asObjectUrl) {
         const objectUrl = URL.createObjectURL(blob)
-        await window.cropperUrlImageHelper.sendTextToImageReceiver(
-          objectUrl,
-          dotNetImageReceiverRef,
-          maximumReceiveChunkSize
-        )
+        try {
+          await window.cropperUrlImageHelper.sendTextToImageReceiver(
+            objectUrl,
+            dotNetImageReceiverRef,
+            maximumReceiveChunkSize
+          )
+        } catch (sendError) {
+          URL.revokeObjectURL(objectUrl)
+          throw sendError
+        }
       } else {
         await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
       }

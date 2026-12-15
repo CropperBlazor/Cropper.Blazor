@@ -72,7 +72,7 @@ namespace Cropper.Blazor.Client.Models
             ";
 
         public const string MinMaxZoomRatio_Script = @"
-            await JSRuntime.InvokeVoidAsync(""cropper.setZoomLimits"", cropperComponent.CropperComponentId, minZoomRatio, maxZoomRatio);
+            await cropperComponent.SetZoomLimitsAsync(minZoomRatio, maxZoomRatio);
             ";
 
         public const string BackgroundCropRoundImage_Script = @"<script>
@@ -109,18 +109,23 @@ window.getEllipseImageObjectUrlInBackground = (sourceCanvas, dotNetImageReceiver
                     }
 
                     const objectUrl = URL.createObjectURL(blob);
-                    await window.cropperUrlImageHelper.sendTextToImageReceiver(
-                        objectUrl,
-                        dotNetImageReceiverRef,
-                        maximumReceiveChunkSize);
+                    try {
+                        await window.cropperUrlImageHelper.sendTextToImageReceiver(
+                            objectUrl,
+                            dotNetImageReceiverRef,
+                            maximumReceiveChunkSize);
+                    } catch (sendError) {
+                        URL.revokeObjectURL(objectUrl);
+                        throw sendError;
+                    }
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);
-                    await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message);
+                    await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() => undefined);
                 }
             }, 'image/png', 1);
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message);
+            void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() => undefined);
         }
     }, 0);
 };
@@ -161,18 +166,23 @@ window.getPolygonImageObjectUrlInBackground = (sourceCanvas, path, dotNetImageRe
                     }
 
                     const objectUrl = URL.createObjectURL(blob);
-                    await window.cropperUrlImageHelper.sendTextToImageReceiver(
-                        objectUrl,
-                        dotNetImageReceiverRef,
-                        maximumReceiveChunkSize);
+                    try {
+                        await window.cropperUrlImageHelper.sendTextToImageReceiver(
+                            objectUrl,
+                            dotNetImageReceiverRef,
+                            maximumReceiveChunkSize);
+                    } catch (sendError) {
+                        URL.revokeObjectURL(objectUrl);
+                        throw sendError;
+                    }
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);
-                    await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message);
+                    await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() => undefined);
                 }
             }, 'image/png', 1);
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message);
+            void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() => undefined);
         }
     }, 0);
 };

@@ -10,6 +10,7 @@ namespace Cropper.Blazor.Components
     /// </summary>
     public abstract class CropperReceiverBase : IDisposable
     {
+        private readonly object _lifecycleLock = new();
         private CancellationTokenRegistration CancellationRegistration;
         private Action? OnCompleted;
         private int CanceledState;
@@ -54,9 +55,13 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Cancel()
         {
-            if (Interlocked.Exchange(ref CanceledState, 1) == 0)
+            lock (_lifecycleLock)
             {
-                OnCanceled();
+                if (CanceledState == 0)
+                {
+                    Volatile.Write(ref CanceledState, 1);
+                    OnCanceled();
+                }
             }
 
             ReleaseInteropResources();

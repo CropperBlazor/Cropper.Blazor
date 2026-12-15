@@ -45,8 +45,7 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
         public static IEnumerable<PropertyInfo> GetPropertyInfos(this Type type) => type.GetProperties(
                 BindingFlags.Instance |
                 BindingFlags.Static |
-                BindingFlags.Public |
-                BindingFlags.NonPublic);
+                BindingFlags.Public);
 
         /// <summary>Gets the file path of an assembly.</summary>
         /// <param name="assembly">The assembly to get the file path of.</param>

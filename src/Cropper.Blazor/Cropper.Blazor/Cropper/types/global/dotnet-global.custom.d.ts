@@ -11,6 +11,8 @@ export namespace CropperBlazor.Global {
     ): Promise<T>;
 
     createJSObjectReference(jsObject: unknown): JsObjectReference;
+
+    disposeJSObjectReference?(jsObjectReference: JsObjectReference): void;
   }
 
   interface DotNetStreamReference {

@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Events.ZoomEvent;
 using Cropper.Blazor.Models;
@@ -42,8 +41,6 @@ namespace Cropper.Blazor.Client.Components.Demo
                 InvokeAsync(ApplyZoomRulesForCropperAsync);
             }
         }
-
-        [Inject] private IJSRuntime? JSRuntime { get; set; }
 
         private decimal? OldRatio { get; set; } = null;
 
@@ -120,9 +117,24 @@ namespace Cropper.Blazor.Client.Components.Demo
             }
         }
 
-        private Task SafeSetZoomLimitsAsync(decimal? min, decimal? max)
+        private async Task SafeSetZoomLimitsAsync(decimal? min, decimal? max)
         {
-            return JSRuntime.TryInvokeVoidAsync("cropper.setZoomLimits", CropperComponent.CropperComponentId, min, max).AsTask();
+            try
+            {
+                await CropperComponent.SetZoomLimitsAsync(min, max);
+            }
+            catch (JSException)
+            {
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
     }
 }

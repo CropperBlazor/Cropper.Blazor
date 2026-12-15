@@ -118,5 +118,38 @@ namespace Cropper.Blazor.UnitTests.Components
 
             await actInit.Should().NotThrowAsync();
         }
+
+        [Fact]
+        public async Task InitCropperAsync_Should_Destroy_Js_Instance_When_Disposed_During_Init()
+        {
+            // arrange
+            TaskCompletionSource initGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            CropperState state = new();
+
+            _mockCropperJsInterop
+                .Setup(c => c.InitCropperAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Microsoft.AspNetCore.Components.ElementReference>(),
+                    It.IsAny<Cropper.Blazor.Models.Options>(),
+                    It.IsAny<DotNetObjectReference<Cropper.Blazor.Base.ICropperComponentBase>>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns(() => new ValueTask(initGate.Task));
+
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper(p => p
+                .Add(c => c.CropperState, state));
+            Guid cropperComponentId = GetCropperId(cropperComponent);
+
+            // act: start InitCropperAsync, dispose while in-flight, then allow JS init to finish
+            ValueTask initTask = cropperComponent.Instance.InitCropperAsync();
+            await cropperComponent.Instance.DisposeAsync();
+            initGate.SetResult();
+            await initTask;
+
+            // assert: post-init guard destroys the newly created JS instance and skips state notification
+            state.CropperComponent.Should().BeNull();
+            _mockCropperJsInterop.Verify(
+                c => c.DestroyAsync(cropperComponentId, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+        }
     }
 }
