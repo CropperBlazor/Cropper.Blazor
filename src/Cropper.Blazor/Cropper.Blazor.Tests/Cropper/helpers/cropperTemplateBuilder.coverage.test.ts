@@ -14,7 +14,7 @@ import {
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder";
 
 describe("cropperTemplateBuilder coverage", () => {
-  describe("action and attribute helpers", () => {
+  // --- action and attribute helpers ---
     it("resolves canvas drag actions and selection move actions", () => {
       expect(getCanvasAction("crop")).toBe(ACTION_SELECT);
       expect(getCanvasAction(ACTION_SELECT)).toBe(ACTION_SELECT);
@@ -52,9 +52,8 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(getResizeHandles({ cropBoxResizable: false } as any)).toBe("");
       expect(resizeHandleAttributes({ resizeHandleHidden: true } as any)).toContain("hidden");
     });
-  });
 
-  describe("buildCropperTemplate", () => {
+  // --- buildCropperTemplate ---
     it("builds default template when options are null or empty", () => {
       expect(buildCropperTemplate(null)).toContain("<cropper-canvas");
 
@@ -232,5 +231,4 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(multiTpl).toContain('rows="4"');
       expect(multiTpl).toContain('theme-color="#abc"');
     });
-  });
 });

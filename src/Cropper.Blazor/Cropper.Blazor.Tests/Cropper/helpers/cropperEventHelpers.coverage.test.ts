@@ -19,7 +19,7 @@ describe("cropperEventHelpers coverage", () => {
     vi.restoreAllMocks();
   });
 
-  describe("numeric & geometry helpers", () => {
+  // --- numeric & geometry helpers ---
     it("clamps values against optional min/max bounds", () => {
       expect(clamp(undefined, 1, 10)).toBeUndefined();
       expect(clamp(5, 10, 20)).toBe(10);
@@ -40,9 +40,8 @@ describe("cropperEventHelpers coverage", () => {
         y: 2,
       });
     });
-  });
 
-  describe("getCropperSelectionCanvasOptions", () => {
+  // --- getCropperSelectionCanvasOptions ---
     it("applies clamped dimensions and beforeDraw fill/smoothing options", () => {
       const ctx = {
         fillStyle: "",
@@ -194,9 +193,8 @@ describe("cropperEventHelpers coverage", () => {
         height: undefined,
       });
     });
-  });
 
-  describe("event normalization and serialization", () => {
+  // --- event normalization and serialization ---
     it("maps Cropper.js v2 DOM events to legacy event names", () => {
       const synthetic = getSyntheticEvent("change") as CustomEvent;
       expect(synthetic.type).toBe("change");
@@ -279,5 +277,4 @@ describe("cropperEventHelpers coverage", () => {
       expect(synthData.type).toBe("ready");
       expect(synthData.correlationId).toBe("corr-3");
     });
-  });
 });

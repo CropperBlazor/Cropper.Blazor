@@ -63,7 +63,7 @@ describe("cropperJsInterop coverage", () => {
     return state.instances[state.instances.length - 1]!;
   }
 
-  describe("initialization and v2 options", () => {
+  // --- initialization and v2 options ---
     it("registers cropper globals on window", async () => {
       await import("../../Cropper.Blazor/Cropper/cropperJsInterop.js");
 
@@ -266,9 +266,8 @@ describe("cropperJsInterop coverage", () => {
       expect(shade.$change).toHaveBeenCalledWith(0, 0, 0, 0);
       cropper.destroy("v231");
     });
-  });
 
-  describe("data, selection, and transform commands", () => {
+  // --- data, selection, and transform commands ---
     it("executes data commands, selection management, and image transformations", async () => {
       const cropper = await createDecorator();
       cropper.initCropper("id", createAttachedImageElement(), {} as any);
@@ -428,9 +427,8 @@ describe("cropperJsInterop coverage", () => {
         cropper.initCropper("bad-options", createAttachedImageElement(), null as any),
       ).toThrow("Parameter 'optionsImage' must not be null");
     });
-  });
 
-  describe("background canvas, streaming, and image replacement exports", () => {
+  // --- background canvas, streaming, and image replacement exports ---
     it("executes background canvas exports, chunked streaming, and object URL error paths", async () => {
       vi.useFakeTimers();
       const cropper = await createDecorator();
@@ -662,9 +660,8 @@ describe("cropperJsInterop coverage", () => {
         objectUrls.restore();
       }
     });
-  });
 
-  describe("events, zoom limits, correlation routing, and rAF coalescing", () => {
+  // --- events, zoom limits, correlation routing, and rAF coalescing ---
     it("executes zoom limits, event serialization, and destroy cleanup", async () => {
       const cropper = await createDecorator();
       const dotNet = createMockCropperComponentReceiver();
@@ -942,9 +939,8 @@ describe("cropperJsInterop coverage", () => {
         raf.restore();
       }
     });
-  });
 
-  describe("viewers, previews, and error handling", () => {
+  // --- viewers, previews, and error handling ---
     it("handles viewers, preview inputs, indexed viewer branches, errors, and destroy", async () => {
       const cropper = await createDecorator();
       const image = createAttachedImageElement();
@@ -1401,5 +1397,4 @@ describe("cropperJsInterop coverage", () => {
 
       cropper.destroy("custom-tpl");
     });
-  });
 });

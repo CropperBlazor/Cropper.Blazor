@@ -42,12 +42,6 @@ updates:
       default-days: 7
     open-pull-requests-limit: 100
     ignore:
-      - dependency-name: "dts-bundle-generator"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "eslint-plugin-n"
-        update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
     groups:

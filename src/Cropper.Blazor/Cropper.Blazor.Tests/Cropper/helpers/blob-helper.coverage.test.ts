@@ -4,7 +4,7 @@ import { createMockImageReceiver } from "../../test-utils/mockDotNet";
 import { createStreamableBlob, createTrackedReadableStream } from "../../test-utils/mockStreams";
 
 describe("blob-helper coverage", () => {
-  describe("calculateSmartChunkSize", () => {
+  // --- calculateSmartChunkSize ---
     it("rejects non-positive and non-finite maximum chunk sizes", () => {
       for (const invalidSize of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
         expect(() => CropperBlazor.Helpers.calculateSmartChunkSize(10, invalidSize)).toThrow(
@@ -24,9 +24,8 @@ describe("blob-helper coverage", () => {
       expect(CropperBlazor.Helpers.calculateSmartChunkSize(65536, 32768)).toBe(24384);
       expect(CropperBlazor.Helpers.calculateSmartChunkSize(2, 100)).toBe(2);
     });
-  });
 
-  describe("sendUint8ArrayChunks", () => {
+  // --- sendUint8ArrayChunks ---
     it("validates maximumReceiveChunkSize and sends empty, unchunked, and chunked payloads", async () => {
       const receiver = createMockImageReceiver();
 
@@ -81,9 +80,8 @@ describe("blob-helper coverage", () => {
         await CropperBlazor.Helpers.sendUint8ArrayChunks(new Uint8Array([1, 2]), receiver),
       ).toBe(false);
     });
-  });
 
-  describe("sendSingleChunkAndComplete", () => {
+  // --- sendSingleChunkAndComplete ---
     it("delivers single-chunk payloads in 1 RTT and handles cancellation", async () => {
       const receiver = createMockImageReceiver();
 
@@ -134,9 +132,8 @@ describe("blob-helper coverage", () => {
       ).toBe(false);
       expect(receiver.invokeMethodAsync).not.toHaveBeenCalledWith("CompleteImageTransfer");
     });
-  });
 
-  describe("readBlobInChunks", () => {
+  // --- readBlobInChunks ---
     it("throws for invalid blob, receiver, or maximumReceiveChunkSize arguments", async () => {
       const blob = createStreamableBlob(new Uint8Array([1]));
       const receiver = createMockImageReceiver();
@@ -275,5 +272,4 @@ describe("blob-helper coverage", () => {
         "signalr frame failure",
       );
     });
-  });
 });

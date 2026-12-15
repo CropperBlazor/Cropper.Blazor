@@ -14,7 +14,6 @@
     "target": "es2020",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "baseUrl": ".",
     "types": [ "node" ],
     "lib": [ "es2020", "dom" ],
     "preserveConstEnums": true,

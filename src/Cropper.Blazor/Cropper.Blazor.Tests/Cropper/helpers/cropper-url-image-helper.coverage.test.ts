@@ -18,7 +18,7 @@ describe("CropperUrlImageHelper coverage", () => {
     vi.restoreAllMocks();
   });
 
-  describe("getImageUsingStreaming", () => {
+  // --- getImageUsingStreaming ---
     it("creates object URL from ReadableStream via native Response.blob() and fallback reader", async () => {
       const stream = createMockStreamReference([
         new Uint8Array([1, 2]),
@@ -58,9 +58,8 @@ describe("CropperUrlImageHelper coverage", () => {
       expect(objectUrls.createObjectURL).toHaveBeenCalledOnce();
       expect(objectUrls.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     });
-  });
 
-  describe("getObjectUrlFromInputElement", () => {
+  // --- getObjectUrlFromInputElement ---
     it("creates zero-copy object URL directly from input file element", () => {
       const file = new File(["img"], "sample.png", { type: "image/png" });
       const input = { files: [file] } as unknown as HTMLInputElement;
@@ -88,9 +87,8 @@ describe("CropperUrlImageHelper coverage", () => {
         ),
       ).toThrow("No file was found at index 0.");
     });
-  });
 
-  describe("background streaming & input transfers", () => {
+  // --- background streaming & input transfers ---
     it("streams UTF-8 object URL in 1 RTT and revokes orphaned blob on cancel or send error", async () => {
       vi.useFakeTimers();
       const stream = createMockStreamReference([new Uint8Array([4, 5, 6])]);
@@ -281,9 +279,8 @@ describe("CropperUrlImageHelper coverage", () => {
         "A valid file input element with selected files is required.",
       );
     });
-  });
 
-  describe("object URL revocation", () => {
+  // --- object URL revocation ---
     it("revokes only blob object URLs case-insensitively and ignores non-blob URLs", async () => {
       vi.useFakeTimers();
       const helper = new CropperBlazor.Helpers.CropperUrlImageHelper();
@@ -329,5 +326,4 @@ describe("CropperUrlImageHelper coverage", () => {
       await vi.runAllTimersAsync();
       expect(objectUrls.revokeObjectURL).toHaveBeenCalledTimes(2);
     });
-  });
 });
