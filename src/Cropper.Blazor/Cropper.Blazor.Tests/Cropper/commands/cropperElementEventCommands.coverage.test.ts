@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { CropperElementEventCommands, requireElement } from "./cropperElementEventCommands";
-import { INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
+import { CropperElementEventCommands, requireElement } from "../../../Cropper.Blazor/Cropper/commands/cropperElementEventCommands";
+import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
 
 describe("CropperElementEventCommands coverage", () => {
   it("throws when target element is null", async () => {

@@ -56,5 +56,21 @@ namespace Cropper.Blazor.Services
                 selectionIndex,
                 viewerOptions);
         }
+
+        /// <summary>
+        /// Synchronizes a standalone <c>&lt;cropper-viewer&gt;</c> custom element with its target <c>selection</c> selector and current attributes.
+        /// </summary>
+        /// <param name="viewerElement">Reference to the standalone <c>&lt;cropper-viewer&gt;</c> element.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask{TResult}"/> returning <see langword="true"/> when the target selection was found and synchronized; otherwise <see langword="false"/>.</returns>
+        public ValueTask<bool> SyncStandaloneViewerAsync(
+            [NotNull] ElementReference viewerElement,
+            CancellationToken cancellationToken = default)
+        {
+            return InvokeModuleAsync<bool>(
+                CropperJsInteropMethods.SyncStandaloneViewer,
+                cancellationToken,
+                viewerElement);
+        }
     }
 }

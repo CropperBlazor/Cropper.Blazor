@@ -3,7 +3,7 @@ import { CropperViewerInteropCommands } from "../../Cropper.Blazor/Cropper/comma
 import {
   createMockCropperSelection,
   type MockCropperViewer,
-} from "../../Cropper.Blazor/test-utils/mockCropperJs";
+} from "../test-utils/mockCropperJs";
 
 describe("cropper viewer interop behavior", () => {
   function createSelection(id = "selection-1") {
@@ -213,5 +213,133 @@ describe("cropper viewer interop behavior", () => {
 
     expect(host.querySelector("cropper-viewer")).toBe(viewer);
     expect(viewer.renderedSelection).toBe(selection);
+  });
+
+  it("clears stale inline resize styles when bound viewer resize option changes", () => {
+    const host = document.createElement("div");
+    const selection = createSelection();
+    const commands = new CropperViewerInteropCommands(
+      () => ({ selection }) as any,
+      new WeakMap(),
+    );
+
+    commands.initializeViewer("cropper-id", host, null, { resize: "both" });
+    const viewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+    const renderSpy = vi.fn();
+    viewer.$render = renderSpy;
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+
+    commands.initializeViewer("cropper-id", host, null, { resize: "vertical" });
+
+    expect(viewer.getAttribute("resize")).toBe("vertical");
+    expect(viewer.style.width).toBe("");
+    expect(viewer.style.height).toBe("168px");
+    expect(renderSpy).toHaveBeenCalledWith(selection);
+  });
+
+  it("syncs standalone cropper-viewer by reconnecting when unbound and re-rendering when bound", () => {
+    const commands = new CropperViewerInteropCommands(() => undefined, new WeakMap());
+
+    // Guard branches: null element, missing selection attribute, invalid CSS selector, missing target
+    expect(commands.syncStandaloneViewer(null)).toBe(false);
+
+    const viewerWithoutSelection = document.createElement("cropper-viewer");
+    expect(commands.syncStandaloneViewer(viewerWithoutSelection)).toBe(false);
+
+    const viewerWithInvalidSelector = document.createElement("cropper-viewer");
+    viewerWithInvalidSelector.setAttribute("selection", "###invalid");
+    expect(commands.syncStandaloneViewer(viewerWithInvalidSelector)).toBe(false);
+
+    const viewerWithMissingTarget = document.createElement("cropper-viewer");
+    viewerWithMissingTarget.setAttribute("selection", "#does-not-exist");
+    expect(commands.syncStandaloneViewer(viewerWithMissingTarget)).toBe(false);
+
+    // Target selection in DOM
+    const targetSelection = createSelection("standalone-sync-selection");
+    document.body.appendChild(targetSelection);
+
+    // Detached viewer (no parentNode) when unbound
+    const detachedViewer = document.createElement("cropper-viewer") as MockCropperViewer;
+    detachedViewer.setAttribute("selection", "#standalone-sync-selection");
+    expect(commands.syncStandaloneViewer(detachedViewer)).toBe(false);
+
+    // Attached unbound viewer -> removed and reinserted before nextSibling
+    const container = document.createElement("div");
+    const viewer = document.createElement("cropper-viewer") as MockCropperViewer;
+    const sibling = document.createElement("span");
+    viewer.setAttribute("selection", "#standalone-sync-selection");
+    container.appendChild(viewer);
+    container.appendChild(sibling);
+    const removeSpy = vi.spyOn(container, "removeChild");
+    const insertSpy = vi.spyOn(container, "insertBefore");
+
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+
+    expect(removeSpy).toHaveBeenCalledWith(viewer);
+    expect(insertSpy).toHaveBeenCalledWith(viewer, sibling);
+    expect(container.firstChild).toBe(viewer);
+    expect(viewer.nextSibling).toBe(sibling);
+
+    // Already bound viewer -> clears stale resize inline styles and calls $render(targetSelection)
+    removeSpy.mockClear();
+    insertSpy.mockClear();
+    const renderSpy = vi.fn();
+    (
+      viewer as unknown as {
+        $selection: unknown;
+        $sourceImage: unknown;
+        $render: typeof renderSpy;
+      }
+    ).$selection = targetSelection;
+    (viewer as unknown as { $sourceImage: unknown }).$sourceImage =
+      document.createElement("cropper-image");
+    (viewer as unknown as { $render: typeof renderSpy }).$render = renderSpy;
+
+    // No resize attribute -> preserves both inline dimensions
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+    expect(viewer.style.width).toBe("168px");
+    expect(viewer.style.height).toBe("168px");
+
+    // resize="vertical" -> clears stale inline width
+    viewer.setAttribute("resize", "vertical");
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+    expect(viewer.style.width).toBe("");
+    expect(viewer.style.height).toBe("168px");
+
+    // resize="horizontal" without CSS height (clientHeight === 0) -> restores previous inline height to avoid 0x0 collapse
+    viewer.setAttribute("resize", "horizontal");
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+    expect(viewer.style.width).toBe("168px");
+    expect(viewer.style.height).toBe("168px");
+
+    // resize="horizontal" with CSS height (clientHeight > 0) -> clears stale inline height
+    Object.defineProperty(viewer, "clientHeight", { value: 120, configurable: true });
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+    expect(viewer.style.width).toBe("168px");
+    expect(viewer.style.height).toBe("");
+
+    // resize="none" with CSS height -> clears both stale inline dimensions
+    viewer.setAttribute("resize", "none");
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+    expect(viewer.style.width).toBe("");
+    expect(viewer.style.height).toBe("");
+
+    expect(removeSpy).not.toHaveBeenCalled();
+    expect(insertSpy).not.toHaveBeenCalled();
+    expect(renderSpy).toHaveBeenCalledTimes(5);
+    expect(renderSpy).toHaveBeenLastCalledWith(targetSelection);
+
+    targetSelection.remove();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { CropperElementInteropCommands } from "./cropperElementInteropCommands";
-import { INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
+import { CropperElementInteropCommands } from "../../../Cropper.Blazor/Cropper/commands/cropperElementInteropCommands";
+import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
 import { createMockCanvasReceiver, createMockImageReceiver } from "../../test-utils/mockDotNet";
 
 describe("CropperElementInteropCommands coverage", () => {

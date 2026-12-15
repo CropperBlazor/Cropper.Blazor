@@ -21,7 +21,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
         new CssBuilder("docs-section-content")
             .AddClass($"outlined", Outlined && ChildContent != null)
             .AddClass($"darken", DarkenBackground)
-            .AddClass("show-code", HasCode && ShowCode)
+            .AddClass("show-code", HasCode && IsCodeVisible)
             .AddClass(Class)
             .Build();
 
@@ -43,7 +43,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
     protected string SourceClassName =>
         new CssBuilder("docs-section-source")
             .AddClass($"outlined", Outlined && ChildContent != null)
-            .AddClass("show-code", HasCode && ShowCode)
+            .AddClass("show-code", HasCode && IsCodeVisible)
             .AddClass(ShowCodeClass)
             .Build();
 
@@ -62,12 +62,13 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
     [Parameter] public bool IsOnlySingleSectionCode { get; set; } = false;
 
     private bool HasCode;
+    private bool IsCodeVisible = true;
+    private bool PreviousShowCode = true;
     public string ActiveCode = string.Empty;
 
     private bool IsVerticalAlign = false;
     private string? CachedCodeKey;
     private string? CachedHighLight;
-    private bool CachedIsOnlySingleSectionCode;
     private MarkupString CachedCodeMarkup;
 
     Guid IBrowserViewportObserver.Id { get; } = Guid.NewGuid();
@@ -100,15 +101,27 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 
     protected override void OnParametersSet()
     {
+        if (ShowCode != PreviousShowCode)
+        {
+            PreviousShowCode = ShowCode;
+            IsCodeVisible = ShowCode;
+        }
+
         if (Codes != null && Codes.Any())
         {
             HasCode = true;
-            ActiveCode = Codes.First().Code.Name;
+            if (string.IsNullOrEmpty(ActiveCode) || !Codes.Any(codeFile => string.Equals(codeFile.Code.Name, ActiveCode, StringComparison.Ordinal)))
+            {
+                ActiveCode = Codes.First().Code.Name;
+            }
         }
         else if (Code is not null)
         {
             HasCode = true;
-            ActiveCode = Code.Name;
+            if (!string.Equals(ActiveCode, Code.Name, StringComparison.Ordinal))
+            {
+                ActiveCode = Code.Name;
+            }
         }
     }
 
@@ -124,7 +137,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 
     public void OnShowCode()
     {
-        ShowCode = !ShowCode;
+        IsCodeVisible = !IsCodeVisible;
     }
 
     public void SetActiveCode(string value)
@@ -152,8 +165,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
     private MarkupString GetCodeMarkup()
     {
         if (string.Equals(CachedCodeKey, ActiveCode, StringComparison.Ordinal) &&
-            string.Equals(CachedHighLight, HighLight, StringComparison.Ordinal) &&
-            CachedIsOnlySingleSectionCode == IsOnlySingleSectionCode)
+            string.Equals(CachedHighLight, HighLight, StringComparison.Ordinal))
         {
             return CachedCodeMarkup;
         }
@@ -161,7 +173,6 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
         string markup = BuildCodeMarkup(ActiveCode);
         CachedCodeKey = ActiveCode;
         CachedHighLight = HighLight;
-        CachedIsOnlySingleSectionCode = IsOnlySingleSectionCode;
         CachedCodeMarkup = new MarkupString(markup);
 
         return CachedCodeMarkup;
@@ -203,7 +214,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
                 }
             }
 
-            return IsOnlySingleSectionCode ? HttpUtility.HtmlDecode(read) : read;
+            return read;
         }
         catch (Exception ex)
         {

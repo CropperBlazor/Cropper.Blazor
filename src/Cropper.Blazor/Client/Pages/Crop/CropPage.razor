@@ -2,7 +2,10 @@
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Models
 @using Cropper.Blazor.Client.Pages.Crop.Examples
+@using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
 
@@ -14,12 +17,12 @@
                 "Cropper.Blazor",
                 "Cropper.Blazor v2",
                 "Crop image",
-                "GetCroppedCanvasObjectUrlInBackgroundAsync",
-                "GetCroppedCanvasDataInBackgroundAsync",
-                "GetCroppedCanvasInBackgroundAsync",
-                "GetSelectionCanvasObjectUrlByIndexInBackgroundAsync",
-                "ImageReceiver",
-                "CroppedCanvasReceiver",
+                nameof(CropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync),
+                nameof(CropperComponent.GetCroppedCanvasDataInBackgroundAsync),
+                nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync),
+                nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync),
+                nameof(ImageReceiver),
+                nameof(CroppedCanvasReceiver),
                 "zero-copy blob URL",
                 "Blazor Server SignalR chunking",
                 "Crop a round image",
@@ -36,9 +39,9 @@
             <SectionHeader Title="v2 Cropping Decision Matrix">
                 <Description>
                     Cropper.Blazor v2 replaces synchronous <CodeInline>toDataURL</CodeInline> calls with non-blocking
-                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/ImageReceiver">ImageReceiver</MudLink></CodeInline>
+                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(ImageReceiver)}")">@nameof(ImageReceiver)</MudLink></CodeInline>
                     and
-                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CroppedCanvasReceiver">CroppedCanvasReceiver</MudLink></CodeInline>
+                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CroppedCanvasReceiver)}")">@nameof(CroppedCanvasReceiver)</MudLink></CodeInline>
                     background pipelines. Pick the API that matches your target workflow:
 
                     <MudSimpleTable Outlined="true" Dense="true" Hover="true" Class="mt-4">
@@ -53,7 +56,7 @@
                             <tr>
                                 <td><b>UI Preview / Download</b></td>
                                 <td>
-                                    <CodeInline Class="docs-code-warning">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>
+                                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasObjectUrlAsync)</CodeInline>
                                     <br />
                                     <span class="mud-text-secondary">Recommended — Zero-Copy 1-RTT</span>
                                 </td>
@@ -64,8 +67,8 @@
                             <tr>
                                 <td><b>Server Upload / Disk Save / Hashing</b></td>
                                 <td>
-                                    <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline>
-                                    + <CodeInline>ImageReceiver.CopyToAsync</CodeInline> / <CodeInline>GetImageStreamAsync</CodeInline>
+                                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasDataInBackgroundAsync)</CodeInline>
+                                    + <CodeInline>@($"{nameof(ImageReceiver)}.{nameof(ImageReceiver.CopyToAsync)}")</CodeInline> / <CodeInline>@nameof(ImageReceiver.GetImageStreamAsync)</CodeInline>
                                     <br />
                                     <span class="mud-text-secondary">Recommended — Smart 30 KB SignalR Chunking</span>
                                 </td>
@@ -76,20 +79,20 @@
                             <tr>
                                 <td><b>Custom JS Canvas Post-Processing</b><br /><span class="mud-text-secondary">Masks, Watermarks, Filters</span></td>
                                 <td>
-                                    <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync</CodeInline>
-                                    with <CodeInline>CroppedCanvasReceiver</CodeInline>
+                                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)</CodeInline>
+                                    with <CodeInline>@nameof(CroppedCanvasReceiver)</CodeInline>
                                     <br />
                                     <span class="mud-text-secondary">Pull-based or Callback (<CodeInline>onReceive</CodeInline> + <CodeInline>onError</CodeInline>)</span>
                                 </td>
                                 <td>
-                                    Receives a live <CodeInline>CroppedCanvas</CodeInline> JS handle for custom 2D canvas manipulation before exporting to an Object URL or binary stream.
+                                    Receives a live <CodeInline>@nameof(CroppedCanvas)</CodeInline> JS handle for custom 2D canvas manipulation before exporting to an Object URL or binary stream.
                                 </td>
                             </tr>
                             <tr>
                                 <td><b>Multiple Selections</b></td>
                                 <td>
-                                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>
-                                    / <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline>
+                                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexAsync)</CodeInline>
+                                    / <CodeInline>@nameof(CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync)</CodeInline>
                                 </td>
                                 <td>
                                     Exports each active <CodeInline>cropper-selection</CodeInline> region independently by zero-based index.
@@ -102,19 +105,19 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="[Recommended — UI Preview] Zero-Copy Object URL Export &amp; Revocation">
+            <SectionHeader Title="Zero-Copy Object URL Export">
                 <Description>
                     For UI previews and downloads, use
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>,
-                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlInBackgroundAsync</CodeInline>, or
-                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync</CodeInline>
-                    to encode the canvas off the UI thread and deliver only a ~70-byte <CodeInline>blob:</CodeInline> URL in a single interop round-trip via
-                    <CodeInline>using ImageReceiver</CodeInline> + <CodeInline>await receiver.GetObjectUrlAsync()</CodeInline>.
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasObjectUrlAsync)</CodeInline>,
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasObjectUrlAsync)</CodeInline>, or
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexAsync)</CodeInline>
+                    (backed by <CodeInline>@nameof(CropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync)</CodeInline> and <CodeInline>@nameof(ImageReceiver)</CodeInline>)
+                    to encode the canvas off the UI thread and deliver only a ~70-byte <CodeInline>blob:</CodeInline> URL in a single interop round-trip.
                     Release previous Object URLs cleanly with
-                    <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlAsync</CodeInline>
+                    <CodeInline Class="docs-code-warning">@($"{nameof(IUrlImageInterop)}.{nameof(IUrlImageInterop.RevokeObjectUrlAsync)}")</CodeInline>
                     or zero-string-transfer
-                    <CodeInline Class="docs-code-warning">IUrlImageInterop.RevokeObjectUrlFromElementAsync</CodeInline>,
-                    and always revoke remaining URLs in <CodeInline>IAsyncDisposable.DisposeAsync()</CodeInline>.
+                    <CodeInline Class="docs-code-warning">@($"{nameof(IUrlImageInterop)}.{nameof(IUrlImageInterop.RevokeObjectUrlFromElementAsync)}")</CodeInline>,
+                    and always revoke remaining URLs in <CodeInline>@($"{nameof(IAsyncDisposable)}.{nameof(IAsyncDisposable.DisposeAsync)}()")</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(ZeroCopyObjectUrlCropExample)">
@@ -123,18 +126,18 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="[Recommended — Server Upload] Binary Streaming, Smart Chunking &amp; Cancellation">
+            <SectionHeader Title="Binary Streaming &amp; Cancellation">
                 <Description>
                     When you need raw image bytes in .NET (HTTP uploads, disk writes, or incremental hashing), combine
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasDataInBackgroundAsync</CodeInline> with
-                    <CodeInline Class="docs-code-warning">ImageReceiver.CopyToAsync(stream, ct)</CodeInline> or
-                    <CodeInline Class="docs-code-warning">await foreach (byte[] chunk in imageReceiver.GetImageStreamAsync(ct))</CodeInline>
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasDataInBackgroundAsync)</CodeInline> with
+                    <CodeInline Class="docs-code-warning">@($"{nameof(ImageReceiver)}.{nameof(ImageReceiver.CopyToAsync)}(stream, ct)")</CodeInline> or
+                    <CodeInline Class="docs-code-warning">@($"await foreach (byte[] chunk in imageReceiver.{nameof(ImageReceiver.GetImageStreamAsync)}(ct))")</CodeInline>
                     to process incoming binary chunks with flat memory usage and zero Base64 overhead.
                     <br /><br />
                     Key parameters:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/GetCroppedCanvasOptions">GetCroppedCanvasOptions</MudLink> (required)</CodeInline> — output dimensions, bounds, smoothing, and fill options;
+                            <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(GetCroppedCanvasOptions)}")">@nameof(GetCroppedCanvasOptions)</MudLink> (required)</CodeInline> — output dimensions, bounds, smoothing, and fill options;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline>type</CodeInline> &amp; <CodeInline>number</CodeInline> (optional) — MIME format (default <CodeInline>image/png</CodeInline>) and lossy compression quality (<CodeInline>0</CodeInline>–<CodeInline>1</CodeInline>, default <CodeInline>1</CodeInline>);
@@ -147,8 +150,8 @@
                         </MudListItem>
                     </MudList>
                     To preview already-streamed binary bytes without converting to Base64, stream the buffer back via
-                    <CodeInline Class="docs-code-warning">IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync</CodeInline> and render the resulting <CodeInline>blob:</CodeInline> URL.
-                    Any browser encoding error is surfaced as an <CodeInline Class="docs-code-warning">ImageProcessingException</CodeInline>.
+                    <CodeInline Class="docs-code-warning">@($"{nameof(IUrlImageInterop)}.{nameof(IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync)}")</CodeInline> and render the resulting <CodeInline>blob:</CodeInline> URL.
+                    Any browser encoding error is surfaced as an <CodeInline Class="docs-code-warning">@nameof(ImageProcessingException)</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(BackgroundCropExample)">
@@ -157,19 +160,19 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="Output Format (PNG / JPEG / WebP), Quality, FillColor &amp; High-Res Natural Pixel Bounds">
+            <SectionHeader Title="Format, Quality &amp; Resolution Bounds">
                 <Description>
                     Pass a configured
-                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/GetCroppedCanvasOptions">GetCroppedCanvasOptions</MudLink></CodeInline>
+                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(GetCroppedCanvasOptions)}")">@nameof(GetCroppedCanvasOptions)</MudLink></CodeInline>
                     instance alongside <CodeInline>type</CodeInline> (<CodeInline>image/png</CodeInline>, <CodeInline>image/jpeg</CodeInline>, <CodeInline>image/webp</CodeInline>)
                     and <CodeInline>number</CodeInline> (<CodeInline>0.1</CodeInline>–<CodeInline>1.0</CodeInline>) to control compression, alpha fill, rounding, and output resolution.
                     <br /><br />
-                    <b>High-Resolution Natural Pixels by Default:</b> When <CodeInline>Width</CodeInline> and <CodeInline>Height</CodeInline> are omitted (<CodeInline>null</CodeInline>),
+                    <b>High-Resolution Natural Pixels by Default:</b> When <CodeInline>@nameof(GetCroppedCanvasOptions.Width)</CodeInline> and <CodeInline>@nameof(GetCroppedCanvasOptions.Height)</CodeInline> are omitted (<CodeInline>null</CodeInline>),
                     Cropper.Blazor v2 computes the output canvas from the source image's natural pixel resolution (never downsampling to CSS display pixels),
-                    proportionally clamped by <CodeInline>MinWidth</CodeInline>, <CodeInline>MinHeight</CodeInline>, <CodeInline>MaxWidth</CodeInline>, and <CodeInline>MaxHeight</CodeInline>.
+                    proportionally clamped by <CodeInline>@nameof(GetCroppedCanvasOptions.MinWidth)</CodeInline>, <CodeInline>@nameof(GetCroppedCanvasOptions.MinHeight)</CodeInline>, <CodeInline>@nameof(GetCroppedCanvasOptions.MaxWidth)</CodeInline>, and <CodeInline>@nameof(GetCroppedCanvasOptions.MaxHeight)</CodeInline>.
                     <MudAlert Class="mt-3" Severity="Severity.Info">
-                        <b>JPEG FillColor Note:</b> JPEG does not support transparency. When exporting <CodeInline>image/jpeg</CodeInline>, set
-                        <CodeInline>FillColor</CodeInline> (for example <CodeInline>#ffffff</CodeInline>); otherwise transparent regions render black by default.
+                        <b>JPEG @nameof(GetCroppedCanvasOptions.FillColor) Note:</b> JPEG does not support transparency. When exporting <CodeInline>image/jpeg</CodeInline>, set
+                        <CodeInline>@nameof(GetCroppedCanvasOptions.FillColor)</CodeInline> (for example <CodeInline>#ffffff</CodeInline>); otherwise transparent regions render black by default.
                     </MudAlert>
                 </Description>
             </SectionHeader>
@@ -179,17 +182,17 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="[Pull-Based Handle] CroppedCanvasReceiver">
+            <SectionHeader Title="Pull-Based Canvas Receiver">
                 <Description>
                     When you need a live JavaScript
-                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CroppedCanvas">CroppedCanvas</MudLink></CodeInline>
+                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CroppedCanvas)}")">@nameof(CroppedCanvas)</MudLink></CodeInline>
                     handle without callback nesting, await
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync(options, cancellationToken)</CodeInline>
-                    inside a <CodeInline>using CroppedCanvasReceiver</CodeInline> block and pull the canvas with
-                    <CodeInline>await using CroppedCanvas canvas = await receiver.GetCroppedCanvasAsync(cancellationToken)</CodeInline>.
+                    <CodeInline Class="docs-code-warning">@($"{nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)}(options, cancellationToken)")</CodeInline>
+                    inside a <CodeInline>using @nameof(CroppedCanvasReceiver)</CodeInline> block and pull the canvas with
+                    <CodeInline>@($"await using {nameof(CroppedCanvas)} canvas = await receiver.{nameof(CroppedCanvasReceiver.GetCroppedCanvasAsync)}(cancellationToken)")</CodeInline>.
                     After optional custom JS canvas processing, export it via
-                    <CodeInline Class="docs-code-warning">GetCanvasObjectUrlInBackgroundAsync</CodeInline> or
-                    <CodeInline>GetCanvasDataInBackgroundAsync</CodeInline>.
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCanvasObjectUrlInBackgroundAsync)</CodeInline> or
+                    <CodeInline>@nameof(CropperComponent.GetCanvasDataInBackgroundAsync)</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(PullBasedCanvasReceiverExample)">
@@ -198,14 +201,14 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="[Callback Handle] CroppedCanvasReceiver with onReceive &amp; onError">
+            <SectionHeader Title="Callback Canvas Receiver">
                 <Description>
                     For callback-driven pipelines, pass both <CodeInline>onReceive</CodeInline> and <CodeInline>onError</CodeInline> to
-                    <CodeInline Class="docs-code-warning">GetCroppedCanvasInBackgroundAsync</CodeInline> (or
-                    <CodeInline Class="docs-code-warning">GetSelectionCanvasInBackgroundAsync</CodeInline>).
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)</CodeInline> (or
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasInBackgroundAsync)</CodeInline>).
                     Always store and dispose the returned
-                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="/api/CroppedCanvasReceiver">CroppedCanvasReceiver</MudLink></CodeInline>
-                    on re-trigger and component teardown, dispose the received <CodeInline>CroppedCanvas</CodeInline> via <CodeInline>await using</CodeInline>,
+                    <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CroppedCanvasReceiver)}")">@nameof(CroppedCanvasReceiver)</MudLink></CodeInline>
+                    on re-trigger and component teardown, dispose the received <CodeInline>@nameof(CroppedCanvas)</CodeInline> via <CodeInline>await using</CodeInline>,
                     and use <CodeInline>onError</CodeInline> to reset UI loading states if JavaScript canvas generation fails.
                 </Description>
             </SectionHeader>
@@ -215,10 +218,10 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="[Custom Shapes] Round &amp; Polygon Cropping">
+            <SectionHeader Title="Custom Shapes">
                 <Description>
                     Cropper.js v2 supports native rounded selections and custom 2D canvas clipping masks in the background.
-                    Combine <CodeInline>GetCroppedCanvasInBackgroundAsync</CodeInline> with a custom JS canvas mask that encodes a transparent PNG
+                    Combine <CodeInline>@nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)</CodeInline> with a custom JS canvas mask that encodes a transparent PNG
                     <CodeInline>Blob</CodeInline> and delivers only a zero-copy <CodeInline>blob:</CodeInline> Object URL via
                     <CodeInline>window.cropperUrlImageHelper.sendTextToImageReceiver</CodeInline>.
                 </Description>
@@ -228,9 +231,9 @@
         <DocsPageSection>
             <SectionHeader Title="Crop a Round Image">
                 <Description>
-                    Configure native v2 <CodeInline>SelectionBorderRadius = "50%"</CodeInline> and <CodeInline>ShadeBorderRadius = "50%"</CodeInline>
-                    on <CodeInline>Options</CodeInline> for a circular selection and shade cutout, then clip the exported canvas to an ellipse in
-                    <CodeInline>window.getEllipseImageObjectUrlInBackground</CodeInline> and revoke previous Object URLs via <CodeInline>IUrlImageInterop</CodeInline>.
+                    Configure native v2 <CodeInline>@nameof(Options.SelectionBorderRadius) = "50%"</CodeInline> and <CodeInline>@nameof(Options.ShadeBorderRadius) = "50%"</CodeInline>
+                    on <CodeInline>@nameof(CropperComponent.Options)</CodeInline> for a circular selection and shade cutout, then clip the exported canvas to an ellipse in
+                    <CodeInline>window.getEllipseImageObjectUrlInBackground</CodeInline> and revoke previous Object URLs via <CodeInline>@nameof(IUrlImageInterop)</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Codes="@(new[] { new CodeFile("Cropper.razor", typeof(CropRoundImageExample)), new CodeFile("script.js", typeof(BackgroundCropRoundImage_Script)) })">
@@ -254,11 +257,11 @@
         <DocsPageSection>
             <SectionHeader Title="Multi-Selection Export by Index">
                 <Description>
-                    Enable Cropper.js v2 multiple selections with <CodeInline>SelectionElementOptions.Multiple = true</CodeInline> (and optional
-                    <CodeInline>SelectionMaximumCount</CodeInline>). Add regions interactively or programmatically via <CodeInline>CreateSelectionAsync</CodeInline>,
-                    inspect active bounds with <CodeInline>GetSelectionsDataAsync()</CodeInline>, and export every region independently with
-                    <CodeInline Class="docs-code-warning">GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(index, ...)</CodeInline>
-                    (or <CodeInline>GetSelectionCanvasByIndexInBackgroundAsync</CodeInline> when you need the canvas handle).
+                    Enable Cropper.js v2 multiple selections with <CodeInline>@($"{nameof(SelectionElementOptions)}.{nameof(SelectionElementOptions.Multiple)} = true")</CodeInline> (and optional
+                    <CodeInline>@nameof(Options.SelectionMaximumCount)</CodeInline>). Add regions interactively or programmatically via <CodeInline>@nameof(CropperComponent.CreateSelectionAsync)</CodeInline>,
+                    inspect active bounds with <CodeInline>@(nameof(CropperComponent.GetSelectionsDataAsync))()</CodeInline>, and export every region independently with
+                    <CodeInline Class="docs-code-warning">@($"{nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexAsync)}(index, ...)")</CodeInline>
+                    (or <CodeInline>@nameof(CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync)</CodeInline> when you need the canvas handle).
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(MultiSelectionCropExample)">
@@ -267,10 +270,10 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="[Server Upload Payload &amp; Utility] Direct Binary Upload vs. External DataUrlDecoder">
+            <SectionHeader Title="Prepare Image for Server Upload">
                 <Description>
                     When uploading a cropped image to an API endpoint, stream raw bytes directly from
-                    <CodeInline Class="docs-code-warning">ImageReceiver.CopyToAsync</CodeInline> into a
+                    <CodeInline Class="docs-code-warning">@($"{nameof(ImageReceiver)}.{nameof(ImageReceiver.CopyToAsync)}")</CodeInline> into a
                     <CodeInline>MultipartFormDataContent</CodeInline> / <CodeInline>ByteArrayContent</CodeInline> with the matching
                     <CodeInline>MediaTypeHeaderValue</CodeInline> — avoiding the +33% Base64 size penalty and extra encode/decode allocations.
                     <br /><br />
@@ -287,11 +290,11 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="Data URL Interop via GetImageChunkStreamAsync (Legacy / External data: Consumers)">
+            <SectionHeader Title="Data URL Interop">
                 <Description>
-                    Prefer zero-copy Object URLs (Section 1) for UI previews and direct binary streaming (Sections 2 &amp; 8) for uploads.
-                    If a third-party integration strictly requires a <CodeInline>data:image/png;base64,...</CodeInline> string, you can collect the streamed chunks with
-                    <CodeInline Class="docs-code-warning">ImageReceiver.GetImageChunkStreamAsync()</CodeInline> and Base64-encode the resulting buffer.
+                    Prefer zero-copy Object URLs for UI previews and direct binary streaming for server uploads.
+                    If a third-party integration strictly requires a <CodeInline>data:image/png;base64,...</CodeInline> string, you can fetch the encoded bytes with
+                    <CodeInline Class="docs-code-warning">@(nameof(CropperComponent.GetCroppedCanvasBytesAsync))()</CodeInline> and Base64-encode the resulting buffer.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(BasicCropExample)">

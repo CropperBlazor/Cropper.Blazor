@@ -17,21 +17,23 @@
 		<BlazorWasmPrerenderingMode>Static</BlazorWasmPrerenderingMode>
 		<BlazorWasmPrerenderingDeleteLoadingContents>true</BlazorWasmPrerenderingDeleteLoadingContents>
 		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
+		<ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
 	</PropertyGroup>
 
 	<!--Packages-->
 	<ItemGroup>
-		<PackageReference Include="BlazorWasmPreRendering.Build" Version="11.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="11.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
-		<PackageReference Include="MudBlazor" Version="9.14.0" />
+		<PackageReference Include="BlazorWasmPreRendering.Build" />
+		<PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+		<PackageReference Include="MudBlazor" />
 	</ItemGroup>
 
 	<!--Project dependencies-->
 	<ItemGroup>
 		<ProjectReference Include="..\Cropper.Blazor.Shared\Cropper.Blazor.Shared.csproj" />
 		<ProjectReference Include="..\Cropper.Blazor\Cropper.Blazor.csproj" />
+		<ProjectReference Include="..\Cropper.Blazor.Client.Compiler\Cropper.Blazor.Client.Compiler.csproj" ReferenceOutputAssembly="false" Private="false" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -50,11 +52,12 @@
 	</PropertyGroup>
 
 	<!--Execute the code generator (skip during IDE design-time builds to avoid MSB5021 cancellations)-->
-	<Target Name="CompileDocs" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+	<Target Name="CompileDocs" BeforeTargets="AssignTargetPaths;CoreCompile" DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
 		<!--Command-line for the code generator-->
 		<Message Text="Generating Docs" Importance="high" />
 		<Exec Command="dotnet &quot;$(BinDocsCompiler)&quot;" Condition="Exists('$(BinDocsCompiler)')" />
 		<Exec Command="$(ProjectDocsCompiler)" Condition="!Exists('$(BinDocsCompiler)')" />
+		<Error Condition="!Exists('$(MSBuildProjectDirectory)/NewFilesToBuild.txt')" Text="Missing NewFilesToBuild.txt" />
 	</Target>
 
 	<!--This file contains any ExampleCode that is new and needs including in the build -->
@@ -69,12 +72,14 @@
 
 	<!--Add Content that is being generated as part of the build cycle-->
 	<!--We need to do this because the project is not yet aware of files that were generated after the build started-->
-	<Target Name="IncludeGeneratedFiles" BeforeTargets="BeforeBuild" DependsOnTargets="CompileDocs;ReadFromFile" Condition="'$(DesignTimeBuild)' != 'true'">
+	<Target Name="IncludeGeneratedFiles" BeforeTargets="AssignTargetPaths;CoreCompile" DependsOnTargets="CompileDocs;ReadFromFile" Condition="'$(DesignTimeBuild)' != 'true'">
 		<ItemGroup>
 			<_NewCompiledSnippets Include="Models\Snippets.generated.cs" Exclude="@(Compile)" />
-			<_NewCompiledDocsStrings Include="Models\DocStrings.generated.cs" Exclude="@(Compile)" />
+			<_NewCompiledApiDocs Include="Models\ApiDocs.generated.cs" Exclude="@(Compile)" />
+			<_NewCompiledDataContractSitemap Include="Models\DataContract.Sitemap.generated.cs" Exclude="@(Compile)" />
 			<Compile Include="@(_NewCompiledSnippets)" />
-			<Compile Include="@(_NewCompiledDocsStrings)" />
+			<Compile Include="@(_NewCompiledApiDocs)" />
+			<Compile Include="@(_NewCompiledDataContractSitemap)" />
 			<EmbeddedResource Include="@(NewExampleCodeToBuild)" Condition="@(NewExampleCodeToBuild-&gt;Count()) != 0" />
 		</ItemGroup>
 	</Target>
@@ -99,7 +104,8 @@
 			<FilesToClean Include="./wwwroot/Cropper.Blazor.Client.min.css" />
 			<FilesToClean Include="./wwwroot/service-worker.min.js" />
 			<FilesToClean Include="./wwwroot/service-worker.published.min.js" />
-			<FilesToClean Include="./Models/DocStrings.generated.cs" />
+			<FilesToClean Include="./Models/ApiDocs.generated.cs" />
+			<FilesToClean Include="./Models/DataContract.Sitemap.generated.cs" />
 			<FilesToClean Include="./Models/Snippets.generated.cs" />
 			<FilesToClean Include="./wwwroot/helper.min.js" />
 			<FilesToClean Include="./wwwroot/sw-registrator.min.js" />
@@ -133,7 +139,6 @@
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/service-worker.published.min.js')" Text="Missing service-worker.published.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/helper.min.js')" Text="Missing helper.min.js in wwwroot" />
 		<Error Condition="!Exists('$(MSBuildProjectDirectory)/wwwroot/sw-registrator.min.js')" Text="Missing sw-registrator.min.js in wwwroot" />
-		<Error Condition="!Exists('$(MSBuildProjectDirectory)/NewFilesToBuild.txt')" Text="Missing NewFilesToBuild.txt" />
 	</Target>
 
 	<!--Dont Include in build output-->

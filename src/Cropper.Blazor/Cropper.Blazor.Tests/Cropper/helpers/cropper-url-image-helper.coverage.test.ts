@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CropperBlazor } from "./cropper-url-image-helper";
+import { CropperBlazor } from "../../../Cropper.Blazor/Cropper/helpers/cropper-url-image-helper";
 import { stubObjectUrls, type ObjectUrlStubHandle } from "../../test-utils/mockBrowserApis";
 import { createMockImageReceiver, createMockStreamReference } from "../../test-utils/mockDotNet";
 import { createStreamableFile } from "../../test-utils/mockStreams";

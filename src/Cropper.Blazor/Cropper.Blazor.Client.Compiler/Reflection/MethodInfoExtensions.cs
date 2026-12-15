@@ -1,9 +1,13 @@
+#nullable enable
+
+using System;
 using System.Collections.Frozen;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
 
-namespace Cropper.Blazor.Shared.Extensions
+namespace Cropper.Blazor.Client.Compiler.Reflection
 {
     // Adaptation from : https://stackoverflow.com/questions/1312166/print-full-signature-of-a-method-from-a-methodinfo/1312321
     public static class MethodInfoExtensions
@@ -48,6 +52,9 @@ namespace Cropper.Blazor.Shared.Extensions
             ["Single"] = "float",
             ["Float"] = "float"
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+        public static bool TryGetExternalTypeLink(string typeName, out string? href) =>
+            ExternalTypeLinks.TryGetValue(typeName, out href);
 
         /// <summary>
         /// Return the method signature as a string.
@@ -368,7 +375,10 @@ namespace Cropper.Blazor.Shared.Extensions
 
             if (name.IndexOf('<') < 0)
             {
-                return FormatTypeLink($"api/{name}", name);
+                string trimmed = name.Trim();
+                bool isNullable = trimmed.EndsWith('?');
+                string routeName = isNullable ? trimmed[..^1] : trimmed;
+                return FormatTypeLink($"api/{routeName}", trimmed);
             }
 
             // Split the input string by angle brackets '<' and '>'
@@ -391,9 +401,10 @@ namespace Cropper.Blazor.Shared.Extensions
             return FormatTypeLink($"api/{name}", name);
         }
 
-        private static string FormatTypeLink(string href, string displayText)
+        public static string FormatTypeLink(string href, string displayText)
         {
             return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{href}\">{displayText}</a>";
         }
     }
 }
+

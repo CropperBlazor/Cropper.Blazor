@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getErrorMessage, safeInvokeDotNetAsync, safeInvokeError } from "./dotNetInteropHelpers";
+import { getErrorMessage, safeInvokeDotNetAsync, safeInvokeError } from "../../../Cropper.Blazor/Cropper/helpers/dotNetInteropHelpers";
 import { createMockImageReceiver } from "../../test-utils/mockDotNet";
 
 describe("dotNetInteropHelpers coverage", () => {

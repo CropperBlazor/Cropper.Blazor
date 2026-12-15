@@ -11,6 +11,14 @@
                SelectionIndex="0"
                Class="preview-card" />
 
+<style>
+    .preview-card {
+        display: block;
+        max-width: 320px;
+        width: 100%;
+    }
+</style>
+
 @code {
     private string Src = "images/budir-church-bu-akirkja-iceland.jpg";
     private CropperComponent? CropperComponentRef;

@@ -1,6 +1,7 @@
 @page "/examples/transforms"
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Pages.Transforms.Examples
+@using Cropper.Blazor.Models
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
 
@@ -10,14 +11,14 @@
             new []
             {
                 "Cropper.Blazor Transforms",
-                "RotateToAsync",
-                "SkewAsync",
-                "GetTransformAsync",
-                "ResetTransformAsync",
-                "CenterSelectionAsync",
-                "SetActionAsync",
-                "GetCanvasInBackgroundAsync",
-                "CropperImageFit"
+                nameof(CropperComponent.RotateToAsync),
+                nameof(CropperComponent.SkewAsync),
+                nameof(CropperComponent.GetTransformAsync),
+                nameof(CropperComponent.ResetTransformAsync),
+                nameof(CropperComponent.CenterSelectionAsync),
+                nameof(CropperComponent.SetActionAsync),
+                nameof(CropperComponent.GetCanvasInBackgroundAsync),
+                nameof(CropperImageFit)
             })" />
 
 <DocsPage>
@@ -27,16 +28,16 @@
     <DocsPageContent>
 
         <DocsPageSection>
-            <SectionHeader Title="Image Affine Transforms, Selection Commands &amp; Full Canvas Export">
+            <SectionHeader Title="Transforms &amp; Canvas Commands">
                 <Description>
-                    Cropper.Blazor v2 exposes the full Cropper.js v2.3.1 command surface on <CodeInline>CropperComponent</CodeInline>:
-                    relative and absolute rotation (<CodeInline>RotateAsync</CodeInline>, <CodeInline>RotateToAsync</CodeInline>),
-                    flipping and skewing (<CodeInline>ScaleXAsync</CodeInline>, <CodeInline>SkewAsync</CodeInline>),
-                    live 6-element 2D affine matrix inspection (<CodeInline>GetTransformAsync</CodeInline> / <CodeInline>ResetTransformAsync</CodeInline>),
-                    image fitting (<CodeInline>CenterAsync(CropperImageFit)</CodeInline>),
-                    canvas pointer actions (<CodeInline>SetActionAsync(CropperAction)</CodeInline>),
-                    selection positioning (<CodeInline>CenterSelectionAsync</CodeInline>, <CodeInline>MoveSelectionAsync</CodeInline>, <CodeInline>ResetSelectionAsync</CodeInline>),
-                    and full-stage rendering via <CodeInline Class="docs-code-warning">GetCanvasInBackgroundAsync</CodeInline>.
+                    Cropper.Blazor v2 exposes the full Cropper.js v2.3.1 command surface on <CodeInline>@nameof(CropperComponent)</CodeInline>:
+                    relative and absolute rotation (<CodeInline>@nameof(CropperComponent.RotateAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.RotateToAsync)</CodeInline>),
+                    flipping and skewing (<CodeInline>@nameof(CropperComponent.ScaleXAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SkewAsync)</CodeInline>),
+                    live 6-element 2D affine matrix inspection (<CodeInline>@nameof(CropperComponent.GetTransformAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.ResetTransformAsync)</CodeInline>),
+                    image fitting (<CodeInline>@($"{nameof(CropperComponent.CenterAsync)}({nameof(CropperImageFit)})")</CodeInline>),
+                    canvas pointer actions (<CodeInline>@($"{nameof(CropperComponent.SetActionAsync)}({nameof(CropperAction)})")</CodeInline>),
+                    selection positioning (<CodeInline>@nameof(CropperComponent.CenterSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.MoveSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.ResetSelectionAsync)</CodeInline>),
+                    and full-stage rendering via <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCanvasObjectUrlAsync)</CodeInline>.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(ImageTransformsExample)">

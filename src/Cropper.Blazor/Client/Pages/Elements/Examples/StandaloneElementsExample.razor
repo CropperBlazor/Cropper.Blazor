@@ -261,7 +261,7 @@
     .standalone-cropper-viewer,
     .standalone-exported-img {
         display: block;
-        max-height: 150px;
+        max-height: 180px;
         max-width: 100%;
         object-fit: contain;
         width: 100%;
@@ -361,5 +361,6 @@
     public async ValueTask DisposeAsync()
     {
         await UrlImageInterop.RevokeObjectUrlAsync(ExportedObjectUrl);
+        GC.SuppressFinalize(this);
     }
 }

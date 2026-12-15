@@ -44,8 +44,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 11, 10, 9, 8, 7, 6
-        uses: actions/setup-dotnet@v6
+      - name: Setup .NET 6–11 and NuGet cache
+        uses: ./.github/actions/setup-dotnet-cached
         with:
           dotnet-version: |
             6.0.x
@@ -54,14 +54,6 @@ jobs:
             9.0.x
             10.0.x
             11.0.x
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v5
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
 
       - name: Restore unit test project
         run: dotnet restore Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj
@@ -121,30 +113,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Node.js and install npm dependencies
+        uses: ./.github/actions/setup-node-and-install
         with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: |
-            src/Cropper.Blazor/Cropper.Blazor/package.json
-            src/Cropper.Blazor/Cropper.Blazor.Tests/package.json
+          include-tests: 'true'
 
-      - name: Install npm dependencies (library & tests)
-        run: |
-          (cd src/Cropper.Blazor/Cropper.Blazor && npm install --prefer-offline --no-audit --no-fund) &
-          pid1=$!
-          (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm install --prefer-offline --no-audit --no-fund) &
-          pid2=$!
-          wait "$pid1"
-          wait "$pid2"
-
-      - name: Run Vitest coverage suite
+      - name: Run Vitest suite with 100% coverage
         run: npm run coverage
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
-
-      - name: Run Vitest unit & stress suite
-        run: npm test
         working-directory: src/Cropper.Blazor/Cropper.Blazor
 
       - name: Verify TypeScript coverage file
@@ -180,30 +155,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 11
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            11.0.x
+      - name: Setup .NET 11 and NuGet cache
+        uses: ./.github/actions/setup-dotnet-cached
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v5
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
-
-      - name: Install npm dependencies
-        run: npm install --prefer-offline --no-audit --no-fund
-        working-directory: src/Cropper.Blazor/Cropper.Blazor
+      - name: Setup Node.js and install npm dependencies
+        uses: ./.github/actions/setup-node-and-install
 
       - name: Restore dotnet tool
         run: dotnet tool restore

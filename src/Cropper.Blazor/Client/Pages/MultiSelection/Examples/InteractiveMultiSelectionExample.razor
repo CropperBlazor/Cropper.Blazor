@@ -241,8 +241,7 @@
         color: var(--mud-palette-text-primary);
     }
 
-    .ms-viewer-frame,
-    .ms-export-img {
+    .ms-viewer-frame {
         background-color: var(--mud-palette-background-gray);
         background-image:
             linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
@@ -253,6 +252,17 @@
         background-size: 16px 16px;
         border: 1px solid var(--mud-palette-lines-default);
         border-radius: 4px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .ms-export-img {
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+        display: block;
+        height: 150px;
+        object-fit: contain;
         overflow: hidden;
         width: 100%;
     }
@@ -269,12 +279,6 @@
         display: block;
         max-height: 100%;
         width: 100%;
-    }
-
-    .ms-export-img {
-        display: block;
-        height: 150px;
-        object-fit: contain;
     }
 
     @@media (max-width: 640px) {
@@ -425,13 +429,12 @@
                     continue;
                 }
 
-                using ImageReceiver receiver = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                string objectUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexAsync(
                     index,
                     exportOptions,
                     "image/png",
                     1);
 
-                string objectUrl = await receiver.GetObjectUrlAsync();
                 nextExports.Add(new ExportedSelection(
                     index,
                     objectUrl,
@@ -441,7 +444,7 @@
 
             await RevokeExportsAsync(ExportedSelections);
             ExportedSelections = nextExports;
-            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) via GetSelectionCanvasObjectUrlByIndexInBackgroundAsync.";
+            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) via GetSelectionCanvasObjectUrlByIndexAsync.";
         }
         catch (ImageProcessingException ex)
         {

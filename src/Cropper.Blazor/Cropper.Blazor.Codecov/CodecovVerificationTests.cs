@@ -198,12 +198,9 @@ public sealed class CodecovVerificationTests
 
         Assert.True(File.Exists(typeScriptCoverage), $"TypeScript coverage file is missing: {typeScriptCoverage}");
 
-        HashSet<string> reportedFiles = XDocument.Load(typeScriptCoverage)
+        XElement[] reportedClasses = XDocument.Load(typeScriptCoverage)
             .Descendants("class")
-            .Select(element => NormalizeCoverageFileName(element.Attribute("filename")?.Value))
-            .Where(static file => !string.IsNullOrWhiteSpace(file))
-            .Select(static file => file!)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToArray();
         string[] expectedFiles = Directory.EnumerateFiles(sourceRoot, "*.ts", SearchOption.AllDirectories)
             .Where(static file => !file.EndsWith(".d.ts", StringComparison.OrdinalIgnoreCase))
             .Where(static file => !file.EndsWith(".test.ts", StringComparison.OrdinalIgnoreCase))
@@ -216,7 +213,7 @@ public sealed class CodecovVerificationTests
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         string[] missingFiles = expectedFiles
-            .Where(file => !reportedFiles.Contains(file))
+            .Where(file => !reportedClasses.Any(element => IsCoverageFile(element, file)))
             .ToArray();
 
         Assert.True(missingFiles.Length == 0, $"TypeScript coverage report is missing runtime file(s):{Environment.NewLine}{string.Join(Environment.NewLine, missingFiles.Select(file => $"- {file}"))}");

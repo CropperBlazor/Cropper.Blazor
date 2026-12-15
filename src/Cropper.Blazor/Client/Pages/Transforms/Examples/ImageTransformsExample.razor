@@ -236,14 +236,6 @@
     }
 
     .tr-canvas-preview {
-        background-color: var(--mud-palette-background-gray);
-        background-image:
-            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
-            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
-            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
-        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-        background-size: 16px 16px;
         border: 1px solid var(--mud-palette-lines-default);
         border-radius: 6px;
         overflow: hidden;
@@ -251,6 +243,7 @@
     }
 
     .tr-full-canvas-img {
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
         display: block;
         max-height: 360px;
         object-fit: contain;
@@ -439,14 +432,10 @@
 
         try
         {
-            using CroppedCanvasReceiver canvasReceiver = await CropperComponentRef.GetCanvasInBackgroundAsync();
-            await using CroppedCanvas canvas = await canvasReceiver.GetCroppedCanvasAsync();
-            using ImageReceiver urlReceiver = await CropperComponentRef.GetCanvasObjectUrlInBackgroundAsync(
-                canvas,
-                "image/png",
-                1);
+            FullCanvasUrl = await CropperComponentRef.GetCanvasObjectUrlAsync(
+                type: "image/png",
+                number: 1);
 
-            FullCanvasUrl = await urlReceiver.GetObjectUrlAsync();
             await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
             StatusMessage = "Exported full cropper canvas in background as a zero-copy Object URL.";
         }

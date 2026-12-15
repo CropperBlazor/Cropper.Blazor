@@ -403,6 +403,10 @@ export class CropperFacade {
     );
   }
 
+  syncStandaloneViewer(viewerElement: HTMLElement | null): boolean {
+    return this.viewerCommands.syncStandaloneViewer(viewerElement);
+  }
+
   rotate(id: CropperId, degree: number, x?: NullableNumber, y?: NullableNumber) {
     return this.imageCommands.rotate(id, degree, x, y);
   }

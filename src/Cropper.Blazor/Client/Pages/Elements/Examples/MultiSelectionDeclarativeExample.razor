@@ -6,7 +6,6 @@
         <div class="multi-declarative-cropper-column">
             <CropperComponent Class="multi-declarative-cropper-img"
                               Src="images/Mushrooms.jpg"
-                              @ref="CropperComponentRef"
                               CropperState="@_cropperState"
                               Options="_options">
                 <CropperCanvasElement Background="true"
@@ -153,5 +152,4 @@
 @code {
     private readonly CropperState _cropperState = new();
     private readonly Options _options = new();
-    private CropperComponent? CropperComponentRef;
 }

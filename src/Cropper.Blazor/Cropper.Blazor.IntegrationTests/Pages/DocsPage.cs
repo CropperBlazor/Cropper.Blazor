@@ -290,5 +290,23 @@ internal sealed class DocsPage : BasePageObject
             "const cell = document.querySelector('.docs-content-api td[data-label=\"Name\"]');" +
             "return cell ? Math.round(cell.getBoundingClientRect().width) : 0;");
     }
+
+    public string GetMainContentText()
+    {
+        return Fixture.ExecuteScript<string>(
+            "const main = document.querySelector('.docs-page-content, .docs-content, main, .mud-main-content');" +
+            "return main ? (main.innerText ?? '') : '';") ?? string.Empty;
+    }
+
+    public bool HasApiContractLink(string contractName)
+    {
+        return Fixture.ExecuteScript<bool>(
+            "const target = `api/${arguments[0]}`.toLowerCase();" +
+            "return Array.from(document.querySelectorAll('.docs-content-api a[href]')).some(a => {" +
+            "  const href = (a.getAttribute('href') ?? '').toLowerCase();" +
+            "  return href === target || href.endsWith('/' + target);" +
+            "});",
+            contractName);
+    }
 }
 

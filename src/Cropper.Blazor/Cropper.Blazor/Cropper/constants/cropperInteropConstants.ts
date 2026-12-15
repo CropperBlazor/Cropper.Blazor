@@ -106,6 +106,13 @@ export const CROPPER_ATTRIBUTES = {
   CENTERED: "centered",
 } as const;
 
+export const CROPPER_VIEWER_RESIZE = {
+  BOTH: "both",
+  HORIZONTAL: "horizontal",
+  VERTICAL: "vertical",
+  NONE: "none",
+} as const;
+
 export const VALID_CROPPER_ACTIONS: ReadonlySet<string> = new Set([
   "none",
   "select",

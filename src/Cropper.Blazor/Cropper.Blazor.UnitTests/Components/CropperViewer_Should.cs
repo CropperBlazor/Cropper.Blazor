@@ -107,8 +107,19 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
-        public void Should_Render_Standalone_CropperViewer_And_Load_Module()
+        public void Should_Render_Standalone_CropperViewer_And_Sync_On_Selection_Or_Resize_Changes()
         {
+            // arrange: first attempt returns false (target selection not yet mounted), then true on subsequent syncs
+            _mockCropperJsInterop
+                .SetupSequence(c => c.SyncStandaloneViewerAsync(
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false)
+                .ReturnsAsync(true)
+                .ReturnsAsync(true)
+                .ReturnsAsync(true)
+                .ReturnsAsync(true);
+
             // act
             IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
                 .Add(p => p.Class, "preview-box")
@@ -119,10 +130,28 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Add(p => p.Hidden, true)
                 .Add(p => p.ShadowRootMode, "open"));
 
+            // Previous sync returned false -> next render retries and succeeds
+            viewer.ReRender(parameters => parameters.Add(p => p.Class, "preview-box-retry"));
+
+            // Now synced -> unrelated attribute change must NOT trigger redundant sync
+            viewer.ReRender(parameters => parameters.Add(p => p.Class, "preview-box-updated"));
+
+            // Changed Selection -> must sync again
+            viewer.ReRender(parameters => parameters.Add(p => p.Selection, "#secondary-selection"));
+
+            // Changed Resize -> must sync again
+            viewer.ReRender(parameters => parameters.Add(p => p.Resize, CropperViewerResize.Vertical));
+
+            // Switch to bound mode and back to standalone -> must reset sync flag and re-sync
+            viewer.ReRender(parameters => parameters.Add(p => p.CropperState, new CropperState()));
+            viewer.ReRender(parameters => parameters.Add(p => p.CropperState, null));
+
             // assert
             viewer.MarkupMatches(
-                "<cropper-viewer class=\"preview-box\" selection=\"#main-selection\" resize=\"horizontal\" slottable=\"false\" theme-color=\"#ff0000\" hidden shadow-root-mode=\"open\"></cropper-viewer>");
-            _mockCropperJsInterop.Verify(c => c.TryLoadModuleAsync(It.IsAny<CancellationToken>()), Times.Once());
+                "<cropper-viewer class=\"preview-box-updated\" selection=\"#secondary-selection\" resize=\"vertical\" slottable=\"false\" theme-color=\"#ff0000\" hidden shadow-root-mode=\"open\"></cropper-viewer>");
+            _mockCropperJsInterop.Verify(
+                c => c.SyncStandaloneViewerAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()),
+                Times.Exactly(5));
         }
 
         [Fact]
@@ -140,8 +169,9 @@ namespace Cropper.Blazor.UnitTests.Components
                 .ThrowsAsync(new ObjectDisposedException("Viewer"));
 
             _mockCropperJsInterop
-                .SetupSequence(c => c.TryLoadModuleAsync(It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask)
+                .SetupSequence(c => c.SyncStandaloneViewerAsync(
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new JSDisconnectedException("Disconnected"))
                 .ThrowsAsync(new TaskCanceledException("Canceled"))
                 .ThrowsAsync(new ObjectDisposedException("Viewer"));
@@ -226,6 +256,11 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Add(p => p.CropperState, state));
             bareViewer.Markup.Should().Contain("<div");
             await bareViewer.Instance.DisposeAsync();
+
+            IRenderedComponent<CropperViewer> bareStandaloneViewer = bareScope.Context.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.Selection, "#bare-selection"));
+            bareStandaloneViewer.Markup.Should().Contain("<cropper-viewer");
+            await bareStandaloneViewer.Instance.DisposeAsync();
         }
 
         private sealed class TestableCropperViewer : CropperViewer

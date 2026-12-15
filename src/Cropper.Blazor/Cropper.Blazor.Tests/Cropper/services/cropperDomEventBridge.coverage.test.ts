@@ -7,7 +7,7 @@ import type {
   CropperEventHandlerRegistration,
   CropperId,
   LegacyCropperInstanceOptions,
-} from "../cropperJsInterop.types";
+} from "../../../Cropper.Blazor/Cropper/cropperJsInterop.types";
 
 vi.mock("cropperjs", () => ({
   ACTION_MOVE: "move",
@@ -20,7 +20,7 @@ import {
   CropperDomEventBridge,
   ensureMouseEventTarget,
   getSyntheticMouseEvent,
-} from "./cropperDomEventBridge";
+} from "../../../Cropper.Blazor/Cropper/services/cropperDomEventBridge";
 
 describe("CropperDomEventBridge coverage", () => {
   beforeEach(() => {

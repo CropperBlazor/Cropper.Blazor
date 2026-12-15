@@ -12,7 +12,7 @@ import {
   getSyntheticEvent,
   getSyntheticJSEventData,
   roundNumericProperties,
-} from "./cropperEventHelpers";
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperEventHelpers";
 
 describe("cropperEventHelpers coverage", () => {
   afterEach(() => {

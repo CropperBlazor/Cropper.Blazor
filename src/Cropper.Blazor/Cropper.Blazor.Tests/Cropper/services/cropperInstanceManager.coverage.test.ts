@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CropperInstanceManager } from "./cropperInstanceManager";
-import type { CropperRuntimeState } from "../cropperJsInterop.types";
-import { INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
+import { CropperInstanceManager } from "../../../Cropper.Blazor/Cropper/services/cropperInstanceManager";
+import type { CropperRuntimeState } from "../../../Cropper.Blazor/Cropper/cropperJsInterop.types";
+import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
 import {
   createAttachedImageElement,
   patchSelection,

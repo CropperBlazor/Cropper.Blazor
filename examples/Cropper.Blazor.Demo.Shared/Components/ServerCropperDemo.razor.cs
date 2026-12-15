@@ -22,13 +22,12 @@ namespace Cropper.Blazor.Demo.Shared.Components
     {
         [Inject] private IJSRuntime? JSRuntime { get; set; }
         [Inject] private IUrlImageInterop UrlImageInterop { get; set; } = null!;
-        [Inject] private ICropperJsInterop CropperJsInterop { get; set; } = null!;
         [Inject] private IDialogService DialogService { get; set; } = null!;
         [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
         private readonly string _errorLoadImageSrc = "not-found-image.jpg";
 
-        private CropperComponent? CropperComponentRef = null!;
+        private CropperComponent? CropperComponentRef;
         private InputFile? InputFileRef;
         private Options OptionsConfig = null!;
 
@@ -272,11 +271,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 await CropperComponentRef.DestroyAsync();
             }
 
-            await TryRevokeObjectUrlAsync(Src);
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
         }
-
-        private ValueTask TryRevokeObjectUrlAsync(string? url) =>
-            UrlImageInterop.TryRevokeObjectUrlAsync(url);
 
         public async ValueTask DisposeAsync()
         {
@@ -285,8 +281,8 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 return;
             }
 
-            await TryRevokeObjectUrlAsync(Src);
-            await TryRevokeObjectUrlAsync(LastCroppedPreviewSrc);
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+            await UrlImageInterop.RevokeObjectUrlAsync(LastCroppedPreviewSrc);
             GC.SuppressFinalize(this);
         }
     }

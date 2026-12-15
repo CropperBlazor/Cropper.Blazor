@@ -36,26 +36,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup .NET 11
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: |
-            11.0.x
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v5
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('src/Cropper.Blazor/**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+      - name: Setup .NET 11 and NuGet cache
+        uses: ./.github/actions/setup-dotnet-cached
 
       - name: Setup Node.js 24 LTS
-        uses: actions/setup-node@v4
+        uses: ./.github/actions/setup-node-and-install
         with:
-          node-version: "24"
-          cache: 'npm'
-          cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
+          install: 'false'
 
       - name: Install WASM workload, restore .NET dependencies & install npm dependencies
         run: |

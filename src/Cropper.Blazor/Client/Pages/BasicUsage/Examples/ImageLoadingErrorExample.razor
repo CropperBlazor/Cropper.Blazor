@@ -1,18 +1,14 @@
-﻿@using Cropper.Blazor.Models
-
-<div class="image-loading-error-example">
+﻿<div class="image-loading-error-example">
     <CropperComponent Src="incorrect-image-link"
                       ErrorLoadImageSrc="images/error300px.png"
                       IsErrorLoadImage="@IsErrorLoadImage"
-                      OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                      Options="new Options()" />
+                      OnErrorLoadImageEvent="OnErrorLoadImageEvent" />
 
     <CropperComponent Src="incorrect-image-link"
                       ErrorLoadImageSrc="images/error300px.png"
                       ErrorLoadImageClass="error-image"
                       IsErrorLoadImage="@IsErrorLoadImage"
-                      OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                      Options="new Options()" />
+                      OnErrorLoadImageEvent="OnErrorLoadImageEvent" />
 </div>
 @code
 {

@@ -80,5 +80,6 @@
     public async ValueTask DisposeAsync()
     {
         await UrlImageInterop.RevokeObjectUrlAsync(ExportedObjectUrl);
+        GC.SuppressFinalize(this);
     }
 }

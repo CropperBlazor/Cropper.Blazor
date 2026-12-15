@@ -7,9 +7,9 @@ import {
   createMockCanvas,
   stubObjectUrls,
   type ObjectUrlStubHandle,
-} from "../../Cropper.Blazor/test-utils/mockBrowserApis";
-import { createMockImageReceiver } from "../../Cropper.Blazor/test-utils/mockDotNet";
-import { createStreamableBlob } from "../../Cropper.Blazor/test-utils/mockStreams";
+} from "../test-utils/mockBrowserApis";
+import { createMockImageReceiver } from "../test-utils/mockDotNet";
+import { createStreamableBlob } from "../test-utils/mockStreams";
 
 describe("Zero-copy, backpressure, cancellation & leak stress tests", () => {
   let objectUrls: ObjectUrlStubHandle;

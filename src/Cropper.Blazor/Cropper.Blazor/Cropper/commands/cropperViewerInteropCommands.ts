@@ -3,6 +3,7 @@ import type { CropperSelection } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
+  CROPPER_VIEWER_RESIZE,
   INTEROP_ERROR_MESSAGES,
 } from "../constants/cropperInteropConstants";
 import type {
@@ -16,6 +17,7 @@ type TryGetParts = (id: CropperId) => CropperInstanceParts | undefined;
 
 interface CropperViewerInternal {
   $selection?: CropperSelection;
+  $sourceImage?: unknown;
   $render: (selection: CropperSelection) => void;
 }
 
@@ -63,6 +65,67 @@ export class CropperViewerInteropCommands {
     selection.setAttribute(CROPPER_ATTRIBUTES.ID, selectionId);
     const selectionSelector = `#${selectionId}`;
     this.mountOrUpdateViewer(element, selection, selectionSelector, resolvedOptions);
+  }
+
+  syncStandaloneViewer(viewerElement: HTMLElement | null): boolean {
+    if (!viewerElement) {
+      return false;
+    }
+
+    const selectionSelector = viewerElement.getAttribute(CROPPER_ATTRIBUTES.SELECTION);
+
+    if (!selectionSelector) {
+      return false;
+    }
+
+    let targetSelection: CropperSelection | null;
+
+    try {
+      targetSelection = document.querySelector<CropperSelection>(selectionSelector);
+    } catch {
+      return false;
+    }
+
+    if (!targetSelection) {
+      return false;
+    }
+
+    const viewerInternal = viewerElement as unknown as CropperViewerInternal;
+
+    if (viewerInternal.$selection !== targetSelection || !viewerInternal.$sourceImage) {
+      const parent = viewerElement.parentNode;
+
+      if (parent) {
+        CropperViewerInteropCommands.clearStaleResizeInlineStyles(viewerElement);
+        const nextSibling = viewerElement.nextSibling;
+        parent.removeChild(viewerElement);
+        parent.insertBefore(viewerElement, nextSibling);
+        return true;
+      }
+
+      return false;
+    }
+
+    CropperViewerInteropCommands.clearStaleResizeInlineStyles(viewerElement);
+    viewerInternal.$render(targetSelection);
+    return true;
+  }
+
+  private static clearStaleResizeInlineStyles(viewerElement: HTMLElement): void {
+    const resize = (viewerElement.getAttribute(CROPPER_ATTRIBUTES.RESIZE) ?? "").toLowerCase();
+
+    if (resize === CROPPER_VIEWER_RESIZE.VERTICAL || resize === CROPPER_VIEWER_RESIZE.NONE) {
+      viewerElement.style.removeProperty(CROPPER_ATTRIBUTES.WIDTH);
+    }
+
+    if (resize === CROPPER_VIEWER_RESIZE.HORIZONTAL || resize === CROPPER_VIEWER_RESIZE.NONE) {
+      const previousHeight = viewerElement.style.height;
+      viewerElement.style.removeProperty(CROPPER_ATTRIBUTES.HEIGHT);
+
+      if (viewerElement.clientHeight <= 0 && previousHeight) {
+        viewerElement.style.height = previousHeight;
+      }
+    }
   }
 
   private resolveViewerInputs(
@@ -133,6 +196,7 @@ export class CropperViewerInteropCommands {
       viewerInternal.$selection = selection;
     }
 
+    CropperViewerInteropCommands.clearStaleResizeInlineStyles(viewer);
     viewerInternal.$render(selection);
   }
 

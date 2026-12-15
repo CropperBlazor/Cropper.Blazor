@@ -179,16 +179,9 @@
         width: 100%;
         height: 180px;
         object-fit: contain;
-        background-color: var(--mud-palette-background-gray);
-        background-image:
-            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
-            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
-            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
-        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-        background-size: 16px 16px;
         border: 1px solid var(--mud-palette-lines-default);
         border-radius: 4px;
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
     }
 
     @@media (max-width: 640px) {
@@ -296,13 +289,12 @@
                     continue;
                 }
 
-                using ImageReceiver receiver = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
+                string objectUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexAsync(
                     index,
                     exportOptions,
                     "image/png",
                     1);
 
-                string objectUrl = await receiver.GetObjectUrlAsync();
                 nextExports.Add(new ExportedSelectionItem(
                     index,
                     objectUrl,
@@ -312,7 +304,7 @@
 
             await RevokeItemsAsync(ExportedSelections);
             ExportedSelections = nextExports;
-            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) by zero-based index using GetSelectionCanvasObjectUrlByIndexInBackgroundAsync.";
+            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) by zero-based index using GetSelectionCanvasObjectUrlByIndexAsync.";
         }
         catch (ImageProcessingException ex)
         {

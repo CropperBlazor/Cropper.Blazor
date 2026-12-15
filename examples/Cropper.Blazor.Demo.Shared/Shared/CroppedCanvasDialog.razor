@@ -1,4 +1,3 @@
-@using Cropper.Blazor.Demo.Shared.Extensions
 @using Cropper.Blazor.Services
 @using MudBlazor
 @implements IAsyncDisposable
@@ -51,7 +50,7 @@
 
         if (RevokeOnDispose)
         {
-            await UrlImageInterop.TryRevokeObjectUrlAsync(Src);
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
         }
 
         GC.SuppressFinalize(this);

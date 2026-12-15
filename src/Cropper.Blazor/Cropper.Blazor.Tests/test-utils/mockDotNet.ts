@@ -1,8 +1,8 @@
 import { vi, type Mock } from "vitest";
-import type { CropperBlazor as CropperComponentBaseTypes } from "../Cropper/types/components/cropper-component-base.custom";
-import type { CropperBlazor as CroppedCanvasReceiverTypes } from "../Cropper/types/components/cropped-canvas-receiver.custom";
-import type { CropperBlazor as ImageReceiverTypes } from "../Cropper/types/components/image-receiver.custom";
-import type { CropperBlazor as DotNetTypes } from "../Cropper/types/global/dotnet-global.custom";
+import type { CropperBlazor as CropperComponentBaseTypes } from "../../Cropper.Blazor/Cropper/types/components/cropper-component-base.custom";
+import type { CropperBlazor as CroppedCanvasReceiverTypes } from "../../Cropper.Blazor/Cropper/types/components/cropped-canvas-receiver.custom";
+import type { CropperBlazor as ImageReceiverTypes } from "../../Cropper.Blazor/Cropper/types/components/image-receiver.custom";
+import type { CropperBlazor as DotNetTypes } from "../../Cropper.Blazor/Cropper/types/global/dotnet-global.custom";
 
 export type MockDotNetMethodFn<T> = Mock<
   (methodName: keyof T, ...args: unknown[]) => Promise<unknown>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CropperBlazor } from "../../../Cropper.Blazor/Cropper/helpers/blob-helper";
-import { createMockImageReceiver } from "../../../Cropper.Blazor/test-utils/mockDotNet";
-import { createStreamableBlob } from "../../../Cropper.Blazor/test-utils/mockStreams";
+import { createMockImageReceiver } from "../../test-utils/mockDotNet";
+import { createStreamableBlob } from "../../test-utils/mockStreams";
 
 describe("readBlobInChunks lossless multi-size streaming stress tests", () => {
   it.each([

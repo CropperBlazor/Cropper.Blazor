@@ -3,7 +3,7 @@ import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/co
 import {
   createMockCropperSelection,
   type MockCropperSelection,
-} from "../../Cropper.Blazor/test-utils/mockCropperJs";
+} from "../test-utils/mockCropperJs";
 
 describe("cropper selection visibility behavior", () => {
   function createCommands(selection: MockCropperSelection) {

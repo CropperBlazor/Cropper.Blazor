@@ -100,17 +100,36 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
                 "const src = img.getAttribute('src') ?? '';" +
                 "return src.startsWith('blob:') && img.complete && img.naturalWidth > 0;"));
 
-            // act & assert: changing viewer resize select updates <cropper-viewer> cleanly
-            string selectedResize = _page.SelectNextResizeOption("elements-viewer-resize-select");
+            // act & assert: BOTH standalone <cropper-viewer> elements render a live cloned <cropper-image> in Shadow DOM
             _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const viewers = Array.from(document.querySelectorAll('cropper-viewer'));" +
-                "const expected = String(arguments[0] ?? '').toLowerCase();" +
-                "return viewers.some(viewer => {" +
+                "const selectors = ['#standalone-selection', '#standalone-secondary-selection'];" +
+                "return selectors.every(sel => {" +
+                "  const viewer = document.querySelector(`cropper-viewer[selection=\"${sel}\"]`);" +
+                "  if (!viewer || !viewer.shadowRoot) return false;" +
                 "  const rect = viewer.getBoundingClientRect();" +
-                "  const resizeValue = String(viewer.getAttribute('resize') ?? viewer.resize ?? '').toLowerCase();" +
-                "  return rect.width > 0 && rect.height > 0 && resizeValue === expected;" +
-                "});",
-                selectedResize));
+                "  const cropperImg = viewer.shadowRoot.querySelector('cropper-image');" +
+                "  const innerImg = cropperImg?.shadowRoot?.querySelector('img') ?? cropperImg?.$image;" +
+                "  return rect.width > 0 && rect.height > 0 && innerImg && innerImg.complete && innerImg.naturalWidth > 0;" +
+                "});"));
+
+            // act & assert: cycling through ALL viewer resize modes (Horizontal -> Vertical -> None -> Both) updates ALL standalone <cropper-viewer> elements cleanly without collapsing
+            for (int step = 0; step < 4; step++)
+            {
+                string selectedResize = _page.SelectNextResizeOption("elements-viewer-resize-select");
+                _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                    "const selectors = ['#standalone-selection', '#standalone-secondary-selection'];" +
+                    "const expected = String(arguments[0] ?? '').toLowerCase();" +
+                    "return selectors.every(sel => {" +
+                    "  const viewer = document.querySelector(`cropper-viewer[selection=\"${sel}\"]`);" +
+                    "  if (!viewer || !viewer.shadowRoot) return false;" +
+                    "  const rect = viewer.getBoundingClientRect();" +
+                    "  const resizeValue = String(viewer.getAttribute('resize') ?? viewer.resize ?? '').toLowerCase();" +
+                    "  const cropperImg = viewer.shadowRoot.querySelector('cropper-image');" +
+                    "  const innerImg = cropperImg?.shadowRoot?.querySelector('img') ?? cropperImg?.$image;" +
+                    "  return rect.width > 0 && rect.height > 0 && resizeValue === expected && innerImg && innerImg.complete && innerImg.naturalWidth > 0;" +
+                    "});",
+                    selectedResize));
+            }
 
             _page.AssertNoBlazorError();
             _fixture.AssertNoBrowserConsoleErrors();
@@ -296,6 +315,144 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             {
                 _fixture.Driver.Manage().Window.Size = originalSize;
             }
+        });
+    }
+
+    [Fact]
+    public void ApiPage_CompileTimeCatalog_MatchesAllContractKindsAndLinksExactly()
+    {
+        _page.RunWithDiagnostics(nameof(ApiPage_CompileTimeCatalog_MatchesAllContractKindsAndLinksExactly), () =>
+        {
+            _page.DrainBrowserLogs();
+
+            // 1. Component (/api -> CropperComponent): Pages link, Properties, EventCallbacks, Methods, and clickable type links
+            _page.Open("/api");
+            _page.WaitForText("Cropper Component API");
+            string componentText = _page.GetMainContentText();
+            Assert.Contains("Properties", componentText, StringComparison.Ordinal);
+            Assert.Contains("Event Callbacks", componentText, StringComparison.Ordinal);
+            Assert.Contains("Methods", componentText, StringComparison.Ordinal);
+            Assert.Contains("CropperState", componentText, StringComparison.Ordinal);
+            Assert.True(_page.HasApiContractLink("Options"), "Expected CropperComponent API page to link to api/Options.");
+            Assert.True(_page.HasApiContractLink("CropperState"), "Expected CropperComponent API page to link to api/CropperState.");
+
+            // 2. ComponentContract (ImageReceiver): methods & async streaming members
+            _page.Open("/api/ImageReceiver");
+            _page.WaitForText("ImageReceiver");
+            string receiverText = _page.GetMainContentText();
+            Assert.Contains("GetObjectUrlAsync", receiverText, StringComparison.Ordinal);
+            Assert.Contains("CopyToAsync", receiverText, StringComparison.Ordinal);
+
+            // 3. Enum (CropperViewerResize): enum header + all 4 values
+            _page.Open("/api/CropperViewerResize");
+            _page.WaitForText("Enum CropperViewerResize");
+            string enumText = _page.GetMainContentText();
+            Assert.Contains("None", enumText, StringComparison.Ordinal);
+            Assert.Contains("Both", enumText, StringComparison.Ordinal);
+            Assert.Contains("Horizontal", enumText, StringComparison.Ordinal);
+            Assert.Contains("Vertical", enumText, StringComparison.Ordinal);
+
+            // 4. Options (ViewerElementOptions): property + clickable enum link
+            _page.Open("/api/ViewerElementOptions");
+            _page.WaitForText("Contract ViewerElementOptions");
+            Assert.True(_page.HasApiContractLink("CropperViewerResize"), "Expected ViewerElementOptions API page to link to api/CropperViewerResize.");
+
+            // 5. Generic Event Contract (JSEventData) & v2 Element Event (CropperCanvasActionEvent)
+            _page.Open("/api/JSEventData");
+            _page.WaitForText("JSEventData");
+            Assert.Contains("Detail", _page.GetMainContentText(), StringComparison.Ordinal);
+
+            _page.Open("/api/CropperCanvasActionEvent");
+            _page.WaitForText("Contract CropperCanvasActionEvent");
+            Assert.Contains("Action", _page.GetMainContentText(), StringComparison.Ordinal);
+
+            // 6. Exception (ImageProcessingException), Interface (IUrlImageInterop), Static Helper (ServiceCollectionExtensions)
+            _page.Open("/api/ImageProcessingException");
+            _page.WaitForText("Contract ImageProcessingException");
+
+            _page.Open("/api/IUrlImageInterop");
+            _page.WaitForText("Interface IUrlImageInterop");
+            Assert.Contains("GetImageObjectUrlFromInputElementAsync", _page.GetMainContentText(), StringComparison.Ordinal);
+
+            _page.Open("/api/ServiceCollectionExtensions");
+            _page.WaitForText("Helper ServiceCollectionExtensions");
+            Assert.Contains("AddCropper", _page.GetMainContentText(), StringComparison.Ordinal);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ExamplePage_ShowHideCode_CopyToClipboard_And_MigrationGenerics_Work()
+    {
+        _page.RunWithDiagnostics(nameof(ExamplePage_ShowHideCode_CopyToClipboard_And_MigrationGenerics_Work), () =>
+        {
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/cropperusage");
+            _page.WaitForInitializedCropper();
+
+            // assert: code block is initially visible with non-empty highlighted markup and visible copy button
+            bool initiallyVisible = _fixture.ExecuteScript<bool>(
+                "const src = document.querySelector('.docs-section-source.show-code .docs-section-source-container');" +
+                "const copyBtn = document.querySelector('[data-testid=\"copy-code-button\"]');" +
+                "return Boolean(src && src.innerText.trim().length > 20 && src.getBoundingClientRect().height > 20 && copyBtn && copyBtn.getBoundingClientRect().width > 0);");
+            Assert.True(initiallyVisible, "Expected initial example code block and copy-to-clipboard button to be visible with non-empty code.");
+
+            // act & assert: clicking Hide code collapses the code block and flips label to Show code
+            _page.ClickByTestId("toggle-code-button");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const btn = document.querySelector('[data-testid=\"toggle-code-button\"]');" +
+                "const source = document.querySelector('.docs-section-source');" +
+                "return Boolean(btn && btn.innerText.includes('Show code') && source && !source.classList.contains('show-code'));"));
+
+            // act & assert: clicking Show code re-expands the code block and Copy button is clickable without errors
+            _page.ClickByTestId("toggle-code-button");
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const btn = document.querySelector('[data-testid=\"toggle-code-button\"]');" +
+                "const source = document.querySelector('.docs-section-source.show-code');" +
+                "return Boolean(btn && btn.innerText.includes('Hide code') && source);"));
+
+            _page.ClickByTestId("copy-code-button");
+            _page.AssertNoBlazorError();
+
+            // assert: Migration page single-code blocks preserve generic types (<CropperImageTransformEvent>) without HTML decoding
+            _page.Open("/migration");
+            _page.WaitForText("Migration Guide: v1 to v2");
+            string migrationText = _page.GetMainContentText();
+            Assert.Contains("JSEventData<CropperImageTransformEvent>", migrationText, StringComparison.Ordinal);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ApiPage_XmlDescriptions_DoNotInjectRawHtmlInputs()
+    {
+        _page.RunWithDiagnostics(nameof(ApiPage_XmlDescriptions_DoNotInjectRawHtmlInputs), () =>
+        {
+            _page.DrainBrowserLogs();
+
+            foreach (string route in new[] { "/api", "/api/IUrlImageInterop" })
+            {
+                _page.Open(route);
+                _page.WaitForText("Methods");
+
+                long injectedInputCount = _fixture.ExecuteScript<long>(
+                    "return document.querySelectorAll('.docs-content-api td input, .docs-content-api td cropper-canvas').length;");
+                Assert.Equal(0, injectedInputCount);
+
+                if (route == "/api/IUrlImageInterop")
+                {
+                    string apiText = _fixture.ExecuteScript<string>(
+                        "return document.querySelector('.docs-content-api')?.innerText || '';") ?? string.Empty;
+                    Assert.Contains("<input type=\"file\">", apiText, StringComparison.Ordinal);
+                }
+            }
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
         });
     }
 }

@@ -1,11 +1,7 @@
-@using Cropper.Blazor.Models
-
 <div class="img-container">
     <CropperComponent Class="big-img"
-                      Src="@Src"
-                      IsAvailableInitCropper="@IsAvailableInitCropper"
-                      @ref="CropperComponent"
-                      Options="_cropperOptions" />
+                      @bind-Src="Src"
+                      @ref="CropperComponent" />
 </div>
 
 <div class="replace-actions">
@@ -62,10 +58,8 @@
     private const string OriginalImageSrc = "images/Landscape-Color.jpg";
     private const string ReplacementImageSrc = "images/raspberry.jpg";
 
-    private readonly Options _cropperOptions = new Options();
     private CropperComponent? CropperComponent;
     private string Src = OriginalImageSrc;
-    private bool IsAvailableInitCropper = true;
     private bool IsReplaced = false;
 
     public async Task ReplaceImageAsync()
@@ -75,12 +69,11 @@
             return;
         }
 
-        IsAvailableInitCropper = false;
         IsReplaced = !IsReplaced;
-        Src = IsReplaced ? ReplacementImageSrc : OriginalImageSrc;
+        string nextSrc = IsReplaced ? ReplacementImageSrc : OriginalImageSrc;
 
         // Cropper.js v2 updates <cropper-image>.src in place while preserving the current selection.
-        await CropperComponent.ReplaceAsync(Src);
+        await CropperComponent.ReplaceAsync(nextSrc);
     }
 
     public async Task ReplaceAndResetAsync()

@@ -31,9 +31,10 @@
                 {
                     <MudButton OnClick="OnShowCode"
                                FullWidth="IsVerticalAlign"
-                               StartIcon="@(ShowCode ? @Icons.Material.Rounded.CodeOff : Icons.Material.Rounded.Code)"
-                               Size="Size.Small">
-                        @(ShowCode ? "Hide code" : "Show code")
+                               StartIcon="@(IsCodeVisible ? Icons.Material.Rounded.CodeOff : Icons.Material.Rounded.Code)"
+                               Size="Size.Small"
+                               data-testid="toggle-code-button">
+                        @(IsCodeVisible ? "Hide code" : "Show code")
                     </MudButton>
                 }
             </MudToolBar>

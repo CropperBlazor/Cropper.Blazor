@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CropperEventDispatcher } from "./cropperEventDispatcher";
+import { CropperEventDispatcher } from "../../../Cropper.Blazor/Cropper/services/cropperEventDispatcher";
 import { stubAnimationFrame } from "../../test-utils/mockBrowserApis";
 import { createMockCropperComponentReceiver } from "../../test-utils/mockDotNet";
 

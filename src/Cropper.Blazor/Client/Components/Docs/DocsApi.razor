@@ -1,28 +1,22 @@
-﻿@using System.Web
-@using Cropper.Blazor.Client.Extensions
-@using Cropper.Blazor.Client.Models
-@using Cropper.Blazor.Shared.Extensions
+﻿@using Cropper.Blazor.Client.Models
 
-<DocsPage @ref="DocsPage" @key="Type">
+<DocsPage @ref="DocsPage" @key="Contract?.RouteKey">
     <DocsPageHeader Title="Cropper Component API" TitleTypo="@Typo.h4" />
     <DocsPageContent>
-        @if (Type is not null && CurrentMetadata is not null)
+        @if (Contract is not null)
         {
-            @if (!IsContract && !IsHelper)
+            @if (!Contract.IsContract && !Contract.IsHelper)
             {
-                (string? Href, string? Desc) pageInfo = GetHrefPageWithDesc();
-
-                <link rel="canonical" href="@ApiLink.GetComponentLinkFor(Type)" />
                 <DocsPageSection api-link-section>
                     <SectionHeader Title="Pages" TitleClass="mt-3" />
                     <div class="docs-page-apilinks">
                         <ul class="my-2">
                             <li style="list-style-type: none;">
-                                <MudTooltip Text="@pageInfo.Desc" Placement="Placement.Top">
+                                <MudTooltip Text="@Contract.PageLinkDescription" Placement="Placement.Top">
                                     <MudLink UserAttributes="@ExternalLinkAttributes"
                                              Target="_blank"
-                                             Href="@pageInfo.Href">
-                                        <CodeInline>@Type.GetTypeDisplayName()</CodeInline>
+                                             Href="@Contract.PageLinkHref">
+                                        <CodeInline>@Contract.DisplayName</CodeInline>
                                     </MudLink>
                                 </MudTooltip>
                             </li>
@@ -33,28 +27,28 @@
             else
             {
                 <MudText Typo="Typo.h5" Class="mt-3">
-                    @if (Type.IsEnum)
+                    @if (Contract.Kind == ApiContractKind.Enum)
                     {
                         <div>
-                            Enum <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
+                            Enum <b>@Contract.DisplayName</b>
                         </div>
                     }
-                    else if (Type.IsInterface)
+                    else if (Contract.Kind == ApiContractKind.Interface)
                     {
                         <div>
-                            Interface <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
+                            Interface <b>@Contract.DisplayName</b>
                         </div>
                     }
-                    else if (Type.IsAbstract && Type.IsSealed)
+                    else if (Contract.Kind == ApiContractKind.Helper)
                     {
                         <div>
-                            Helper <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
+                            Helper <b>@Contract.DisplayName</b>
                         </div>
                     }
                     else
                     {
                         <div>
-                            Contract <b>@TypeNameHelper.GetTypeDisplay(Type, false, true)</b>
+                            Contract <b>@Contract.DisplayName</b>
                         </div>
                     }
                 </MudText>
@@ -64,51 +58,27 @@
             </MudText>
 
             <MudText Typo="Typo.body1" Class="mt-2">
-                @(new MarkupString(CurrentMetadata.ClassDescriptionHtml))
+                @(new MarkupString(Contract.DescriptionHtml))
             </MudText>
-            IReadOnlyList<ApiProperty> properties = CurrentMetadata.Properties;
-            bool isShowPropertiesDescription = CurrentMetadata.ShowPropertiesDescription;
-            IReadOnlyList<ApiMethod> methods = CurrentMetadata.Methods;
-            IReadOnlyList<ApiProperty> eventCallbacks = CurrentMetadata.EventCallbacks;
 
-            @if (properties.Count > 0)
+            @if (Contract.Properties.Length > 0)
             {
                 <DocsPageSection>
                     <SectionHeader Title="Properties" />
                     <SectionContent Class="docs-content-api" Outlined="false">
-                        <MudTable Items="@properties" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm" GroupBy="@PropertiesGroupDefinition">
+                        <MudTable Items="@Contract.Properties" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm">
                             <HeaderContent>
                                 <MudTh>Name</MudTh>
                                 <MudTh>Type</MudTh>
                                 <MudTh>Default</MudTh>
-                                @if (isShowPropertiesDescription)
+                                @if (Contract.ShowPropertiesDescription)
                                 {
                                     <MudTh>Description</MudTh>
                                 }
                             </HeaderContent>
-                            <GroupHeaderTemplate>
-                                @if (_propertiesGrouping == Grouping.Inheritance && context.Key is Type keyType && keyType != Type)
-                                {
-                                    <MudTh colspan="4">
-                                        <MudText Typo="Typo.h6">@($"Inherited from {keyType.GetTypeDisplayName()}")</MudText>
-                                    </MudTh>
-                                }
-                                else if (_propertiesGrouping == Grouping.Categories)
-                                {
-                                    <MudTh colspan="4">
-                                        <MudText Typo="Typo.h6">@context.Key</MudText>
-                                    </MudTh>
-                                }
-                            </GroupHeaderTemplate>
                             <RowTemplate>
                                 <MudTd Class="docs-content-api-cell" DataLabel="Name">
                                     <CodeInline>@context.Name</CodeInline>
-                                    @if (_propertiesGrouping == Grouping.Inheritance && context.PropertyInfo is not null && IsOverridden(context.PropertyInfo))
-                                    {
-                                        <MudChip T="string" Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small">
-                                            overridden
-                                        </MudChip>
-                                    }
                                 </MudTd>
                                 <MudTd Class="docs-content-api-cell" DataLabel="Type">
                                     <div class="docs-api-type-info">
@@ -122,39 +92,28 @@
                                     </div>
                                 </MudTd>
                                 <MudTd Class="docs-content-api-cell" DataLabel="Default">
-                                    @{
-                                        var def = context.Default.PresentDefaultValue(context.PropertyInfo);
-                                    }
-                                    @if (def.Contains("<path"))
-                                    {
-                                        <MudIcon Icon="@def.Substring(1, def.Length - 1)" />
-                                    }
-                                    else
-                                    {
-                                        @def
-                                    }
+                                    @context.DefaultValue
                                 </MudTd>
-                                @if (isShowPropertiesDescription)
+                                @if (Contract.ShowPropertiesDescription)
                                 {
                                     <MudTd Class="docs-content-api-cell docs-content-api-description" DataLabel="Description">
                                         <div>
-                                            @(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Description, "summary"))))
+                                            @(new MarkupString(context.DescriptionHtml))
                                         </div>
                                     </MudTd>
                                 }
                             </RowTemplate>
-                            <GroupFooterTemplate></GroupFooterTemplate>
                         </MudTable>
                     </SectionContent>
                 </DocsPageSection>
             }
 
-            @if (eventCallbacks.Count > 0)
+            @if (Contract.EventCallbacks.Length > 0)
             {
                 <DocsPageSection>
                     <SectionHeader Title="Event Callbacks" />
                     <SectionContent Class="docs-content-api" Outlined="false">
-                        <MudTable Items="@eventCallbacks" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm">
+                        <MudTable Items="@Contract.EventCallbacks" Elevation="0" Class="ma-0 mud-width-full" Breakpoint="@Breakpoint.Sm">
                             <HeaderContent>
                                 <MudTh>Name</MudTh>
                                 <MudTh>Type</MudTh>
@@ -164,14 +123,14 @@
                                 <MudTd Class="docs-content-api-cell" DataLabel="Name"><CodeInline>@context.Name</CodeInline></MudTd>
                                 <MudHidden Invert="true" Breakpoint="Breakpoint.SmAndDown">
                                     <MudTd Class="docs-content-api-cell" DataLabel="Type">
-                                        <div>@(new MarkupString(context.Type.GetFormattedReturnSignature()))</div>
+                                        <div>@(new MarkupString(context.FormattedTypeHtml))</div>
                                     </MudTd>
                                 </MudHidden>
                                 <MudHidden Invert="true" Breakpoint="Breakpoint.MdAndUp">
-                                    <MudTd Class="docs-content-api-cell" DataLabel="Type">@(new MarkupString(context.Type.GetFormattedReturnSignature()))</MudTd>
+                                    <MudTd Class="docs-content-api-cell" DataLabel="Type">@(new MarkupString(context.FormattedTypeHtml))</MudTd>
                                 </MudHidden>
                                 <MudTd Class="docs-content-api-cell docs-content-api-description" DataLabel="Description">
-                                    @HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Description, "summary"))
+                                    @(new MarkupString(context.DescriptionHtml))
                                 </MudTd>
                             </RowTemplate>
                         </MudTable>
@@ -179,12 +138,12 @@
                 </DocsPageSection>
             }
 
-            @if (methods.Count > 0)
+            @if (Contract.Methods.Length > 0)
             {
                 <DocsPageSection>
                     <SectionHeader Title="Methods" />
                     <SectionContent Class="docs-content-api" Outlined="false">
-                        <MudTable CurrentPageChanged="OnPageChanged" Items="@methods" FixedHeader="true" FixedFooter="false" Elevation="0" Class="ma-0 mud-width-full docs-api-methods-table" Breakpoint="@Breakpoint.Sm">
+                        <MudTable CurrentPageChanged="OnPageChanged" Items="@Contract.Methods" FixedHeader="true" FixedFooter="false" Elevation="0" Class="ma-0 mud-width-full docs-api-methods-table" Breakpoint="@Breakpoint.Sm">
                             <HeaderContent>
                                 <MudTh Class="docs-content-api-max-width">Name</MudTh>
                                 <MudTh Class="docs-content-api-max-width">Parameters</MudTh>
@@ -221,31 +180,18 @@
                                         }
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-api-max-width align-start" DataLabel="Parameters">
-                                        @if (context.Parameters != null)
+                                        @foreach (ApiParameterDoc parameterInfo in context.Parameters)
                                         {
-                                            foreach (var parameterInfo in context.Parameters)
-                                            {
-                                                <div class="docs-api-param-item">
-                                                    <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name ?? string.Empty)}"))</div>
-                                                </div>
-                                            }
+                                            <div class="docs-api-param-item">
+                                                <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{parameterInfo.TypeHtml} {parameterInfo.Name}</div>{parameterInfo.DescriptionHtml}"))</div>
+                                            </div>
                                         }
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-api-sm-max-width" DataLabel="Return">
-                                        @{
-                                            string methodReturn = AnalyseMethodDocumentation(context.Documentation, "returns");
-                                        }
-                                        @if (!string.IsNullOrEmpty(methodReturn))
-                                        {
-                                            <div>@(new MarkupString($"{methodReturn}"))</div>
-                                        }
-                                        else
-                                        {
-                                            <div>@TypeNameHelper.GetTypeDisplay(context.Return.ParameterType, false, true)</div>
-                                        }
+                                        <div>@(new MarkupString(context.ReturnHtml))</div>
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-api-desc-sm-max-width" DataLabel="Description">
-                                        <div class="docs-api-mobile-description">@(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Documentation, "summary"))))</div>
+                                        <div class="docs-api-mobile-description">@(new MarkupString(context.DescriptionHtml))</div>
                                     </MudTd>
                                 </MudHidden>
                                 <MudHidden Invert="true" Breakpoint="Breakpoint.MdAndUp">
@@ -273,30 +219,17 @@
                                         }
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-api-max-width" DataLabel="Parameters">
-                                        @if (context.Parameters != null)
+                                        @foreach (ApiParameterDoc parameterInfo in context.Parameters)
                                         {
-                                            foreach (var parameterInfo in context.Parameters)
-                                            {
-                                                <div class="docs-row-flex docs-api-param-item">
-                                                    <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{TypeNameHelper.GetTypeDisplay(parameterInfo.ParameterType, false, true, Cropper.Blazor.Shared.Extensions.MethodInfoExtensions.CreateLink)} {parameterInfo.Name}</div>{AnalyseMethodDocumentation(context.Documentation, "param", parameterInfo.Name ?? string.Empty)}"))</div>
-                                                </div>
-                                            }
+                                            <div class="docs-row-flex docs-api-param-item">
+                                                <div>@(new MarkupString($"<div style=\"font-weight: 700;\">{parameterInfo.TypeHtml} {parameterInfo.Name}</div>{parameterInfo.DescriptionHtml}"))</div>
+                                            </div>
                                         }
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-return-api-max-width" DataLabel="Return">
-                                        @{
-                                            string methodReturn = AnalyseMethodDocumentation(context.Documentation, "returns");
-                                        }
-                                        @if (!string.IsNullOrEmpty(methodReturn))
-                                        {
-                                            <div>@(new MarkupString($"{methodReturn}"))</div>
-                                        }
-                                        else
-                                        {
-                                            <div>@TypeNameHelper.GetTypeDisplay(context.Return.ParameterType, false, true)</div>
-                                        }
+                                        <div>@(new MarkupString(context.ReturnHtml))</div>
                                     </MudTd>
-                                    <MudTd Class="docs-content-api-cell docs-content-description-api-max-width" DataLabel="Description">@(new MarkupString(HttpUtility.HtmlDecode(AnalyseMethodDocumentation(context.Documentation, "summary"))))</MudTd>
+                                    <MudTd Class="docs-content-api-cell docs-content-description-api-max-width" DataLabel="Description">@(new MarkupString(context.DescriptionHtml))</MudTd>
                                 </MudHidden>
                             </RowTemplate>
                             <PagerContent>

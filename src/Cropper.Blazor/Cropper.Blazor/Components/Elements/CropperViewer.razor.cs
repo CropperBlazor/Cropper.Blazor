@@ -25,7 +25,9 @@ namespace Cropper.Blazor.Components
         private bool? InitializedHidden;
         private string? InitializedShadowRootMode;
         private bool IsElementRendered;
-        private bool HasLoadedStandaloneModule;
+        private bool HasSyncedStandaloneViewer;
+        private string? SyncedStandaloneSelection;
+        private CropperViewerResize? SyncedStandaloneResize;
         private int DisposedState;
 
         /// <summary>
@@ -95,19 +97,31 @@ namespace Cropper.Blazor.Components
 
             if (IsStandalone)
             {
-                if (!HasLoadedStandaloneModule)
-                {
-                    ICropperJsInterop? cropperJsInterop = CropperJsInterop;
+                ICropperJsInterop? cropperJsInterop = CropperJsInterop;
 
-                    if (cropperJsInterop is not null)
+                if (cropperJsInterop is not null && ShouldSyncStandaloneViewer())
+                {
+                    bool synced = false;
+
+                    await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
                     {
-                        HasLoadedStandaloneModule = true;
-                        await SafeJsInterop.TryIgnoreDisconnectAsync(() => cropperJsInterop.TryLoadModuleAsync());
+                        synced = await cropperJsInterop.SyncStandaloneViewerAsync(ElementReference);
+                    });
+
+                    if (synced)
+                    {
+                        HasSyncedStandaloneViewer = true;
+                        SyncedStandaloneSelection = Selection;
+                        SyncedStandaloneResize = Resize;
                     }
                 }
 
                 return;
             }
+
+            HasSyncedStandaloneViewer = false;
+            SyncedStandaloneSelection = null;
+            SyncedStandaloneResize = null;
 
             if (CropperState?.CropperComponent is not null)
             {
@@ -153,6 +167,13 @@ namespace Cropper.Blazor.Components
                 Hidden = Hidden,
                 ShadowRootMode = ShadowRootMode
             };
+        }
+
+        private bool ShouldSyncStandaloneViewer()
+        {
+            return !HasSyncedStandaloneViewer
+                || !string.Equals(SyncedStandaloneSelection, Selection, StringComparison.Ordinal)
+                || SyncedStandaloneResize != Resize;
         }
 
         private bool ShouldReinitialize(CropperComponent cropperComponent)

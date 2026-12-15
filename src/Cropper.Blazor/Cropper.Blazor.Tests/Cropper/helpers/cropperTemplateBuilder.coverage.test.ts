@@ -11,7 +11,7 @@ import {
   numberAttribute,
   resizeHandleAttributes,
   stringAttribute,
-} from "./cropperTemplateBuilder";
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder";
 
 describe("cropperTemplateBuilder coverage", () => {
   describe("action and attribute helpers", () => {

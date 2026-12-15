@@ -1,10 +1,16 @@
+#nullable enable
+
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml;
 
-namespace Cropper.Blazor.Shared.Extensions
+namespace Cropper.Blazor.Client.Compiler.Reflection
 {
     public static partial class XmlDocumentationExtension
     {
@@ -502,3 +508,4 @@ namespace Cropper.Blazor.Shared.Extensions
         #endregion
     }
 }
+

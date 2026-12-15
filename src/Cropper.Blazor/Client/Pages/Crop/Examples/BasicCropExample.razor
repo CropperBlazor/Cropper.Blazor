@@ -7,8 +7,7 @@
     <div class="crop-img-container">
         <CropperComponent Class="crop-big-img"
                           Src="images/budir-church-bu-akirkja-iceland.jpg"
-                          @ref="CropperComponentRef"
-                          Options="new Options()" />
+                          @ref="CropperComponentRef" />
     </div>
 
     <div class="crop-btn-row">
@@ -104,16 +103,9 @@
         width: 100%;
         max-height: 420px;
         object-fit: contain;
-        background-color: var(--mud-palette-background-gray);
-        background-image:
-            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
-            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
-            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
-            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
-        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-        background-size: 16px 16px;
         border: 1px solid var(--mud-palette-lines-default);
         border-radius: 6px;
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
     }
 
     @@media (max-width: 640px) {
@@ -148,9 +140,7 @@
 
         try
         {
-            using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(getCroppedCanvasOptions);
-            using MemoryStream croppedCanvasDataStream = await imageReceiver.GetImageChunkStreamAsync();
-            byte[] croppedCanvasData = croppedCanvasDataStream.ToArray();
+            byte[] croppedCanvasData = await CropperComponentRef.GetCroppedCanvasBytesAsync(getCroppedCanvasOptions);
 
             CroppedCanvasDataURL = "data:image/png;base64," + Convert.ToBase64String(croppedCanvasData);
             StatusMessage = $"Encoded {croppedCanvasData.Length:N0} binary bytes into a {CroppedCanvasDataURL.Length:N0}-character data: URI.";

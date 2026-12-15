@@ -1,41 +1,59 @@
 @namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@inject IUrlImageInterop UrlImageInterop
 
-@* 1. Zero-copy Object URL export (1 round-trip, zero MemoryStream allocation via GetObjectUrlAsync) *@
-using ImageReceiver objectUrlReceiver = await cropperComponent.GetCroppedCanvasObjectUrlInBackgroundAsync(
-    getCroppedCanvasOptions,
-    type: "image/png",
-    number: 1f);
-string previewBlobUrl = await objectUrlReceiver.GetObjectUrlAsync();
+@code {
+    private CropperComponent CropperComponentRef = null!;
+    private ElementReference PreviewImg = default;
 
-// Or export an active/indexed selection directly as a zero-copy Object URL in a single hop:
-using ImageReceiver selectionUrlReceiver = await cropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
-    selectionIndex: 0,
-    getCroppedCanvasOptions,
-    type: "image/webp",
-    number: 0.9f);
-string selectionBlobUrl = await selectionUrlReceiver.GetObjectUrlAsync();
+    private async Task ExportExamplesAsync(GetCroppedCanvasOptions getCroppedCanvasOptions, string? previousBlobUrl)
+    {
+        // 1. Zero-copy Object URL export (1 round-trip, zero MemoryStream allocation)
+        string previewBlobUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(
+            getCroppedCanvasOptions,
+            type: "image/png",
+            number: 1f);
 
-// Release previous blob: URL off the UI thread (zero-interop no-op for null/non-blob URLs)
-await UrlImageInterop.RevokeObjectUrlAsync(previousBlobUrl);
-// Or revoke directly from an &lt;img @@ref="previewImg" /&gt; without transferring the URL string back to JS
-await UrlImageInterop.RevokeObjectUrlFromElementAsync(previewImg);
+        // Or export an indexed selection directly as a zero-copy Object URL in a single hop:
+        string selectionBlobUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexAsync(
+            selectionIndex: 0,
+            getCroppedCanvasOptions,
+            type: "image/webp",
+            number: 0.9f);
 
-@* 2. Pull-based CroppedCanvasReceiver (no callback required; disposing/canceling disposes late JS handles) *@
-using CroppedCanvasReceiver canvasReceiver = await cropperComponent.GetCroppedCanvasInBackgroundAsync(
-    getCroppedCanvasOptions);
-using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
-using ImageReceiver canvasUrlReceiver = await cropperComponent.GetCanvasObjectUrlInBackgroundAsync(
-    croppedCanvas,
-    type: "image/webp",
-    number: 0.9f);
-string canvasBlobUrl = await canvasUrlReceiver.GetObjectUrlAsync();
+        // Release previous blob: URL off the UI thread (zero-interop no-op for null/non-blob URLs)
+        await UrlImageInterop.RevokeObjectUrlAsync(previousBlobUrl);
+        // Or revoke directly from an <img @ref="PreviewImg" /> without transferring the URL string back to JS
+        await UrlImageInterop.RevokeObjectUrlFromElementAsync(PreviewImg);
 
-@* 3. Bounded-backpressure binary streaming (auto-applies 30 KB smart chunking on Blazor Server) *@
-using ImageReceiver bytesReceiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
-    getCroppedCanvasOptions,
-    type: "image/png",
-    number: 1f,
-    maximumReceiveChunkSize: null);
-using MemoryStream pngStream = await bytesReceiver.GetImageChunkStreamAsync();
-byte[] pngBytes = pngStream.ToArray();
+        // 2. Pull-based CroppedCanvasReceiver (no callback required; disposing/canceling disposes late JS handles)
+        using CroppedCanvasReceiver canvasReceiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
+            getCroppedCanvasOptions);
+        await using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
+        string canvasBlobUrl = await CropperComponentRef.GetCanvasObjectUrlAsync(
+            croppedCanvas,
+            type: "image/webp",
+            number: 0.9f);
 
+        // 3. Bounded-backpressure binary streaming (auto-applies 30 KB smart chunking on Blazor Server)
+        using ImageReceiver bytesReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
+            getCroppedCanvasOptions,
+            type: "image/png",
+            number: 1f,
+            maximumReceiveChunkSize: null);
+        using MemoryStream pngStream = await bytesReceiver.GetImageChunkStreamAsync();
+        byte[] pngBytes = pngStream.ToArray();
+
+        // 4. Flat-memory streaming directly to any destination Stream (ideal for 100 MB+ payloads / file uploads)
+        using ImageReceiver uploadReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
+            getCroppedCanvasOptions,
+            type: "image/webp",
+            number: 0.9f);
+        await using Stream destinationStream = new MemoryStream();
+        await uploadReceiver.CopyToAsync(destinationStream);
+
+        _ = (previewBlobUrl, selectionBlobUrl, canvasBlobUrl, pngBytes);
+    }
+}

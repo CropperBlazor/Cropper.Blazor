@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { CropperDataInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperDataInteropCommands";
 import { CropperSelectionInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperSelectionInteropCommands";
-import { createMockCanvas } from "../../Cropper.Blazor/test-utils/mockBrowserApis";
-import { createMockCropperSelection } from "../../Cropper.Blazor/test-utils/mockCropperJs";
+import { createMockCanvas } from "../test-utils/mockBrowserApis";
+import { createMockCropperSelection } from "../test-utils/mockCropperJs";
 
 describe("async CroppedCanvasReceiver interop commands", () => {
   it("generates selection canvas without calling synchronous toDataURL", async () => {

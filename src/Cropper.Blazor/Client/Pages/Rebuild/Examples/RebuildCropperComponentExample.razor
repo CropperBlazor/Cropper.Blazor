@@ -1,6 +1,5 @@
 ﻿@using Cropper.Blazor.Components
 @using Cropper.Blazor.Exceptions
-@using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
 @implements IAsyncDisposable
 @inject IUrlImageInterop UrlImageInterop
@@ -13,8 +12,7 @@
                       IsAvailableInitCropper="@IsAvailableInitCropper"
                       IsErrorLoadImage="@IsErrorLoadImage"
                       OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                      @ref="CropperComponentRef"
-                      Options="new Options()" />
+                      @ref="CropperComponentRef" />
 </div>
 
 <InputFile @ref="RebuildInputFile" id="imageRebuildInput" OnChange="RebuildImageAsync" accept="image/*" />
@@ -77,14 +75,13 @@
         {
             string oldSrc = Src;
 
-            // Zero-copy background Object URL creation via ImageReceiver (falls back to chunked streaming when ElementReference is unavailable)
-            using ImageReceiver imageReceiver = RebuildInputFile?.Element is ElementReference inputElement
-                ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
-                : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(imageFile, maxAllowedSize: imageFile.Size);
-
             try
             {
-                Src = await imageReceiver.GetObjectUrlAsync();
+                // Zero-copy background Object URL creation (falls back to chunked streaming when ElementReference is unavailable)
+                Src = RebuildInputFile?.Element is ElementReference inputElement
+                    ? await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(inputElement)
+                    : await GetImageObjectUrlFromBrowserFileAsync(imageFile);
+
                 IsAvailableInitCropper = true;
                 IsErrorLoadImage = false;
 
@@ -100,6 +97,15 @@
                 IsErrorLoadImage = true;
             }
         }
+    }
+
+    private async Task<string> GetImageObjectUrlFromBrowserFileAsync(IBrowserFile imageFile)
+    {
+        using ImageReceiver imageReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
+            imageFile,
+            maxAllowedSize: imageFile.Size);
+
+        return await imageReceiver.GetObjectUrlAsync();
     }
 
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)

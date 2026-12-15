@@ -312,6 +312,20 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_SyncStandaloneViewerAsync()
+        {
+            ElementReference viewerElement = new(Guid.NewGuid().ToString());
+
+            bool actual = await SetupResultAndVerifyAsync(
+                "cropper.syncStandaloneViewer",
+                true,
+                () => _cropperJsInterop.SyncStandaloneViewerAsync(viewerElement).AsTask(),
+                viewerElement);
+
+            actual.Should().BeTrue();
+        }
+
+        [Fact]
         public async Task Verify_GetSelectionsDataAsync()
         {
             Guid cropperComponentId = Guid.NewGuid();

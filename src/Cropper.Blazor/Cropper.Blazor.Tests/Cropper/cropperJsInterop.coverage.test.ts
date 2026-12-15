@@ -3,9 +3,9 @@ import {
   clamp,
   getCropperSelectionCanvasOptions,
   roundNumericProperties,
-} from "./helpers/cropperEventHelpers";
-import { buildCropperTemplate } from "./helpers/cropperTemplateBuilder";
-import { applyCropperOptions, getPreviewElements } from "./services/cropperOptionsApplier";
+} from "../../Cropper.Blazor/Cropper/helpers/cropperEventHelpers";
+import { buildCropperTemplate } from "../../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder";
+import { applyCropperOptions, getPreviewElements } from "../../Cropper.Blazor/Cropper/services/cropperOptionsApplier";
 import {
   createMockCanvas,
   stubAnimationFrame,
@@ -55,7 +55,7 @@ describe("cropperJsInterop coverage", () => {
 
   async function createDecorator() {
     vi.resetModules();
-    const module = await import("./cropperJsInterop.js");
+    const module = await import("../../Cropper.Blazor/Cropper/cropperJsInterop.js");
     return new module.CropperFacade();
   }
 
@@ -65,7 +65,7 @@ describe("cropperJsInterop coverage", () => {
 
   describe("initialization and v2 options", () => {
     it("registers cropper globals on window", async () => {
-      await import("./cropperJsInterop.js");
+      await import("../../Cropper.Blazor/Cropper/cropperJsInterop.js");
 
       expect(window.cropper).toBeDefined();
       expect(window.cropperUrlImageHelper).toBeDefined();
@@ -963,6 +963,7 @@ describe("cropperJsInterop coverage", () => {
 
       const viewer = document.createElement("div");
       cropper.initializeViewer("id", viewer, "viewer-id");
+      cropper.syncStandaloneViewer(null);
 
       const pendingViewer = document.createElement("div");
       pendingViewer.innerHTML = "pending";

@@ -1,33 +1,24 @@
-using System.Collections.Frozen;
-using System.Reflection;
-
 namespace Cropper.Blazor.Client.Models
 {
     // this is needed for the copy-to-clipboard feature
     public static partial class Snippets
     {
-        private static readonly Lazy<FrozenDictionary<string, string>> SnippetsMap = new(BuildSnippetsMap);
-
-        private static FrozenDictionary<string, string> BuildSnippetsMap()
-        {
-            FieldInfo[] fields = typeof(Snippets).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.GetField);
-            Dictionary<string, string> map = new(fields.Length, StringComparer.Ordinal);
-
-            foreach (FieldInfo field in fields)
-            {
-                if (field.GetValue(null) is string value)
-                {
-                    map[field.Name] = value;
-                }
-            }
-
-            return map.ToFrozenDictionary(StringComparer.Ordinal);
-        }
-
         public static string GetCode(string component) =>
-            SnippetsMap.Value.TryGetValue(component, out string? value)
-                ? value
-                : $"Snippet for component '{component}' not found!";
+            (component switch
+            {
+                nameof(InstallScriptManual) => InstallScriptManual,
+                nameof(InstallServicesManual) => InstallServicesManual,
+                nameof(InstallServicesOverrideInternal) => InstallServicesOverrideInternal,
+                nameof(InstallServicesOverrideGlobal) => InstallServicesOverrideGlobal,
+                nameof(InstallServicesOverrideBaseUri) => InstallServicesOverrideBaseUri,
+                nameof(InstallServicesForBlazorServerManual) => InstallServicesForBlazorServerManual,
+                nameof(MinMaxZoomRatio_Script) => MinMaxZoomRatio_Script,
+                nameof(BackgroundCropRoundImage_Script) => BackgroundCropRoundImage_Script,
+                nameof(BackgroundCropPolygonImage_Script) => BackgroundCropPolygonImage_Script,
+                nameof(CanvasCropperComponentType_Script) => CanvasCropperComponentType_Script,
+                nameof(AllViewModes_Script) => AllViewModes_Script,
+                _ => GetGeneratedCode(component)
+            }) ?? $"Snippet for component '{component}' not found!";
 
         public const string InstallScriptManual = @"<script src=""_content/Cropper.Blazor/cropper.min.js""></script>";
 

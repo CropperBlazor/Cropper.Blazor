@@ -12,7 +12,8 @@ Push-Location $repoRoot
 
 try {
     $exactFiles = @(
-        'Client\Models\DocStrings.generated.cs',
+        'Client\Models\ApiDocs.generated.cs',
+        'Client\Models\DataContract.Sitemap.generated.cs',
         'Client\Models\Snippets.generated.cs',
         'Client\NewFilesToBuild.txt',
         'Client\Styles\Cropper.Blazor.Client.css',

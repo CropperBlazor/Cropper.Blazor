@@ -8,8 +8,7 @@
     <div class="crop-img-container">
         <CropperComponent Class="crop-big-img"
                           Src="images/budir-church-bu-akirkja-iceland.jpg"
-                          @ref="CropperComponentRef"
-                          Options="new Options()" />
+                          @ref="CropperComponentRef" />
     </div>
 
     <div class="crop-upload-controls">
@@ -233,6 +232,14 @@
         color: var(--mud-palette-text-secondary);
         font-size: 0.875rem;
         overflow-wrap: anywhere;
+    }
+
+    .text-with-dots {
+        max-width: 100%;
+        overflow: hidden;
+        display: inline-block;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     @@media (max-width: 640px) {

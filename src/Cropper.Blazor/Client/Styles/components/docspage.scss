@@ -243,6 +243,14 @@
             width: 28%;
         }
 
+        td:nth-child(2) {
+            overflow-wrap: break-word;
+
+            .docs-code {
+                overflow-wrap: break-word;
+            }
+        }
+
         th:nth-child(3),
         td:nth-child(3) {
             width: 18%;

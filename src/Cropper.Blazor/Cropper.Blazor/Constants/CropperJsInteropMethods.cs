@@ -84,6 +84,7 @@ namespace Cropper.Blazor.Constants
 
         // Viewer commands
         public const string InitializeViewer = "cropper.initializeViewer";
+        public const string SyncStandaloneViewer = "cropper.syncStandaloneViewer";
 
         // Standalone element commands & events
         public const string ElementAddStyles = "cropper.elementAddStyles";

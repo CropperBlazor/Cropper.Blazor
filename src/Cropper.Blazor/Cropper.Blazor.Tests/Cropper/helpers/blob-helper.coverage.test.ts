@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CropperBlazor } from "./blob-helper";
+import { CropperBlazor } from "../../../Cropper.Blazor/Cropper/helpers/blob-helper";
 import { createMockImageReceiver } from "../../test-utils/mockDotNet";
 import { createStreamableBlob, createTrackedReadableStream } from "../../test-utils/mockStreams";
 

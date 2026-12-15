@@ -9,8 +9,6 @@ module.exports = defineConfig([
     {
         files: [
             'Cropper/**/*.{ts,tsx,mts,cts}',
-            'test-utils/**/*.{ts,tsx,mts,cts}',
-            'vitest.coverage.config.ts',
             'webpack.config.js',
         ],
 
@@ -103,7 +101,6 @@ module.exports = defineConfig([
     {
         files: [
             'Cropper/**/*.{ts,tsx,mts,cts}',
-            'test-utils/**/*.{ts,tsx,mts,cts}',
         ],
         ignores: ['Cropper/**/*.d.ts'],
         languageOptions: {
@@ -124,8 +121,6 @@ module.exports = defineConfig([
         files: ['Cropper/**/*.ts'],
         ignores: [
             'Cropper/**/*.d.ts',
-            'Cropper/**/*.test.ts',
-            'Cropper/**/*.spec.ts',
             'Cropper/cropperJsInterop.ts',
         ],
         rules: {
@@ -139,21 +134,6 @@ module.exports = defineConfig([
     {
         files: ['webpack.config.js'],
         rules: {
-            'no-console': 'off',
-        },
-    },
-
-    {
-        files: ['Cropper/**/*.test.ts', 'Cropper/**/*.spec.ts', 'test-utils/**/*.ts'],
-        rules: {
-            '@typescript-eslint/no-explicit-any': 'off',
-            '@typescript-eslint/no-non-null-assertion': 'off',
-            '@typescript-eslint/no-floating-promises': 'off',
-            '@typescript-eslint/no-misused-promises': 'off',
-            '@typescript-eslint/require-await': 'off',
-            complexity: 'off',
-            'max-depth': 'off',
-            'max-lines': 'off',
             'no-console': 'off',
         },
     },

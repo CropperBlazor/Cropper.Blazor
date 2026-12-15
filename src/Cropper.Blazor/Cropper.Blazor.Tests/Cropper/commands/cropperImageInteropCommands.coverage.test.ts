@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CropperImageInteropCommands } from "./cropperImageInteropCommands";
+import { CropperImageInteropCommands } from "../../../Cropper.Blazor/Cropper/commands/cropperImageInteropCommands";
 import { stubObjectUrls, type ObjectUrlStubHandle } from "../../test-utils/mockBrowserApis";
 
 describe("CropperImageInteropCommands coverage", () => {

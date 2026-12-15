@@ -1,7 +1,11 @@
+#nullable enable
+
+using System;
 using System.Collections.Frozen;
+using System.Collections.Generic;
 using System.Text;
 
-namespace Cropper.Blazor.Shared.Extensions
+namespace Cropper.Blazor.Client.Compiler.Reflection
 {
     // Adapted from https://github.com/aspnet/Common/blob/dev/shared/Microsoft.Extensions.TypeNameHelper.Sources/TypeNameHelper.cs
     public static class TypeNameHelper
@@ -218,3 +222,4 @@ namespace Cropper.Blazor.Shared.Extensions
         }
     }
 }
+
