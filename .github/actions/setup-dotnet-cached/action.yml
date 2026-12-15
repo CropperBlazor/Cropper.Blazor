@@ -8,11 +8,9 @@ inputs:
     required: false
     default: '11.0.x'
   cache-key-files:
-    description: "Glob pattern(s) passed to hashFiles() for the NuGet cache key"
+    description: "Glob pattern passed to hashFiles() for the NuGet cache key (Directory.Packages.props is always included)"
     required: false
-    default: |
-      src/Cropper.Blazor/Directory.Packages.props
-      src/Cropper.Blazor/**/*.csproj
+    default: 'src/Cropper.Blazor/**/*.csproj'
   cache-prefix:
     description: "Prefix segment for the NuGet cache key"
     required: false
@@ -30,7 +28,7 @@ runs:
       uses: actions/cache@v5
       with:
         path: ~/.nuget/packages
-        key: ${{ runner.os }}-${{ inputs.cache-prefix }}-${{ hashFiles(inputs.cache-key-files) }}
+        key: ${{ runner.os }}-${{ inputs.cache-prefix }}-${{ hashFiles(inputs.cache-key-files, 'src/Cropper.Blazor/Directory.Packages.props') }}
         restore-keys: |
           ${{ runner.os }}-${{ inputs.cache-prefix }}-
           ${{ runner.os }}-nuget-

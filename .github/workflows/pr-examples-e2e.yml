@@ -86,10 +86,8 @@ jobs:
         uses: ./.github/actions/setup-dotnet-cached
         with:
           dotnet-version: ${{ matrix.sdks }}
-          cache-key-files: |
-            src/Cropper.Blazor/Directory.Packages.props
-            src/Cropper.Blazor/**/*.csproj
-            examples/**/*.csproj
+          cache-prefix: nuget-examples-${{ matrix.suite }}
+          cache-key-files: '**/*.csproj'
 
       - name: Setup Node.js and build Cropper.Blazor npm assets
         uses: ./.github/actions/setup-node-and-install

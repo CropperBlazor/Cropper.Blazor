@@ -45,9 +45,7 @@ jobs:
         uses: ./.github/actions/setup-dotnet-cached
         with:
           cache-prefix: nuget-lib
-          cache-key-files: |
-            src/Cropper.Blazor/Directory.Packages.props
-            src/Cropper.Blazor/Cropper.Blazor/Cropper.Blazor.csproj
+          cache-key-files: 'src/Cropper.Blazor/Cropper.Blazor/Cropper.Blazor.csproj'
 
       - name: Setup Node.js 24 LTS
         uses: ./.github/actions/setup-node-and-install
