@@ -20,6 +20,10 @@
 - Zooming: https://cropperblazor.github.io/examples/zooming
 - Replace Image: https://cropperblazor.github.io/examples/replacing
 - Rebuild Cropper: https://cropperblazor.github.io/examples/rebuild
+- Cropper.js v2 Elements: https://cropperblazor.github.io/examples/elements
+- Multi-Selection: https://cropperblazor.github.io/examples/multiselection
+- Transforms & Matrix: https://cropperblazor.github.io/examples/transforms
+- Events & Diagnostics: https://cropperblazor.github.io/examples/events
 
 ## Package & Source
 - NuGet Package: https://www.nuget.org/packages/Cropper.Blazor

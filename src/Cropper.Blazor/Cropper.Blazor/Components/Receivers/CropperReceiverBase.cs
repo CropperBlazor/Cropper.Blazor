@@ -106,13 +106,12 @@ namespace Cropper.Blazor.Components
         /// </summary>
         internal void SetOnCompleted(Action onCompleted)
         {
+            Volatile.Write(ref OnCompleted, onCompleted);
+
             if (IsCanceled)
             {
-                onCompleted();
-                return;
+                ReleaseInteropResources();
             }
-
-            OnCompleted = onCompleted;
         }
     }
 }

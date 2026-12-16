@@ -29,7 +29,10 @@ describe("cropperTemplateBuilder coverage", () => {
 
       expect(getSelectionMoveAction(ACTION_NONE)).toBe(ACTION_NONE);
       expect(getSelectionMoveAction(ACTION_MOVE)).toBe(ACTION_MOVE);
-      expect(getSelectionMoveAction("other")).toBe(ACTION_SELECT);
+      expect(getSelectionMoveAction(ACTION_SELECT)).toBe(ACTION_SELECT);
+      expect(getSelectionMoveAction(undefined)).toBe(ACTION_MOVE);
+      expect(getSelectionMoveAction(null)).toBe(ACTION_MOVE);
+      expect(getSelectionMoveAction("other")).toBe(ACTION_MOVE);
     });
 
     it("computes initial coverage from autoCrop and autoCropArea", () => {

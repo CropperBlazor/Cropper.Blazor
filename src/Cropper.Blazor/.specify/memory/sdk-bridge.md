@@ -13,14 +13,9 @@ This document explains **how `Cropper.Blazor` connects to the original `cropperj
 
 Because Cropper.js v2 encapsulates all core component styles inside **Shadow DOM**, `cropper.min.css` is no longer built or required.
 
-### Direct SDK Imports Used (`Cropper.Blazor/Cropper/cropperJsInterop.ts`)
-```ts
-import Cropper, {
-  ACTION_MOVE, ACTION_NONE, ACTION_SCALE, ACTION_SELECT,
-  createCropper, CropperCanvas, CropperImage, CropperOptions, CropperSelection,
-  CropperViewer, CROPPER_SELECTION, DEFAULT_TEMPLATE,
-} from "cropperjs";
-```
+### Direct SDK Imports Used (`Cropper.Blazor/Cropper/`)
+- `cropperJsInterop.ts` imports `ACTION_SCALE` and TypeScript element/instance types (`Cropper`, `CropperCanvas`, `CropperElement`, `CropperImage`, `CropperSelection`, `CropperShade`, `CropperViewer`) from `"cropperjs"`.
+- Runtime SDK helpers and constants (`createCropper`, `ACTION_MOVE`, `ACTION_NONE`, `ACTION_SELECT`, `CROPPER_SELECTION`, `DEFAULT_TEMPLATE`, `CropperOptions`) are imported directly inside the modular services, commands, and helpers (such as `services/cropperInstanceManager.ts`, `helpers/cropperTemplateBuilder.ts`, and `commands/cropperCanvasInteropCommands.ts`).
 
 ---
 
@@ -52,21 +47,23 @@ import Cropper, {
      </cropper-canvas>
      ```
    - Applies all element-specific option objects (`canvasOptions`, `imageOptions`, `shadeOptions`, `handleOptions`, `selectionOptions`, `gridOptions`, `crosshairOptions`, `moveHandleOptions`, `resizeHandleOptions`) and flat convenience properties from `Options`.
-   - Stores instance state in `CropperRuntimeState` keyed by `id` (`Guid`):
-     - `instances[id]`: `Cropper`
-     - `instanceOptions[id]`: normalized options (including `selectionMaximumCount`, `correlationId`)
-     - `eventHandlers[id]`: bound DOM listeners for clean teardown
+   - Stores instance state in `CropperRuntimeState` (`Map<CropperId, ...>` keyed by `id` `Guid`):
+     - `instances` (`Map<CropperId, Cropper>`)
+     - `instanceOptions` (`Map<CropperId, CropperExtendedOptions>` — normalized options including `selectionMaximumCount`, `correlationId`)
+     - `eventHandlers` (`Map<CropperId, CropperEventHandlers>` — bound DOM listeners for clean teardown)
      - `viewers`: `WeakMap<HTMLElement, CropperViewer>`
-     - `zoomLimits[id]` & `zoomEventRatios[id]`
+     - `zoomLimits` (`Map<CropperId, CropperZoomLimits>`) & `zoomEventRatios` (`Map<CropperId, number>`)
    - Registers DOM event listeners on `<cropper-canvas>`, `<cropper-image>`, and `<cropper-selection>` and notifies `CropperState.NotifyCropperInitializedAsync(...)` so attached `<CropperViewer>` components bind immediately.
 
-### Phase C: Modular Command Dispatch (5 TS Command Classes)
+### Phase C: Modular Command Dispatch (7 TS Command Classes)
 `CropperFacade` delegates all runtime operations to single-responsibility command and service modules:
 1. **`CropperCanvasInteropCommands`** (`cropperCanvasInteropCommands.ts`): `setDragMode`, `enable`, `disable`, canvas action handle (`ACTION_SELECT` default allows zero selections).
-2. **`CropperImageInteropCommands`** (`cropperImageInteropCommands.ts`): `move`, `moveTo`, `rotate`, `rotateTo`, `scale`, `scaleX`, `scaleY`, `zoom`, `zoomTo`, `center` (`contain`/`cover`), `setZoomLimits`.
-3. **`CropperSelectionInteropCommands`** (`cropperSelectionInteropCommands.ts`): `changeSelection`, `changeSelectionByIndex`, `centerSelection`, `resetSelection`, `clearSelection`, `moveSelectionTo`, `createSelection`, `removeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`.
-4. **`CropperDataInteropCommands`** (`cropperDataInteropCommands.ts`): `getData`, `setData`, `getContainerData`, `getImageData`, `getCanvasData`, `setCanvasData`, `getCropBoxData`, `setCropBoxData`, internal `getCroppedCanvas` (invoked only by async background receivers).
-5. **`CropperViewerInteropCommands`** (`cropperViewerInteropCommands.ts`): attaches, updates, and detaches `<cropper-viewer>` elements bound to either the active selection or an indexed selection (`selection="#<id>"`), avoiding snapshot data URLs completely.
+2. **`CropperDataInteropCommands`** (`cropperDataInteropCommands.ts`): `getData`, `setData`, `getContainerData`, `getImageData`, `getCanvasData`, `setCanvasData`, `getCropBoxData`, `setCropBoxData`, internal `getCroppedCanvas` (invoked only by async background receivers).
+3. **`CropperElementEventCommands`** (`cropperElementEventCommands.ts`): lazy `WeakMap`-tracked DOM event attachment/detachment for standalone custom elements (`attachElementEvent`, `detachElementEvent`).
+4. **`CropperElementInteropCommands`** (`cropperElementInteropCommands.ts`): direct element command invocation (`$rotate`, `$zoom`, `$transform`, `$move`, `$resize`, `$center`, `$reset`, `$clear`, `$render`, `$toCanvas`, etc.) for standalone custom elements.
+5. **`CropperImageInteropCommands`** (`cropperImageInteropCommands.ts`): `move`, `moveTo`, `rotate`, `rotateTo`, `scale`, `scaleX`, `scaleY`, `zoom`, `zoomTo`, `center` (`contain`/`cover`), `setZoomLimits`.
+6. **`CropperSelectionInteropCommands`** (`cropperSelectionInteropCommands.ts`): `changeSelection`, `changeSelectionByIndex`, `centerSelection`, `resetSelection`, `clearSelection`, `moveSelectionTo`, `createSelection`, `removeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`.
+7. **`CropperViewerInteropCommands`** (`cropperViewerInteropCommands.ts`): attaches, updates, and detaches `<cropper-viewer>` elements bound to either the active selection or an indexed selection (`selection="#<id>"`), avoiding snapshot data URLs completely.
 
 ### Phase D: Event Bridge & `correlationId` Isolation
 - Cropper.js v2 emits DOM `CustomEvent`s (`actionstart`, `actionmove`, `actionend`, `action`, `change`, `transform`).
@@ -76,9 +73,9 @@ import Cropper, {
 ### Phase E: Non-Blocking Async Export Pipeline
 - **Zero `canvas.toDataURL(...)`** exists anywhere in `Cropper.Blazor/Cropper/**/*.ts`.
 - **`CroppedCanvasReceiver`** path:
-  `C# GetCroppedCanvasInBackgroundAsync / GetSelectionCanvasInBackgroundAsync / GetSelectionCanvasByIndexInBackgroundAsync` → JS `setTimeout(async () => ..., 0)` → SDK `selection.$toCanvas(...)` → `DotNet.createJSObjectReference(canvas)` → `[JSInvokable] ReceiveCanvasReference(IJSObjectReference)` → C# `CroppedCanvas` callback.
+  `C# GetCroppedCanvasInBackgroundAsync / GetSelectionCanvasInBackgroundAsync / GetSelectionCanvasByIndexInBackgroundAsync` → JS stateless `scheduleMacrotask(...)` sync wrapper → SDK `selection.$toCanvas(...)` → `DotNet.createJSObjectReference(canvas)` → `[JSInvokable] ReceiveCanvasReference(IJSObjectReference)` → C# `CroppedCanvas` callback.
 - **`ImageReceiver`** chunked streaming path:
-  `C# GetCroppedCanvasDataInBackgroundAsync / GetCanvasDataInBackgroundAsync` → JS `setTimeout(..., 0)` → `canvas.toBlob(blob => readBlobInChunks(blob, receiver, maxChunkSize), type, quality)` (`helpers/blob-helper.ts`) → `[JSInvokable] ReceiveImageChunkAsync(byte[])` → `CompleteImageTransfer()` (or `ReceiveImageError(msg)` → `ImageProcessingException`).
+  `C# GetCroppedCanvasDataInBackgroundAsync / GetCanvasDataInBackgroundAsync` → JS stateless `scheduleMacrotask(...)` sync wrapper → `canvas.toBlob(blob => readBlobInChunks(blob, receiver, maxChunkSize), type, quality)` (`helpers/blob-helper.ts`) → `[JSInvokable] ReceiveImageChunk(byte[])` → `CompleteImageTransfer()` (or `HandleImageProcessingError(msg)` → `ImageProcessingException`).
 
 ### Phase F: Zero-Copy & Chunked URL Blob Streaming (`IUrlImageInterop` & Unified `ImageReceiver`)
 - Completely decoupled from `ICropperJsInterop` and `CropperComponent` for standalone file imports.
@@ -88,5 +85,5 @@ import Cropper, {
 - `UrlImageInterop.RevokeObjectUrlAsync(url)` releases browser blob memory (`URL.revokeObjectURL(url)`) when replacing or disposing a previous Object URL.
 
 ### Phase G: Disposal
-- `CropperComponent.Dispose()` / `DisposeAsync()` invokes `cropper.destroy(id)` (unregisters DOM listeners, calls SDK `instance.destroy()`, deletes state entries) and disposes `DotNetObjectReference<ICropperComponentBase>`.
+- `CropperComponent.DisposeAsync()` invokes `cropper.destroy(id)` (unregisters DOM listeners, calls SDK `instance.destroy()`, deletes state entries), clears `CropperState.CropperComponent`, and disposes `DotNetObjectReference<ICropperComponentBase>`.
 

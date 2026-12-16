@@ -280,20 +280,6 @@ public sealed class SeleniumTestFixture : IDisposable
                 && !log.Message.Contains("hot-reload-settings.json", StringComparison.OrdinalIgnoreCase));
     }
 
-    private void DismissAlertIfPresent()
-    {
-        try
-        {
-            Driver.SwitchTo().Alert().Dismiss();
-        }
-        catch (NoAlertPresentException)
-        {
-        }
-        catch (WebDriverException)
-        {
-        }
-    }
-
     public void PauseForInspection(string reason)
     {
         if (!PauseOnFailure || !IsHeaded)
@@ -361,7 +347,7 @@ public sealed class SeleniumTestFixture : IDisposable
         {
             ((IJavaScriptExecutor)Driver).ExecuteAsyncScript(
                 "const done = arguments[arguments.length - 1];" +
-                "Promise.all((navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([])).then(rs => Promise.all(rs.map(r => r.unregister()))), caches ? caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))) : Promise.resolve()).then(() => done(true)).catch(() => done(false));");
+                "Promise.all([(navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([])).then(rs => Promise.all(rs.map(r => r.unregister()))), caches ? caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))) : Promise.resolve()]).then(() => done(true)).catch(() => done(false));");
         }
         catch (WebDriverException)
         {

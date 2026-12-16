@@ -141,6 +141,10 @@ export const CROPPER_DOM_EVENTS = {
   POINTER_MOVE: "pointermove",
 } as const;
 
+export const CROPPER_INPUT_TYPES = {
+  TOUCH: "touch",
+} as const;
+
 export const CROPPER_LEGACY_EVENTS = {
   READY: "ready",
   CROP: "crop",

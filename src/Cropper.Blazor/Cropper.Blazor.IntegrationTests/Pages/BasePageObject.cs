@@ -60,6 +60,44 @@ internal abstract class BasePageObject
         bool hasError = Fixture.ExecuteScript<bool>(
             "const err = document.querySelector('#blazor-error-ui'); return !!err && window.getComputedStyle(err).display !== 'none';");
         Assert.False(hasError, "Blazor unhandled error banner is visible.");
+        AssertNoLeakedInteropResources();
+    }
+
+    public void AssertNoLeakedInteropResources()
+    {
+        string? leakReport = null;
+
+        try
+        {
+            Fixture.Wait.Until(_ =>
+            {
+                leakReport = Fixture.ExecuteScript<string>(
+                    "const s = window.cropper?.state;" +
+                    "if (!s) return '';" +
+                    "const issues = [];" +
+                    "for (const [id, instance] of s.instances.entries()) {" +
+                    "  const canvas = instance?.getCropperCanvas?.();" +
+                    "  if (!canvas || !canvas.isConnected) issues.push(`detached-instance:${id}`);" +
+                    "}" +
+                    "const checkKeys = (name, map) => {" +
+                    "  if (!map) return;" +
+                    "  for (const key of map.keys()) {" +
+                    "    if (!s.instances.has(key)) issues.push(`orphan-${name}:${key}`);" +
+                    "  }" +
+                    "};" +
+                    "checkKeys('eventHandlers', s.eventHandlers);" +
+                    "checkKeys('instanceOptions', s.instanceOptions);" +
+                    "checkKeys('zoomLimits', s.zoomLimits);" +
+                    "checkKeys('zoomEventRatios', s.zoomEventRatios);" +
+                    "return issues.join('; ');");
+
+                return string.IsNullOrEmpty(leakReport);
+            });
+        }
+        catch (WebDriverTimeoutException)
+        {
+            Assert.Fail($"Detected leaked JS interop resources: {leakReport}");
+        }
     }
 
     public void DrainBrowserLogs()

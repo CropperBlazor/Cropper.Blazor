@@ -14,6 +14,7 @@ vi.mock("cropperjs", () => ({
   ACTION_NONE: "none",
   ACTION_SCALE: "scale",
   ACTION_SELECT: "select",
+  ACTION_TRANSFORM: "transform",
 }));
 
 import {
@@ -166,6 +167,28 @@ describe("CropperDomEventBridge coverage", () => {
     canvas.dispatchEvent(fallbackScaleEvent);
     expect(fallbackScaleEvent.detail.ratio).toBe(1);
 
+    // Zoom-out clamped below minRatio uses toCropperZoomScale / fromCropperZoomScale
+    image.$zoom.mockClear();
+    state.imageZoomRatio = 1;
+    const zoomOutHarness = createBridgeHarness({
+      imageZoomRatio: 1,
+      clampZoomRatio: (_id, ratio) => Math.max(ratio, 0.5),
+    });
+    zoomOutHarness.bridge.registerEvents("zoom-out", dotNet, "corr-out");
+    const zoomOutEvent = new CustomEvent<{ action: string; scale?: number; ratio?: number }>(
+      "action",
+      {
+        cancelable: true,
+        detail: { action: "scale", scale: -3 },
+      },
+    );
+    zoomOutHarness.canvas.dispatchEvent(zoomOutEvent);
+    expect(zoomOutEvent.defaultPrevented).toBe(true);
+    expect(zoomOutEvent.detail.ratio).toBe(0.5);
+    expect(zoomOutEvent.detail.scale).toBe(-1);
+    expect(zoomOutHarness.image.$zoom).toHaveBeenCalledWith(-1);
+    zoomOutHarness.bridge.unregisterEvents("zoom-out");
+
     bridge.unregisterEvents("id");
   });
 
@@ -231,6 +254,27 @@ describe("CropperDomEventBridge coverage", () => {
     );
     expect(selection.$change).not.toHaveBeenCalled();
 
+    // Reversed drag (endX < startX, endY < startY) computes top-left via Math.min
+    selection.$change.mockClear();
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      left: 10,
+      top: 5,
+      right: 310,
+      bottom: 205,
+      width: 300,
+      height: 200,
+      x: 10,
+      y: 5,
+      toJSON: () => ({}),
+    });
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        cancelable: true,
+        detail: { action: "select", startX: 90, startY: 80, endX: 30, endY: 20 },
+      }),
+    );
+    expect(selection.$change).toHaveBeenCalledWith(20, 15, 60, 60, selection.aspectRatio, true);
+
     bridge.unregisterEvents("id");
   });
 
@@ -254,15 +298,158 @@ describe("CropperDomEventBridge coverage", () => {
 
     // Destroyed instance before microtask runs: microtask returns early
     ensureVisibleSelection.mockClear();
-    state.tryGetPartsReturnsUndefined = true;
     canvas.dispatchEvent(
       new CustomEvent("action", {
         cancelable: true,
         detail: { action: "select", startX: 10, startY: 10, endX: 40, endY: 40 },
       }),
     );
+    state.tryGetPartsReturnsUndefined = true;
     await Promise.resolve();
     expect(ensureVisibleSelection).not.toHaveBeenCalled();
+
+    // Events dispatched after parts are missing return early without throwing
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        cancelable: true,
+        detail: { action: "select", startX: 10, startY: 10, endX: 40, endY: 40 },
+      }),
+    );
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        cancelable: true,
+        detail: { action: "scale", scale: 0.5 },
+      }),
+    );
+
+    bridge.unregisterEvents("id");
+  });
+
+  it("handles $ready rejection, missing parts on ready, and re-registration deduplication", async () => {
+    const { bridge, canvas, image, eventDispatcher, state } = createBridgeHarness();
+    const dotNet = createMockCropperComponentReceiver();
+
+    // $ready rejection is swallowed cleanly
+    image.$ready = vi.fn(() => Promise.reject(new Error("load failed")));
+    bridge.registerEvents("id", dotNet, "corr-id");
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(eventDispatcher.onReady).not.toHaveBeenCalled();
+
+    // Re-registering unregisters previous listeners first (no duplicate calls)
+    image.$ready = vi.fn(() => Promise.resolve(image as unknown as HTMLImageElement));
+    state.tryGetPartsReturnsUndefined = true;
+    bridge.registerEvents("id", dotNet, "corr-id");
+    await Promise.resolve();
+    expect(eventDispatcher.onReady).not.toHaveBeenCalled();
+
+    state.tryGetPartsReturnsUndefined = false;
+    bridge.registerEvents("id", dotNet, "corr-id");
+    await Promise.resolve();
+    expect(eventDispatcher.onReady).toHaveBeenCalledTimes(1);
+
+    eventDispatcher.onCropStart.mockClear();
+    canvas.dispatchEvent(new Event("actionstart"));
+    expect(eventDispatcher.onCropStart).toHaveBeenCalledTimes(1);
+
+    bridge.unregisterEvents("id");
+  });
+
+  it("blocks wheel and touch zoom actions when zoomOnWheel or zoomOnTouch is disabled", () => {
+    const { bridge, canvas, eventDispatcher, state } = createBridgeHarness({
+      instanceOptions: { zoomOnWheel: false, zoomOnTouch: false },
+    });
+    const dotNet = createMockCropperComponentReceiver();
+
+    bridge.registerEvents("id", dotNet, "corr-id");
+
+    // Wheel zoom blocked when zoomOnWheel is false
+    const wheelEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 0.2, relatedEvent: new Event("wheel") },
+    });
+    canvas.dispatchEvent(wheelEvent);
+    expect(wheelEvent.defaultPrevented).toBe(true);
+    expect(eventDispatcher.onZoom).not.toHaveBeenCalled();
+
+    // Touch zoom (touchmove) blocked on ACTION_TRANSFORM when zoomOnTouch is false
+    const touchEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "transform", scale: 0.2, relatedEvent: new Event("touchmove") },
+    });
+    canvas.dispatchEvent(touchEvent);
+    expect(touchEvent.defaultPrevented).toBe(true);
+
+    // PointerEvent with pointerType === "touch" blocked when zoomOnTouch is false
+    const touchPointer = new Event("pointermove");
+    Object.defineProperty(touchPointer, "pointerType", { value: "touch" });
+    const touchPointerAction = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 0.2, relatedEvent: touchPointer },
+    });
+    canvas.dispatchEvent(touchPointerAction);
+    expect(touchPointerAction.defaultPrevented).toBe(true);
+
+    // Mouse pointer event is NOT blocked even when both flags are false
+    const mousePointer = new Event("pointermove");
+    Object.defineProperty(mousePointer, "pointerType", { value: "mouse" });
+    const mousePointerAction = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 0.2, relatedEvent: mousePointer },
+    });
+    canvas.dispatchEvent(mousePointerAction);
+    expect(mousePointerAction.defaultPrevented).toBe(false);
+    expect(eventDispatcher.onZoom).toHaveBeenCalledTimes(1);
+
+    // Missing relatedEvent is not blocked
+    const noRelatedAction = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 0.2 },
+    });
+    canvas.dispatchEvent(noRelatedAction);
+    expect(noRelatedAction.defaultPrevented).toBe(false);
+
+    // Re-enabling both flags allows wheel and touch actions
+    state.instanceOptions = { zoomOnWheel: true, zoomOnTouch: true };
+    const allowedWheel = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 0.2, relatedEvent: new Event("wheel") },
+    });
+    canvas.dispatchEvent(allowedWheel);
+    expect(allowedWheel.defaultPrevented).toBe(false);
+
+    const allowedTouch = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "transform", scale: 0.2, relatedEvent: new Event("touchmove") },
+    });
+    canvas.dispatchEvent(allowedTouch);
+    expect(allowedTouch.defaultPrevented).toBe(false);
+
+    bridge.unregisterEvents("id");
+  });
+
+  it("does not clamp or redirect zoom when targeting a zoomable static cropper-selection", () => {
+    const { bridge, canvas, image, selection } = createBridgeHarness({
+      imageZoomRatio: 1,
+      clampZoomRatio: (_id, ratio) => Math.min(ratio, 1.2),
+    });
+    const dotNet = createMockCropperComponentReceiver();
+
+    (selection as unknown as { zoomable: boolean }).zoomable = true;
+    selection.dynamic = false;
+
+    bridge.registerEvents("id", dotNet, "corr-id");
+
+    const relatedEvent = new Event("wheel");
+    Object.defineProperty(relatedEvent, "target", { value: selection });
+    const selectionZoomEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 1.5, relatedEvent },
+    });
+    canvas.dispatchEvent(selectionZoomEvent);
+
+    expect(selectionZoomEvent.defaultPrevented).toBe(false);
+    expect(image.$zoom).not.toHaveBeenCalled();
 
     bridge.unregisterEvents("id");
   });

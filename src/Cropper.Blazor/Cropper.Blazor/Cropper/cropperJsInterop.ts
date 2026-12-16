@@ -82,7 +82,6 @@ export class CropperFacade {
     viewers: new WeakMap<HTMLElement, CropperViewer>(),
     zoomLimits: new Map<CropperId, ZoomLimits>(),
     zoomEventRatios: new Map<CropperId, ZoomEventRatio>(),
-    pendingTimers: new Map<CropperId, Set<ReturnType<typeof setTimeout>>>(),
   };
   private readonly instanceManager = new CropperInstanceManager({
     state: this.state,
@@ -93,7 +92,7 @@ export class CropperFacade {
   });
   private readonly eventDispatcher = new CropperEventDispatcher({
     hasInstance: (id) => this.state.instances.has(id),
-    getCropperParts: (id) => this.instanceManager.getCropperParts(id),
+    tryGetCropperParts: (id) => this.instanceManager.tryGetCropperParts(id),
     getData: (id, rounded) => this.getData(id, rounded),
     getZoomEventRatios: (id) => this.state.zoomEventRatios.get(id),
     getImageZoomRatio: (image) => CropperFacade.getImageZoomRatio(image),
@@ -117,7 +116,6 @@ export class CropperFacade {
   );
   private readonly imageCommands = new CropperImageInteropCommands(
     (id) => this.instanceManager.getCropperParts(id),
-    (id) => this.state.instanceOptions.get(id),
     (id, value) => {
       this.state.zoomLimits.set(id, value);
     },
@@ -125,7 +123,6 @@ export class CropperFacade {
     (id, ratio) => this.clampZoomRatio(id, ratio),
     (id, canvas, oldRatio, ratio) => this.dispatchZoomEvent(id, canvas, oldRatio, ratio),
     (type) => getSyntheticEvent(type),
-    (id, task) => this.instanceManager.scheduleInstanceTimeout(id, task),
   );
   private readonly selectionCommands = new CropperSelectionInteropCommands(
     (id) => this.instanceManager.getCropperParts(id),

@@ -298,7 +298,7 @@ internal sealed class ServerCropperPage
                 _driver.FindElement(By.TagName("body")).SendKeys(Keys.Escape);
             }
 
-            Thread.Sleep(150);
+            ExampleTestHarness.CreateWait(_driver, 5).Until(d => d.FindElements(By.CssSelector(".mud-dialog")).Count == 0);
         }
         catch (WebDriverException)
         {

@@ -1,6 +1,8 @@
 import { ACTION_NONE, ACTION_SCALE } from "cropperjs";
+import type { CropperSelection } from "cropperjs";
 import {
   CROPPER_DOM_EVENTS,
+  CROPPER_ELEMENT_TAGS,
   CROPPER_LEGACY_EVENTS,
   DEGREES_IN_HALF_CIRCLE,
   MATRIX_2D_INDEX,
@@ -47,6 +49,18 @@ export function getRotationInDegrees(transform: number[]): number {
   );
 }
 
+export function extractTransformScales(transform: number[]): { scaleX: number; scaleY: number } {
+  const a = transform[MATRIX_2D_INDEX.SCALE_X];
+  const b = transform[MATRIX_2D_INDEX.SKEW_Y];
+  const c = transform[MATRIX_2D_INDEX.SKEW_X];
+  const d = transform[MATRIX_2D_INDEX.SCALE_Y];
+  const rawScaleX = Math.hypot(a, b) || 1;
+  const scaleX = a * d - b * c < 0 ? -rawScaleX : rawScaleX;
+  const scaleY = Math.hypot(c, d) || 1;
+
+  return { scaleX, scaleY };
+}
+
 export function roundNumericProperties<T extends Record<string, unknown>>(data: T): T {
   const mutableData = data as Record<string, unknown>;
 
@@ -69,8 +83,32 @@ export interface CropperCanvasDimensionSource {
   };
 }
 
-function isPositiveFiniteNumber(value: NullableNumber | undefined): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0;
+export function isFiniteNumber(value: NullableNumber | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+export function isPositiveFiniteNumber(value: NullableNumber | undefined): value is number {
+  return isFiniteNumber(value) && value > 0;
+}
+
+export function fromCropperZoomScale(scale: number): number {
+  return scale < 0 ? 1 / (1 - scale) : 1 + scale;
+}
+
+export function toCropperZoomScale(factor: number): number {
+  return factor >= 1 ? factor - 1 : 1 - 1 / factor;
+}
+
+export function isZoomableStaticSelectionTarget(relatedEvent: Event | null | undefined): boolean {
+  if (!(relatedEvent?.target instanceof Element)) {
+    return false;
+  }
+
+  const selection = relatedEvent.target.closest(
+    CROPPER_ELEMENT_TAGS.SELECTION,
+  ) as CropperSelection | null;
+
+  return Boolean(selection && selection.zoomable && !selection.dynamic);
 }
 
 function getAdjustedSizes(

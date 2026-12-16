@@ -26,11 +26,11 @@ export function getCanvasAction(action: string | null | undefined) {
 }
 
 export function getSelectionMoveAction(action: string | null | undefined) {
-  if (action === ACTION_NONE || action === ACTION_MOVE) {
+  if (action === ACTION_NONE || action === ACTION_MOVE || action === ACTION_SELECT) {
     return action;
   }
 
-  return ACTION_SELECT;
+  return ACTION_MOVE;
 }
 
 export function getInitialCoverage(options: DataOptionsTypes.Data.CropperExtendedOptions): number {

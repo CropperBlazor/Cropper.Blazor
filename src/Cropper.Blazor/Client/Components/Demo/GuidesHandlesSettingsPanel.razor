@@ -55,7 +55,7 @@
                     <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
                     <MudSelectItem T="CropperAction" Value="CropperAction.Scale">scale</MudSelectItem>
                 </MudSelect>
-                <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? false)" ValueChanged="OnHandlePlainChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("handle-plain")" />
+                <MudSwitch T="bool" Label="Plain handle" Value="@(Options.HandlePlain ?? true)" ValueChanged="OnHandlePlainChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("handle-plain")" />
             </MudStack>
         </MudExpansionPanel>
     </MudExpansionPanels>

@@ -1,5 +1,4 @@
 using Cropper.Blazor.IntegrationTests.Pages;
-using OpenQA.Selenium.Chrome;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -42,8 +41,8 @@ public abstract class ExamplesDemoE2ETestsBase
     {
         string projectPath = ExampleTestHarness.ResolveExampleProjectPath("Cropper.Blazor.Server");
         using ExampleWebHost host = ExampleWebHost.Start(projectPath, "Cropper.Blazor.Server", targetFramework);
-        using ChromeDriver driver = ExampleTestHarness.CreateDriver("CropperBlazorExamplesE2E", disableCache: true);
-        ServerCropperPage page = new(driver);
+        using ChromeDriverSession session = ExampleTestHarness.CreateDriver("CropperBlazorExamplesE2E", disableCache: true);
+        ServerCropperPage page = new(session.Driver);
 
         page.Open(host.BaseUrl);
         page.WaitForDemoReady();
@@ -55,8 +54,8 @@ public abstract class ExamplesDemoE2ETestsBase
     {
         string projectPath = ExampleTestHarness.ResolveExampleProjectPath("Cropper.MVC.With.Blazor.Server.Net7");
         using ExampleWebHost host = ExampleWebHost.Start(projectPath, "Cropper.MVC.With.Blazor.Server.Net7", "net7.0");
-        using ChromeDriver driver = ExampleTestHarness.CreateDriver("CropperBlazorExamplesE2E", disableCache: true);
-        ServerCropperPage page = new(driver);
+        using ChromeDriverSession session = ExampleTestHarness.CreateDriver("CropperBlazorExamplesE2E", disableCache: true);
+        ServerCropperPage page = new(session.Driver);
 
         // 1. Navigate to MVC root and follow the /Blazor/ nav link
         page.Open(host.BaseUrl);
@@ -67,7 +66,7 @@ public abstract class ExamplesDemoE2ETestsBase
         // 2. Also verify direct navigation to /Blazor redirects cleanly to /Blazor/
         page.Open($"{host.BaseUrl}/Blazor");
         page.WaitForDemoReady();
-        Assert.Contains("/Blazor/", driver.Url, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/Blazor/", session.Driver.Url, StringComparison.OrdinalIgnoreCase);
     }
 
     private void VerifyAllDemoFlowsUploadsAndCropQuality(ServerCropperPage page, string label)

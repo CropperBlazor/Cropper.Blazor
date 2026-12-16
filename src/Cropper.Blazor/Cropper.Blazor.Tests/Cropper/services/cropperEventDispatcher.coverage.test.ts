@@ -12,6 +12,7 @@ describe("CropperEventDispatcher coverage", () => {
     const zoomMock = vi.fn();
     const state = {
       activeInstance: true,
+      hasParts: true,
       currentImageRatio: 1,
       clampedRatio: null as number | null,
       cachedZoom: undefined as { oldRatio: number; ratio: number } | undefined,
@@ -20,7 +21,7 @@ describe("CropperEventDispatcher coverage", () => {
 
     const dispatcher = new CropperEventDispatcher({
       hasInstance: () => state.activeInstance,
-      getCropperParts: () => ({ image: { $zoom: zoomMock } }) as any,
+      tryGetCropperParts: () => (state.hasParts ? ({ image: { $zoom: zoomMock } } as any) : undefined),
       getData: () => ({ ...state.data }),
       getZoomEventRatios: () => state.cachedZoom,
       getImageZoomRatio: () => state.currentImageRatio,
@@ -107,11 +108,61 @@ describe("CropperEventDispatcher coverage", () => {
     dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: { ratio: 1.5 } }), "c1");
     expect(zoomMock).toHaveBeenCalled();
 
-    // Scale calculation fallback and zero fallback when no cached ratios exist
+    // Scale calculation fallback (zoom-in and zoom-out) and zero fallback when no cached ratios exist
     dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: { scale: 0.5 } }), "c1");
+    zoomMock.mockClear();
+    state.currentImageRatio = 1;
+    state.clampedRatio = 0.5;
+    dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: { scale: -3 } }), "c1");
+    expect(zoomMock).toHaveBeenCalledWith(-1);
+
+    state.clampedRatio = null;
     state.cachedZoom = undefined;
     state.currentImageRatio = 0;
     dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: {} }), "c1");
+
+    // Missing cropper parts for a non-empty id -> safe early return without invoking DotNet
+    dotNet.invokeMethodAsync.mockClear();
+    state.hasParts = false;
+    dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: { ratio: 1.5 } }), "c1");
+    expect(dotNet.invokeMethodAsync).not.toHaveBeenCalled();
+  });
+
+  it("sanitizes originalEvent in onZoom payloads and passes null when absent", () => {
+    const { dispatcher } = createDispatcherHarness();
+    const dotNet = createMockCropperComponentReceiver();
+
+    const wheelEvent = new WheelEvent("wheel", {
+      deltaX: 12,
+      deltaY: -120,
+      clientX: 40,
+      clientY: 50,
+    });
+    dispatcher.onZoom(
+      dotNet,
+      new CustomEvent("action", { detail: { ratio: 1, relatedEvent: wheelEvent } }),
+      "c1",
+    );
+
+    const wheelPayload = dotNet.invokeMethodAsync.mock.calls[0][1] as {
+      detail: { originalEvent: unknown };
+    };
+    expect(wheelPayload.detail.originalEvent).not.toBeInstanceOf(Event);
+    expect(wheelPayload.detail.originalEvent).toMatchObject({
+      type: "wheel",
+      deltaX: 12,
+      deltaY: -120,
+      clientX: 40,
+      clientY: 50,
+    });
+
+    dotNet.invokeMethodAsync.mockClear();
+    dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: { ratio: 1 } }), "c1");
+
+    const emptyPayload = dotNet.invokeMethodAsync.mock.calls[0][1] as {
+      detail: { originalEvent: unknown };
+    };
+    expect(emptyPayload.detail.originalEvent).toBeNull();
   });
 
   it("swallows rejected invokeMethodAsync promises safely when Blazor circuit disconnects", async () => {
@@ -126,5 +177,33 @@ describe("CropperEventDispatcher coverage", () => {
     await Promise.resolve();
 
     expect(dotNet.invokeMethodAsync).toHaveBeenCalledTimes(3);
+  });
+
+  it("skips image zoom adjustment when zooming a zoomable static cropper-selection", () => {
+    const { dispatcher, zoomMock, state } = createDispatcherHarness();
+    const dotNet = createMockCropperComponentReceiver();
+
+    const selection = document.createElement("cropper-selection") as HTMLElement & {
+      zoomable?: boolean;
+      dynamic?: boolean;
+    };
+    selection.zoomable = true;
+    selection.dynamic = false;
+
+    const wheelEvent = new WheelEvent("wheel", { deltaY: -100 });
+    Object.defineProperty(wheelEvent, "target", { value: selection });
+
+    state.currentImageRatio = 1;
+    state.clampedRatio = 1.2;
+    const event = new CustomEvent("action", {
+      cancelable: true,
+      detail: { ratio: 2.0, relatedEvent: wheelEvent },
+    });
+
+    dispatcher.onZoom(dotNet, event, "c1");
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(zoomMock).not.toHaveBeenCalled();
+    expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsZoomed", expect.any(Object));
   });
 });

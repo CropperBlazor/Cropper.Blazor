@@ -60,7 +60,7 @@
                     <MudMenuItem Icon="@Icons.Material.Filled.CenterFocusStrong" OnClick="@(() => MoveTo(0, 0))">Move Image to [0, 0]</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.ZoomInMap" OnClick="@(() => ZoomTo(1, 0, 0))">Zoom to 100%</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.RotateRight" OnClick="@(() => Rotate(180))">Rotate 180&deg;</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.Transform" OnClick="@(() => Scale(-2 * ScaleXValue, -1 * ScaleYValue))">Scale (-2, -1)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Transform" OnClick="@(() => Scale(-2m, -1m))">Scale (-2, -1)</MudMenuItem>
                 </MudMenu>
 
                 @* IMAGE MENU (Fit & Settings) *@
@@ -241,10 +241,10 @@
                 <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.RotateRight" OnClick="@(() => Rotate(45))" title="Rotate Right" />
             </MudTooltip>
             <MudTooltip Text="Flip Horizontal" Placement="Placement.Right">
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.SwapHoriz" OnClick="@(() => ScaleX(-1m * ScaleXValue))" title="Flip Horizontal" />
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.SwapHoriz" OnClick="@(() => ScaleX(-1m))" title="Flip Horizontal" />
             </MudTooltip>
             <MudTooltip Text="Flip Vertical" Placement="Placement.Right">
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.SwapVert" OnClick="@(() => ScaleY(-1m * ScaleYValue))" title="Flip Vertical" />
+                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.SwapVert" OnClick="@(() => ScaleY(-1m))" title="Flip Vertical" />
             </MudTooltip>
 
             <MudDivider Class="my-1 studio-rail-divider" />

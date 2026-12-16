@@ -366,6 +366,13 @@ describe("cropperJsInterop coverage", () => {
       expect(setTransformSpy).not.toHaveBeenCalled();
       setTransformSpy.mockRestore();
 
+      cropper.setCanvasData("id", null as any);
+      cropper.setCanvasData("id", { left: Number.NaN, top: Number.POSITIVE_INFINITY, width: Number.NaN, height: -5 });
+      cropper.setCropBoxData("id", null as any);
+      cropper.setCropBoxData("id", { left: Number.NaN, top: Number.NaN, width: Number.NaN, height: Number.NaN });
+      cropper.setData("id", null as any);
+      cropper.setData("id", { x: Number.NaN, y: Number.NaN, width: Number.NaN, height: Number.NaN, rotate: Number.NaN, scaleX: Number.NaN, scaleY: Number.NaN });
+
       cropper.setData("id", {
         x: 1,
         y: 2,
@@ -379,6 +386,14 @@ describe("cropperJsInterop coverage", () => {
       cropper.setData("id", { rotate: 10 });
       cropper.setData("id", { scaleX: 3 });
       cropper.setData("id", { scaleY: 4 });
+      instance.image.$setTransform(-2, 0, 0, 2, 5, 6);
+      cropper.setData("id", { rotate: 90 });
+      const flippedTransform = instance.image.$getTransform();
+      expect(
+        flippedTransform[0] * flippedTransform[3] - flippedTransform[1] * flippedTransform[2],
+      ).toBeLessThan(0);
+      instance.image.$setTransform(0, 0, 0, 0, 0, 0);
+      cropper.setData("id", { rotate: 45 });
       cropper.setDragMode("id", "move");
       cropper.setDragMode("id", "select");
       cropper.setDragMode("id", "invalid");
@@ -701,7 +716,9 @@ describe("cropperJsInterop coverage", () => {
         zoomOnWheel: false,
         zoomOnTouch: false,
       } as any);
-      expect(cropper.zoom("disabled-zoom", 1)).toBe(latestInstance().image);
+      const disabledZoomInstance = latestInstance();
+      expect(cropper.zoom("disabled-zoom", 1)).toBe(disabledZoomInstance.image);
+      expect(disabledZoomInstance.image.$zoom).toHaveBeenCalled();
 
       expect(
         cropper.getJSEventData(
@@ -1284,32 +1301,41 @@ describe("cropperJsInterop coverage", () => {
       const cropper = await createDecorator();
       cropper.initCropper("stale-ready", createAttachedImageElement(), {} as any);
       const instance = latestInstance();
-      let readyCallback: (() => void) | undefined;
-      instance.image.$ready = vi.fn((callback: () => void) => {
-        readyCallback = callback;
-      });
+      let resolveReady: ((image: HTMLImageElement) => void) | undefined;
+      instance.image.$ready = vi.fn(
+        () =>
+          new Promise<HTMLImageElement>((resolve) => {
+            resolveReady = resolve;
+          }),
+      );
 
       const dotNetRef = createMockCropperComponentReceiver();
       (cropper as any).registerEvents("stale-ready", dotNetRef, "stale-ready");
 
       cropper.destroy("stale-ready");
-      readyCallback?.();
+      resolveReady?.(instance.image as unknown as HTMLImageElement);
+      await Promise.resolve();
 
       expect(dotNetRef.invokeMethodAsync).not.toHaveBeenCalled();
     });
 
-    it("clears pending per-instance timers on destroy and guards keepSelectionsVisibleOnCanvasSelect microtask", async () => {
+    it("revokes replaced blob URL via standalone macrotask even after immediate destroy", async () => {
       vi.useFakeTimers();
-      const cropper = await createDecorator();
-      cropper.initCropper("timer-id", createAttachedImageElement(), {} as any);
-      const instance = latestInstance();
-      instance.image.src = "blob:http://localhost/old-image";
-      cropper.replace("timer-id", "blob:http://localhost/new-image", true);
+      const objectUrls = stubObjectUrls();
+      try {
+        const cropper = await createDecorator();
+        cropper.initCropper("timer-id", createAttachedImageElement(), {} as any);
+        const instance = latestInstance();
+        instance.image.src = "blob:http://localhost/old-image";
+        cropper.replace("timer-id", "blob:http://localhost/new-image", true);
 
-      // Destroy clears pending revoke timer before it fires
-      cropper.destroy("timer-id");
-      vi.runAllTimers();
-      vi.useRealTimers();
+        cropper.destroy("timer-id");
+        vi.runAllTimers();
+        expect(objectUrls.revokeObjectURL).toHaveBeenCalledWith("blob:http://localhost/old-image");
+      } finally {
+        objectUrls.restore();
+        vi.useRealTimers();
+      }
     });
 
     it("supports combined declarative selectionsOptions, imperative createSelection/removeSelectionByIndex, and Options.Template coexistence", async () => {
@@ -1398,6 +1424,7 @@ describe("cropperJsInterop coverage", () => {
       );
 
       const tplInstance = latestInstance();
+      await Promise.resolve();
       expect(tplInstance.template).toBe(customTemplate);
       expect(cropper.getSelectionCount("custom-tpl")).toBe(1);
       expect(templateDotNetRef.invokeMethodAsync).toHaveBeenCalledWith(

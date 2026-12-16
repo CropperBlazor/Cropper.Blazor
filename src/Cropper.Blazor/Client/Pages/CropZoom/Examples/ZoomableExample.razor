@@ -13,7 +13,7 @@
     </MudItem>
     <MudItem xs="12" sm="3" md="3" lg="3">
         <MudPaper Class="pa-2">
-            <MudSwitch T="bool?" Class="mb-2" Value="@(_cropperOptions.Zoomable ?? true)" ValueChanged="OnZoomableChangedAsync" Label="Zoomable" Color="Color.Primary" />
+            <MudSwitch T="bool?" Class="mb-2" Value="@(_cropperOptions.Zoomable ?? false)" ValueChanged="OnZoomableChangedAsync" Label="Zoomable" Color="Color.Primary" />
             <MudSwitch T="bool?" Class="mb-2" Value="@(_cropperOptions.ZoomOnTouch ?? true)" ValueChanged="OnZoomOnTouchChangedAsync" Label="Zoom On Touch" Color="Color.Primary" />
             <MudSwitch T="bool?" Class="mb-2" Value="@(_cropperOptions.ZoomOnWheel ?? true)" ValueChanged="OnZoomOnWheelChangedAsync" Label="Zoom On Wheel" Color="Color.Primary" />
         </MudPaper>

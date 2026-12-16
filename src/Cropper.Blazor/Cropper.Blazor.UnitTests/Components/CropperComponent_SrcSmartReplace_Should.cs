@@ -207,5 +207,27 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<CancellationToken>()),
                 Times.Exactly(2));
         }
+
+        [Fact]
+        public void Should_Destroy_Initialized_Cropper_When_IsErrorLoadImage_Becomes_True()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropper = RenderCropper(p => p
+                .Add(c => c.Src, "images/valid.jpg")
+                .Add(c => c.ErrorLoadImageSrc, "images/error.jpg"));
+            Guid cropperId = GetCropperId(cropper);
+            cropper.Find("img").TriggerEvent("onload", new ProgressEventArgs());
+
+            // act: transition directly to error state while cropper is initialized
+            cropper.ReRender(p => p
+                .Add(c => c.Src, "images/valid.jpg")
+                .Add(c => c.ErrorLoadImageSrc, "images/error.jpg")
+                .Add(c => c.IsErrorLoadImage, true));
+
+            // assert
+            _mockCropperJsInterop.Verify(
+                c => c.DestroyAsync(cropperId, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
     }
 }

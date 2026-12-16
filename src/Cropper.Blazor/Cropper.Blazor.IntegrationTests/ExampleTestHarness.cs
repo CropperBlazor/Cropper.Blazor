@@ -19,8 +19,9 @@ internal static class ExampleTestHarness
         return wait;
     }
 
-    public static ChromeDriver CreateDriver(string profileFolderName, bool disableCache = false, bool respectHeadedMode = false)
+    public static ChromeDriverSession CreateDriver(string profileFolderName, bool disableCache = false, bool respectHeadedMode = false)
     {
+        string profileDirectory = Path.Combine(Path.GetTempPath(), profileFolderName, Guid.NewGuid().ToString("N"));
         ChromeOptions options = new();
         if (!respectHeadedMode || !SeleniumTestFixture.IsHeaded)
         {
@@ -32,7 +33,7 @@ internal static class ExampleTestHarness
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--window-size=1440,1200",
-            $"--user-data-dir={Path.Combine(Path.GetTempPath(), profileFolderName, Guid.NewGuid().ToString("N"))}");
+            $"--user-data-dir={profileDirectory}");
 
         if (disableCache)
         {
@@ -41,7 +42,16 @@ internal static class ExampleTestHarness
 
         options.AcceptInsecureCertificates = true;
         options.SetLoggingPreference(LogType.Browser, LogLevel.All);
-        return new ChromeDriver(options);
+
+        try
+        {
+            return new ChromeDriverSession(new ChromeDriver(options), profileDirectory);
+        }
+        catch
+        {
+            ChromeDriverSession.TryDeleteProfileDirectory(profileDirectory);
+            throw;
+        }
     }
 
     public static string FindRepoRoot()
@@ -89,6 +99,53 @@ internal static class ExampleTestHarness
         }
 
         return clientImagePath;
+    }
+}
+
+internal sealed class ChromeDriverSession : IDisposable
+{
+    public ChromeDriverSession(ChromeDriver driver, string profileDirectory)
+    {
+        Driver = driver;
+        ProfileDirectory = profileDirectory;
+    }
+
+    public ChromeDriver Driver { get; }
+
+    public string ProfileDirectory { get; }
+
+    public void Dispose()
+    {
+        try
+        {
+            Driver.Quit();
+        }
+        catch (WebDriverException)
+        {
+        }
+        finally
+        {
+            Driver.Dispose();
+        }
+
+        TryDeleteProfileDirectory(ProfileDirectory);
+    }
+
+    internal static void TryDeleteProfileDirectory(string profileDirectory)
+    {
+        try
+        {
+            if (Directory.Exists(profileDirectory))
+            {
+                Directory.Delete(profileDirectory, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 }
 

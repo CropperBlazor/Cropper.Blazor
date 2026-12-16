@@ -119,7 +119,6 @@ export type CropperRuntimeState = {
   viewers: WeakMap<HTMLElement, CropperViewer>;
   zoomLimits: Map<CropperId, ZoomLimits>;
   zoomEventRatios: Map<CropperId, ZoomEventRatio>;
-  pendingTimers: Map<CropperId, Set<ReturnType<typeof setTimeout>>>;
 };
 
 export type CropperViewerOptions = {

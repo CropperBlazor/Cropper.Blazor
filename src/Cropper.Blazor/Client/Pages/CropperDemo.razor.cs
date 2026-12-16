@@ -50,8 +50,6 @@ namespace Cropper.Blazor.Client.Pages
         private decimal MoveHandleThemeAlpha { get; set; } = 0.35m;
         private string ResizeHandleThemeColor { get; set; } = "#3399ff";
         private decimal ResizeHandleThemeAlpha { get; set; } = 0.5m;
-        private decimal? ScaleXValue = 1m;
-        private decimal? ScaleYValue = 1m;
         private int AdvancedFigureLineWidth { get; set; } = 4;
         private string AdvancedFigureColor { get; set; } = "#3399ff";
         private string AdvancedFigureBackgroundColor { get; set; } = "#3399ff";
@@ -304,9 +302,6 @@ namespace Cropper.Blazor.Client.Pages
         {
             if (cropJSEvent?.Detail is not null)
             {
-                ScaleXValue = cropJSEvent.Detail.ScaleX;
-                ScaleYValue = cropJSEvent.Detail.ScaleY;
-
                 decimal width = Math.Round(cropJSEvent.Detail.Width ?? 0);
                 decimal height = Math.Round(cropJSEvent.Detail.Height ?? 0);
 
@@ -561,18 +556,8 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeDebounceCts?.Dispose();
             ReinitializeDebounceCts = null;
 
-            try
-            {
-                if (JSRuntime is not null)
-                {
-                    await JSRuntime.InvokeVoidAsync("window.cropperViewMode.detach", CropperContainer);
-                }
-
-                await UrlImageInterop.RevokeObjectUrlAsync(Src);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
+            await JSRuntime.TryInvokeVoidAsync("window.cropperViewMode.detach", CropperContainer);
+            await UrlImageInterop.RevokeObjectUrlAsync(Src);
 
             GC.SuppressFinalize(this);
         }

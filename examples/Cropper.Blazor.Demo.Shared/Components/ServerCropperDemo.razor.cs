@@ -26,6 +26,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
         [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 
         private readonly string _errorLoadImageSrc = "not-found-image.jpg";
+        private readonly CancellationTokenSource _disposeCts = new();
 
         private CropperComponent? CropperComponentRef;
         private InputFile? InputFileRef;
@@ -188,33 +189,63 @@ namespace Cropper.Blazor.Demo.Shared.Components
         private Task SafeConsoleLogAsync(string message) =>
             JSRuntime.TryInvokeVoidAsync("console.log", message).AsTask();
 
+        private void DispatchAsync(Func<Task> work)
+        {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
+            _ = InvokeAsync(async () =>
+            {
+                if (Volatile.Read(ref DisposedState) != 0)
+                {
+                    return;
+                }
+
+                try
+                {
+                    await work();
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (JSDisconnectedException)
+                {
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            });
+        }
+
         public void OnCropEvent(JSEventData<CropEvent> cropEvent)
         {
         }
 
         public void OnCropEndEvent(JSEventData<CropEndEvent> cropEndEvent)
         {
-            _ = SafeConsoleLogAsync($"CropEndEvent, {cropEndEvent.Detail?.ActionEvent}");
+            DispatchAsync(() => SafeConsoleLogAsync($"CropEndEvent, {cropEndEvent.Detail?.ActionEvent}"));
         }
 
         public void OnCropStartEvent(JSEventData<CropStartEvent> cropStartEvent)
         {
-            _ = SafeConsoleLogAsync($"CropStartEvent, {cropStartEvent.Detail?.ActionEvent}");
+            DispatchAsync(() => SafeConsoleLogAsync($"CropStartEvent, {cropStartEvent.Detail?.ActionEvent}"));
         }
 
         public void OnZoomEvent(JSEventData<ZoomEvent> zoomEvent)
         {
-            _ = SafeConsoleLogAsync($"ZoomEvent, OldRatio: {zoomEvent.Detail?.OldRatio}, Ratio: {zoomEvent.Detail?.Ratio}");
+            DispatchAsync(() => SafeConsoleLogAsync($"ZoomEvent, OldRatio: {zoomEvent.Detail?.OldRatio}, Ratio: {zoomEvent.Detail?.Ratio}"));
         }
 
         public void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveEvent)
         {
-            _ = SafeConsoleLogAsync($"CropMoveEvent, {cropMoveEvent.Detail?.ActionEvent}");
+            DispatchAsync(() => SafeConsoleLogAsync($"CropMoveEvent, {cropMoveEvent.Detail?.ActionEvent}"));
         }
 
         public void OnCropReadyEvent(JSEventData<CropReadyEvent> cropReadyEvent)
         {
-            _ = InvokeAsync(async () =>
+            DispatchAsync(async () =>
             {
                 IsCropperReady = true;
                 StateHasChanged();
@@ -224,14 +255,14 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
         public void OnLoadImageEvent()
         {
-            _ = SafeConsoleLogAsync("Image Is loaded");
+            DispatchAsync(() => SafeConsoleLogAsync("Image Is loaded"));
         }
 
         public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
         {
             IsErrorLoadImage = true;
             IsCropperReady = false;
-            _ = InvokeAsync(async () =>
+            DispatchAsync(async () =>
             {
                 await DestroyAsync();
                 StateHasChanged();
@@ -266,12 +297,14 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
         private async Task DestroyAsync()
         {
+            CancellationToken cancellationToken = _disposeCts.Token;
+
             if (CropperComponentRef is not null)
             {
-                await CropperComponentRef.DestroyAsync();
+                await CropperComponentRef.DestroyAsync(cancellationToken);
             }
 
-            await UrlImageInterop.RevokeObjectUrlAsync(Src);
+            await UrlImageInterop.RevokeObjectUrlAsync(Src, cancellationToken);
         }
 
         public async ValueTask DisposeAsync()
@@ -280,6 +313,9 @@ namespace Cropper.Blazor.Demo.Shared.Components
             {
                 return;
             }
+
+            _disposeCts.Cancel();
+            _disposeCts.Dispose();
 
             await UrlImageInterop.RevokeObjectUrlAsync(Src);
             await UrlImageInterop.RevokeObjectUrlAsync(LastCroppedPreviewSrc);

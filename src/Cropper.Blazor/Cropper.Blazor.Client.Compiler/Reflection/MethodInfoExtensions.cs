@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Reflection;
 using System.Text;
 
@@ -403,7 +404,9 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
 
         public static string FormatTypeLink(string href, string displayText)
         {
-            return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{href}\">{displayText}</a>";
+            string encodedHref = WebUtility.HtmlEncode(href);
+            string encodedDisplayText = WebUtility.HtmlEncode(displayText);
+            return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{encodedHref}\">{encodedDisplayText}</a>";
         }
     }
 }

@@ -12,17 +12,24 @@ namespace Cropper.Blazor.Demo.Shared.Components
     {
         public async Task GetCroppedCanvasObjectUrlAsync(GetCroppedCanvasOptions getCroppedCanvasOptions)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             BeginOperation("object-url", "Cropped canvas");
 
+            CancellationToken cancellationToken = _disposeCts.Token;
             Stopwatch stopwatch = Stopwatch.StartNew();
 
             try
             {
                 using ImageReceiver imageReceiver = await CropperComponentRef!.GetCroppedCanvasObjectUrlInBackgroundAsync(
                     getCroppedCanvasOptions,
-                    type: CropMimeType);
+                    type: CropMimeType,
+                    cancellationToken: cancellationToken);
 
-                string croppedCanvasObjectUrl = await imageReceiver.GetObjectUrlAsync();
+                string croppedCanvasObjectUrl = await imageReceiver.GetObjectUrlAsync(cancellationToken);
                 stopwatch.Stop();
 
                 int urlByteCount = Encoding.UTF8.GetByteCount(croppedCanvasObjectUrl);
@@ -36,9 +43,13 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 LastDetectedFormat = LastValidImageHeader ? "Blob URL" : string.Empty;
                 OperationStatus = "success";
 
-                await UrlImageInterop.RevokeObjectUrlAsync(oldPreview);
+                await UrlImageInterop.RevokeObjectUrlAsync(oldPreview, cancellationToken);
                 await InvokeAsync(StateHasChanged);
                 await OpenPreviewDialogAsync(croppedCanvasObjectUrl);
+            }
+            catch (OperationCanceledException) when (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
             }
             catch (Exception ex)
             {
@@ -46,7 +57,10 @@ namespace Cropper.Blazor.Demo.Shared.Components
             }
             finally
             {
-                await InvokeAsync(StateHasChanged);
+                if (Volatile.Read(ref DisposedState) == 0)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
             }
         }
 
@@ -55,8 +69,14 @@ namespace Cropper.Blazor.Demo.Shared.Components
             int? maximumReceiveChunkSize,
             string mode)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             BeginOperation(mode, "Cropped canvas", resetTransferMetrics: true);
 
+            CancellationToken cancellationToken = _disposeCts.Token;
             Stopwatch stopwatch = Stopwatch.StartNew();
 
             try
@@ -65,12 +85,17 @@ namespace Cropper.Blazor.Demo.Shared.Components
                     getCroppedCanvasOptions,
                     type: CropMimeType,
                     number: 1f,
-                    maximumReceiveChunkSize: maximumReceiveChunkSize);
+                    maximumReceiveChunkSize: maximumReceiveChunkSize,
+                    cancellationToken: cancellationToken);
 
                 using IncrementalHashSinkStream sink = new();
-                string previewObjectUrl = await ReceiveChunksAndCreatePreviewAsync(imageReceiver, sink);
+                string previewObjectUrl = await ReceiveChunksAndCreatePreviewAsync(imageReceiver, sink, cancellationToken);
 
-                await CompleteChunkedTransferAsync(stopwatch, sink, sink.TotalBytes, previewObjectUrl);
+                await CompleteChunkedTransferAsync(stopwatch, sink, sink.TotalBytes, previewObjectUrl, cancellationToken);
+            }
+            catch (OperationCanceledException) when (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
             }
             catch (Exception ex)
             {
@@ -78,12 +103,20 @@ namespace Cropper.Blazor.Demo.Shared.Components
             }
             finally
             {
-                await InvokeAsync(StateHasChanged);
+                if (Volatile.Read(ref DisposedState) == 0)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
             }
         }
 
         public async Task StreamSelectedFileInSmartChunksAsync(int? maximumReceiveChunkSize, string mode)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             BeginOperation(
                 mode,
                 HasSelectedZeroCopyFile ? "Selected file" : "Cropped canvas fallback",
@@ -97,6 +130,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 return;
             }
 
+            CancellationToken cancellationToken = _disposeCts.Token;
             Stopwatch stopwatch = Stopwatch.StartNew();
 
             try
@@ -109,13 +143,15 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 {
                     using ImageReceiver receiver = await UrlImageInterop.ReadInputFileInChunksInBackgroundAsync(
                         inputElement,
-                        cancellationToken: default,
+                        cancellationToken: cancellationToken,
                         maximumReceiveChunkSize: maximumReceiveChunkSize);
 
-                    totalBytes = await receiver.CopyToAsync(sink);
+                    totalBytes = await receiver.CopyToAsync(sink, cancellationToken);
 
-                    using ImageReceiver previewReceiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement);
-                    previewObjectUrl = await previewReceiver.GetObjectUrlAsync();
+                    using ImageReceiver previewReceiver = await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(
+                        inputElement,
+                        cancellationToken: cancellationToken);
+                    previewObjectUrl = await previewReceiver.GetObjectUrlAsync(cancellationToken);
                 }
                 else
                 {
@@ -123,13 +159,18 @@ namespace Cropper.Blazor.Demo.Shared.Components
                         CreateExportOptions(),
                         type: CropMimeType,
                         number: 1f,
-                        maximumReceiveChunkSize: maximumReceiveChunkSize);
+                        maximumReceiveChunkSize: maximumReceiveChunkSize,
+                        cancellationToken: cancellationToken);
 
-                    previewObjectUrl = await ReceiveChunksAndCreatePreviewAsync(receiver, sink);
+                    previewObjectUrl = await ReceiveChunksAndCreatePreviewAsync(receiver, sink, cancellationToken);
                     totalBytes = sink.TotalBytes;
                 }
 
-                await CompleteChunkedTransferAsync(stopwatch, sink, totalBytes, previewObjectUrl);
+                await CompleteChunkedTransferAsync(stopwatch, sink, totalBytes, previewObjectUrl, cancellationToken);
+            }
+            catch (OperationCanceledException) when (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
             }
             catch (Exception ex)
             {
@@ -137,7 +178,10 @@ namespace Cropper.Blazor.Demo.Shared.Components
             }
             finally
             {
-                await InvokeAsync(StateHasChanged);
+                if (Volatile.Read(ref DisposedState) == 0)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
             }
         }
 
@@ -163,22 +207,31 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
         private async Task LoadImportedImageAsync(IBrowserFile imageFile, bool useZeroCopyInput)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             BeginOperation(useZeroCopyInput ? "import-zero-copy" : "import-stream", imageFile.Name);
             IsCropperReady = false;
             StateHasChanged();
 
+            CancellationToken cancellationToken = _disposeCts.Token;
             Stopwatch stopwatch = Stopwatch.StartNew();
             string oldSrc = Src;
 
             try
             {
                 using ImageReceiver imageReceiver = useZeroCopyInput && InputFileRef?.Element is ElementReference inputElement
-                    ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement)
+                    ? await UrlImageInterop.GetImageFromInputElementInBackgroundAsync(
+                        inputElement,
+                        cancellationToken: cancellationToken)
                     : await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                         imageFile,
-                        maxAllowedSize: Math.Max(imageFile.Size, 512000L));
+                        maxAllowedSize: Math.Max(imageFile.Size, 512000L),
+                        cancellationToken: cancellationToken);
 
-                Src = await imageReceiver.GetObjectUrlAsync();
+                Src = await imageReceiver.GetObjectUrlAsync(cancellationToken);
                 stopwatch.Stop();
 
                 IsErrorLoadImage = false;
@@ -192,10 +245,14 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
                 if (CropperComponentRef is not null)
                 {
-                    await CropperComponentRef.DestroyAsync();
+                    await CropperComponentRef.DestroyAsync(cancellationToken);
                 }
 
-                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
+                await UrlImageInterop.RevokeObjectUrlAsync(oldSrc, cancellationToken);
+            }
+            catch (OperationCanceledException) when (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
             }
             catch (Exception ex)
             {
@@ -203,7 +260,10 @@ namespace Cropper.Blazor.Demo.Shared.Components
             }
             finally
             {
-                await InvokeAsync(StateHasChanged);
+                if (Volatile.Read(ref DisposedState) == 0)
+                {
+                    await InvokeAsync(StateHasChanged);
+                }
             }
         }
 
@@ -227,13 +287,16 @@ namespace Cropper.Blazor.Demo.Shared.Components
             StateHasChanged();
         }
 
-        private async Task<string> ReceiveChunksAndCreatePreviewAsync(ImageReceiver receiver, IncrementalHashSinkStream sink)
+        private async Task<string> ReceiveChunksAndCreatePreviewAsync(
+            ImageReceiver receiver,
+            IncrementalHashSinkStream sink,
+            CancellationToken cancellationToken)
         {
             using MemoryStream previewStream = new();
-            await foreach (byte[] chunk in receiver.GetImageStreamAsync())
+            await foreach (byte[] chunk in receiver.GetImageStreamAsync(cancellationToken))
             {
                 sink.Write(chunk, 0, chunk.Length);
-                await previewStream.WriteAsync(chunk, 0, chunk.Length);
+                await previewStream.WriteAsync(chunk, 0, chunk.Length, cancellationToken);
             }
 
             if (receiver.ImageProcessingException is not null)
@@ -245,16 +308,18 @@ namespace Cropper.Blazor.Demo.Shared.Components
 
             using ImageReceiver previewReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
                 previewStream,
-                leaveOpen: true);
+                leaveOpen: true,
+                cancellationToken: cancellationToken);
 
-            return await previewReceiver.GetObjectUrlAsync();
+            return await previewReceiver.GetObjectUrlAsync(cancellationToken);
         }
 
         private async Task CompleteChunkedTransferAsync(
             Stopwatch stopwatch,
             IncrementalHashSinkStream sink,
             long totalBytes,
-            string previewObjectUrl)
+            string previewObjectUrl,
+            CancellationToken cancellationToken)
         {
             stopwatch.Stop();
 
@@ -271,7 +336,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
             LastValidImageHeader = !string.IsNullOrEmpty(detectedFormat);
             OperationStatus = "success";
 
-            await UrlImageInterop.RevokeObjectUrlAsync(oldPreview);
+            await UrlImageInterop.RevokeObjectUrlAsync(oldPreview, cancellationToken);
         }
 
         private async Task RecordOperationErrorAsync(Stopwatch stopwatch, Exception ex, bool setErrorLoadImage = false)

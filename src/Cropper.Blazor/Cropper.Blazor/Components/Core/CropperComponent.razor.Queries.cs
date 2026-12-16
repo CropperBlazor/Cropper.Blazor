@@ -51,7 +51,7 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Output the final cropped area position and size data (based on the natural size of the original image).
+        /// Output the container size data.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{ContainerData}"/> representing container options asynchronous operation.</returns>

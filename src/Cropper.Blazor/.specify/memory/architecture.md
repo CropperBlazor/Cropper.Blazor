@@ -54,7 +54,7 @@ flowchart TD
     - `cropperBackgroundExports.ts`: non-blocking background canvas reference delivery, zero-copy Object URL exports (including single-hop selection Object URLs), chunked canvas streaming, orphan `blob:` auto-revocation, safe error callbacks, and background image replacement (`CropperBackgroundExports`).
     - `cropperDomEventBridge.ts`: DOM event wiring and cleanup across `<cropper-canvas>`, `<cropper-image>`, and `<cropper-selection>` elements.
     - `cropperEventDispatcher.ts`: `requestAnimationFrame`-coalesced crop/move event dispatching, duplicate payload deduplication, and zoom-limit enforcement (`CropperEventDispatcher`).
-    - `cropperInstanceManager.ts`: `Map<CropperId, ...>` instance registry, per-instance macrotask timer tracking, and safe cleanup on `destroy(id)`.
+    - `cropperInstanceManager.ts`: `Map<CropperId, ...>` instance registry, rollback on failed init, and safe cleanup of all runtime state maps on `destroy(id)` (background macrotasks use stateless `scheduleMacrotask(...)` sync wrappers with `try/catch`).
     - `cropperOptionsApplier.ts`: applies `CropperExtendedOptions` across all v2 custom elements and initializes preview viewers (`applyCropperOptions`, `getPreviewElements`).
   - `helpers/`:
     - `blob-helper.ts`: `calculateSmartChunkSize` (Base64-aware SignalR sizing with 256 B envelope reserve), `sendUint8ArrayChunks` (zero-copy `Uint8Array.subarray()` slicing), `sendSingleChunkAndComplete` (1-RTT), and `readBlobInChunks` (direct single-reader `blob.stream()` chunking with `reader.cancel()` on cancellation).
@@ -104,7 +104,7 @@ flowchart TD
   - `Client/Services/`: zero-dependency `IJSRuntime` `UserPreferencesService`, scoped DI `HttpClient` `GitHubApiClient`, non-`async void` `RenderQueueService`.
   - `Client/wwwroot/`: critical splash CSS inlined + non-localhost lazy `decode.min.js` in `index.html`, visibility-throttled `sw-registrator.js`, and web-optimized demo images (`<= 1440px`; multi-MB test fixtures live in `Cropper.Blazor.IntegrationTests/TestAssets/`).
 - **Build & Deploy Pipeline**:
-  1. `Docs.Compiler` (`Cropper.Blazor.Client.Compiler`) scans examples & XML docs to generate `Snippets.generated.cs`, `DocStrings.generated.cs`, `*ExampleCode.html`, and `NewFilesToBuild.txt`.
+  1. `Docs.Compiler` (`Cropper.Blazor.Client.Compiler`) scans examples & XML docs to generate `Snippets.generated.cs`, `ApiDocs.generated.cs`, `DataContract.Sitemap.generated.cs`, `*ExampleCode.html`, and `NewFilesToBuild.txt`.
   2. `excubo.webcompiler` compiles `Styles/Cropper.Blazor.Client.scss` and minifies `wwwroot/*.js`.
   3. Blazor WebAssembly + `BlazorWasmPreRendering.Build` compiles the final client app (`InvariantGlobalization=true`, `BlazorEnableTimeZoneSupport=false`, Release-only `InvariantTimezone=true`), and `cd.yml` updates service-worker hashes via `.github/linters/update-sw-hashes.cjs`.
 

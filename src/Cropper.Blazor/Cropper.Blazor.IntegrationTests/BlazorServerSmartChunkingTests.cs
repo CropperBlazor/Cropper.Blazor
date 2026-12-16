@@ -1,5 +1,4 @@
 using Cropper.Blazor.IntegrationTests.Pages;
-using OpenQA.Selenium.Chrome;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -85,8 +84,8 @@ public abstract class BlazorServerSmartChunkingTestsBase
     protected void RunDefault32KbSmartChunking(string targetVersion)
     {
         using ExampleWebHost host = StartBlazorServerHost(targetVersion, DefaultSignalRLimitBytes);
-        using ChromeDriver driver = CreateDriver();
-        ServerCropperPage page = new(driver);
+        using ChromeDriverSession session = CreateDriver();
+        ServerCropperPage page = new(session.Driver);
 
         string smallImage = ExampleTestHarness.GetProjectImagePath("error300px.png");      // ~26.8 KB (< 32 KB default SignalR limit)
         string mediumImage = ExampleTestHarness.GetProjectImagePath("Mushrooms.jpg");      // ~202 KB (> 32 KB default SignalR limit)
@@ -148,9 +147,9 @@ public abstract class BlazorServerSmartChunkingTestsBase
 
         // Phase A: Strict default 32 KB SignalR limit (auto 30 KB smart chunking)
         using (ExampleWebHost defaultHost = StartBlazorServerHost("Net11", DefaultSignalRLimitBytes))
-        using (ChromeDriver driver = CreateDriver())
+        using (ChromeDriverSession session = CreateDriver())
         {
-            ServerCropperPage page = new(driver);
+            ServerCropperPage page = new(session.Driver);
             page.Open(defaultHost.BaseUrl);
             page.WaitForCircuitReady();
 
@@ -180,9 +179,9 @@ public abstract class BlazorServerSmartChunkingTestsBase
 
         // Phase B: Increased 2 MB SignalR limit with explicit 512 KB maximumReceiveChunkSize
         using (ExampleWebHost increasedHost = StartBlazorServerHost("Net11", IncreasedSignalRLimitBytes))
-        using (ChromeDriver driver = CreateDriver())
+        using (ChromeDriverSession session = CreateDriver())
         {
-            ServerCropperPage page = new(driver);
+            ServerCropperPage page = new(session.Driver);
             page.Open($"{increasedHost.BaseUrl}/?chunkSize={CustomIncreasedChunkSizeBytes}");
             page.WaitForCircuitReady();
 
@@ -225,9 +224,9 @@ public abstract class BlazorServerSmartChunkingTestsBase
 
         // Phase A: Default 32 KB SignalR limit (zero-copy 100 MiB import/export + full 100 MiB auto 30 KB smart-chunked stream)
         using (ExampleWebHost defaultHost = StartBlazorServerHost(targetVersion, DefaultSignalRLimitBytes))
-        using (ChromeDriver driver = CreateDriver())
+        using (ChromeDriverSession session = CreateDriver())
         {
-            ServerCropperPage page = new(driver);
+            ServerCropperPage page = new(session.Driver);
             page.Open(defaultHost.BaseUrl);
             page.WaitForCircuitReady();
 
@@ -276,9 +275,9 @@ public abstract class BlazorServerSmartChunkingTestsBase
         int phaseBMaxAllowedChunkBytes = CalculateBase64MaxSafeBytes(phaseBChunkSize);
 
         using (ExampleWebHost increasedHost = StartBlazorServerHost(targetVersion, IncreasedSignalRLimitBytes))
-        using (ChromeDriver driver = CreateDriver())
+        using (ChromeDriverSession session = CreateDriver())
         {
-            ServerCropperPage page = new(driver);
+            ServerCropperPage page = new(session.Driver);
             page.Open($"{increasedHost.BaseUrl}/?chunkSize={phaseBChunkSize}");
             page.WaitForCircuitReady();
 
@@ -317,8 +316,8 @@ public abstract class BlazorServerSmartChunkingTestsBase
         using TempLargeBmpImage large100Mb = TempLargeBmpImage.Create();
 
         using ExampleWebHost host4Mb = StartBlazorServerHost("Net11", LargeSignalRLimitBytes);
-        using ChromeDriver driver = CreateDriver();
-        ServerCropperPage page = new(driver);
+        using ChromeDriverSession session = CreateDriver();
+        ServerCropperPage page = new(session.Driver);
 
         page.Open($"{host4Mb.BaseUrl}/?chunkSize={LargeCustomChunkSizeBytes}");
         page.WaitForCircuitReady();
@@ -353,7 +352,7 @@ public abstract class BlazorServerSmartChunkingTestsBase
             buildWorkingDirectory: ExampleTestHarness.FindRepoRoot());
     }
 
-    private static ChromeDriver CreateDriver() =>
+    private static ChromeDriverSession CreateDriver() =>
         ExampleTestHarness.CreateDriver("CropperBlazorServerE2E", disableCache: false, respectHeadedMode: true);
 
     private static double CalculateThroughputMiBPerSec(ServerOperationMetrics metrics) =>

@@ -89,6 +89,11 @@ namespace Cropper.Blazor.Components
         public RenderFragment? ChildContent { get; set; }
 
         /// <summary>
+        /// Gets a value indicating whether this component has been disposed.
+        /// </summary>
+        protected bool IsDisposed => Volatile.Read(ref DisposedState) != 0;
+
+        /// <summary>
         /// Gets additional attributes to render on the Cropper.js custom element.
         /// </summary>
         protected IReadOnlyDictionary<string, object>? Attributes => CachedAttributes;
@@ -145,7 +150,7 @@ namespace Cropper.Blazor.Components
                 }
             }
 
-            if (EventSubscriptionsDirty && cropperJsInterop is not null && Volatile.Read(ref DisposedState) == 0)
+            if (EventSubscriptionsDirty && cropperJsInterop is not null && !IsDisposed)
             {
                 EventSubscriptionsDirty = false;
                 await SyncEventSubscriptionsAsync(cropperJsInterop);
@@ -242,21 +247,29 @@ namespace Cropper.Blazor.Components
 
                 ElementEventReference ??= DotNetObjectReference.Create(this);
 
-                await SafeJsInterop.TryIgnoreDisconnectAsync(
-                    () => cropperJsInterop.SubscribeElementEventAsync(
+                bool subscribed = false;
+
+                await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
+                {
+                    await cropperJsInterop.SubscribeElementEventAsync(
                         ElementReference,
                         eventType,
                         ElementEventReference,
-                        methodName));
+                        methodName);
+                    subscribed = true;
+                });
 
-                if (Volatile.Read(ref DisposedState) != 0)
+                if (IsDisposed)
                 {
                     await SafeJsInterop.TryIgnoreDisconnectAsync(
                         () => cropperJsInterop.UnsubscribeElementEventsAsync(ElementReference, eventType));
                     return;
                 }
 
-                _subscribedEvents.Add(eventType);
+                if (subscribed)
+                {
+                    _subscribedEvents.Add(eventType);
+                }
             }
 
             if (_subscribedEvents.Count > desiredNames.Count)

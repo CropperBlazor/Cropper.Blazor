@@ -205,12 +205,12 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
                 {
                     foreach (string value in HighLight.Split(','))
                     {
-                        read = Regex.Replace(read, $"{value}(?=\\s|\")", "<mark>$&</mark>");
+                        read = Regex.Replace(read, $"{Regex.Escape(value.Trim())}(?=\\s|\")", "<mark>$&</mark>");
                     }
                 }
                 else
                 {
-                    read = Regex.Replace(read, $"{HighLight}(?=\\s|\")", "<mark>$&</mark>");
+                    read = Regex.Replace(read, $"{Regex.Escape(HighLight)}(?=\\s|\")", "<mark>$&</mark>");
                 }
             }
 

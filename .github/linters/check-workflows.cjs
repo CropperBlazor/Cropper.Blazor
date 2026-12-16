@@ -6,9 +6,10 @@ const { spawnSync } = require('child_process');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const workflowsDir = path.join(repoRoot, '.github', 'workflows');
+const actionsDir = path.join(repoRoot, '.github', 'actions');
 const errors = [];
 
-function parseWorkflowStructure(content, filePath) {
+function validateCommonYamlRules(content, filePath) {
   const relPath = path.relative(repoRoot, filePath);
   if (!content.startsWith('---')) {
     errors.push(`${relPath}: missing '---' document-start marker.`);
@@ -19,6 +20,49 @@ function parseWorkflowStructure(content, filePath) {
   }
 
   const lines = content.replace(/\r\n/g, '\n').split('\n');
+  let inRunBlock = false;
+  let runIndent = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const lineNo = i + 1;
+    const trimmed = raw.trim();
+    const indent = raw.length - raw.trimStart().length;
+
+    if (/^\t/.test(raw)) {
+      errors.push(`${relPath}:${lineNo}: tab indentation is not allowed in YAML.`);
+    }
+
+    if (inRunBlock && trimmed.length > 0 && indent <= runIndent) {
+      inRunBlock = false;
+    }
+
+    const runInline = /^(\s*)run:\s*(.*)$/.exec(raw);
+    if (runInline) {
+      const value = runInline[2].trim();
+      if (value === '|' || value === '>' || value === '|-' || value === '>-') {
+        inRunBlock = true;
+        runIndent = runInline[1].length;
+        continue;
+      }
+
+      if (/\$\{\{\s*(inputs\.|github\.event\.|needs\.|matrix\.)/.test(value)) {
+        errors.push(`${relPath}:${lineNo}: avoid interpolating dynamic expressions directly in 'run:'; pass via 'env:' instead.`);
+      }
+      continue;
+    }
+
+    if (inRunBlock && /\$\{\{\s*(inputs\.|github\.event\.|needs\.|matrix\.)/.test(raw)) {
+      errors.push(`${relPath}:${lineNo}: avoid interpolating dynamic expressions directly in 'run:' block; pass via 'env:' instead.`);
+    }
+  }
+
+  return lines;
+}
+
+function parseWorkflowStructure(content, filePath) {
+  const relPath = path.relative(repoRoot, filePath);
+  const lines = validateCommonYamlRules(content, filePath);
   let inJobs = false;
   let currentJob = null;
   const jobs = new Map();
@@ -27,10 +71,6 @@ function parseWorkflowStructure(content, filePath) {
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i];
     const lineNo = i + 1;
-
-    if (/^\t/.test(raw)) {
-      errors.push(`${relPath}:${lineNo}: tab indentation is not allowed in YAML.`);
-    }
 
     if (/^jobs:\s*$/.test(raw)) {
       inJobs = true;
@@ -108,39 +148,6 @@ function parseWorkflowStructure(content, filePath) {
     }
   }
 
-  // Check for unsafe template interpolation inside run: steps (zizmor template-injection)
-  let inRunBlock = false;
-  let runIndent = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const lineNo = i + 1;
-    const trimmed = raw.trim();
-    const indent = raw.length - raw.trimStart().length;
-
-    if (inRunBlock && trimmed.length > 0 && indent <= runIndent) {
-      inRunBlock = false;
-    }
-
-    const runInline = /^(\s*)run:\s*(.*)$/.exec(raw);
-    if (runInline) {
-      const value = runInline[2].trim();
-      if (value === '|' || value === '>' || value === '|-' || value === '>-') {
-        inRunBlock = true;
-        runIndent = runInline[1].length;
-        continue;
-      }
-
-      if (/\$\{\{\s*(inputs\.|github\.event\.|needs\.|matrix\.)/.test(value)) {
-        errors.push(`${relPath}:${lineNo}: avoid interpolating dynamic expressions directly in 'run:'; pass via 'env:' instead.`);
-      }
-      continue;
-    }
-
-    if (inRunBlock && /\$\{\{\s*(inputs\.|github\.event\.|needs\.|matrix\.)/.test(raw)) {
-      errors.push(`${relPath}:${lineNo}: avoid interpolating dynamic expressions directly in 'run:' block; pass via 'env:' instead.`);
-    }
-  }
-
   for (const [jobName, info] of jobs.entries()) {
     for (const need of info.needs) {
       if (!jobs.has(need.target)) {
@@ -170,6 +177,26 @@ for (const file of workflowFiles) {
   parseWorkflowStructure(fs.readFileSync(file, 'utf8'), file);
 }
 
+const actionFiles = [];
+if (fs.existsSync(actionsDir)) {
+  for (const entry of fs.readdirSync(actionsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) {
+      continue;
+    }
+
+    for (const candidate of ['action.yml', 'action.yaml']) {
+      const candidatePath = path.join(actionsDir, entry.name, candidate);
+      if (fs.existsSync(candidatePath)) {
+        actionFiles.push(candidatePath);
+      }
+    }
+  }
+}
+
+for (const file of actionFiles) {
+  validateCommonYamlRules(fs.readFileSync(file, 'utf8'), file);
+}
+
 // Run native actionlint if available on PATH or in ~/.local/workflow-linters
 const homeDir = process.env.HOME || process.env.USERPROFILE || '';
 const candidateBinaries = [
@@ -193,5 +220,7 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`Validated ${workflowFiles.length} GitHub Actions workflow file(s) with zero errors.`);
+console.log(
+  `Validated ${workflowFiles.length} GitHub Actions workflow file(s) and ${actionFiles.length} composite action file(s) with zero errors.`,
+);
 

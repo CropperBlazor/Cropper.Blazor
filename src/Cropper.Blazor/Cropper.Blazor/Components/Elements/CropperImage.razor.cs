@@ -333,7 +333,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
         [JSInvokable]
         public Task HandleTransformAsync(JSEventData<CropperImageTransformEvent> eventData) =>
-            OnTransform.InvokeAsync(eventData);
+            IsDisposed ? Task.CompletedTask : OnTransform.InvokeAsync(eventData);
 
         /// <inheritdoc />
         protected override IReadOnlyList<(string EventType, string MethodName)> GetDesiredEventSubscriptions()

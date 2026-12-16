@@ -3,7 +3,11 @@ import type { CropperBlazor as CroppedCanvasReceiverTypes } from "../types/compo
 import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import type { LegacyCroppedCanvasOptions, NullableNumber } from "../cropperJsInterop.types";
-import { getCropperSelectionCanvasOptions } from "../helpers/cropperEventHelpers";
+import { CROPPER_ELEMENT_TAGS } from "../constants/cropperInteropConstants";
+import {
+  getCropperSelectionCanvasOptions,
+  type CropperCanvasDimensionSource,
+} from "../helpers/cropperEventHelpers";
 import { getCanvasAction } from "../helpers/cropperTemplateBuilder";
 import { requireElement } from "./cropperElementEventCommands";
 
@@ -262,7 +266,12 @@ export class CropperElementInteropCommands {
     options: LegacyCroppedCanvasOptions | null | undefined,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ): void {
-    this.exportElementCanvasInBackground(element, options, dotNetCanvasReceiverRef);
+    this.exportElementCanvasInBackground(
+      element,
+      options,
+      dotNetCanvasReceiverRef,
+      CropperElementInteropCommands.getSelectionDimensionSource,
+    );
   }
 
   selectionToObjectUrlInBackground(
@@ -280,35 +289,54 @@ export class CropperElementInteropCommands {
       type,
       encoderOptions,
       maximumReceiveChunkSize,
+      CropperElementInteropCommands.getSelectionDimensionSource,
     );
   }
 
-  private exportElementCanvasInBackground(
-    element: CanvasExportableElement | null,
+  private exportElementCanvasInBackground<TElement extends CanvasExportableElement>(
+    element: TElement | null,
     options: LegacyCroppedCanvasOptions | null | undefined,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
+    resolveSource?: (target: TElement) => CropperCanvasDimensionSource | undefined,
   ): void {
-    this.exportHandlers.exportCanvasReferenceInBackground(
-      () => requireElement(element).$toCanvas(getCropperSelectionCanvasOptions(options)),
-      dotNetCanvasReceiverRef,
-    );
+    this.exportHandlers.exportCanvasReferenceInBackground(() => {
+      const target = requireElement(element);
+
+      return target.$toCanvas(getCropperSelectionCanvasOptions(options, resolveSource?.(target)));
+    }, dotNetCanvasReceiverRef);
   }
 
-  private exportElementObjectUrlInBackground(
-    element: CanvasExportableElement | null,
+  private exportElementObjectUrlInBackground<TElement extends CanvasExportableElement>(
+    element: TElement | null,
     options: LegacyCroppedCanvasOptions | null | undefined,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
     maximumReceiveChunkSize?: number,
+    resolveSource?: (target: TElement) => CropperCanvasDimensionSource | undefined,
   ): void {
     this.exportHandlers.exportCanvasObjectUrlInBackground(
-      () => requireElement(element).$toCanvas(getCropperSelectionCanvasOptions(options)),
+      () => {
+        const target = requireElement(element);
+
+        return target.$toCanvas(getCropperSelectionCanvasOptions(options, resolveSource?.(target)));
+      },
       dotNetImageReceiverRef,
       type,
       encoderOptions,
       maximumReceiveChunkSize,
     );
+  }
+
+  private static getSelectionDimensionSource(
+    selection: CropperSelection,
+  ): CropperCanvasDimensionSource | undefined {
+    const image =
+      selection
+        .closest(CROPPER_ELEMENT_TAGS.CANVAS)
+        ?.querySelector<CropperImage>(CROPPER_ELEMENT_TAGS.IMAGE) ?? null;
+
+    return image ? { image, selection } : undefined;
   }
 
   // --------------------------

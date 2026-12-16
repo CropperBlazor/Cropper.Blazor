@@ -6,7 +6,7 @@ comment:
 
 ignore:
   - "src/Cropper.Blazor/Client/**"
-  - "src/Cropper.Blazor/examples/**"
+  - "examples/**"
   - "src/Cropper.Blazor/Cropper.Blazor.Testing/**"
   - "**/*.test.ts"
   - "**/*.coverage.test.ts"

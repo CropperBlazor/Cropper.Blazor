@@ -7,10 +7,15 @@ import {
   MATRIX_2D_INDEX,
   scheduleMacrotask,
 } from "../constants/cropperInteropConstants";
+import {
+  extractTransformScales,
+  fromCropperZoomScale,
+  isPositiveFiniteNumber,
+  toCropperZoomScale,
+} from "../helpers/cropperEventHelpers";
 import type {
   CropperId,
   CropperInstanceParts,
-  LegacyCropperInstanceOptions,
   NullableNumber,
   ZoomLimits,
 } from "../cropperJsInterop.types";
@@ -29,17 +34,11 @@ type GetSyntheticEvent = (type: string) => Event;
 export class CropperImageInteropCommands {
   constructor(
     private readonly getParts: GetParts,
-    private readonly getInstanceOptions: (
-      id: CropperId,
-    ) => LegacyCropperInstanceOptions | undefined,
     private readonly setZoomLimitsValue: (id: CropperId, value: ZoomLimits) => void,
     private readonly getImageZoomRatio: GetImageZoomRatio,
     private readonly clampZoomRatio: ClampZoomRatio,
     private readonly dispatchZoomEvent: DispatchZoomEvent,
     private readonly getSyntheticEvent: GetSyntheticEvent,
-    private readonly scheduleTimeout: (id: CropperId, task: () => void) => void = (_id, task) => {
-      scheduleMacrotask(task);
-    },
   ) {}
 
   center(id: CropperId, size: string) {
@@ -67,7 +66,7 @@ export class CropperImageInteropCommands {
     image.src = url;
 
     if (revokePreviousBlobUrl && isBlobUrl(previousSrc) && previousSrc !== url) {
-      this.scheduleTimeout(id, () => {
+      scheduleMacrotask(() => {
         URL.revokeObjectURL(previousSrc);
       });
     }
@@ -88,10 +87,7 @@ export class CropperImageInteropCommands {
   rotateTo(id: CropperId, degree: number) {
     const { image } = this.getParts(id);
     const transform = image.$getTransform();
-    const scaleX =
-      Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) || 1;
-    const scaleY =
-      Math.hypot(transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]) || 1;
+    const { scaleX, scaleY } = extractTransformScales(transform);
     const radians = (degree * Math.PI) / DEGREES_IN_HALF_CIRCLE;
 
     return image.$setTransform(
@@ -112,9 +108,7 @@ export class CropperImageInteropCommands {
 
   scaleX(id: CropperId, x: number) {
     const { image, selection } = this.getParts(id);
-    const transform = image.$getTransform();
-    const currentScaleY = transform[MATRIX_2D_INDEX.SCALE_Y] || 1;
-    const result = image.$scale(x, currentScaleY);
+    const result = image.$scale(x, 1);
 
     selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
 
@@ -123,27 +117,23 @@ export class CropperImageInteropCommands {
 
   scaleY(id: CropperId, y: number) {
     const { image } = this.getParts(id);
-    const transform = image.$getTransform();
-    const currentScaleX = transform[MATRIX_2D_INDEX.SCALE_X] || 1;
 
-    return image.$scale(currentScaleX, y);
+    return image.$scale(1, y);
   }
 
   zoom(id: CropperId, ratio: number, x?: NullableNumber, y?: NullableNumber) {
-    const { canvas, image } = this.getParts(id);
-    const options = this.getInstanceOptions(id);
-
-    if (options?.zoomOnWheel === false && options?.zoomOnTouch === false) {
-      return image;
+    if (!Number.isFinite(ratio)) {
+      return;
     }
 
+    const { canvas, image } = this.getParts(id);
     const oldRatio = this.getImageZoomRatio(image);
-    const nextRatio = this.clampZoomRatio(id, oldRatio * (1 + ratio));
-    const relativeRatio = nextRatio / oldRatio - 1;
+    const nextRatio = this.clampZoomRatio(id, oldRatio * fromCropperZoomScale(ratio));
+    const relativeScale = toCropperZoomScale(nextRatio / oldRatio);
     const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
     const result = hasPivot
-      ? image.$zoom(relativeRatio, x ?? undefined, y ?? undefined)
-      : image.$zoom(relativeRatio);
+      ? image.$zoom(relativeScale, x ?? undefined, y ?? undefined)
+      : image.$zoom(relativeScale);
 
     this.dispatchZoomEvent(id, canvas, oldRatio, this.getImageZoomRatio(image));
 
@@ -151,11 +141,15 @@ export class CropperImageInteropCommands {
   }
 
   zoomTo(id: CropperId, ratio: number, pivotX: number, pivotY: number) {
+    if (!isPositiveFiniteNumber(ratio)) {
+      return;
+    }
+
     const { canvas, image } = this.getParts(id);
     const currentScale = this.getImageZoomRatio(image);
     const nextRatio = this.clampZoomRatio(id, ratio);
-    const relativeRatio = nextRatio / currentScale - 1;
-    const result = image.$zoom(relativeRatio, pivotX, pivotY);
+    const relativeScale = toCropperZoomScale(nextRatio / currentScale);
+    const result = image.$zoom(relativeScale, pivotX, pivotY);
 
     this.dispatchZoomEvent(id, canvas, currentScale, this.getImageZoomRatio(image));
 
@@ -163,7 +157,21 @@ export class CropperImageInteropCommands {
   }
 
   setZoomLimits(id: CropperId, minRatio?: NullableNumber, maxRatio?: NullableNumber) {
-    this.setZoomLimitsValue(id, { minRatio, maxRatio });
+    let normalizedMin = isPositiveFiniteNumber(minRatio) ? minRatio : undefined;
+    let normalizedMax = isPositiveFiniteNumber(maxRatio) ? maxRatio : undefined;
+
+    if (
+      normalizedMin !== undefined &&
+      normalizedMax !== undefined &&
+      normalizedMin > normalizedMax
+    ) {
+      [normalizedMin, normalizedMax] = [normalizedMax, normalizedMin];
+    }
+
+    this.setZoomLimitsValue(id, {
+      minRatio: normalizedMin,
+      maxRatio: normalizedMax,
+    });
   }
 
   skew(id: CropperId, x: number, y?: NullableNumber) {

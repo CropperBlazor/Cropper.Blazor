@@ -238,6 +238,42 @@ describe("cropper viewer interop behavior", () => {
     expect(renderSpy).toHaveBeenCalledWith(selection);
   });
 
+  it("removes previously set viewer attributes when options properties are undefined and leaves them untouched when options is null", () => {
+    const host = document.createElement("div");
+    const selection = createSelection();
+    const commands = new CropperViewerInteropCommands(
+      () => ({ selection }) as any,
+      new WeakMap(),
+    );
+
+    commands.initializeViewer("cropper-id", host, null, {
+      resize: "both",
+      slottable: true,
+      themeColor: "#39f",
+      hidden: true,
+    });
+    const viewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+
+    expect(viewer.getAttribute("resize")).toBe("both");
+    expect(viewer.getAttribute("slottable")).toBe("true");
+    expect(viewer.getAttribute("theme-color")).toBe("#39f");
+    expect(viewer.hasAttribute("hidden")).toBe(true);
+
+    // Passing null options object leaves existing attributes untouched
+    commands.initializeViewer("cropper-id", host, null, null);
+    expect(viewer.getAttribute("resize")).toBe("both");
+    expect(viewer.getAttribute("slottable")).toBe("true");
+    expect(viewer.getAttribute("theme-color")).toBe("#39f");
+    expect(viewer.hasAttribute("hidden")).toBe(true);
+
+    // Passing empty options object (undefined properties from C# WhenWritingNull) clears attributes
+    commands.initializeViewer("cropper-id", host, null, {});
+    expect(viewer.hasAttribute("resize")).toBe(false);
+    expect(viewer.hasAttribute("slottable")).toBe(false);
+    expect(viewer.hasAttribute("theme-color")).toBe(false);
+    expect(viewer.hasAttribute("hidden")).toBe(false);
+  });
+
   it("syncs standalone cropper-viewer by reconnecting when unbound and re-rendering when bound", () => {
     const commands = new CropperViewerInteropCommands(() => undefined, new WeakMap());
 
@@ -253,7 +289,13 @@ describe("cropper viewer interop behavior", () => {
 
     const viewerWithMissingTarget = document.createElement("cropper-viewer");
     viewerWithMissingTarget.setAttribute("selection", "#does-not-exist");
-    expect(commands.syncStandaloneViewer(viewerWithMissingTarget)).toBe(false);
+    viewerWithMissingTarget.appendChild(document.createElement("span"));
+    const viewersMap = new WeakMap();
+    viewersMap.set(viewerWithMissingTarget, viewerWithMissingTarget as any);
+    const commandsWithMap = new CropperViewerInteropCommands(() => undefined, viewersMap);
+    expect(commandsWithMap.syncStandaloneViewer(viewerWithMissingTarget)).toBe(false);
+    expect(viewerWithMissingTarget.childNodes.length).toBe(0);
+    expect(viewersMap.has(viewerWithMissingTarget)).toBe(false);
 
     // Target selection in DOM
     const targetSelection = createSelection("standalone-sync-selection");

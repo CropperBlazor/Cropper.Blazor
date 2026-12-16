@@ -3,6 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Events;
+using Cropper.Blazor.Events.CropEndEvent;
+using Cropper.Blazor.Events.CropEvent;
+using Cropper.Blazor.Events.CropMoveEvent;
+using Cropper.Blazor.Events.CropReadyEvent;
+using Cropper.Blazor.Events.CropStartEvent;
+using Cropper.Blazor.Events.ZoomEvent;
 using FluentAssertions;
 using Microsoft.JSInterop;
 using Moq;
@@ -150,6 +157,75 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockCropperJsInterop.Verify(
                 c => c.DestroyAsync(cropperComponentId, It.IsAny<CancellationToken>()),
                 Times.Exactly(2));
+        }
+
+        [Fact]
+        public async Task Should_DisposeAsync_Call_DestroyAsync_Even_When_IsErrorLoadImage_Is_True()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper(p => p
+                .Add(c => c.IsErrorLoadImage, true));
+            Guid cropperComponentId = GetCropperId(cropperComponent);
+
+            // act
+            await cropperComponent.Instance.DisposeAsync();
+
+            // assert
+            cropperComponent.Instance.GetCropperElementReference().Should().BeNull();
+            _mockCropperJsInterop.Verify(
+                c => c.DestroyAsync(cropperComponentId, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task Should_Clear_CropperState_On_DisposeAsync_Only_When_Component_Matches()
+        {
+            // arrange
+            CropperState state = new();
+            IRenderedComponent<CropperComponent> firstCropper = RenderCropper(p => p
+                .Add(c => c.CropperState, state));
+            IRenderedComponent<CropperComponent> secondCropper = RenderCropper(p => p
+                .Add(c => c.CropperState, state));
+
+            await state.NotifyCropperInitializedAsync(firstCropper.Instance);
+            state.CropperComponent.Should().BeSameAs(firstCropper.Instance);
+
+            // act: disposing a different component must not clear the active component reference
+            await secondCropper.Instance.DisposeAsync();
+            state.CropperComponent.Should().BeSameAs(firstCropper.Instance);
+
+            // act: disposing the active component clears the state reference
+            await firstCropper.Instance.DisposeAsync();
+
+            // assert
+            state.CropperComponent.Should().BeNull();
+        }
+
+        [Fact]
+        public async Task Should_Ignore_JSInvokable_Events_After_DisposeAsync()
+        {
+            // arrange
+            int invokedCount = 0;
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper(p => p
+                .Add(c => c.OnReadyEvent, _ => invokedCount++)
+                .Add(c => c.OnCropEvent, _ => invokedCount++)
+                .Add(c => c.OnCropStartEvent, _ => invokedCount++)
+                .Add(c => c.OnCropMoveEvent, _ => invokedCount++)
+                .Add(c => c.OnCropEndEvent, _ => invokedCount++)
+                .Add(c => c.OnZoomEvent, _ => invokedCount++));
+
+            await cropperComponent.Instance.DisposeAsync();
+
+            // act
+            cropperComponent.Instance.IsReady(new JSEventData<CropReadyEvent>());
+            cropperComponent.Instance.CropperIsCroped(new JSEventData<CropEvent>());
+            cropperComponent.Instance.CropperIsStarted(new JSEventData<CropStartEvent>());
+            cropperComponent.Instance.CropperIsMoved(new JSEventData<CropMoveEvent>());
+            cropperComponent.Instance.CropperIsEnded(new JSEventData<CropEndEvent>());
+            cropperComponent.Instance.CropperIsZoomed(new JSEventData<ZoomEvent>());
+
+            // assert
+            invokedCount.Should().Be(0);
         }
     }
 }

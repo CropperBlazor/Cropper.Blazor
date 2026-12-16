@@ -37,7 +37,6 @@ describe("CropperInstanceManager coverage", () => {
       viewers: new WeakMap(),
       zoomLimits: new Map(),
       zoomEventRatios: new Map(),
-      pendingTimers: new Map(),
     };
     const applyOptions = vi.fn();
     const registerEvents = vi.fn();
@@ -103,8 +102,33 @@ describe("CropperInstanceManager coverage", () => {
     expect(state.zoomLimits.has("img-id")).toBe(false);
     expect(state.zoomEventRatios.has("img-id")).toBe(false);
 
-    // Destroying missing id is a safe no-op
-    manager.destroy("missing-id");
+    // Destroying missing id still cleans up auxiliary maps and unregisters events
+    state.instanceOptions.set("orphan-id", { zoomOnTouch: true, zoomOnWheel: true });
+    state.zoomLimits.set("orphan-id", { minRatio: 0.5, maxRatio: 2 });
+    state.zoomEventRatios.set("orphan-id", { oldRatio: 1, ratio: 1.5 });
+    manager.destroy("orphan-id");
+    expect(unregisterEvents).toHaveBeenCalledWith("orphan-id");
+    expect(state.instanceOptions.has("orphan-id")).toBe(false);
+    expect(state.zoomLimits.has("orphan-id")).toBe(false);
+    expect(state.zoomEventRatios.has("orphan-id")).toBe(false);
+  });
+
+  it("rolls back partially initialized instance when applyOptions or registerEvents throws", () => {
+    const { state, applyOptions, unregisterEvents, manager } = createHarness();
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    applyOptions.mockImplementationOnce(() => {
+      state.instanceOptions.set("fail-id", { zoomOnTouch: true, zoomOnWheel: true });
+      throw new Error("options failure");
+    });
+
+    manager.initCropper("fail-id", createAttachedImageElement(), {} as any);
+
+    expect(consoleError).toHaveBeenCalledWith(expect.any(Error));
+    expect(state.instances.has("fail-id")).toBe(false);
+    expect(state.instanceOptions.has("fail-id")).toBe(false);
+    expect(unregisterEvents).toHaveBeenCalledWith("fail-id");
+    expect(hoisted.instances[0]?.destroy).toHaveBeenCalledTimes(1);
   });
 
   it("resolves cropper parts, handles missing parts, and selects active selection", () => {
@@ -147,41 +171,5 @@ describe("CropperInstanceManager coverage", () => {
     instance.getCropperSelection = () => null;
     expect(manager.tryGetCropperParts("parts-id")).toBeUndefined();
     instance.getCropperSelection = origSelection;
-  });
-
-  it("tracks, executes, and clears per-instance pending timers", () => {
-    vi.useFakeTimers();
-    const { state, manager } = createHarness();
-
-    const firstTask = vi.fn();
-    const secondTask = vi.fn();
-    const cancelledTask = vi.fn();
-
-    // Schedule two timers on the same instance with staggered delays
-    manager.scheduleInstanceTimeout("t-id", firstTask, 10);
-    manager.scheduleInstanceTimeout("t-id", secondTask, 50);
-    expect(state.pendingTimers.get("t-id")?.size).toBe(2);
-
-    // First timer fires while second remains pending
-    vi.advanceTimersByTime(10);
-    expect(firstTask).toHaveBeenCalledTimes(1);
-    expect(state.pendingTimers.get("t-id")?.size).toBe(1);
-
-    // Second timer fires and deletes the empty timer set entry
-    vi.advanceTimersByTime(40);
-    expect(secondTask).toHaveBeenCalledTimes(1);
-    expect(state.pendingTimers.has("t-id")).toBe(false);
-
-    // Default delay timer cancelled by clearPendingTimers
-    manager.scheduleInstanceTimeout("t-id", cancelledTask);
-    expect(state.pendingTimers.get("t-id")?.size).toBe(1);
-    manager.clearPendingTimers("t-id");
-    expect(state.pendingTimers.has("t-id")).toBe(false);
-
-    vi.runAllTimers();
-    expect(cancelledTask).not.toHaveBeenCalled();
-
-    // Clearing when no timers exist is a no-op
-    manager.clearPendingTimers("no-timers");
   });
 });

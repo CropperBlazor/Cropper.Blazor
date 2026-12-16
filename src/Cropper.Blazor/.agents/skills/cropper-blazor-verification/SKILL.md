@@ -1,13 +1,13 @@
 ---
 name: cropper-blazor-verification
-description: Mandatory verification runbook for Cropper.Blazor development (excluding E2E, SuperLinter, and Codecov). Activate before completing any code, interop, demo UI, or test change to ensure ESLint, Webpack, Vitest unit & coverage tests (100%), C# unit tests (100%), Client build, docs updates, and pre-push cleanup all pass.
+description: Mandatory verification runbook for Cropper.Blazor development (excluding E2E, LintTests, and Codecov). Activate before completing any code, interop, demo UI, or test change to ensure ESLint, Webpack, Vitest unit & coverage tests (100%), C# unit tests (100%), Client build, docs updates, and pre-push cleanup all pass.
 ---
 
 # Cropper.Blazor Verification Runbook
 
 Every code, TypeScript interop, C# API, Razor/Client UI, or test change in `Cropper.Blazor` **MUST** pass 100% of the checks below before completion.
 
-> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.LintTests` (Docker), `Cropper.Blazor.Codecov`, or SonarLint/SonarQube analysis. When the user confirms, run them via the **2-phase parallel fail-fast pipeline** (`.\.specify\scripts\powershell\verify-parallel-all.ps1 -All`)!
+> **Always Enquire Before Long Suites**: Always **ask/inquire the user** before running `Cropper.Blazor.IntegrationTests` (Selenium E2E), `Cropper.Blazor.LintTests` (native parallel xUnit linters), or `Cropper.Blazor.Codecov`. When the user confirms, run them via the **2-phase parallel fail-fast pipeline** (`.\.specify\scripts\powershell\verify-parallel-all.ps1 -All`)!
 
 ---
 
@@ -31,9 +31,8 @@ When adding new functionality or changing public APIs:
   - Once Phase 1 succeeds, run all confirmed suites **in parallel with fail-fast** (aborting remaining slow suites immediately when any job fails):
     - `Cropper.Blazor.Codecov` (`CODECOV_RUN_JS_TESTS=true`, `--no-build`)
     - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `--no-build`)
-    - `Cropper.Blazor.LintTests` Docker classes (`SuperLinterSecurityTests`, `SuperLinterDotNetTests`, `SuperLinterWebAndConfigTests`, `SuperLinterPreCommitTests`, `--no-build`)
-    - SonarLint / SonarQube analysis (via `dotnet-sonarscanner` or `sonarqube` MCP server)
-  - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`, `-IncludeSonarLint`).
+    - `Cropper.Blazor.LintTests` 8 native parallel xUnit classes in `NativeLinterTests.cs` (`DotNetFormatLintTests`, `EditorConfigLintTests`, `EsLintAndTypeCheckTests`, `StylelintTests`, `HtmlHintTests`, `JscpdTests`, `JsonAndConflictsLintTests`, `GitHubWorkflowsLintTests`, `--no-build`)
+  - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`).
 
 ---
 
@@ -64,7 +63,7 @@ Or run each required step individually (parallelizing independent fast checks):
    ```powershell
    Push-Location Cropper.Blazor; npm.cmd test; Pop-Location
    ```
-5. **C# Unit Tests (100% passing across `net6.0`–`net11.0`, excluding E2E/SuperLinter/Codecov)**:
+5. **C# Unit Tests (100% passing across `net6.0`–`net11.0`, excluding E2E/LintTests/Codecov)**:
    ```powershell
    dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj
    ```
@@ -72,6 +71,8 @@ Or run each required step individually (parallelizing independent fast checks):
    ```powershell
    dotnet build Client/Cropper.Blazor.Client.csproj
    ```
+7. **Markdown (`.md`) Verification & Actualization**:
+   - Whenever public APIs, defaults, architecture, dependencies, CI workflows, or tooling change, audit and actualize all affected `.md` files (`README.md`, `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, `.specify/memory/*.md`, `specs/README.md`, `.github/*.md`) for compilable v2 snippets, `README.md` ↔ `NuGet_README.md` parity, current defaults/versions, zero retired rules, and valid links/anchors/Mermaid diagrams.
 
 ---
 

@@ -28,6 +28,11 @@ Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL
 | `CropperComponent.ReplaceFromInputElementInBackgroundAsync(...)` | `cropper.replaceImageFromInputElementInBackground` | `ImageReceiver` | **Zero-copy** in-place cropper image replacement via `ImageReceiver` (opt-in `revokePreviousBlobUrl = false`) |
 | `CropperComponent.ReplaceInBackgroundAsync(...)` | `cropper.replaceImageInBackground` | `ImageReceiver` | Non-blocking chunked `IBrowserFile` / `Stream` replacement via `ImageReceiver` (opt-in `revokePreviousBlobUrl = false`) |
 
+> **1-Line DX Helpers**: For common single-shot exports and `<InputFile>` imports where you don't need manual `ImageReceiver` lifecycle control or streaming backpressure, prefer the built-in 1-line wrappers that create and dispose the receiver automatically:
+> - **Cropped / selection Object URLs (`blob:`)**: `GetCroppedCanvasObjectUrlAsync`, `GetSelectionCanvasObjectUrlAsync`, `GetSelectionCanvasObjectUrlByIndexAsync`, `GetCanvasObjectUrlAsync`
+> - **Cropped image bytes (`byte[]`)**: `GetCroppedCanvasBytesAsync`
+> - **Zero-copy `<InputFile>` replace / import (`blob:`)**: `ReplaceFromInputElementAsync`, `GetImageObjectUrlFromInputElementAsync`
+
 ---
 
 ## 2. How Non-Blocking Delivery Works
@@ -44,10 +49,10 @@ ReceiveCanvasReference(ref) <---------------
   -> awaits user callback(canvas, ct)
      -> GetCanvasDataInBackgroundAsync ----> setTimeout(..., 0)
                                              -> canvas.toBlob(blob => readBlobInChunks(...))
-ReceiveImageChunkAsync(chunk) <------------- -> chunks <= maximumReceiveChunkSize
+ReceiveImageChunk(chunk) <------------------ -> chunks <= maximumReceiveChunkSize
 CompleteImageTransfer() <-------------------
   -> MemoryStream ready!
-  -> finally { croppedCanvas.Dispose(); }
+  -> finally { await croppedCanvas.DisposeAsync(); }
 
 ReplaceFromInputElementInBackgroundAsync --> setTimeout(..., 0)
   (ElementReference of <InputFile>)          -> URL.createObjectURL(input.files[fileIndex]) // 0-copy!
@@ -96,4 +101,4 @@ long totalBytes = await receiver.CopyToAsync(outputFile, cancellationToken);
 - **Zero-allocation Object URL reads**: Prefer `await receiver.GetObjectUrlAsync(ct)` (or `GetStringAsync(ct)`) over `GetImageChunkStreamAsync() + ToArray()` for Object URLs to avoid `MemoryStream` and copy allocations.
 - **Callback error handling (`onError`)**: When using callback-based `GetCroppedCanvasInBackgroundAsync` / `GetSelectionCanvas*InBackgroundAsync`, pass the optional `onError` callback so `ImageProcessingException` is handled cleanly without leaving UI loading states stuck.
 - **Pull error handling**: Wrap `GetObjectUrlAsync`, `CopyToAsync`, `GetImageChunkStreamAsync`, or `GetCroppedCanvasAsync` in `try { ... } catch (ImageProcessingException ex)` to handle browser canvas/blob/file failures uniformly.
-- **Canvas & Blob cleanup**: Always dispose `CroppedCanvas` (`await croppedCanvas.DisposeAsync()`) inside a `finally` block (or `using`), and call `IUrlImageInterop.RevokeObjectUrlAsync(oldUrl)` / `RevokeObjectUrlFromElementAsync(element)` (or opt-in `revokePreviousBlobUrl: true` on `Replace*InBackgroundAsync`) when releasing `blob:` Object URLs.
+- **Canvas & Blob cleanup**: Always dispose `CroppedCanvas` (`await croppedCanvas.DisposeAsync()`) inside a `finally` block (or `await using`), and call `IUrlImageInterop.RevokeObjectUrlAsync(oldUrl)` / `RevokeObjectUrlFromElementAsync(element)` (or opt-in `revokePreviousBlobUrl: true` on `Replace*InBackgroundAsync`) when releasing `blob:` Object URLs.

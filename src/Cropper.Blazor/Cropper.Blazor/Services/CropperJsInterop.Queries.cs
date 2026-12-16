@@ -88,7 +88,7 @@ namespace Cropper.Blazor.Services
         /// <param name="getCroppedCanvasOptions">The config options.</param>
         /// <param name="croppedCanvasReceiverReference">Reference to cropped canvas receiver.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{CroppedCanvas}"/> representing result canvas asynchronous operation.</returns>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous background canvas export initiation.</returns>
         public ValueTask GetCroppedCanvasInBackgroundAsync(
             [NotNull] Guid cropperComponentId,
             GetCroppedCanvasOptions getCroppedCanvasOptions,

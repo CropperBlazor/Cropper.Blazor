@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -138,9 +139,12 @@ namespace Cropper.Blazor.Components
         /// <param name="height">The selection height.</param>
         /// <param name="aspectRatio">The optional selection aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask ChangeSelectionByIndexAsync(int selectionIndex, decimal x, decimal y, decimal width, decimal height, decimal? aspectRatio = null, CancellationToken cancellationToken = default)
         {
+            ValidateSelectionIndex(selectionIndex);
+
             return CropperJsInterop!.ChangeSelectionByIndexAsync(CropperComponentId, selectionIndex, x, y, width, height, aspectRatio, cancellationToken);
         }
 
@@ -163,9 +167,12 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask RemoveSelectionByIndexAsync(int selectionIndex, CancellationToken cancellationToken = default)
         {
+            ValidateSelectionIndex(selectionIndex);
+
             return CropperJsInterop!.RemoveSelectionByIndexAsync(CropperComponentId, selectionIndex, cancellationToken);
         }
 
@@ -186,9 +193,12 @@ namespace Cropper.Blazor.Components
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="shape">The selection figure.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask SetSelectionShapeByIndexAsync(int selectionIndex, string shape, CancellationToken cancellationToken = default)
         {
+            ValidateSelectionIndex(selectionIndex);
+
             return CropperJsInterop!.SetSelectionShapeByIndexAsync(CropperComponentId, selectionIndex, shape, cancellationToken);
         }
 

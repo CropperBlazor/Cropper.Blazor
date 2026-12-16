@@ -28,7 +28,7 @@ Run all 6 checks via `.\.specify\scripts\powershell\verify-feature.ps1` (or indi
 ## 2. Explicitly Excluded Projects (Do NOT Run by Default)
 
 Unless the user explicitly asks to run them, **do NOT execute**:
-- `Cropper.Blazor.IntegrationTests` (Playwright/Selenium E2E tests)
+- `Cropper.Blazor.IntegrationTests` (Selenium E2E tests)
 - `Cropper.Blazor.LintTests` (8 native parallel xUnit linter classes — never Docker Super-Linter)
 - `Cropper.Blazor.Codecov` (Codecov coverage validation tests; requires generated `.NET` + TypeScript Cobertura files first)
 

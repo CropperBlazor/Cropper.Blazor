@@ -485,5 +485,77 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<CancellationToken>()),
                 Times.Once());
         }
+
+        [Fact]
+        public async Task Ignore_JSInvokable_Events_After_DisposeAsync_On_Standalone_Elements()
+        {
+            // arrange
+            int invokedCount = 0;
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.OnActionStart, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => invokedCount++))
+                .Add(c => c.OnActionMove, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => invokedCount++))
+                .Add(c => c.OnAction, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => invokedCount++))
+                .Add(c => c.OnActionEnd, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => invokedCount++)));
+            IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>(p => p
+                .Add(i => i.OnTransform, EventCallback.Factory.Create<JSEventData<CropperImageTransformEvent>>(this, _ => invokedCount++)));
+            IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>(p => p
+                .Add(s => s.OnChange, EventCallback.Factory.Create<JSEventData<CropperSelectionChangeEvent>>(this, _ => invokedCount++)));
+
+            await canvas.Instance.DisposeAsync();
+            await image.Instance.DisposeAsync();
+            await selection.Instance.DisposeAsync();
+
+            // act
+            JSEventData<CropperCanvasActionEvent> canvasEvent = new();
+            await canvas.Instance.HandleActionStartAsync(canvasEvent);
+            await canvas.Instance.HandleActionMoveAsync(canvasEvent);
+            await canvas.Instance.HandleActionAsync(canvasEvent);
+            await canvas.Instance.HandleActionEndAsync(canvasEvent);
+            await image.Instance.HandleTransformAsync(new JSEventData<CropperImageTransformEvent>());
+            await selection.Instance.HandleChangeAsync(new JSEventData<CropperSelectionChangeEvent>());
+
+            // assert
+            invokedCount.Should().Be(0);
+        }
+
+        [Fact]
+        public async Task Not_Mark_Event_Subscribed_When_SubscribeElementEventAsync_Disconnects()
+        {
+            // arrange
+            _mockInterop
+                .SetupSequence(i => i.SubscribeElementEventAsync(
+                    It.IsAny<ElementReference>(),
+                    CropperDomEvents.ActionStart,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperCanvas.HandleActionStartAsync),
+                    It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"))
+                .Returns(ValueTask.CompletedTask);
+
+            EventCallback<JSEventData<CropperCanvasActionEvent>> handler =
+                EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => { });
+
+            // act: initial subscribe disconnects, so next re-render must retry and succeed
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.OnActionStart, handler));
+            canvas.ReRender(p => p.Add(c => c.OnActionStart, handler));
+            await canvas.Instance.DisposeAsync();
+
+            // assert
+            _mockInterop.Verify(
+                i => i.SubscribeElementEventAsync(
+                    canvas.Instance.ElementReference,
+                    CropperDomEvents.ActionStart,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperCanvas.HandleActionStartAsync),
+                    It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(
+                    canvas.Instance.ElementReference,
+                    null,
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
     }
 }

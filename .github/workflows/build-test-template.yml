@@ -168,6 +168,7 @@ jobs:
       - name: Restore .NET 11 apps and test projects
         working-directory: src/Cropper.Blazor
         run: |
+          dotnet restore Server/Cropper.Blazor.Server.csproj
           dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
           dotnet restore Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj
           dotnet restore Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj
@@ -176,6 +177,7 @@ jobs:
       - name: Build .NET 11 apps and test projects
         working-directory: src/Cropper.Blazor
         run: |
+          dotnet build Server/Cropper.Blazor.Server.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
           dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
           dotnet build Cropper.Blazor.LintTests/Cropper.Blazor.LintTests.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal
           dotnet build Cropper.Blazor.Codecov/Cropper.Blazor.Codecov.csproj -c "$CONFIGURATION" --no-restore --nologo --verbosity minimal

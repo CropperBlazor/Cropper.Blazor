@@ -28,7 +28,6 @@ describe("CropperImageInteropCommands coverage", () => {
     let currentImage = imageWithAttr;
     const commands = new CropperImageInteropCommands(
       () => ({ image: currentImage }) as any,
-      () => undefined,
       vi.fn(),
       () => 1,
       (_id, ratio) => ratio,
@@ -65,7 +64,6 @@ describe("CropperImageInteropCommands coverage", () => {
           image: { $rotate: rotateSpy, $zoom: zoomSpy },
           selection: { dispatchEvent },
         }) as any,
-      () => undefined,
       vi.fn(),
       () => 1,
       (_id, ratio) => ratio,
@@ -99,5 +97,100 @@ describe("CropperImageInteropCommands coverage", () => {
 
     expect(dispatchEvent).toHaveBeenCalledTimes(4);
     expect(dispatchZoomEvent).toHaveBeenCalledTimes(4);
+  });
+
+  it("uses multiplicative unit axis for scaleX/scaleY, validates zoom inputs, and normalizes zoom limits", () => {
+    const scaleSpy = vi.fn();
+    const zoomSpy = vi.fn();
+    const dispatchEvent = vi.fn();
+    const dispatchZoomEvent = vi.fn();
+    const setZoomLimitsValue = vi.fn();
+    const commands = new CropperImageInteropCommands(
+      () =>
+        ({
+          canvas: {},
+          image: { $scale: scaleSpy, $zoom: zoomSpy },
+          selection: { dispatchEvent },
+        }) as any,
+      setZoomLimitsValue,
+      () => 1,
+      (_id, ratio) => ratio,
+      dispatchZoomEvent,
+      () => new Event("change"),
+    );
+
+    commands.scaleX("id", -1);
+    expect(scaleSpy).toHaveBeenLastCalledWith(-1, 1);
+
+    commands.scaleY("id", -1);
+    expect(scaleSpy).toHaveBeenLastCalledWith(1, -1);
+
+    // Non-finite zoom / non-positive zoomTo return early
+    commands.zoom("id", Number.NaN);
+    commands.zoom("id", Number.POSITIVE_INFINITY);
+    commands.zoomTo("id", Number.NaN, 0, 0);
+    commands.zoomTo("id", 0, 0, 0);
+    commands.zoomTo("id", -2, 0, 0);
+    expect(zoomSpy).not.toHaveBeenCalled();
+
+    // Zoom-out computes exact v2 $zoom scale
+    commands.zoom("id", -1);
+    expect(zoomSpy).toHaveBeenLastCalledWith(-1);
+
+    commands.zoomTo("id", 0.5, 10, 20);
+    expect(zoomSpy).toHaveBeenLastCalledWith(-1, 10, 20);
+
+    // setZoomLimits normalizes invalid bounds and swaps inverted bounds
+    commands.setZoomLimits("id", 0, Number.NaN);
+    expect(setZoomLimitsValue).toHaveBeenLastCalledWith("id", {
+      minRatio: undefined,
+      maxRatio: undefined,
+    });
+
+    commands.setZoomLimits("id", 3, 0.5);
+    expect(setZoomLimitsValue).toHaveBeenLastCalledWith("id", {
+      minRatio: 0.5,
+      maxRatio: 3,
+    });
+
+    commands.setZoomLimits("id", 0.5, 2);
+    expect(setZoomLimitsValue).toHaveBeenLastCalledWith("id", {
+      minRatio: 0.5,
+      maxRatio: 2,
+    });
+  });
+
+  it("preserves reflection sign in rotateTo when image is flipped", () => {
+    let matrix = [-2, 0, 0, 2, 10, 20];
+    const setTransformSpy = vi.fn((a: number, b: number, c: number, d: number, e: number, f: number) => {
+      matrix = [a, b, c, d, e, f];
+    });
+    const commands = new CropperImageInteropCommands(
+      () =>
+        ({
+          canvas: {},
+          image: {
+            $getTransform: () => matrix,
+            $setTransform: setTransformSpy,
+          },
+          selection: { dispatchEvent: vi.fn() },
+        }) as any,
+      vi.fn(),
+      () => 2,
+      (_id, ratio) => ratio,
+      vi.fn(),
+      () => new Event("change"),
+    );
+
+    commands.rotateTo("id", 90);
+
+    const [a, b, c, d, e, f] = matrix;
+    expect(a).toBeCloseTo(0);
+    expect(b).toBeCloseTo(-2);
+    expect(c).toBeCloseTo(-2);
+    expect(d).toBeCloseTo(0);
+    expect(e).toBe(10);
+    expect(f).toBe(20);
+    expect(a * d - b * c).toBeLessThan(0);
   });
 });

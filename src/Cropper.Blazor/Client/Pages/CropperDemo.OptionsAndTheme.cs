@@ -548,7 +548,7 @@ namespace Cropper.Blazor.Client.Pages
             Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
             Options.HandleHidden = false;
             Options.HandleAction = CropperAction.Select;
-            Options.HandlePlain = false;
+            Options.HandlePlain = true;
             HandleThemeColor = "#3399ff";
             HandleThemeAlpha = 0.5m;
             Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);

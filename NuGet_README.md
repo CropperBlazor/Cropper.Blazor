@@ -228,8 +228,11 @@ builder.Services.AddServerSideBlazor()
 ### Way B: Standalone `<CropperCanvas>` with `@ref` Commands & Typed `EventCallback`s
 
 ```razor
-<button @onclick="() => imageRef!.RotateAsync(45)">Rotate +45°</button>
-<button @onclick="() => selectionRef!.CenterAsync()">Center Selection</button>
+@inject IUrlImageInterop UrlImageInterop
+@implements IAsyncDisposable
+
+<button @onclick="async () => await imageRef!.RotateAsync(45)">Rotate +45°</button>
+<button @onclick="async () => await selectionRef!.CenterAsync()">Center Selection</button>
 <button @onclick="ExportObjectUrlAsync">Export Object URL</button>
 
 <CropperCanvas Background="true">
@@ -267,34 +270,33 @@ builder.Services.AddServerSideBlazor()
 
     private void OnImageTransform(JSEventData<CropperImageTransformEvent> args) { /* args.Detail?.Matrix */ }
     private void OnSelectionChange(JSEventData<CropperSelectionChangeEvent> args) { /* args.Detail?.X / Y / Width / Height */ }
+
+    public ValueTask DisposeAsync() => UrlImageInterop.RevokeObjectUrlAsync(previewObjectUrl);
 }
 ```
 
-## Custom JavaScript Event Overrides
+## Zoom Limits & Typed v2 Events
 
-You can override any of the 6 Cropper JS interop event handlers (`onReady`, `onCropStart`, `onCropMove`, `onCropEnd`, `onCrop`, `onZoom`) from JavaScript:
-
-```js
-window.overrideOnZoomCropperEvent = (minZoomRatio, maxZoomRatio) => {
-    window.cropper.onZoom = function (imageObject, event, correlationId) {
-        const jsEventData = this.getJSEventData(event, correlationId);
-
-        const belowMin = minZoomRatio != null && event.detail.ratio < minZoomRatio;
-        const aboveMax = maxZoomRatio != null && event.detail.ratio > maxZoomRatio;
-
-        if (belowMin || aboveMax) {
-            event.preventDefault();
-        } else {
-            imageObject.invokeMethodAsync('CropperIsZoomed', jsEventData);
-        }
-    };
-};
-```
-
-Invoke the override from Blazor:
+Enforce synchronous zoom bounds directly from Blazor without custom JS overrides:
 
 ```csharp
-await JSRuntime.InvokeVoidAsync("window.overrideOnZoomCropperEvent", minZoomRatio, maxZoomRatio);
+// Clamp wheel and programmatic zoom between 0.5x and 3.0x (pass null to remove a bound)
+await cropperComponent.SetZoomLimitsAsync(minRatio: 0.5m, maxRatio: 3.0m);
+```
+
+Subscribe to native Cropper.js v2 DOM events with strongly typed Blazor `EventCallback`s on standalone elements (or `OnReadyEvent` / `OnCropStartEvent` / `OnCropMoveEvent` / `OnCropEndEvent` / `OnCropEvent` / `OnZoomEvent` on `<CropperComponent>` with `Options.CorrelationId` for multi-instance isolation):
+
+```razor
+<CropperCanvas Background="true" OnAction="OnCanvasAction">
+    <CropperImage Src="images/sample.jpg" Rotatable="true" Scalable="true" Translatable="true" OnTransform="OnImageTransform" />
+    <CropperSelection InitialCoverage="0.6m" Movable="true" Resizable="true" OnChange="OnSelectionChange" />
+</CropperCanvas>
+
+@code {
+    private void OnCanvasAction(JSEventData<CropperCanvasActionEvent> args) { /* args.Detail?.Action */ }
+    private void OnImageTransform(JSEventData<CropperImageTransformEvent> args) { /* args.Detail?.Matrix */ }
+    private void OnSelectionChange(JSEventData<CropperSelectionChangeEvent> args) { /* args.Detail?.X / Y / Width / Height */ }
+}
 ```
 
 ## Upgrading from v1

@@ -211,16 +211,21 @@ internal sealed class DocsPage : BasePageObject
         ScrollIntoView(selectElement);
         string currentValue = selectElement.GetAttribute("value") ?? string.Empty;
 
-        string? nextValue = selectElement.FindElements(By.TagName("option"))
+        List<string> options = selectElement.FindElements(By.TagName("option"))
             .Select(option => option.GetAttribute("value") ?? string.Empty)
-            .FirstOrDefault(value => !string.IsNullOrEmpty(value) && !string.Equals(value, currentValue, StringComparison.OrdinalIgnoreCase));
+            .Where(value => !string.IsNullOrEmpty(value))
+            .ToList();
 
-        Xunit.Assert.False(string.IsNullOrEmpty(nextValue), $"Expected select '{selectTestId}' to have at least one alternate option.");
+        Xunit.Assert.True(options.Count > 1, $"Expected select '{selectTestId}' to have at least two non-empty options.");
+
+        int currentIndex = options.FindIndex(value => string.Equals(value, currentValue, StringComparison.OrdinalIgnoreCase));
+        string nextValue = options[(currentIndex + 1) % options.Count];
+
         Fixture.ExecuteScript<object?>(
             "arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('change', { bubbles: true }));",
             selectElement,
-            nextValue!);
-        return nextValue!;
+            nextValue);
+        return nextValue;
     }
 
     public void WaitForCountCondition(string testId, int? minExclusive, int? minInclusive, int? exactExpected)
@@ -307,6 +312,92 @@ internal sealed class DocsPage : BasePageObject
             "  return href === target || href.endsWith('/' + target);" +
             "});",
             contractName);
+    }
+
+    public void VerifyCropperInteropSurface()
+    {
+        string missing = Fixture.ExecuteScript<string>(
+            "const cropperMethods = [" +
+            "  'initCropper', 'destroy', 'replace', 'reset', 'clear', 'crop', 'enable', 'disable'," +
+            "  'setDragMode', 'setAction', 'setAspectRatio', 'setCropBoxData', 'setCanvasData', 'setData'," +
+            "  'setZoomLimits', 'setSelectionShape', 'initializeViewer', 'syncStandaloneViewer'," +
+            "  'getCroppedCanvasInBackground', 'getSelectionCanvasInBackground', 'getSelectionCanvasByIndexInBackground'," +
+            "  'sendCanvasInChunks', 'sendImageInChunks', 'sendCanvasObjectUrlInBackground'," +
+            "  'sendCroppedCanvasObjectUrlInBackground', 'sendSelectionCanvasObjectUrlInBackground'," +
+            "  'sendSelectionCanvasObjectUrlByIndexInBackground', 'subscribeElementEvent', 'unsubscribeElementEvent'" +
+            "];" +
+            "const urlMethods = [" +
+            "  'getImageUsingStreaming', 'getObjectUrlFromInputElement', 'getImageUsingStreamingInBackground'," +
+            "  'getImageFromInputElementInBackground', 'readInputFileInChunks', 'revokeObjectUrl', 'revokeObjectUrlFromElement'" +
+            "];" +
+            "const missing = [];" +
+            "if (!window.cropper) { missing.push('window.cropper'); }" +
+            "else { for (const m of cropperMethods) { if (typeof window.cropper[m] !== 'function') missing.push('cropper.' + m); } }" +
+            "if (!window.cropperUrlImageHelper) { missing.push('window.cropperUrlImageHelper'); }" +
+            "else { for (const m of urlMethods) { if (typeof window.cropperUrlImageHelper[m] !== 'function') missing.push('cropperUrlImageHelper.' + m); } }" +
+            "return missing.join(', ');") ?? string.Empty;
+
+        Xunit.Assert.True(string.IsNullOrEmpty(missing), $"Missing expected JS interop surface members: {missing}");
+    }
+
+    public string GetFirstActiveInteropInstanceId()
+    {
+        return Fixture.Wait.Until(_ =>
+        {
+            string? id = Fixture.ExecuteScript<string>(
+                "const map = window.cropper?.state?.instances;" +
+                "if (!map || map.size === 0) return '';" +
+                "return String(map.keys().next().value ?? '');");
+
+            return string.IsNullOrEmpty(id) ? null : id;
+        })!;
+    }
+
+    public void NavigateViaSpaLink(string href)
+    {
+        bool clicked = Fixture.ExecuteScript<bool>(
+            "const target = arguments[0].replace(/^\\/+/, '').toLowerCase();" +
+            "const link = Array.from(document.querySelectorAll('a[href]')).find(a => {" +
+            "  const raw = (a.getAttribute('href') ?? '').replace(/^\\/+/, '').toLowerCase();" +
+            "  return raw === target;" +
+            "});" +
+            "if (!link) return false;" +
+            "link.click();" +
+            "return true;",
+            href);
+
+        Xunit.Assert.True(clicked, $"Could not find SPA navigation link for '{href}'.");
+    }
+
+    public void WaitForActiveInteropInstanceCounts(int minExpectedInstances)
+    {
+        string? lastSnapshot = null;
+
+        try
+        {
+            Fixture.Wait.Until(_ =>
+            {
+                lastSnapshot = Fixture.ExecuteScript<string>(
+                    "const s = window.cropper?.state;" +
+                    "if (!s) return 'no-state';" +
+                    "const domCanvases = document.querySelectorAll('cropper-canvas').length;" +
+                    "const ok = arguments[0] === 0" +
+                    "  ? (s.instances.size === 0 && s.eventHandlers.size === 0 && s.instanceOptions.size === 0" +
+                    "     && s.zoomLimits.size === 0 && s.zoomEventRatios.size === 0 && domCanvases === 0)" +
+                    "  : (s.instances.size >= arguments[0] && s.eventHandlers.size >= s.instances.size);" +
+                    "return ok ? 'OK' : JSON.stringify({" +
+                    "  instances: s.instances.size, eventHandlers: s.eventHandlers.size, instanceOptions: s.instanceOptions.size," +
+                    "  zoomLimits: s.zoomLimits.size, zoomEventRatios: s.zoomEventRatios.size, domCanvases" +
+                    "});",
+                    minExpectedInstances);
+
+                return string.Equals(lastSnapshot, "OK", StringComparison.Ordinal);
+            });
+        }
+        catch (WebDriverTimeoutException)
+        {
+            Xunit.Assert.Fail($"Expected interop instance count {(minExpectedInstances == 0 ? "== 0" : $">= {minExpectedInstances}")}, but last state was: {lastSnapshot}");
+        }
     }
 }
 

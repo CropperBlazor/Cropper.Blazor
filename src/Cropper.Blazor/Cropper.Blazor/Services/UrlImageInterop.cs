@@ -53,13 +53,14 @@ namespace Cropper.Blazor.Services
                 throw new ArgumentNullException(nameof(imageFile));
             }
 
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
             Stream jsImageStream = imageFile.OpenReadStream(maxAllowedSize, cancellationToken);
 
             return GetImageUsingStreamingInBackgroundAsync(
                 jsImageStream,
                 leaveOpen: false,
                 cancellationToken: cancellationToken,
-                maximumReceiveChunkSize: maximumReceiveChunkSize);
+                maximumReceiveChunkSize: effectiveMaximumReceiveChunkSize);
         }
 
         /// <summary>

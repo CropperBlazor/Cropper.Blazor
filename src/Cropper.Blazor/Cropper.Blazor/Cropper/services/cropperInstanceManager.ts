@@ -5,10 +5,7 @@ import type { CropperBlazor as CropperComponentBaseTypes } from "../types/compon
 import type { CropperBlazor as DataOptionsTypes } from "../types/data/cropper-extended-options";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import { getCropperSelections } from "../commands/cropperViewerInteropCommands";
-import {
-  BACKGROUND_TASK_DELAY_MS,
-  INTEROP_ERROR_MESSAGES,
-} from "../constants/cropperInteropConstants";
+import { INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
 import { buildCropperTemplate } from "../helpers/cropperTemplateBuilder";
 import type {
   CropperId,
@@ -70,6 +67,7 @@ export class CropperInstanceManager {
         throw new TypeError(INTEROP_ERROR_MESSAGES.unsupportedElementType(image));
       }
     } catch (error) {
+      this.destroy(id);
       console.error(error);
     }
   }
@@ -77,17 +75,16 @@ export class CropperInstanceManager {
   destroy(id: CropperId): void {
     const instance = this.deps.state.instances.get(id);
 
-    this.clearPendingTimers(id);
+    this.deps.unregisterEvents(id);
 
     if (instance) {
-      this.deps.unregisterEvents(id);
       instance.destroy();
-
       this.deps.state.instances.delete(id);
-      this.deps.state.instanceOptions.delete(id);
-      this.deps.state.zoomLimits.delete(id);
-      this.deps.state.zoomEventRatios.delete(id);
     }
+
+    this.deps.state.instanceOptions.delete(id);
+    this.deps.state.zoomLimits.delete(id);
+    this.deps.state.zoomEventRatios.delete(id);
   }
 
   getCropperParts(id: CropperId): CropperInstanceParts {
@@ -116,48 +113,6 @@ export class CropperInstanceManager {
     }
 
     return { instance, canvas, image, selection };
-  }
-
-  scheduleInstanceTimeout(
-    id: CropperId,
-    task: () => void | Promise<void>,
-    delayMs = BACKGROUND_TASK_DELAY_MS,
-  ): ReturnType<typeof setTimeout> {
-    let timers = this.deps.state.pendingTimers.get(id);
-
-    if (!timers) {
-      timers = new Set<ReturnType<typeof setTimeout>>();
-      this.deps.state.pendingTimers.set(id, timers);
-    }
-
-    const activeTimers = timers;
-    const handle = setTimeout(() => {
-      activeTimers.delete(handle);
-
-      if (activeTimers.size === 0) {
-        this.deps.state.pendingTimers.delete(id);
-      }
-
-      void task();
-    }, delayMs);
-
-    activeTimers.add(handle);
-
-    return handle;
-  }
-
-  clearPendingTimers(id: CropperId): void {
-    const timers = this.deps.state.pendingTimers.get(id);
-
-    if (!timers) {
-      return;
-    }
-
-    for (const handle of timers) {
-      clearTimeout(handle);
-    }
-
-    this.deps.state.pendingTimers.delete(id);
   }
 
   private static getActiveSelection(instance: Cropper): CropperSelection | null {

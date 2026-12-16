@@ -455,4 +455,98 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             _fixture.AssertNoBrowserConsoleErrors();
         });
     }
+
+    [Fact]
+    public void CropperJsInterop_ExposesV2Contract_DefaultPlainHandle_AndDisposesAllResourcesOnNavigation()
+    {
+        _page.RunWithDiagnostics(nameof(CropperJsInterop_ExposesV2Contract_DefaultPlainHandle_AndDisposesAllResourcesOnNavigation), () =>
+        {
+            _page.DrainBrowserLogs();
+
+            // 1. Verify full JS/TS interop contract, default Options.HandlePlain = true, and active resource registration
+            _page.Open("/examples/cropperusage");
+            _page.WaitForInitializedCropper();
+            _page.VerifyCropperInteropSurface();
+            _page.WaitForActiveInteropInstanceCounts(minExpectedInstances: 1);
+
+            bool hasDefaultPlainHandle = _fixture.ExecuteScript<bool>(
+                "return Boolean(document.querySelector('cropper-canvas > cropper-handle[plain]'));");
+            Assert.True(hasDefaultPlainHandle, "Expected default Options.HandlePlain = true to render cropper-canvas > cropper-handle[plain].");
+
+            // 2. Verify reversed canvas drag (endX < startX, endY < startY) creates a positive selection inside the dragged quadrant
+            bool reversedDragOk = _fixture.ExecuteScript<bool>(
+                "const canvas = document.querySelector('cropper-canvas');" +
+                "const selection = canvas?.querySelector('cropper-selection');" +
+                "const plain = canvas?.querySelector('cropper-handle[plain]');" +
+                "if (!canvas || !selection || !plain) return false;" +
+                "const prevAction = plain.getAttribute('action');" +
+                "plain.setAttribute('action', 'select');" +
+                "const rect = canvas.getBoundingClientRect();" +
+                "const startX = rect.left + Math.round(rect.width * 0.70);" +
+                "const startY = rect.top + Math.round(rect.height * 0.70);" +
+                "const endX = rect.left + Math.round(rect.width * 0.25);" +
+                "const endY = rect.top + Math.round(rect.height * 0.25);" +
+                "canvas.dispatchEvent(new CustomEvent('action', { cancelable: true, detail: { action: 'select', startX, startY, endX, endY } }));" +
+                "if (prevAction !== null) plain.setAttribute('action', prevAction);" +
+                "const expectedX = Math.min(startX, endX) - rect.left;" +
+                "const expectedY = Math.min(startY, endY) - rect.top;" +
+                "return selection.width > 10 && selection.height > 10" +
+                "  && Math.abs(selection.x - expectedX) <= 2" +
+                "  && Math.abs(selection.y - expectedY) <= 2;");
+            Assert.True(reversedDragOk, "Expected reversed drag selection to position at top-left (Math.min) with positive width and height.");
+
+            // 3. Verify setCropBoxData position-only update preserves aspectRatio on /examples/aspectratio
+            _page.Open("/examples/aspectratio");
+            _page.WaitForInitializedCropper();
+            string aspectCropperId = _page.GetFirstActiveInteropInstanceId();
+
+            bool aspectRatioPreserved = _fixture.ExecuteScript<bool>(
+                "const id = arguments[0];" +
+                "const sel = document.querySelector('cropper-selection');" +
+                "if (!sel || sel.width <= 0 || sel.height <= 0) return false;" +
+                "const beforeRatio = sel.width / sel.height;" +
+                "const beforeWidth = sel.width;" +
+                "const beforeHeight = sel.height;" +
+                "window.cropper.setCropBoxData(id, { left: 15, top: 15, width: null, height: null });" +
+                "const afterRatio = sel.width / sel.height;" +
+                "return sel.width > 0 && sel.height > 0" +
+                "  && Math.abs(afterRatio - beforeRatio) < 0.05" +
+                "  && Math.abs(sel.width - beforeWidth) < 2" +
+                "  && Math.abs(sel.height - beforeHeight) < 2;",
+                aspectCropperId);
+            Assert.True(aspectRatioPreserved, "Expected position-only setCropBoxData(width: null, height: null) to preserve aspectRatio and dimensions.");
+
+            // 4. Multi-route churn across custom templates/elements + Object URL revocation check
+            _page.Open("/examples/elements");
+            _page.WaitForInitializedCropper();
+            _page.AssertNoLeakedInteropResources();
+
+            _page.Open("/examples/multiselection");
+            _page.WaitForInitializedCropper();
+            _page.AssertNoLeakedInteropResources();
+
+            _fixture.ExecuteScript<object>(
+                "const origRevoke = URL.revokeObjectURL;" +
+                "window.__cropperRevokeVerified = false;" +
+                "const blobUrl = URL.createObjectURL(new Blob(['test'], { type: 'text/plain' }));" +
+                "URL.revokeObjectURL = (u) => {" +
+                "  if (u === blobUrl) { window.__cropperRevokeVerified = true; URL.revokeObjectURL = origRevoke; }" +
+                "  origRevoke.call(URL, u);" +
+                "};" +
+                "window.cropperUrlImageHelper.revokeObjectUrl(blobUrl);");
+            bool revokeObjectUrlWorks = _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "if (!window.__cropperRevokeVerified) return false;" +
+                "delete window.__cropperRevokeVerified;" +
+                "return true;"));
+            Assert.True(revokeObjectUrlWorks, "Expected cropperUrlImageHelper.revokeObjectUrl to revoke created blob: URLs.");
+
+            // 5. Navigate via Blazor SPA (preserving the same JS runtime) to a non-cropper route and verify ALL JS interop state maps and timers are completely disposed (0 leaks)
+            _page.NavigateViaSpaLink("/api");
+            _page.WaitForText("Cropper Component API");
+            _page.WaitForActiveInteropInstanceCounts(minExpectedInstances: 0);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
 }

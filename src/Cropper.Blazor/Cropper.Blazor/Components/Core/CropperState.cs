@@ -15,6 +15,14 @@ namespace Cropper.Blazor.Components
 
         internal event Func<CropperComponent, ValueTask>? CropperInitialized;
 
+        internal void ClearCropperComponent(CropperComponent component)
+        {
+            if (ReferenceEquals(CropperComponent, component))
+            {
+                CropperComponent = null;
+            }
+        }
+
         /// <summary>
         /// Notifies viewers that the cropper component is initialized.
         /// </summary>
@@ -32,7 +40,14 @@ namespace Cropper.Blazor.Components
 
             foreach (Func<CropperComponent, ValueTask> handler in CropperInitialized.GetInvocationList().Cast<Func<CropperComponent, ValueTask>>())
             {
-                await handler(cropperComponent);
+                try
+                {
+                    await handler(cropperComponent);
+                }
+                catch
+                {
+                    // Isolate per-viewer callback failures so subsequent viewers still receive initialization.
+                }
             }
         }
     }

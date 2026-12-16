@@ -188,7 +188,7 @@ namespace Cropper.Blazor.Models
         /// It should be a number between 0 and 1. Define the automatic cropping area size (percentage). 
         /// </summary>
         /// <remarks>
-        /// Default: 0.8 (80% of the image)
+        /// Default: 0.5 (50% of the image)
         /// </remarks>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("autoCropArea")]
@@ -245,12 +245,7 @@ namespace Cropper.Blazor.Models
         /// Change the cropped area position and size with new data (based on the original image).
         /// </summary>
         /// <remarks>
-        ///  <para>
-        ///  Note: This method only available when the value of the <b><i>viewMode</i></b> option is greater than or equal to <b><i>1</i></b>.
-        ///  </para>
-        ///  <para>
-        ///  Default: null
-        ///  </para>
+        /// Default: null
         /// </remarks>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("data")]

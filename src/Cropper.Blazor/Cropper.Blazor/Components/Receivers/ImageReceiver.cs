@@ -81,7 +81,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
         internal static void ValidateExportParameters(float number, int? maximumReceiveChunkSize = null)
         {
-            if (number < CropperInteropDefaults.MinimumImageQuality || number > CropperInteropDefaults.MaximumImageQuality)
+            if (!(number >= CropperInteropDefaults.MinimumImageQuality && number <= CropperInteropDefaults.MaximumImageQuality))
             {
                 throw new ArgumentException(
                     string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.InvalidImageQualityFormat, number),
@@ -132,7 +132,7 @@ namespace Cropper.Blazor.Components
             }
             catch
             {
-                receiver.Cancel();
+                receiver.Dispose();
                 throw;
             }
 
@@ -168,7 +168,7 @@ namespace Cropper.Blazor.Components
             }
             catch
             {
-                receiver.Cancel();
+                receiver.Dispose();
                 throw;
             }
 

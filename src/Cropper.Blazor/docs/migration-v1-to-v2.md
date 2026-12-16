@@ -184,7 +184,7 @@ See the live interactive switcher in [`/examples/viewmodes`](https://cropperblaz
 For most apps, use the 1-line async helpers directly on `CropperComponent` — zero manual receiver boilerplate:
 
 ```csharp
-@inject IUrlImageInterop UrlImageInterop
+// Injected via @inject IUrlImageInterop UrlImageInterop
 
 // 1. Zero-copy cropped preview Object URL (0 image bytes transferred over SignalR / WASM interop)
 string? previousPreviewUrl = croppedPreviewUrl;
@@ -288,7 +288,7 @@ Blocking `GetImageUsingStreamingAsync` and obsolete forwarding helpers on `Cropp
 ```
 
 ```csharp
-@inject IUrlImageInterop UrlImageInterop
+// Injected via @inject IUrlImageInterop UrlImageInterop
 
 private InputFile? inputFile;
 private CropperComponent? cropperComponent;
@@ -404,11 +404,11 @@ Use `<CropperComponent>` when you want managed initialization, v1-compatible com
 Use the standalone custom element components (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, `<CropperShade>`, `<CropperHandle>`, `<CropperGrid>`, `<CropperCrosshair>`, `<CropperViewer>`) when you want direct 1:1 control over the Cropper.js v2 custom-element DOM tree, `@ref` element methods, and element-level `EventCallback`s:
 
 ```razor
-<CropperCanvas Background="true" OnAction="OnCanvasAction" Style="height: 420px;">
+<CropperCanvas Background="true" OnAction="OnCanvasAction" style="height: 420px;">
     <CropperImage Src="images/sample.jpg" Alt="Sample" Rotatable="true" Scalable="true" Translatable="true" OnTransform="OnImageTransform" />
     <CropperShade />
     <CropperHandle Action="CropperAction.Select" Plain="true" />
-    <CropperSelection Id="standalone-selection" InitialCoverage="0.5m" Movable="true" Resizable="true" Outlined="true" OnChange="OnSelectionChange">
+    <CropperSelection id="standalone-selection" InitialCoverage="0.5m" Movable="true" Resizable="true" Outlined="true" OnChange="OnSelectionChange">
         <CropperGrid Rows="3" Columns="3" Bordered="true" Covered="true" />
         <CropperCrosshair Centered="true" />
         <CropperHandle Action="CropperAction.Move" Plain="true" />
@@ -457,7 +457,7 @@ Replace v1 `.preview` selectors with `<CropperViewer>` — either synchronized v
 <CropperViewer CropperState="cropperState" Class="preview-box" />
 <CropperViewer CropperState="cropperState" SelectionIndex="0" Class="preview-box" />
 
-<!-- Approach 2: Standalone binding to any <CropperSelection Id="..."> -->
+<!-- Approach 2: Standalone binding to any <CropperSelection id="..."> -->
 <CropperViewer Selection="#standalone-selection" Class="preview-box" />
 ```
 

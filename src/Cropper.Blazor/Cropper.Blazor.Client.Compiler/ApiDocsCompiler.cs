@@ -880,9 +880,21 @@ namespace Cropper.Blazor.Client.Compiler
 
         private static string ConvertMarkdownLinksToHtml(string text)
         {
-            return HrefTagRegex().Replace(
-                text,
-                "<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"$2\">$3</a>");
+            return HrefTagRegex().Replace(text, match =>
+            {
+                string href = match.Groups[2].Value.Trim();
+                string linkText = WebUtility.HtmlEncode(match.Groups[3].Value);
+
+                if (!href.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                    !href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                    !href.StartsWith("api/", StringComparison.OrdinalIgnoreCase))
+                {
+                    return linkText;
+                }
+
+                string encodedHref = WebUtility.HtmlEncode(href);
+                return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{encodedHref}\">{linkText}</a>";
+            });
         }
 
         private static string ConvertXmlCodeTagsToHtml(string text)

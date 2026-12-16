@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_MOVE, ACTION_NONE, ACTION_SCALE } from "cropperjs";
 import {
   clamp,
+  fromCropperZoomScale,
   getCropperSelectionCanvasOptions,
   getJSEventData,
   getJSEventDataDetail,
@@ -11,7 +12,11 @@ import {
   getSanitizedOriginalEvent,
   getSyntheticEvent,
   getSyntheticJSEventData,
+  isFiniteNumber,
+  isPositiveFiniteNumber,
+  isZoomableStaticSelectionTarget,
   roundNumericProperties,
+  toCropperZoomScale,
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperEventHelpers";
 
 describe("cropperEventHelpers coverage", () => {
@@ -25,6 +30,55 @@ describe("cropperEventHelpers coverage", () => {
       expect(clamp(5, 10, 20)).toBe(10);
       expect(clamp(25, 10, 20)).toBe(20);
       expect(clamp(15, null, null)).toBe(15);
+    });
+
+    it("validates finite/positive numbers and converts Cropper.js v2 zoom scales", () => {
+      expect(isFiniteNumber(0)).toBe(true);
+      expect(isFiniteNumber(-3.5)).toBe(true);
+      expect(isFiniteNumber(Number.NaN)).toBe(false);
+      expect(isFiniteNumber(null)).toBe(false);
+      expect(isPositiveFiniteNumber(1.5)).toBe(true);
+      expect(isPositiveFiniteNumber(0)).toBe(false);
+      expect(isPositiveFiniteNumber(-1)).toBe(false);
+
+      expect(fromCropperZoomScale(0.5)).toBe(1.5);
+      expect(fromCropperZoomScale(0)).toBe(1);
+      expect(fromCropperZoomScale(-1)).toBe(0.5);
+      expect(toCropperZoomScale(1.5)).toBe(0.5);
+      expect(toCropperZoomScale(1)).toBe(0);
+      expect(toCropperZoomScale(0.5)).toBe(-1);
+    });
+
+    it("detects zoomable static cropper-selection targets", () => {
+      expect(isZoomableStaticSelectionTarget(null)).toBe(false);
+      expect(isZoomableStaticSelectionTarget(new Event("wheel"))).toBe(false);
+
+      const outside = document.createElement("div");
+      const outsideEvent = new Event("wheel");
+      Object.defineProperty(outsideEvent, "target", { value: outside });
+      expect(isZoomableStaticSelectionTarget(outsideEvent)).toBe(false);
+
+      const selection = document.createElement("cropper-selection") as HTMLElement & {
+        zoomable?: boolean;
+        dynamic?: boolean;
+      };
+      const child = document.createElement("span");
+      selection.appendChild(child);
+
+      const insideEvent = new Event("wheel");
+      Object.defineProperty(insideEvent, "target", { value: child });
+
+      selection.zoomable = false;
+      selection.dynamic = false;
+      expect(isZoomableStaticSelectionTarget(insideEvent)).toBe(false);
+
+      selection.zoomable = true;
+      selection.dynamic = true;
+      expect(isZoomableStaticSelectionTarget(insideEvent)).toBe(false);
+
+      selection.zoomable = true;
+      selection.dynamic = false;
+      expect(isZoomableStaticSelectionTarget(insideEvent)).toBe(true);
     });
 
     it("parses numeric CSS style values and falls back to zero", () => {

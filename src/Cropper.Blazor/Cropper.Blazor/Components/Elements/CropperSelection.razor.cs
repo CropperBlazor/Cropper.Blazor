@@ -352,7 +352,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
         [JSInvokable]
         public Task HandleChangeAsync(JSEventData<CropperSelectionChangeEvent> eventData) =>
-            OnChange.InvokeAsync(eventData);
+            IsDisposed ? Task.CompletedTask : OnChange.InvokeAsync(eventData);
 
         /// <inheritdoc />
         protected override IReadOnlyList<(string EventType, string MethodName)> GetDesiredEventSubscriptions()

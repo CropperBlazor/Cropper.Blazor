@@ -8,7 +8,14 @@ import {
   CROPPER_LEGACY_EVENTS,
   ZOOM_RATIO_EPSILON,
 } from "../constants/cropperInteropConstants";
-import { getJSEventData, getSyntheticJSEventData } from "../helpers/cropperEventHelpers";
+import {
+  fromCropperZoomScale,
+  getJSEventData,
+  getSanitizedOriginalEvent,
+  getSyntheticJSEventData,
+  isZoomableStaticSelectionTarget,
+  toCropperZoomScale,
+} from "../helpers/cropperEventHelpers";
 import { safeInvokeDotNetAsync } from "../helpers/dotNetInteropHelpers";
 
 type CropperComponentRef =
@@ -35,7 +42,7 @@ interface MoveDispatchState {
 
 export interface CropperEventDispatcherDeps {
   hasInstance: (id: CropperId) => boolean;
-  getCropperParts: (id: CropperId) => CropperInstanceParts;
+  tryGetCropperParts: (id: CropperId) => CropperInstanceParts | undefined;
   getData: (
     id: CropperId,
     rounded?: boolean,
@@ -210,7 +217,13 @@ export class CropperEventDispatcher {
     correlationId: string | undefined = id,
   ): void {
     const detail = (e as CustomEvent).detail;
-    const image = id ? this.deps.getCropperParts(id).image : undefined;
+    const parts = id ? this.deps.tryGetCropperParts(id) : undefined;
+
+    if (id && !parts) {
+      return;
+    }
+
+    const image = parts?.image;
     const cachedRatios = id ? this.deps.getZoomEventRatios(id) : undefined;
     const imageRatio = image ? this.deps.getImageZoomRatio(image) : undefined;
     const { oldRatio, requestedRatio } = CropperEventDispatcher.resolveZoomRatios(
@@ -219,6 +232,7 @@ export class CropperEventDispatcher {
       cachedRatios,
     );
     const ratio = id ? this.deps.clampZoomRatio(id, requestedRatio) : requestedRatio;
+    const originalEvent = detail?.relatedEvent ?? detail?.originalEvent;
 
     CropperEventDispatcher.applyZoomRatioAdjustment(
       e,
@@ -227,6 +241,7 @@ export class CropperEventDispatcher {
       imageRatio,
       requestedRatio,
       ratio,
+      originalEvent,
     );
 
     safeInvokeDotNetAsync(
@@ -235,7 +250,7 @@ export class CropperEventDispatcher {
       getJSEventData(e, correlationId, {
         oldRatio,
         ratio,
-        originalEvent: detail?.relatedEvent ?? detail?.originalEvent ?? null,
+        originalEvent: getSanitizedOriginalEvent(originalEvent),
       }),
     );
   }
@@ -247,7 +262,9 @@ export class CropperEventDispatcher {
   ): number {
     const scale = detail?.scale;
     const derivedOldRatio =
-      scale !== undefined && imageRatio !== undefined ? imageRatio / (1 + scale) : undefined;
+      scale !== undefined && imageRatio !== undefined
+        ? imageRatio / fromCropperZoomScale(scale)
+        : undefined;
     return (
       detail?.oldRatio ??
       derivedOldRatio ??
@@ -265,7 +282,7 @@ export class CropperEventDispatcher {
     cachedRatios: { oldRatio: number; ratio: number } | undefined,
   ): number {
     const scale = detail?.scale;
-    const scaledRatio = scale !== undefined ? oldRatio * (1 + scale) : undefined;
+    const scaledRatio = scale !== undefined ? oldRatio * fromCropperZoomScale(scale) : undefined;
     return detail?.ratio ?? scaledRatio ?? cachedRatios?.ratio ?? imageRatio ?? 0;
   }
 
@@ -292,17 +309,18 @@ export class CropperEventDispatcher {
     imageRatio: number | undefined,
     requestedRatio: number,
     ratio: number,
+    originalEvent: Event | null | undefined,
   ): void {
-    if (!image || !imageRatio) {
+    if (!image || !imageRatio || isZoomableStaticSelectionTarget(originalEvent)) {
       return;
     }
 
     if (id && Math.abs(requestedRatio - ratio) > ZOOM_RATIO_EPSILON) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      image.$zoom(ratio / imageRatio - 1);
+      image.$zoom(toCropperZoomScale(ratio / imageRatio));
     } else if (Math.abs(imageRatio - ratio) > ZOOM_RATIO_EPSILON) {
-      image.$zoom(ratio / imageRatio - 1);
+      image.$zoom(toCropperZoomScale(ratio / imageRatio));
     }
   }
 

@@ -25,6 +25,7 @@ namespace Cropper.Blazor.Components
         private bool? InitializedHidden;
         private string? InitializedShadowRootMode;
         private bool IsElementRendered;
+        private bool HasAppliedViewerOptions;
         private bool HasSyncedStandaloneViewer;
         private string? SyncedStandaloneSelection;
         private CropperViewerResize? SyncedStandaloneResize;
@@ -155,7 +156,7 @@ namespace Cropper.Blazor.Components
 
         private ViewerElementOptions? BuildViewerOptions()
         {
-            if (!HasViewerOptions)
+            if (!HasViewerOptions && !HasAppliedViewerOptions)
             {
                 return null;
             }
@@ -240,6 +241,7 @@ namespace Cropper.Blazor.Components
                 InitializedThemeColor = ThemeColor;
                 InitializedHidden = Hidden;
                 InitializedShadowRootMode = ShadowRootMode;
+                HasAppliedViewerOptions = HasViewerOptions;
             }
         }
     }

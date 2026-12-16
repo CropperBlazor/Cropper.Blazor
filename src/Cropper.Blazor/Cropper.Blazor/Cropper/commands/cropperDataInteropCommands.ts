@@ -1,5 +1,10 @@
 import { DEGREES_IN_HALF_CIRCLE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
-import type { CropperCanvasDimensionSource } from "../helpers/cropperEventHelpers";
+import {
+  extractTransformScales,
+  isFiniteNumber,
+  isPositiveFiniteNumber,
+  type CropperCanvasDimensionSource,
+} from "../helpers/cropperEventHelpers";
 import type {
   CropperId,
   CropperInstanceParts,
@@ -8,6 +13,7 @@ import type {
   LegacyCroppedCanvasOptions,
   LegacyCropperData,
   LegacySelectionData,
+  NullableNumber,
 } from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
@@ -130,21 +136,30 @@ export class CropperDataInteropCommands {
     selection.$change(selection.x, selection.y, selection.width, selection.height, ratio, true);
   }
 
-  setCanvasData(id: CropperId, data: LegacyCanvasData) {
+  setCanvasData(id: CropperId, data: LegacyCanvasData | null | undefined) {
+    if (!data) {
+      return;
+    }
+
     const { image } = this.getParts(id);
     const transform = image.$getTransform();
 
-    transform[MATRIX_2D_INDEX.TRANSLATE_X] = data.left ?? transform[MATRIX_2D_INDEX.TRANSLATE_X];
-    transform[MATRIX_2D_INDEX.TRANSLATE_Y] = data.top ?? transform[MATRIX_2D_INDEX.TRANSLATE_Y];
+    if (isFiniteNumber(data.left)) {
+      transform[MATRIX_2D_INDEX.TRANSLATE_X] = data.left;
+    }
 
-    if (data.width) {
+    if (isFiniteNumber(data.top)) {
+      transform[MATRIX_2D_INDEX.TRANSLATE_Y] = data.top;
+    }
+
+    if (isPositiveFiniteNumber(data.width)) {
       const bounds = image.getBoundingClientRect();
       const scaleRatio = bounds.width ? data.width / bounds.width : 1;
       transform[MATRIX_2D_INDEX.SCALE_X] *= scaleRatio;
       transform[MATRIX_2D_INDEX.SKEW_Y] *= scaleRatio;
     }
 
-    if (data.height) {
+    if (isPositiveFiniteNumber(data.height)) {
       const bounds = image.getBoundingClientRect();
       const scaleRatio = bounds.height ? data.height / bounds.height : 1;
       transform[MATRIX_2D_INDEX.SKEW_X] *= scaleRatio;
@@ -154,15 +169,21 @@ export class CropperDataInteropCommands {
     return image.$setTransform(transform);
   }
 
-  setCropBoxData(id: CropperId, data: LegacyCropBoxData) {
+  setCropBoxData(id: CropperId, data: LegacyCropBoxData | null | undefined) {
+    if (!data) {
+      return;
+    }
+
     const { selection } = this.getParts(id);
+    const hasWidth = isFiniteNumber(data.width);
+    const hasHeight = isFiniteNumber(data.height);
     const nextSelection = this.getLimitedSelection(id, {
-      x: data.left ?? selection.x,
-      y: data.top ?? selection.y,
-      width: data.width ?? selection.width,
-      height: data.height ?? selection.height,
+      x: CropperDataInteropCommands.finiteOrFallback(data.left, selection.x),
+      y: CropperDataInteropCommands.finiteOrFallback(data.top, selection.y),
+      width: CropperDataInteropCommands.finiteOrFallback(data.width, selection.width),
+      height: CropperDataInteropCommands.finiteOrFallback(data.height, selection.height),
     });
-    const aspectRatio = data.width != null || data.height != null ? NaN : selection.aspectRatio;
+    const aspectRatio = hasWidth || hasHeight ? NaN : selection.aspectRatio;
 
     if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);
@@ -178,13 +199,17 @@ export class CropperDataInteropCommands {
     );
   }
 
-  setData(id: CropperId, data: LegacyCropperData) {
+  setData(id: CropperId, data: LegacyCropperData | null | undefined) {
+    if (!data) {
+      return;
+    }
+
     const { image, selection } = this.getParts(id);
     const nextSelection = this.getLimitedSelection(id, {
-      x: data.x ?? selection.x,
-      y: data.y ?? selection.y,
-      width: data.width ?? selection.width,
-      height: data.height ?? selection.height,
+      x: CropperDataInteropCommands.finiteOrFallback(data.x, selection.x),
+      y: CropperDataInteropCommands.finiteOrFallback(data.y, selection.y),
+      width: CropperDataInteropCommands.finiteOrFallback(data.width, selection.width),
+      height: CropperDataInteropCommands.finiteOrFallback(data.height, selection.height),
     });
 
     if (nextSelection.width > 0 && nextSelection.height > 0) {
@@ -200,25 +225,39 @@ export class CropperDataInteropCommands {
       true,
     );
 
-    if (data.rotate != null || data.scaleX != null || data.scaleY != null) {
-      const transform = image.$getTransform();
-      const radians =
-        ((data.rotate ?? this.getRotationInDegrees(transform)) * Math.PI) / DEGREES_IN_HALF_CIRCLE;
-      const scaleX =
-        data.scaleX ??
-        (Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) || 1);
-      const scaleY =
-        data.scaleY ??
-        (Math.hypot(transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]) || 1);
+    this.applyImageTransformData(image, data);
+  }
 
-      image.$setTransform(
-        Math.cos(radians) * scaleX,
-        Math.sin(radians) * scaleX,
-        -Math.sin(radians) * scaleY,
-        Math.cos(radians) * scaleY,
-        transform[MATRIX_2D_INDEX.TRANSLATE_X],
-        transform[MATRIX_2D_INDEX.TRANSLATE_Y],
-      );
+  private applyImageTransformData(
+    image: CropperInstanceParts["image"],
+    data: LegacyCropperData,
+  ): void {
+    const rotate = isFiniteNumber(data.rotate) ? data.rotate : undefined;
+    const targetScaleX = isFiniteNumber(data.scaleX) ? data.scaleX : undefined;
+    const targetScaleY = isFiniteNumber(data.scaleY) ? data.scaleY : undefined;
+
+    if (rotate === undefined && targetScaleX === undefined && targetScaleY === undefined) {
+      return;
     }
+
+    const transform = image.$getTransform();
+    const { scaleX: derivedScaleX, scaleY: derivedScaleY } = extractTransformScales(transform);
+    const radians =
+      ((rotate ?? this.getRotationInDegrees(transform)) * Math.PI) / DEGREES_IN_HALF_CIRCLE;
+    const scaleX = targetScaleX ?? derivedScaleX;
+    const scaleY = targetScaleY ?? derivedScaleY;
+
+    image.$setTransform(
+      Math.cos(radians) * scaleX,
+      Math.sin(radians) * scaleX,
+      -Math.sin(radians) * scaleY,
+      Math.cos(radians) * scaleY,
+      transform[MATRIX_2D_INDEX.TRANSLATE_X],
+      transform[MATRIX_2D_INDEX.TRANSLATE_Y],
+    );
+  }
+
+  private static finiteOrFallback(value: NullableNumber | undefined, fallback: number): number {
+    return isFiniteNumber(value) ? value : fallback;
   }
 }

@@ -26,8 +26,9 @@ Before committing, pushing, or opening a PR, run all mandatory checks via `.spec
 2. Webpack bundle & `.d.ts` build (`npm.cmd run build:debug` in `Cropper.Blazor/`).
 3. Vitest coverage tests (`npm.cmd run coverage` in `Cropper.Blazor/`) — 100% passing.
 4. Vitest unit tests (`npm.cmd test` in `Cropper.Blazor/` -> `Cropper.Blazor.Tests`) — 100% passing.
-5. C# unit tests (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`) — 100% passing across all TFMs (`net6.0`–`net10.0`).
+5. C# unit tests (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`) — 100% passing across all TFMs (`net6.0`–`net11.0`).
 6. Client Blazor WebAssembly & Docs build (`dotnet build Client/Cropper.Blazor.Client.csproj`) — 0 errors.
+7. Markdown (`.md`) verification & actualization — verify `README.md` ↔ `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, and `.specify/memory/*.md` reflect all current APIs, defaults, versions, and rules with zero broken links or uncompilable snippets.
 
 **Do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.LintTests`, or `Cropper.Blazor.Codecov` unless explicitly requested.
 
@@ -57,6 +58,6 @@ Verify `git status` contains only intended source, spec, doc, and test files (no
 2. Push commits to `origin` (`CropperBlazor/Cropper.Blazor`).
 3. Use GitHub MCP (`create_pull_request`) targeting the repository's default integration branch (`dev` or `main` as appropriate) with:
    - Concise summary of changes and linked Spec-Kit specs (`specs/<NNN>-<slug>/spec.md`)
-   - Verification results table (ESLint, Webpack, Vitest coverage & unit 100%, C# unit tests 100% across `net6.0`–`net10.0`, Client build)
+   - Verification results table (ESLint, Webpack, Vitest coverage & unit 100%, C# unit tests 100% across `net6.0`–`net11.0`, Client build)
    - Confirmation that `clean-generated.ps1` was run and no auto-generated artifacts are committed.
 

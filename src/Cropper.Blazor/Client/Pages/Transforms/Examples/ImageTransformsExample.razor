@@ -309,7 +309,7 @@
         ScaleX = -ScaleX;
         if (CropperComponentRef is not null)
         {
-            await CropperComponentRef.ScaleXAsync(ScaleX);
+            await CropperComponentRef.ScaleXAsync(-1m);
         }
 
         StatusMessage = $"Flipped image horizontally (scaleX = {ScaleX}).";

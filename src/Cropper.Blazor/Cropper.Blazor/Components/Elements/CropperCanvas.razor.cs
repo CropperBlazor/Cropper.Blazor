@@ -129,7 +129,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
         [JSInvokable]
         public Task HandleActionStartAsync(JSEventData<CropperCanvasActionEvent> eventData) =>
-            OnActionStart.InvokeAsync(eventData);
+            IsDisposed ? Task.CompletedTask : OnActionStart.InvokeAsync(eventData);
 
         /// <summary>
         /// Handles <c>actionmove</c> notifications from JavaScript.
@@ -138,7 +138,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
         [JSInvokable]
         public Task HandleActionMoveAsync(JSEventData<CropperCanvasActionEvent> eventData) =>
-            OnActionMove.InvokeAsync(eventData);
+            IsDisposed ? Task.CompletedTask : OnActionMove.InvokeAsync(eventData);
 
         /// <summary>
         /// Handles <c>action</c> notifications from JavaScript.
@@ -147,7 +147,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
         [JSInvokable]
         public Task HandleActionAsync(JSEventData<CropperCanvasActionEvent> eventData) =>
-            OnAction.InvokeAsync(eventData);
+            IsDisposed ? Task.CompletedTask : OnAction.InvokeAsync(eventData);
 
         /// <summary>
         /// Handles <c>actionend</c> notifications from JavaScript.
@@ -156,7 +156,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
         [JSInvokable]
         public Task HandleActionEndAsync(JSEventData<CropperCanvasActionEvent> eventData) =>
-            OnActionEnd.InvokeAsync(eventData);
+            IsDisposed ? Task.CompletedTask : OnActionEnd.InvokeAsync(eventData);
 
         /// <inheritdoc />
         protected override IReadOnlyList<(string EventType, string MethodName)> GetDesiredEventSubscriptions()

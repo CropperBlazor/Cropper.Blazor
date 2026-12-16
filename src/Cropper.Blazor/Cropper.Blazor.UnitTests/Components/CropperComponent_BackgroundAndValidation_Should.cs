@@ -124,6 +124,7 @@ namespace Cropper.Blazor.UnitTests.Components
         [InlineData(-0.99)]
         [InlineData(1.11)]
         [InlineData(111)]
+        [InlineData(float.NaN)]
         public async Task Throw_Exception_Because_Of_Invalid_Number_When_GetCroppedCanvasDataInBackgroundAsync(float numberImageQuality)
         {
             // arrange
@@ -480,6 +481,44 @@ namespace Cropper.Blazor.UnitTests.Components
                 await negativeCanvasIndexPullAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
                 await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+            });
+        }
+
+        [Fact]
+        public async Task Throw_ArgumentOutOfRangeException_For_Negative_SelectionIndex_In_SelectionCommands()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
+
+            await cropperComponent.InvokeAsync(async () =>
+            {
+                // act
+                Func<Task> changeAct = async () => await cropperComponent.Instance.ChangeSelectionByIndexAsync(-1, 0m, 0m, 10m, 10m);
+                Func<Task> removeAct = async () => await cropperComponent.Instance.RemoveSelectionByIndexAsync(-1);
+                Func<Task> setShapeAct = async () => await cropperComponent.Instance.SetSelectionShapeByIndexAsync(-1, "circle");
+
+                // assert
+                await changeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await removeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await setShapeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+
+                _mockCropperJsInterop.Verify(
+                    c => c.ChangeSelectionByIndexAsync(
+                        It.IsAny<Guid>(),
+                        It.IsAny<int>(),
+                        It.IsAny<decimal>(),
+                        It.IsAny<decimal>(),
+                        It.IsAny<decimal>(),
+                        It.IsAny<decimal>(),
+                        It.IsAny<decimal?>(),
+                        It.IsAny<CancellationToken>()),
+                    Times.Never());
+                _mockCropperJsInterop.Verify(
+                    c => c.RemoveSelectionByIndexAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+                    Times.Never());
+                _mockCropperJsInterop.Verify(
+                    c => c.SetSelectionShapeByIndexAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                    Times.Never());
             });
         }
     }

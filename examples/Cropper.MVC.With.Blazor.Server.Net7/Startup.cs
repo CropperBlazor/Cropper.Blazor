@@ -26,7 +26,7 @@ namespace Cropper.MVC.With.Blazor.Server.Net7
                 .AddHubOptions(options =>
                 {
                     options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
-                    options.EnableDetailedErrors = true;
+                    options.EnableDetailedErrors = false;
                     options.HandshakeTimeout = TimeSpan.FromSeconds(15);
                     options.KeepAliveInterval = TimeSpan.FromSeconds(15);
                     options.MaximumParallelInvocationsPerClient = 1;

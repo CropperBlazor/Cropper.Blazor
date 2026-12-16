@@ -35,7 +35,7 @@ $env:CROPPER_BLAZOR_TEST_HEADED = "true"
 dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj
 ```
 
-If `CROPPER_BLAZOR_TEST_BASE_URL` is not set, the fixture starts `Server/Cropper.Blazor.Server.csproj` automatically at `http://localhost:5025`.
+If `CROPPER_BLAZOR_TEST_BASE_URL` is not set, `SeleniumTestFixture` starts `Server/Cropper.Blazor.Server.csproj` automatically on a dynamically allocated free `localhost` TCP port.
 
 ## Failure artifacts
 

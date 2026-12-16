@@ -58,6 +58,7 @@ export class CropperViewerInteropCommands {
 
     if (!selection) {
       element.replaceChildren();
+      this.viewers.delete(element);
       return;
     }
 
@@ -87,6 +88,8 @@ export class CropperViewerInteropCommands {
     }
 
     if (!targetSelection) {
+      viewerElement.replaceChildren();
+      this.viewers.delete(viewerElement);
       return false;
     }
 
@@ -242,7 +245,7 @@ export class CropperViewerInteropCommands {
   ): void {
     if (value) {
       viewer.setAttribute(name, value);
-    } else if (value === null || value === "") {
+    } else {
       viewer.removeAttribute(name);
     }
   }
@@ -254,7 +257,7 @@ export class CropperViewerInteropCommands {
   ): void {
     if (value !== undefined && value !== null) {
       viewer.setAttribute(name, String(value));
-    } else if (value === null) {
+    } else {
       viewer.removeAttribute(name);
     }
   }
@@ -266,7 +269,7 @@ export class CropperViewerInteropCommands {
   ): void {
     if (value === true) {
       viewer.setAttribute(name, "");
-    } else if (value === false || value === null) {
+    } else {
       viewer.removeAttribute(name);
     }
   }

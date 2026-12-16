@@ -186,24 +186,27 @@ namespace Cropper.Blazor.Components
         }
 
         /// <inheritdoc />
-        protected override Task OnParametersSetAsync()
+        protected override async Task OnParametersSetAsync()
         {
             if (IsErrorLoadImage || !IsInitialized)
             {
+                if (IsInitialized)
+                {
+                    await DestroySafelyAsync();
+                }
+
                 IsInitialized = false;
                 InitialImageSrc = Src;
                 ActiveSrc = Src;
-                return Task.CompletedTask;
+                return;
             }
 
             if (!string.IsNullOrEmpty(Src) && !string.Equals(Src, ActiveSrc, StringComparison.Ordinal))
             {
                 ActiveSrc = Src;
-                return SafeJsInterop.TryIgnoreDisconnectAsync(
-                    () => CropperJsInterop!.ReplaceAsync(CropperComponentId, Src)).AsTask();
+                await SafeJsInterop.TryIgnoreDisconnectAsync(
+                    () => CropperJsInterop!.ReplaceAsync(CropperComponentId, Src));
             }
-
-            return Task.CompletedTask;
         }
 
         internal void SetCanvasElementOptions(CanvasElementOptions? options)
@@ -366,14 +369,11 @@ namespace Cropper.Blazor.Components
                 return;
             }
 
+            CropperState?.ClearCropperComponent(this);
+
             if (IsRendered || !CropperJsInterop!.IsBlazorServer)
             {
-                ElementReference? cropperElementReference = GetCropperElementReference();
-
-                if (cropperElementReference.HasValue)
-                {
-                    await DestroySafelyAsync();
-                }
+                await DestroySafelyAsync();
             }
 
             CropperComponentBaseReference?.Dispose();

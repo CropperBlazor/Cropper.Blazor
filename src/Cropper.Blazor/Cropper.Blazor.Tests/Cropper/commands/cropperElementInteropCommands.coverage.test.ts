@@ -155,4 +155,48 @@ describe("CropperElementInteropCommands coverage", () => {
     expect(shadeEl.$reset).toHaveBeenCalledTimes(1);
     expect(shadeEl.$render).toHaveBeenCalledTimes(1);
   });
+
+  it("derives natural pixel dimensions from sibling cropper-image for selection exports", async () => {
+    const { handlers, exportedCanvasResolvers, exportedUrlResolvers } = createExportHandlers();
+    const commands = new CropperElementInteropCommands(handlers);
+
+    const mockCanvasOutput = document.createElement("canvas");
+    const cropperCanvas = document.createElement("cropper-canvas");
+    const cropperImage = document.createElement("cropper-image") as any;
+    cropperImage.$getTransform = vi.fn().mockReturnValue([0.5, 0, 0, 0.5, 0, 0]);
+    const cropperSelection = document.createElement("cropper-selection") as any;
+    cropperSelection.width = 200;
+    cropperSelection.height = 100;
+    cropperSelection.$toCanvas = vi.fn().mockResolvedValue(mockCanvasOutput);
+
+    cropperCanvas.appendChild(cropperImage);
+    cropperCanvas.appendChild(cropperSelection);
+
+    const canvasReceiver = createMockCanvasReceiver();
+    const imageReceiver = createMockImageReceiver();
+
+    commands.selectionToCanvasInBackground(cropperSelection, null, canvasReceiver);
+    commands.selectionToObjectUrlInBackground(cropperSelection, null, imageReceiver);
+
+    await expect(exportedCanvasResolvers[0]()).resolves.toBe(mockCanvasOutput);
+    await expect(exportedUrlResolvers[0]()).resolves.toBe(mockCanvasOutput);
+
+    expect(cropperSelection.$toCanvas).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ width: 400, height: 200 }),
+    );
+    expect(cropperSelection.$toCanvas).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ width: 400, height: 200 }),
+    );
+
+    // Canvas without sibling <cropper-image> falls back to undefined dimensions
+    cropperImage.remove();
+    cropperSelection.$toCanvas.mockClear();
+    commands.selectionToCanvasInBackground(cropperSelection, null, canvasReceiver);
+    await expect(exportedCanvasResolvers[1]()).resolves.toBe(mockCanvasOutput);
+    expect(cropperSelection.$toCanvas).toHaveBeenCalledWith(
+      expect.objectContaining({ width: undefined, height: undefined }),
+    );
+  });
 });

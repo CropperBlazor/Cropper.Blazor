@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Events.CropEndEvent;
@@ -101,6 +102,11 @@ namespace Cropper.Blazor.Components
         [JSInvokable("CropperIsCroped")]
         public void CropperIsCroped(JSEventData<CropEvent> jSEventData)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             OnCropEvent?.Invoke(jSEventData);
         }
 
@@ -114,6 +120,11 @@ namespace Cropper.Blazor.Components
         [JSInvokable("CropperIsEnded")]
         public void CropperIsEnded(JSEventData<CropEndEvent> jSEventData)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             OnCropEndEvent?.Invoke(jSEventData);
         }
 
@@ -127,6 +138,11 @@ namespace Cropper.Blazor.Components
         [JSInvokable("CropperIsMoved")]
         public void CropperIsMoved(JSEventData<CropMoveEvent> jSEventData)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             OnCropMoveEvent?.Invoke(jSEventData);
         }
 
@@ -140,6 +156,11 @@ namespace Cropper.Blazor.Components
         [JSInvokable("CropperIsStarted")]
         public void CropperIsStarted(JSEventData<CropStartEvent> jSEventData)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             OnCropStartEvent?.Invoke(jSEventData);
         }
 
@@ -153,6 +174,11 @@ namespace Cropper.Blazor.Components
         [JSInvokable("CropperIsZoomed")]
         public void CropperIsZoomed(JSEventData<ZoomEvent> jSEventData)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             OnZoomEvent?.Invoke(jSEventData);
         }
 
@@ -166,6 +192,11 @@ namespace Cropper.Blazor.Components
         [JSInvokable]
         public void IsReady(JSEventData<CropReadyEvent> jSEventData)
         {
+            if (Volatile.Read(ref DisposedState) != 0)
+            {
+                return;
+            }
+
             OnReadyEvent?.Invoke(jSEventData);
         }
     }

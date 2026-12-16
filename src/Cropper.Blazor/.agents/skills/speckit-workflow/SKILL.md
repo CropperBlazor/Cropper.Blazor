@@ -8,7 +8,7 @@ description: Guides Spec-Kit development in Cropper.Blazor across Feature-per-Fe
 Always read the project memory files before designing or modifying features:
 1. `.specify/memory/constitution.md` — architectural principles, workflow modes, verification gates
 2. `.specify/memory/code-style.md` — C#, TypeScript, Blazor/SCSS conventions, clean-before-push policy
-3. `.specify/memory/architecture.md` — Cropper.js v2 custom elements, `CropperDecorator` + commands, async receivers, single-library Client architecture
+3. `.specify/memory/architecture.md` — Cropper.js v2 custom elements, `CropperFacade` + commands, async receivers, single-library Client architecture
 4. `.specify/memory/testing-and-verification.md` — required test gates and explicit exclusions
 
 ---
@@ -35,7 +35,7 @@ Promote a Hybrid delta into Feature-per-Feature automatically if scope expands t
   ```powershell
   .\.specify\scripts\powershell\check-prerequisites.ps1
   ```
-- Run mandatory verification gates (excluding E2E, SuperLinter, Codecov):
+- Run mandatory verification gates (excluding E2E, LintTests, Codecov):
   ```powershell
   .\.specify\scripts\powershell\verify-feature.ps1
   ```

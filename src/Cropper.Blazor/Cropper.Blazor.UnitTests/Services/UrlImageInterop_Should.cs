@@ -185,12 +185,16 @@ namespace Cropper.Blazor.UnitTests.Services
             // arrange
             ElementReference inputElement = new(Guid.NewGuid().ToString());
             using MemoryStream stream = new(new byte[] { 1, 2, 3 });
+            Mock<IBrowserFile> mockImageFile = new();
 
             // act
+            Func<Task> fileAct = async () => await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(mockImageFile.Object, maximumReceiveChunkSize: 0);
             Func<Task> streamAct = async () => await _urlImageInterop.GetImageUsingStreamingInBackgroundAsync(stream, maximumReceiveChunkSize: 0);
             Func<Task> inputAct = async () => await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement, maximumReceiveChunkSize: -16);
 
             // assert
+            await fileAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+            mockImageFile.Verify(m => m.OpenReadStream(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
             await streamAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
             await inputAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
         }

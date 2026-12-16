@@ -314,6 +314,96 @@ namespace Cropper.Blazor.UnitTests.Components
             await clearedViewer.Instance.DisposeAsync();
         }
 
+        [Fact]
+        public async Task Should_Isolate_Failing_Viewer_Callback_During_NotifyCropperInitializedAsync()
+        {
+            // arrange
+            CropperState state = new();
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>();
+            bool secondNotified = false;
+
+            state.CropperInitialized += _ => throw new JSException("Viewer callback failed");
+            state.CropperInitialized += _ =>
+            {
+                secondNotified = true;
+                return ValueTask.CompletedTask;
+            };
+
+            // act
+            Func<Task> act = async () => await state.NotifyCropperInitializedAsync(cropper.Instance);
+
+            // assert
+            await act.Should().NotThrowAsync();
+            secondNotified.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task Should_Pass_Empty_ViewerElementOptions_When_Previously_Applied_Options_Revert_To_Null()
+        {
+            // arrange
+            CropperState state = new();
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>();
+            IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.CropperState, state)
+                .Add(p => p.Resize, CropperViewerResize.Both)
+                .Add(p => p.Slottable, true)
+                .Add(p => p.ThemeColor, "#39f")
+                .Add(p => p.Hidden, true)
+                .Add(p => p.ShadowRootMode, "open"));
+
+            await state.NotifyCropperInitializedAsync(cropper.Instance);
+
+            // act: revert all 5 options back to null (must send empty ViewerElementOptions to clear DOM attributes)
+            viewer.ReRender(parameters => parameters
+                .Add(p => p.CropperState, state)
+                .Add(p => p.Resize, (CropperViewerResize?)null)
+                .Add(p => p.Slottable, (bool?)null)
+                .Add(p => p.ThemeColor, (string?)null)
+                .Add(p => p.Hidden, (bool?)null)
+                .Add(p => p.ShadowRootMode, (string?)null));
+
+            // act: subsequent re-init with options still null uses the options-less overload again
+            viewer.ReRender(parameters => parameters
+                .Add(p => p.CropperState, state)
+                .Add(p => p.ActiveSelectionVersion, 1));
+
+            // assert
+            _mockCropperJsInterop.Verify(
+                c => c.InitializeViewerAsync(
+                    cropper.Instance.CropperComponentId,
+                    It.IsAny<ElementReference>(),
+                    It.Is<ViewerElementOptions>(o =>
+                        o.Resize == CropperViewerResize.Both
+                        && o.Slottable == true
+                        && o.ThemeColor == "#39f"
+                        && o.Hidden == true
+                        && o.ShadowRootMode == "open"),
+                    It.IsAny<CancellationToken>(),
+                    null),
+                Times.Once());
+            _mockCropperJsInterop.Verify(
+                c => c.InitializeViewerAsync(
+                    cropper.Instance.CropperComponentId,
+                    It.IsAny<ElementReference>(),
+                    It.Is<ViewerElementOptions>(o =>
+                        o.Resize == null
+                        && o.Slottable == null
+                        && o.ThemeColor == null
+                        && o.Hidden == null
+                        && o.ShadowRootMode == null),
+                    It.IsAny<CancellationToken>(),
+                    null),
+                Times.Once());
+            _mockCropperJsInterop.Verify(
+                c => c.InitializeViewerAsync(
+                    cropper.Instance.CropperComponentId,
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>(),
+                    null),
+                Times.Once());
+            await viewer.Instance.DisposeAsync();
+        }
+
         private sealed class TestableCropperViewer : CropperViewer
         {
             public TestableCropperViewer(CropperState state)

@@ -25,8 +25,8 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Keep opt-in breaking-change-free defaults such as `bool revokePreviousBlobUrl = false` on background replacement APIs for v1 behavioral consistency.
   - Pass `onError` callbacks when using callback-driven `GetCroppedCanvasInBackgroundAsync` / `GetSelectionCanvas*InBackgroundAsync` so UI loading indicators never hang on JS errors.
 - **Partial Class Organization**:
-  - Split `CropperComponent` by responsibility: `.razor.cs` (lifecycle & parameters), `.razor.Commands.cs`, `.razor.CanvasCommands.cs`, `.razor.ImageCommands.cs`, `.razor.SelectionCommands.cs`, `.razor.DataCommands.cs`, `.razor.Queries.cs`, `.razor.Events.cs`.
-  - Split `CropperJsInterop` by responsibility: `.cs` (module loading & disposal), `.Commands.cs`, `.ImageCommands.cs`, `.SelectionCommands.cs`, `.Queries.cs`, `.ViewerCommands.cs`.
+  - Split `CropperComponent` by responsibility: `.razor.cs` (lifecycle & parameters), `.razor.Commands.cs`, `.razor.CanvasCommands.cs`, `.razor.ImageCommands.cs`, `.razor.SelectionCommands.cs`, `.razor.DataCommands.cs`, `.razor.Exports.cs`, `.razor.Queries.cs`, `.razor.Events.cs`.
+  - Split `CropperJsInterop` by responsibility: `.cs` (module loading & disposal), `.Commands.cs`, `.ElementCommands.cs`, `.ImageCommands.cs`, `.SelectionCommands.cs`, `.Queries.cs`, `.ViewerCommands.cs`.
 - **Library Folder Organization (`Cropper.Blazor/`)**:
   - `Converters/` — internal JSON converters (`ActionEventJsonConverter`, `EnumMemberJsonConverter<TEnum>`).
   - `Models/Enums/`, `Models/Data/`, `Models/Options/` — organized by concern on disk while retaining `namespace Cropper.Blazor.Models;` (zero breaking changes).
@@ -37,7 +37,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Always `WebUtility.HtmlEncode` external/untrusted text before `MarkupString`, validate `https?://` schemes on links, enforce `rel="noopener noreferrer"` on external `target="_blank"` anchors, and keep `<NuGetAudit>true</NuGetAudit>` in `Directory.Build.props`.
   - Pre-flight rule: when scope, breaking public APIs, UX trade-offs, or optional CI/MCP runs are ambiguous, ask concise pre-flight questions before editing.
 - **Typed Options & Enums**:
-  - Avoid god-object configuration classes; use element-specific option classes in `Models/Options/CropperElementOptions.cs`.
+  - Avoid god-object configuration classes; use element-specific option classes in `Models/Options/Elements/*.cs`.
   - Prefer enums annotated with `[EnumMember(Value = "...")]` + `EnumMemberJsonConverter<T>` over raw string parameters.
 - **Async Suffix & CancellationToken**:
   - Async JS interop methods end with `Async` and accept `CancellationToken cancellationToken = default` as the final parameter.
@@ -51,7 +51,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - Surface discovered edge cases, architecture/TypeScript/C# best-practice suggestions, and clarifying questions in chat before major refactors rather than silently assuming.
   - Use connected MCP servers proactively: `microsoft-learn` for official .NET/Blazor/MSBuild/analyzer guidance, `eslint` (`lint-files`) on modified `.ts` files, `chrome-devtools` (`list_console_messages`, `take_screenshot`, `lighthouse_audit`) & `playwright` for live visual/interactive/zero-console-error checks, and `figma_figma`/`mobbin_mobbin` for design work.
 - **100% C# + TypeScript Line & Branch Coverage**:
-  - `Cropper.Blazor` MUST maintain **100.00% C# line and branch coverage** across `net6.0`–`net11.0` AND **100.00% TypeScript Stmts/Branch/Funcs/Lines** across all runtime `.ts` modules, enforced symmetrically in `Cropper.Blazor/vitest.coverage.config.ts`, `Cropper.Blazor.Codecov/CodecovVerificationTests.cs`, and `.github/codecov.yml`.
+  - `Cropper.Blazor` MUST maintain **100.00% C# line and branch coverage** across `net6.0`–`net11.0` AND **100.00% TypeScript Stmts/Branch/Funcs/Lines** across all runtime `.ts` modules, enforced symmetrically in `Cropper.Blazor.Tests/vitest.config.ts`, `Cropper.Blazor.Codecov/CodecovVerificationTests.cs`, and `.github/codecov.yml`.
 - **xUnit / bUnit Tests (`Cropper.Blazor.UnitTests`)**:
   - Test classes follow `<TargetType>_Should` naming (e.g., `CropperComponent_Should`, `CropperJsInterop_Should`).
   - Structure every test with explicit `// arrange`, `// act`, and `// assert` comments (Arrange-Act-Assert).
@@ -70,23 +70,24 @@ This document defines mandatory code style, naming, formatting, documentation, a
   - `Cropper/cropperJsInterop.ts` — thin `CropperFacade` facade and `window` globals.
   - `Cropper/cropperJsInterop.types.ts` — shared internal TypeScript interfaces.
   - `Cropper/constants/` — centralized constants (`cropperInteropConstants.ts`) for all DOM tags, selectors, attributes, event names, `[JSInvokable]` method names, matrix indices, default numeric values, and error formatters (**no magic strings or numbers**).
-  - `Cropper/commands/` — focused element command classes (`cropperCanvasInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperViewerInteropCommands.ts`).
-  - `Cropper/services/` — stateful/async runtime services (`cropperBackgroundExports.ts`, `cropperEventDispatcher.ts`, `cropperOptionsApplier.ts`).
-  - `Cropper/helpers/` — pure helpers & entry-point helpers (`blob-helper.ts`, `cropper-url-image-helper.ts`, `cropperEventHelpers.ts`, `cropperTemplateBuilder.ts`).
+  - `Cropper/commands/` — focused element command classes (`cropperCanvasInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperElementEventCommands.ts`, `cropperElementInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperViewerInteropCommands.ts`).
+  - `Cropper/services/` — stateful/async runtime services (`cropperBackgroundExports.ts`, `cropperDomEventBridge.ts`, `cropperEventDispatcher.ts`, `cropperInstanceManager.ts`, `cropperOptionsApplier.ts`).
+  - `Cropper/helpers/` — pure helpers & entry-point helpers (`blob-helper.ts`, `cropper-url-image-helper.ts`, `cropperEventHelpers.ts`, `cropperTemplateBuilder.ts`, `dotNetInteropHelpers.ts`).
   - `Cropper/types/` — public & interop `.d.ts` type declarations.
-  - Every new runtime `.ts` file MUST be registered in `Cropper.Blazor/vitest.coverage.config.ts` and `Cropper.Blazor.Codecov/CodecovVerificationTests.cs` at 100% coverage.
+  - Every new runtime `.ts` file MUST be registered in `Cropper.Blazor.Tests/vitest.config.ts` and `Cropper.Blazor.Codecov/CodecovVerificationTests.cs` at 100% coverage.
   - Prefer `console.error` over `console.log` when logging unexpected runtime errors.
 - **Non-Blocking Canvas, Micro/Macrotask Safety, Zero-Copy & Cancellation Rules**:
   - **Forbidden**: `canvas.toDataURL(...)` anywhere in `Cropper.Blazor/Cropper/**/*.ts`, and raw `setTimeout(async () => ...)` callbacks (violates `@typescript-eslint/no-misused-promises` and can leak unhandled rejections).
-  - **Microtask / Macrotask / rAF Safety**: Always guard `queueMicrotask(...)`, `image.$ready(...)`, and `requestAnimationFrame(...)` callbacks with instance-identity/liveness checks (`this.state.instances[id] === instance`), wrap background macrotasks in a sync `setTimeout` wrapper with `try/catch` + per-instance timer cleanup in `destroy(id)`, and wrap all `DotNetObjectReference.invokeMethodAsync(...)` event dispatches in `safeInvokeDotNetAsync` (`.catch(...)`) so mid-event Blazor disposal never throws unhandled promise rejections.
+  - **Microtask / Macrotask / rAF Safety**: Always guard `queueMicrotask(...)`, `image.$ready(...)`, and `requestAnimationFrame(...)` callbacks with instance-identity/liveness checks (`this.state.instances.get(id) === instance`), wrap background macrotasks in stateless `scheduleMacrotask(...)` sync wrappers with `try/catch`, and wrap all `DotNetObjectReference.invokeMethodAsync(...)` event dispatches in `safeInvokeDotNetAsync` (`.catch(...)`) so mid-event Blazor disposal never throws unhandled promise rejections.
+  - **TS/C# Lifecycle & v2 Math Guardrails**: Sanitize DOM `Event` payloads with `getSanitizedOriginalEvent(...)` before Blazor interop; use `fromCropperZoomScale`/`toCropperZoomScale` for v2 negative `$zoom`, multiplicative `$scale(x, 1)`/`$scale(1, y)` (`-1m` for flip toggles in Blazor UI), `extractTransformScales` for reflection-preserving rotation, `Math.min(start, end)` for reversed drags, and `isZoomableStaticSelectionTarget` to preserve `zoomable && !dynamic` selections; catch `image.$ready()` rejections, call `unregisterEvents(id)` before re-registering, clean all 5 `CropperRuntimeState` maps in `destroy(id)` even without an instance, and roll back `initCropper` on error. On the C# side, destroy the JS cropper on `IsErrorLoadImage` transition and in `DisposeAsync()` without gating on element ref, clear `CropperState.CropperComponent` on dispose with per-viewer exception isolation, guard `[JSInvokable]` handlers against `IsDisposed`, validate chunk-size/`float.NaN` quality before opening streams/receivers, and enforce `ValidateSelectionIndex` on all `*ByIndex` commands.
   - **Required**: Deliver `HTMLCanvasElement` references via `DotNet.createJSObjectReference(canvas)` to `CroppedCanvasReceiver`, encode/stream bytes via `canvas.toBlob(...)` + `readBlobInChunks(...)` (checking receiver `false` return to call `reader.cancel()`), deliver single-chunk Object URLs in 1 RTT via `CompleteImageTransferWithChunk`, auto-revoke orphaned `blob:` URLs on cancel/error, and wrap all JS→.NET error notifications in safe `try/catch` helpers (`safeInvokeError` / `safeNotifyImageError`).
   - **Revocation Parity**: Both `revokeObjectUrl` and `revokeObjectUrlFromElement` MUST validate `isBlobUrl(...)` (case-insensitive) before calling `URL.revokeObjectURL`.
 - **Event Isolation**:
   - Always include and forward `correlationId` in custom element event serialization so multiple croppers on the same page remain isolated.
 - **Vitest Testing & Visual Studio Test Explorer Visibility**:
-  - Place unit tests in `Cropper.Blazor.Tests/**/*.test.ts` and high-coverage unit tests in `Cropper.Blazor/Cropper/**/*.coverage.test.ts`.
+  - Place all TypeScript unit, stress, and 100% coverage tests (`*.test.ts`, `*.coverage.test.ts`) under `Cropper.Blazor.Tests/Cropper/`, configured by the single `Cropper.Blazor.Tests/vitest.config.ts`, using flat top-level `describe(...)` blocks only (never nested `describe(...)`).
   - Never add Jest or Karma configs; Vitest is the single TypeScript test runner.
-  - All C# and TypeScript tests MUST remain visible and runnable in Visual Studio Test Explorer when `Cropper.Blazor.sln` is opened (`Cropper.Blazor.Tests.esproj` via `Microsoft.VisualStudio.JavaScript.Sdk` + `<JavaScriptTestFramework>Vitest</JavaScriptTestFramework>`). Do not upgrade `vitest`, `@vitest/*`, `jsdom`, `typescript`, or `dts-bundle-generator` major versions without verifying VS Test Explorer discovery, and keep `vitest.coverage.config.ts` / `vitest.config.ts` included in `tsconfig.json` so VS resolves `vitest/config` without `TS2792`.
+  - All C# and TypeScript tests MUST remain visible and runnable in Visual Studio Test Explorer when `Cropper.Blazor.sln` is opened (`Cropper.Blazor.Tests.esproj` via `Microsoft.VisualStudio.JavaScript.Sdk` + `<JavaScriptTestFramework>Vitest</JavaScriptTestFramework>`). Do not upgrade `vitest`, `@vitest/*`, `jsdom`, or `typescript` major versions without verifying VS Test Explorer discovery, and keep `./vitest.config.ts` included in `Cropper.Blazor.Tests/tsconfig.json` so VS resolves `vitest/config` without `TS2792`.
 
 ---
 
@@ -112,7 +113,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 - **Test Hooks, Clean CSS, Namespace Hygiene & E2E Stability**:
   - Remove redundant/unused `using` directives (`IDE0005`) and keep `using` directives sorted (`System.*` first, alphabetical, matching `.editorconfig`).
   - Preserve all existing `data-testid` attributes on demo and example controls.
-  - Move static inline `style="..."` rules in Demo and Examples into scoped `.razor.css` or SCSS files (reserve inline `style=` strictly for runtime-computed values).
+  - Move static inline `style="..."` rules into SCSS under `Client/Styles/` for `Client/` (scoped `.razor.css` is only for standalone `examples/`), reserving inline `style=` strictly for runtime-computed values.
   - Design mobile toolbars (`<= 600px`) to wrap cleanly (`flex-flow: row wrap`) rather than clipping off-screen so headless Linux E2E tests at true `375×812` match desktop behavior reliably.
   - Keep Blazor Server consolidated in `examples/Cropper.Blazor.Server` (multi-TFM `net6.0`–`net11.0`) and MAUI in `examples/Cropper.Blazor.MAUI` (`net11.0`), unified on `Cropper.Blazor.Demo.Shared` with zero template boilerplate (`WeatherForecast`, `Counter`, `FetchData`, `Weather`, `SurveyPrompt`, `Privacy`), `crossorigin="anonymous"` on cross-origin images, `#if NET8_0_OR_GREATER` around `<MudPopoverProvider />`, and `UseHttpsRedirection()` gated to `!env.IsDevelopment()`.
 - **Async-Only JS Interop, Disposal & Render-Path Discipline**:
@@ -126,7 +127,7 @@ This document defines mandatory code style, naming, formatting, documentation, a
 - **Responsive Layouts (Mobile / Tablet / Laptop / PC)**:
   - Every page (`Index`, `Demo`, `About`, `Releases`, `Examples`, `API`, `Migration`, `Footer`) MUST render cleanly with zero horizontal overflow across Mobile (`360–430px`), Tablet (`768px`), Laptop (`1280px`), and Desktop/4K (`1920px+`).
   - Use responsive `clamp(...)` typography with `overflow-wrap: break-word` on large page headings (`.responsive-page-title`, `.responsive-section-title`, `.mud-typography-h3/h4/h5` on `<= 600px`), disable sticky columns (`.docs-sticky-info`) below `960px`, and keep code/command strips constrained with `max-width: 100%; overflow-x: auto`.
-  - **API Tables, TOC Specificity & `<cropper-canvas>` Flex Safety**: Never apply `white-space: nowrap` to `.mud-table-cell .docs-code` (use `white-space: normal; overflow-wrap: anywhere;` so long C# method signatures never overflow across table columns or clip on mobile). Always set `width: 100%` on `<cropper-canvas>` wrapper containers inside flex parents (such as `.docs-section-content-inner`) to prevent Flexbox shrink-wrap collapse to the 200px intrinsic minimum. Override MudBlazor 9 `(0,5,0)` right-side TOC nav-link specificity explicitly so active/hover/focus items stay transparent with a clean primary left accent border instead of flat gray boxes.
+  - **API Tables, TOC Specificity & `<cropper-canvas>` Flex Safety**: Never apply `white-space: nowrap` to `.mud-table-cell .docs-code` — use `min-width: 180px` + `overflow-wrap: break-word` on auto-layout API tables (reserving `overflow-wrap: anywhere` for fixed-layout `.docs-api-methods-table` and `<= 960px` mobile stacked cards so property names never break mid-word). Always set `width: 100%` on `<cropper-canvas>` wrapper containers inside flex parents (such as `.docs-section-content-inner`) to prevent Flexbox shrink-wrap collapse to the 200px intrinsic minimum. Override MudBlazor 9 `(0,5,0)` right-side TOC nav-link specificity explicitly so active/hover/focus items stay transparent with a clean primary left accent border instead of flat gray boxes.
   - **Zero-Copy Object URL First**: Always present 1-line `*ObjectUrlAsync` helpers (`GetCroppedCanvasObjectUrlAsync` / `GetSelectionCanvasObjectUrlByIndexAsync` / `GetCanvasObjectUrlAsync`) or `GetCroppedCanvasObjectUrlInBackgroundAsync` + `using ImageReceiver` as the #1 recommended UI preview pattern before binary streaming (`CopyToAsync` / `GetImageStreamAsync`).
   - **External Helper Script Code Tab Rule**: Whenever a docs example (`Client/Pages/**/Examples/*Example.razor`) invokes an internal JavaScript helper outside `Cropper.Blazor` (such as `Client/wwwroot/helper.js`), its parent `*Page.razor` MUST expose a second `script.js` tab via `Codes="@(new[] { new CodeFile("Cropper.razor", typeof(...Example)), new CodeFile("script.js", typeof(..._Script)) })"` backed by a `*_Script.razor` marker, `*_ScriptCode.html` embedded resource, and matching `Snippets.cs` constant.
   - **Shared & Examples Code Quality**: Enforce the same `.editorconfig` naming (`_camelCase` for `private readonly`, `PascalCase` for mutable `private` fields — including Razor `@code` blocks), 300-line `.razor.cs` split, `IAsyncDisposable` idempotency, `[GeneratedRegex]`, and zero unused `<PackageReference>` discipline across `Client/`, `Cropper.Blazor.Shared/`, and `examples/Cropper.Blazor.Demo.Shared/`.
@@ -144,11 +145,11 @@ Never commit auto-generated build, docs-compiler, webcompiler, webpack, or cover
 ```
 
 Auto-generated files that MUST stay out of commits:
-- `Client/Models/DocStrings.generated.cs`, `Client/Models/Snippets.generated.cs`, `Client/NewFilesToBuild.txt`
+- `Client/Models/ApiDocs.generated.cs`, `Client/Models/DataContract.Sitemap.generated.cs`, `Client/Models/Snippets.generated.cs`, `Client/NewFilesToBuild.txt`
 - `Client/Pages/**/*ExampleCode.html`
 - `Client/Styles/Cropper.Blazor.Client.css`, `Client/Styles/Cropper.Blazor.Client.min.css`
 - `Client/wwwroot/Cropper.Blazor.Client.css`, `Client/wwwroot/Cropper.Blazor.Client.min.css`, `Client/wwwroot/sitemap.xml`
-- `Client/wwwroot/*.min.js` compiled by `excubo.webcompiler` (`helper.min.js`, `jsObjectModule.min.js`, `resizeWindowEventListener.min.js`, `service-worker.min.js`, `service-worker.published.min.js`, `sw-registrator.min.js`)
+- `Client/wwwroot/*.min.js` compiled by `excubo.webcompiler` (`helper.min.js`, `service-worker.min.js`, `service-worker.published.min.js`, `sw-registrator.min.js`)
 - `Cropper.Blazor/wwwroot/cropperJsInterop.min.js`, `*.js.map`, `*.d.ts`, `cropper.min.js`
 - `Cropper.Blazor/coverage/`, `Cropper.Blazor/Cropper/**/*.js`, `Cropper.Blazor/Cropper/**/*.js.map`
 - `bin/`, `obj/`, `node_modules/`

@@ -30,7 +30,7 @@
    - `Client` references **only the single local `Cropper.Blazor` project library** (never simultaneous dual v1/v2 package references).
    - Use `<CropperViewer>` / `cropper-viewer` elements for live previews and selection cards rather than redundant canvas snapshot data URLs.
    - Style custom selections using Cropper.js v2 custom elements (`cropper-selection`, `data-cropper-face`) and Shadow DOM — never dead Cropper.js v1 `.cropper-crop-box .cropper-face` selectors or `cropper.min.css`.
-   - Keep interactive demo components under `Client/Components/Demo/` (`Cropper.Blazor.Client.Components.Demo`), extract complex settings panels into dedicated `.razor` components instead of inline `@code` `RenderFragment` blocks, keep static styles in scoped `.razor.css`/SCSS, avoid `Task.Run` UI debouncing or `async void` in Blazor WASM, and keep `Client/wwwroot/images/` optimized (store multi-MB test fixtures in `Cropper.Blazor.IntegrationTests/TestAssets/`).
+   - Keep interactive demo components under `Client/Components/Demo/` (`Cropper.Blazor.Client.Components.Demo`), extract complex settings panels into dedicated `.razor` components instead of inline `@code` `RenderFragment` blocks, keep static `Client/` styles in SCSS under `Client/Styles/` only (scoped `.razor.css` is only for standalone `examples/`), avoid `Task.Run` UI debouncing or `async void` in Blazor WASM, and keep `Client/wwwroot/images/` optimized (store multi-MB test fixtures in `Cropper.Blazor.IntegrationTests/TestAssets/`).
    - Preserve `data-testid` hooks on interactive demo controls and maintain structured, responsive, accessible MudBlazor layouts across desktop and mobile viewports.
 
 ---
@@ -66,7 +66,7 @@ Every feature or hybrid change MUST satisfy the following gates locally (**do NO
 2. **TypeScript Lint & Formatting**: `npm.cmd run lint` in `Cropper.Blazor/` (0 errors, 0 warnings).
 3. **TypeScript Bundle & Declarations Build**: `npm.cmd run build:debug` (or `build:production`) in `Cropper.Blazor/` producing `wwwroot/cropperJsInterop.min.js` and `.d.ts` files cleanly.
 4. **Vitest Coverage & Unit Suites (100% passing, parallelized)**:
-   - Keep `fileParallelism: true, isolate: true, pool: "forks"` in `vitest.coverage.config.ts` and `vitest.config.ts`, using fake timers instead of real `setTimeout` sleeps.
+   - Keep `fileParallelism: true, isolate: true, pool: "forks"` in `Cropper.Blazor.Tests/vitest.config.ts`, using fake timers instead of real `setTimeout` sleeps.
    - `npm.cmd run coverage` in `Cropper.Blazor/` (all `*.coverage.test.ts` pass at 100% Stmts/Branch/Funcs/Lines).
    - `npm.cmd test` in `Cropper.Blazor/` (runs `Cropper.Blazor.Tests`; all `*.test.ts` pass; all TypeScript tests belong in Vitest).
 5. **C# Unit Tests (100% passing, parallelized; excluding E2E, LintTests, and Codecov)**:

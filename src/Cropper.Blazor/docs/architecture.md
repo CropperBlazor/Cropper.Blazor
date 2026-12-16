@@ -13,7 +13,7 @@ flowchart TD
     subgraph CSharp["Cropper.Blazor C# Library (Cropper.Blazor/)"]
         Core["Components/Core/<br/>CropperComponent (partial) · CropperState"]
         Declarative["Components/Declarative/<br/>CropperDeclarativeElementBase<br/>Cropper*Element (ShouldRender = false)"]
-        Standalone["Components/Elements/<br/>CropperElementBase<br/>CropperCanvas, CropperImage, CropperSelection, CropperShade, CropperViewer"]
+        Standalone["Components/Elements/<br/>CropperElementBase<br/>CropperCanvas, CropperImage, CropperSelection, CropperShade, CropperViewer, CropperHandle, CropperGrid, CropperCrosshair"]
         Receivers["Components/Receivers/<br/>CropperReceiverBase<br/>ImageReceiver (Channel&lt;byte[]&gt;), CroppedCanvasReceiver"]
         Services["Services/<br/>BaseJsInterop, ICropperJsInterop (7 partials), UrlImageInterop"]
         Models["Models/ · Converters/ · Constants/<br/>Options/Elements, Data, Enums"]
@@ -102,7 +102,7 @@ sequenceDiagram
             JS->>Recv: ReceiveImageChunkAsync(chunk)
             Recv-->>JS: true (continue) / false (canceled -> reader.cancel())
         end
-        JS->>Recv: CompleteImageTransferAsync()
+        JS->>Recv: CompleteImageTransfer()
         Recv-->>Blazor: CopyToAsync(destStream) / GetImageStreamAsync()
     end
 ```

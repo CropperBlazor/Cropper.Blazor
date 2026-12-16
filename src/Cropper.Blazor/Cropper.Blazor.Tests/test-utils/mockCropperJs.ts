@@ -37,7 +37,7 @@ export interface MockCropperImage extends HTMLElement {
     (a: number, b: number, c: number, d: number, e: number, f: number) => MockCropperImage
   >;
   $zoom: Mock<(ratio: number, x?: number, y?: number) => MockCropperImage>;
-  $ready: Mock<(callback: () => void) => void>;
+  $ready: Mock<(callback?: () => void) => Promise<HTMLImageElement>>;
 }
 
 export interface MockCropperSelection extends HTMLElement {
@@ -205,12 +205,15 @@ export function patchImage(element: HTMLElement): MockCropperImage {
     return image;
   });
   image.$zoom = vi.fn((ratio: number) => {
-    const next = 1 + ratio;
+    const next = ratio < 0 ? 1 / (1 - ratio) : 1 + ratio;
     transform[0] *= next;
     transform[3] *= next;
     return image;
   });
-  image.$ready = vi.fn((callback: () => void) => callback());
+  image.$ready = vi.fn((callback?: () => void) => {
+    callback?.();
+    return Promise.resolve(image as unknown as HTMLImageElement);
+  });
   assignElementRect(image, { left: 5, top: 6, width: 320, height: 160 });
 
   return image;
@@ -368,6 +371,7 @@ export function createCropperJsMockModule(instances: MockCropperInstance[]) {
     ACTION_NONE: "none",
     ACTION_SCALE: "scale",
     ACTION_SELECT: "select",
+    ACTION_TRANSFORM: "transform",
     CROPPER_SELECTION: "cropper-selection",
     DEFAULT_TEMPLATE:
       "<cropper-canvas><cropper-image></cropper-image><cropper-selection></cropper-selection></cropper-canvas>",
