@@ -5,13 +5,11 @@ using System.Runtime.CompilerServices;
 
 namespace Cropper.Blazor.Extensions
 {
-    static internal class UriExtensions
+    internal static class UriExtensions
     {
-        static internal string GetHostName(this Uri baseUri)
+        internal static string GetHostName(this Uri baseUri)
         {
-            string redundantPath = baseUri.PathAndQuery;
-
-            return baseUri.ToString().Replace(redundantPath, string.Empty);
+            return baseUri.GetLeftPart(UriPartial.Authority);
         }
     }
 }

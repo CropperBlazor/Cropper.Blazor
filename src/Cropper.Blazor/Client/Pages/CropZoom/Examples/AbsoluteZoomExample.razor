@@ -1,16 +1,16 @@
-﻿@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.ZoomEvent;
 @using Cropper.Blazor.Events.CropReadyEvent;
+@using Cropper.Blazor.Events.ZoomEvent;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
             <div class="img-container">
                 <CropperComponent Class="big-img"
-                                  @ref="cropperComponent"
+                                  @ref="CropperComponentRef"
                                   Src="images/dolphin.jpg"
-                                  Options="cropperOptions"
+                                  Options="_cropperOptions"
                                   OnZoomEvent="OnZoomEvent"
                                   OnReadyEvent="OnCropReadyEvent" />
             </div>
@@ -18,11 +18,11 @@
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="ZoomRatio" Label="Zoom Ratio"
+            <MudNumericField Class="mb-2" T="decimal" Value="ZoomRatio" ValueChanged="OnZoomRatioChangedAsync" Label="Zoom Ratio"
                              Format="N4" Variant="Variant.Text" Step=".1M" Min="0" />
-            <MudNumericField Class="mb-2" @bind-Value="PivotX" Label="PivotX"
+            <MudNumericField Class="mb-2" T="decimal" Value="PivotX" ValueChanged="OnPivotXChangedAsync" Label="PivotX"
                              Format="N4" Variant="Variant.Text" Step=".1M" />
-            <MudNumericField Class="mb-2" @bind-Value="PivotY" Label="PivotY"
+            <MudNumericField Class="mb-2" T="decimal" Value="PivotY" ValueChanged="OnPivotYChangedAsync" Label="PivotY"
                              Format="N4" Variant="Variant.Text" Step=".1M" />
 
             <MudNumericField Class="mb-2" @bind-Value="OldRatio" Label="Old Ratio" Format="N4"
@@ -34,64 +34,63 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef = null!;
 
     // Setting up initial dimensions of crop area
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         AspectRatio = 1m,
-        ViewMode = ViewMode.Vm0
     };
 
-    decimal _zoomRatio;
-    decimal _pivotX;
-    decimal _pivotY;
+    private decimal ZoomRatio;
+    private decimal PivotX;
+    private decimal PivotY;
 
-    public async void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
+    public void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
     {
-        await InvokeAsync(async () =>
+        _ = InvokeAsync(async () =>
         {
-            ImageData imageData = await cropperComponent!.GetImageDataAsync();
-            decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
-            OldRatio = initZoomRatio;
+            ImageData imageData = await CropperComponentRef!.GetImageDataAsync();
 
-            ContainerData containerData = await cropperComponent!.GetContainerDataAsync();
-            // Zoom to 50% from the center of the container.
+            if (imageData.NaturalWidth > 0)
+            {
+                decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+                OldRatio = initZoomRatio;
+            }
+
+            ContainerData containerData = await CropperComponentRef!.GetContainerDataAsync();
+            // Zoom to 50% from the center of the container without intermediate ZoomToAsync(0, ...) calls.
             PivotX = containerData.Width / 2;
             PivotY = containerData.Height / 2;
-            ZoomRatio = 0.5m;
+            await OnZoomRatioChangedAsync(0.5m);
             StateHasChanged();
         });
     }
 
-    private decimal ZoomRatio
+    private async Task OnZoomRatioChangedAsync(decimal value)
     {
-        get => _zoomRatio;
-        set
+        ZoomRatio = value;
+        if (CropperComponentRef is not null)
         {
-            _zoomRatio = value;
-            cropperComponent?.ZoomTo(value, PivotX, PivotY);
+            await CropperComponentRef.ZoomToAsync(value, PivotX, PivotY);
         }
     }
 
-    private decimal PivotX
+    private async Task OnPivotXChangedAsync(decimal value)
     {
-        get => _pivotX;
-        set
+        PivotX = value;
+        if (CropperComponentRef is not null)
         {
-            _pivotX = value;
-            cropperComponent?.ZoomTo(ZoomRatio, value, PivotY);
+            await CropperComponentRef.ZoomToAsync(ZoomRatio, value, PivotY);
         }
     }
 
-
-    private decimal PivotY
+    private async Task OnPivotYChangedAsync(decimal value)
     {
-        get => _pivotY;
-        set
+        PivotY = value;
+        if (CropperComponentRef is not null)
         {
-            _pivotY = value;
-            cropperComponent?.ZoomTo(ZoomRatio, PivotX, value);
+            await CropperComponentRef.ZoomToAsync(ZoomRatio, PivotX, value);
         }
     }
 
@@ -99,9 +98,9 @@
 
     private decimal? CurrentRatio { get; set; }
 
-    public async void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
+    public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
     {
-        await InvokeAsync(() =>
+        _ = InvokeAsync(() =>
         {
             if (zoomJSEvent.Detail is not null)
             {

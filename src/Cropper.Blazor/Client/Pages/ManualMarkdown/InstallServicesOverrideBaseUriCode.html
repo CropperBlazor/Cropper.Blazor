@@ -1,0 +1,15 @@
+<div class="mud-codeblock">
+	<div class="csharp">
+		<pre>
+<span class="keyword">using</span> Cropper.Blazor.Extensions;
+<span class="keyword">using</span> Cropper.Blazor.ModuleOptions;
+
+<span class="comment">// Resolve cropperJsInterop.min.js relative to NavigationManager.BaseUri (e.g. IIS virtual subdirectories)</span>
+<span class="local-var">builder</span>.Services.<span class="function">AddCropper</span>(<span class="keyword">new</span> <span class="class">CropperJsInteropOptions</span>()
+{
+	IsActiveBaseUri = <span class="sharp-variable">true</span>
+});
+</pre>
+	</div>
+</div>
+

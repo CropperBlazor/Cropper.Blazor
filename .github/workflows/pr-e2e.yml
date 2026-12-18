@@ -1,0 +1,99 @@
+---
+name: PR Optional - Selenium E2E Tests
+
+concurrency:
+  group: pr-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches-ignore:
+      - master
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  check-run:
+    permissions:
+      contents: read
+      actions: read
+    name: Check E2E execution
+    uses: ./.github/workflows/pr-e2e-gate.yml
+    with:
+      workflow-file: pr-e2e.yml
+      job-prefix: "Selenium E2E ("
+      checkbox-label: "Run Selenium E2E tests"
+
+  e2e-tests:
+    needs: check-run
+    permissions:
+      contents: read
+    name: Selenium E2E (${{ matrix.suite }})
+    if: needs.check-run.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - suite: DocsPageTests-Examples
+            filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_
+          - suite: DocsPageTests-Api
+            filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_
+          - suite: CropperDemoTests
+            filter: FullyQualifiedName~CropperDemoTests
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 11 and NuGet cache
+        uses: ./.github/actions/setup-dotnet-cached
+
+      - name: Setup Node.js and build Cropper.Blazor npm assets
+        uses: ./.github/actions/setup-node-and-install
+        with:
+          build-debug: 'true'
+
+      - name: Restore Server & IntegrationTests
+        run: |
+          dotnet restore Server/Cropper.Blazor.Server.csproj
+          dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+        working-directory: src/Cropper.Blazor
+
+      - name: Restore dotnet tool
+        run: dotnet tool restore
+        working-directory: src/Cropper.Blazor/Client
+
+      - name: Build Server & IntegrationTests once
+        run: |
+          dotnet build Server/Cropper.Blazor.Server.csproj -c Debug -f net11.0 --no-restore
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+        working-directory: src/Cropper.Blazor
+
+      - name: Run Selenium E2E shard (${{ matrix.suite }})
+        env:
+          CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
+          CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS: "15"
+          TEST_FILTER: ${{ matrix.filter }}
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --no-build
+          --filter "$TEST_FILTER"
+          --blame-hang-timeout 5m
+          --verbosity normal
+          -- xUnit.MaxParallelThreads=2
+
+      - name: Upload Selenium failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: selenium-diagnostics-${{ matrix.suite }}
+          path: src/Cropper.Blazor/TestResults/Selenium
+          if-no-files-found: ignore

@@ -1,0 +1,45 @@
+{
+  "project": "Cropper.Blazor",
+  "specKitVersion": "2.0",
+  "supportedModes": [
+    "feature-per-feature",
+    "hybrid"
+  ],
+  "defaultMode": "feature-per-feature",
+  "paths": {
+    "constitution": ".specify/memory/constitution.md",
+    "codeStyle": ".specify/memory/code-style.md",
+    "architecture": ".specify/memory/architecture.md",
+    "testingRunbook": ".specify/memory/testing-and-verification.md",
+    "templates": ".specify/templates",
+    "scripts": ".specify/scripts/powershell",
+    "specsRoot": "specs",
+    "hybridRoot": "specs/hybrid",
+    "featureState": ".specify/feature.json",
+    "docsRoot": "docs",
+    "migrationGuide": "docs/migration-v1-to-v2.md"
+  },
+  "verification": {
+    "excludeE2E": true,
+    "excludeNativeLinters": true,
+    "excludeCodecov": true,
+    "excludedProjects": [
+      "Cropper.Blazor.IntegrationTests",
+      "Cropper.Blazor.LintTests",
+      "Cropper.Blazor.Codecov"
+    ],
+    "requireUnitTestsPassRate": "100%",
+    "cleanGeneratedBeforePush": ".specify/scripts/powershell/clean-generated.ps1",
+    "requireDocsUpdateOnNewFeatures": true,
+    "requireMigrationGuideUpdateOnBreakingChanges": true,
+    "script": ".specify/scripts/powershell/verify-feature.ps1",
+    "steps": [
+      "npm.cmd run lint (in Cropper.Blazor)",
+      "npm.cmd run build:debug (in Cropper.Blazor)",
+      "npm.cmd run coverage (in Cropper.Blazor)",
+      "npm.cmd test (in Cropper.Blazor -> Cropper.Blazor.Tests)",
+      "dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj",
+      "dotnet build Client/Cropper.Blazor.Client.csproj"
+    ]
+  }
+}

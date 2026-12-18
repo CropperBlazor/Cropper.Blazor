@@ -1,16 +1,16 @@
-﻿@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.ZoomEvent;
 @using Cropper.Blazor.Events.CropReadyEvent;
+@using Cropper.Blazor.Events.ZoomEvent;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
             <div class="img-container">
                 <CropperComponent Class="big-img"
-                                  @ref="cropperComponent"
+                                  @ref="CropperComponentRef"
                                   Src="images/Rivne.jpg"
-                                  Options="cropperOptions"
+                                  Options="_cropperOptions"
                                   OnZoomEvent="OnZoomEvent"
                                   OnReadyEvent="OnCropReadyEvent" />
             </div>
@@ -18,7 +18,7 @@
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="ZoomRatio" Label="Zoom Ratio"
+            <MudNumericField Class="mb-2" T="decimal" Value="ZoomRatio" ValueChanged="OnZoomRatioChangedAsync" Label="Zoom Ratio"
                              Format="N4" Variant="Variant.Text" Step=".1M" />
 
             <MudNumericField Class="mb-2" @bind-Value="OldRatio" Label="Old Ratio" Format="N4"
@@ -30,36 +30,38 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef = null!;
 
     // Setting up initial dimensions of crop area
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         AspectRatio = 1m,
-        ViewMode = ViewMode.Vm3
     };
 
-    decimal _zoomRatio;
+    private decimal ZoomRatio;
 
-    public async void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
+    public void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
     {
-        await InvokeAsync(async () =>
+        _ = InvokeAsync(async () =>
         {
-            ImageData imageData = await cropperComponent!.GetImageDataAsync();
-            decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+            ImageData imageData = await CropperComponentRef!.GetImageDataAsync();
 
-            _zoomRatio = initZoomRatio;
-            StateHasChanged();
+            if (imageData.NaturalWidth > 0)
+            {
+                decimal initZoomRatio = imageData.Width / imageData.NaturalWidth;
+
+                ZoomRatio = initZoomRatio;
+                StateHasChanged();
+            }
         });
     }
 
-    private decimal ZoomRatio
+    private async Task OnZoomRatioChangedAsync(decimal value)
     {
-        get => _zoomRatio;
-        set
+        ZoomRatio = value;
+        if (CropperComponentRef is not null)
         {
-            _zoomRatio = value;
-            cropperComponent?.Zoom(value);
+            await CropperComponentRef.ZoomAsync(value);
         }
     }
 
@@ -67,9 +69,9 @@
 
     private decimal? CurrentRatio { get; set; }
 
-    public async void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
+    public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
     {
-        await InvokeAsync(() =>
+        _ = InvokeAsync(() =>
         {
             if (zoomJSEvent.Detail is not null)
             {

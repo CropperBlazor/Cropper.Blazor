@@ -6,11 +6,13 @@ namespace Cropper.Blazor.Extensions
     /// <summary>
     /// Class for decoding data URLs.
     /// </summary>
-    public static class DataUrlDecoder
+    public static partial class DataUrlDecoder
     {
         // lang=regex
         private const string DataUrlPattern = @"data:(?<type>.+?),(?<data>.+)";
+#pragma warning disable SYSLIB1045 // Use GeneratedRegexAttribute — compiled Regex avoids source-generated engine branches in coverage instrumentation
         private static readonly Regex DataUrlRegex = new(DataUrlPattern, RegexOptions.Compiled);
+#pragma warning restore SYSLIB1045
 
         /// <summary>
         /// Decodes a data url into a Base64 image data and outs the media type.

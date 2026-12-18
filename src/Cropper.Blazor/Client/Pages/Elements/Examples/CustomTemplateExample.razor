@@ -1,0 +1,56 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="template-example-container">
+    <div class="template-cropper-host">
+        <CropperComponent Class="template-cropper-img"
+                          Src="images/Mushrooms.jpg"
+                          Options="_options" />
+    </div>
+</div>
+
+<style>
+    .template-example-container {
+        width: 100%;
+    }
+
+    .template-cropper-host {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .template-cropper-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+</style>
+
+@code {
+    private const string CustomTemplate =
+        """
+        <cropper-canvas background theme-color="#10b981">
+            <cropper-image rotatable scalable skewable translatable initial-fit="contain"></cropper-image>
+            <cropper-shade hidden theme-color="rgba(15, 23, 42, 0.55)"></cropper-shade>
+            <cropper-handle action="select" plain></cropper-handle>
+            <cropper-selection initial-coverage="0.6" movable resizable outlined theme-color="#10b981">
+                <cropper-grid role="grid" rows="5" columns="5" bordered covered theme-color="rgba(245, 158, 11, 0.75)"></cropper-grid>
+                <cropper-crosshair centered theme-color="#f59e0b"></cropper-crosshair>
+                <cropper-handle action="move" theme-color="rgba(16, 185, 129, 0.25)"></cropper-handle>
+                <cropper-handle action="n-resize" theme-color="#10b981"></cropper-handle>
+                <cropper-handle action="e-resize" theme-color="#10b981"></cropper-handle>
+                <cropper-handle action="s-resize" theme-color="#10b981"></cropper-handle>
+                <cropper-handle action="w-resize" theme-color="#10b981"></cropper-handle>
+                <cropper-handle action="ne-resize" theme-color="#f59e0b"></cropper-handle>
+                <cropper-handle action="nw-resize" theme-color="#f59e0b"></cropper-handle>
+                <cropper-handle action="se-resize" theme-color="#f59e0b"></cropper-handle>
+                <cropper-handle action="sw-resize" theme-color="#f59e0b"></cropper-handle>
+            </cropper-selection>
+        </cropper-canvas>
+        """;
+
+    private readonly Options _options = new()
+    {
+        Template = CustomTemplate
+    };
+}
+

@@ -1,5 +1,9 @@
-﻿@page "/examples/aspectratio"
+@page "/examples/aspectratio"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Pages.AspectRatio.Examples
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Aspect Ratio - Cropper.Blazor"
            Overview="An aspect ratio is a proportional relationship between an image's width and height."
@@ -43,11 +47,11 @@
         <DocsPageSection>
             <SectionHeader Title="Basic setup">
                 <Description>
-                    You can use <CodeInline>AspectRatio</CodeInline> decimal field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property to define the <b>fixed</b> aspect ratio of the crop box.
+                    You can use <CodeInline>@nameof(Options.AspectRatio)</CodeInline> decimal field in the
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline> property to define the <b>fixed</b> aspect ratio of the crop box.
                     <br><br>
-                    To enable <b>free</b> aspect ratio setting <CodeInline>AspectRatio</CodeInline>
-                    propety to <CodeInline>0</CodeInline>.
+                    To enable <b>free</b> aspect ratio setting <CodeInline>@nameof(Options.AspectRatio)</CodeInline>
+                    property to <CodeInline>0</CodeInline>.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         Note: By default, the crop box has a <b>free ratio</b>.
@@ -63,7 +67,7 @@
             <SectionHeader Title="Change aspect ratio">
                 <Description>
                     You can change the aspect ratio of initialized cropper with the
-                    <CodeInline Class="docs-code-warning">SetAspectRatio</CodeInline> method.
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetAspectRatioAsync)</CodeInline> method.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(ChangeAspectRatioExample)">
@@ -74,14 +78,14 @@
         <DocsPageSection>
             <SectionHeader Title="Initial aspect ratio">
                 <Description>
-                    Use <CodeInline>InitialAspectRatio</CodeInline> in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> cropper component property
+                    Use <CodeInline>@nameof(Options.InitialAspectRatio)</CodeInline> in the
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline> cropper component property
                     to define the initial aspect ratio of the crop box.
                     <br><br>
                     By default, it is the same as the aspect ratio of the canvas (image wrapper).
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Only available when the <CodeInline>AspectRatio</CodeInline>
+                        Only available when the <CodeInline>@nameof(Options.AspectRatio)</CodeInline>
                         option is set to <CodeInline>0</CodeInline> (free ratio).
                     </MudAlert>
                 </Description>
@@ -95,13 +99,13 @@
         <DocsPageSection>
             <SectionHeader Title="Min & Max aspect ratio">
                 <Description>
-                    You can use the <CodeInline Class="docs-code-tertiary">CropMoveEvent</CodeInline>
+                    You can use the <CodeInline Class="docs-code-tertiary">@nameof(Cropper.Blazor.Events.CropMoveEvent.CropMoveEvent)</CodeInline>
                     to create a minimum and/or maximum limit for aspect ratio of the crop box.
-                    <CodeInline Tag="true">CropperComponent</CodeInline> has a corresponding
-                    <CodeInline>OnCropMoveEvent</CodeInline> shortcut.
+                    <CodeInline Tag="true">@nameof(CropperComponent)</CodeInline> has a corresponding
+                    <CodeInline>@nameof(CropperComponent.OnCropMoveEvent)</CodeInline> shortcut.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Only available when the <CodeInline>AspectRatio</CodeInline>
+                        Only available when the <CodeInline>@nameof(Options.AspectRatio)</CodeInline>
                         option is set to <CodeInline>0</CodeInline> (free ratio).
                     </MudAlert>
                 </Description>

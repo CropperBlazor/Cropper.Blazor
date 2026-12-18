@@ -4,6 +4,11 @@ namespace Cropper.Blazor.Client.Shared
 {
     public partial class SeoHeader
     {
+        private const string ProductionOrigin = "https://cropperblazor.github.io/";
+
+        [Inject]
+        private NavigationManager NavigationManager { get; set; } = null!;
+
         [Parameter]
         public IEnumerable<string> Keywords { get; set; } = [];
 
@@ -12,6 +17,18 @@ namespace Cropper.Blazor.Client.Shared
 
         [Parameter]
         public string? Title { get; set; }
+
+        private string GetCanonicalUrl()
+        {
+            string relativePath = NavigationManager
+                .ToBaseRelativePath(NavigationManager.Uri)
+                .Split(['?', '#'], 2)[0]
+                .TrimStart('/');
+
+            return string.IsNullOrEmpty(relativePath)
+                ? ProductionOrigin
+                : $"{ProductionOrigin}{relativePath}";
+        }
 
         private string GetKeywords()
         {
@@ -25,6 +42,7 @@ namespace Cropper.Blazor.Client.Shared
                 "crop-image",
                 "cropperjs",
                 "Cropper.js",
+                "Cropper.js v2",
                 "Blazor Components",
                 "Blazor Library",
                 "Blazor Cropper",
@@ -33,7 +51,6 @@ namespace Cropper.Blazor.Client.Shared
                 "Crop",
                 "Resize",
                 "image-cropper",
-                "crop-image",
                 "csharp",
                 "blazor-cropper",
                 ".net",
@@ -48,7 +65,6 @@ namespace Cropper.Blazor.Client.Shared
                 "photo cropper",
                 "cropper-element",
                 "avatar cropper",
-                "photo cropper",
                 "image cropper",
                 "resize image",
                 "photo resizer",
@@ -56,7 +72,6 @@ namespace Cropper.Blazor.Client.Shared
                 "blazor free image cropper",
                 "blazor photo cropper",
                 "blazor avatar cropper",
-                "blazor photo cropper",
                 "blazor image cropper",
                 "blazor resize image",
                 "blazor photo resizer",
@@ -68,7 +83,7 @@ namespace Cropper.Blazor.Client.Shared
                 .. Keywords
             ];
 
-            return string.Join(", ", keywords);
+            return string.Join(", ", keywords.Distinct(StringComparer.OrdinalIgnoreCase));
         }
 
         private string GetSubTitle()

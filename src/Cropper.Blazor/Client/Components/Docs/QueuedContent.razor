@@ -2,20 +2,30 @@
 @implements IDisposable
 @inject IRenderQueueService RenderQueue
 
-@if (_showContent || RenderImmediately)
+@if (ShowContent || RenderImmediately)
 {
     @ChildContent
+}
+else
+{
+    <MudPaper Outlined="true" Class="pa-5 my-4" aria-busy="true">
+        <MudStack Spacing="2">
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="35%" Height="28px" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="75%" Height="18px" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="100%" Height="220px" />
+        </MudStack>
+    </MudPaper>
 }
 
 @code {
 
-    [Parameter] public RenderFragment ChildContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public bool RenderImmediately { get; set; }
 
-    private bool _showContent = false;
-    private bool _disposed = false;
-    public event Action<QueuedContent> Rendered;
-    public event Action<QueuedContent> Disposed;
+    private bool ShowContent = false;
+    private bool DisposedState = false;
+    public event Action<QueuedContent>? Rendered;
+    public event Action<QueuedContent>? Disposed;
 
     protected override void OnInitialized()
     {
@@ -27,9 +37,9 @@
     protected override void OnAfterRender(bool firstRender)
     {
         base.OnAfterRender(firstRender);
-        if (_disposed)
+        if (DisposedState)
             return;
-        if (_showContent && Rendered != null)
+        if (ShowContent && Rendered != null)
         {
             Rendered?.Invoke(this);
             Rendered = null;
@@ -38,21 +48,22 @@
 
     public void Render()
     {
-        if (_disposed)
+        if (DisposedState)
             return;
-        _showContent = true;
+        ShowContent = true;
         InvokeAsync(StateHasChanged);
     }
 
-    public bool IsDisposed => _disposed;
-    public bool IsRendered => _showContent;
+    public bool IsDisposed => DisposedState;
+    public bool IsRendered => ShowContent;
 
     public void Dispose()
     {
-        _disposed = true;
+        DisposedState = true;
         Rendered = null;
-        if (!_showContent)
+        if (!ShowContent)
             Disposed?.Invoke(this);
         Disposed = null;
+        GC.SuppressFinalize(this);
     }
 }

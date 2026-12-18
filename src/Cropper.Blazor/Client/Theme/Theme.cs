@@ -96,18 +96,19 @@ public class Theme
         {
             FontSize = "3rem",
             FontWeight = "600",
-            LineHeight = "1.8",
+            LineHeight = "1.3",
         },
         H4 = new H4Typography()
         {
             FontSize = "2.125rem",
             FontWeight = "700",
+            LineHeight = "1.35",
         },
         H5 = new H5Typography()
         {
             FontSize = "1.8rem",
             FontWeight = "700",
-            LineHeight = "2",
+            LineHeight = "1.4",
         },
         H6 = new H6Typography()
         {

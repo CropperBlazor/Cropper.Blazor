@@ -26,6 +26,16 @@
 - [ ] Includes breaking changes
 - [ ] Version bumped
 
+## CI Options
+
+<!--
+  Check a box below to opt into optional Selenium E2E runs on this PR.
+  Unchecking a box cancels any in-progress run for that workflow.
+-->
+
+- [ ] Run Selenium E2E tests (`Cropper.Blazor.IntegrationTests`) in CI
+- [ ] Run Examples E2E tests (`ExamplesDemoE2ETests`) in CI
+
 ## Visuals
 
 <!-- OPTIONAL

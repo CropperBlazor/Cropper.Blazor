@@ -6,7 +6,9 @@
                    Size="Size.Medium"
                    Color="Color.Secondary"
                    Class="copy-code-button"
-    @onclick="CopyTextToClipboard" />
+                   aria-label="Copy code to clipboard"
+                   data-testid="copy-code-button"
+                   @onclick="CopyTextToClipboard" />
 </div>
 
 @code {
@@ -14,7 +16,7 @@
     public string SourceClassName { get; set; } = string.Empty;
 
     [Parameter]
-    public RenderFragment CodeComponent { get; set; }
+    public RenderFragment? CodeComponent { get; set; }
 
     [Parameter]
     public EventCallback<MouseEventArgs> CopyTextToClipboard { get; set; }

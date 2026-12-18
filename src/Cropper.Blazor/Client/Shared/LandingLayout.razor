@@ -5,9 +5,9 @@
     <MudAppBar Class="landing-appbar" Elevation="25">
         <Appbar DrawerToggleCallback="ToggleDrawer" />
     </MudAppBar>
-    <MudDrawer @bind-Open="@_drawerOpen" Variant="@DrawerVariant.Temporary" Elevation="25">
+    <MudDrawer @bind-Open="@DrawerOpen" Variant="@DrawerVariant.Temporary" Elevation="25">
         <MudToolBar Class="docs-gray-bg pa-2">
-            <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" />
+            <MudIconButton Icon="@Icons.Material.Rounded.Close" Color="Color.Inherit" OnClick="ToggleDrawer" aria-label="Close navigation menu" />
             <MudSpacer />
             <AppbarButtons />
         </MudToolBar>
@@ -16,17 +16,20 @@
             <MudNavLink Href="demo" Icon="@Icons.Material.Filled.Crop">Demo</MudNavLink>
             <MudNavLink Href="examples/cropperusage" Icon="@Icons.Material.Filled.AutoStories">Examples</MudNavLink>
             <MudNavLink Href="api" Icon="@Icons.Material.Filled.Api">Api</MudNavLink>
+            <MudNavLink Href="migration" Icon="@Icons.Material.Filled.Upgrade">Migration Guide</MudNavLink>
             <MudNavLink Href="about" Icon="@Icons.Material.Filled.ContactSupport">About</MudNavLink>
             <MudNavLink Href="releases" Icon="@Icons.Material.Filled.NewReleases">Releases</MudNavLink>
         </MudNavMenu>
     </MudDrawer>
     <MudMainContent>
-        @Body
+        <main>
+            @Body
+        </main>
         <MudContainer MaxWidth="MaxWidth.Large">
             <Footer Class="mud-text-secondary pb-8 mt-16" />
         </MudContainer>
         <MudScrollToTop TopOffset="400" Style="z-index:2000;">
-            <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" />
+            <MudFab StartIcon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" aria-label="Scroll to top" />
         </MudScrollToTop>
     </MudMainContent>
 </MudLayout>

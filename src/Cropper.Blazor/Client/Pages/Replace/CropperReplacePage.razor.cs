@@ -1,4 +1,4 @@
-﻿using Cropper.Blazor.Client.Components.Docs;
+using Cropper.Blazor.Client.Components.Docs;
 using Cropper.Blazor.Client.Pages.Replace.Examples;
 using Microsoft.AspNetCore.Components;
 
@@ -10,24 +10,14 @@ namespace Cropper.Blazor.Client.Pages.Replace
 
         private RenderFragment ReplaceActiveRenderFragment => builder =>
         {
-            if (ActiveReplaceActive.ActiveCode == nameof(BasicReplaceImageWithNewSizeExample))
+            if (ActiveReplaceActive.ActiveCode == nameof(BasicReplaceImageExample))
             {
-                builder.OpenComponent<BasicReplaceImageWithNewSizeExample>(1);
+                builder.OpenComponent<BasicReplaceImageExample>(1);
                 builder.CloseComponent();
             }
-            else if (ActiveReplaceActive.ActiveCode == nameof(BasicReplaceImageWithSameSizeExample))
+            else if (ActiveReplaceActive.ActiveCode == nameof(BasicInputReplaceImageExample))
             {
-                builder.OpenComponent<BasicReplaceImageWithSameSizeExample>(1);
-                builder.CloseComponent();
-            }
-            else if (ActiveReplaceActive.ActiveCode == nameof(BasicInputReplaceImageWithNewSizeExample))
-            {
-                builder.OpenComponent<BasicInputReplaceImageWithNewSizeExample>(1);
-                builder.CloseComponent();
-            }
-            else if (ActiveReplaceActive.ActiveCode == nameof(BasicInputReplaceImageWithSameSizeExample))
-            {
-                builder.OpenComponent<BasicInputReplaceImageWithSameSizeExample>(1);
+                builder.OpenComponent<BasicInputReplaceImageExample>(1);
                 builder.CloseComponent();
             }
             else

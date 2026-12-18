@@ -6,6 +6,7 @@ public enum BasePage
     Demo,
     Examples,
     Api,
+    Migration,
     About,
     Releases,
     Home

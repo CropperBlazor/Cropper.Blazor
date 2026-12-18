@@ -1,0 +1,35 @@
+---
+name: Setup .NET with NuGet cache
+description: Sets up requested .NET SDK version(s) and caches ~/.nuget/packages.
+
+inputs:
+  dotnet-version:
+    description: ".NET SDK version(s) to install (newline-separated)"
+    required: false
+    default: '11.0.x'
+  cache-key-files:
+    description: "Glob pattern passed to hashFiles() for the NuGet cache key (Directory.Packages.props is always included)"
+    required: false
+    default: 'src/Cropper.Blazor/**/*.csproj'
+  cache-prefix:
+    description: "Prefix segment for the NuGet cache key"
+    required: false
+    default: 'nuget'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v5
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-${{ inputs.cache-prefix }}-${{ hashFiles(inputs.cache-key-files, 'src/Cropper.Blazor/Directory.Packages.props') }}
+        restore-keys: |
+          ${{ runner.os }}-${{ inputs.cache-prefix }}-
+          ${{ runner.os }}-nuget-
+

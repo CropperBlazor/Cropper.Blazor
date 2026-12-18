@@ -1,0 +1,37 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+@code {
+    private CropperComponent? CropperComponentRef = null;
+    private InputFile? InputFileRef = null;
+    private string Src = string.Empty;
+
+    private async Task ImportOrReplaceAsync(InputFileChangeEventArgs args)
+    {
+        // Zero-copy background file import (0 image bytes transferred across WASM or Blazor Server SignalR)
+        string newUrl = await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(
+            InputFileRef!.Element!.Value);
+
+        // Zero-copy background in-place replacement (opt-in revokePreviousBlobUrl: true; defaults to false for v1 consistency)
+        Src = await CropperComponentRef!.ReplaceFromInputElementAsync(
+            InputFileRef.Element.Value,
+            revokePreviousBlobUrl: true);
+
+        // Chunked background replacement from IBrowserFile or any .NET Stream (auto 30 KB SignalR budget on Blazor Server)
+        using ImageReceiver streamReceiver = await CropperComponentRef.ReplaceInBackgroundAsync(
+            args.File,
+            maxAllowedSize: args.File.Size,
+            revokePreviousBlobUrl: true);
+        Src = await streamReceiver.GetObjectUrlAsync();
+        _ = newUrl;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        GC.SuppressFinalize(this);
+    }
+}

@@ -6,31 +6,91 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 100
     groups:
       dotnet:
         patterns:
           - "*"
-    reviewers:
+    assignees:
       - MaxymGorn
       - ColdForeign
+
+  - package-ecosystem: "nuget"
+    directory: "/examples"
+    target-branch: "dev"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 100
+    groups:
+      dotnet-examples:
+        patterns:
+          - "*"
+    assignees:
+      - MaxymGorn
+      - ColdForeign
+
+  - package-ecosystem: "npm"
+    directory: "/src/Cropper.Blazor/Cropper.Blazor"
+    target-branch: "dev"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 100
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-library:
+        patterns:
+          - "*"
+    assignees:
+      - MaxymGorn
+      - ColdForeign
+
+  - package-ecosystem: "npm"
+    directory: "/src/Cropper.Blazor/Cropper.Blazor.Tests"
+    target-branch: "dev"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 100
+    ignore:
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "jsdom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-tests:
+        patterns:
+          - "*"
     assignees:
       - MaxymGorn
       - ColdForeign
 
   - package-ecosystem: github-actions
-    directory: "/.github"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     target-branch: "dev"
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 100
     groups:
       actions:
         patterns:
           - "*"
-    reviewers:
-      - MaxymGorn
-      - ColdForeign
     assignees:
       - MaxymGorn
       - ColdForeign

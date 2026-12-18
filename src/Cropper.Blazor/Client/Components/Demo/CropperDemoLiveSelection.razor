@@ -1,0 +1,43 @@
+@using Cropper.Blazor.Components
+<MudPaper Class="pa-3 d-flex flex-column gap-3 live-selection-card" Elevation="0" Outlined="true">
+    <div>
+        <div class="d-flex align-center justify-space-between flex-wrap gap-1 mb-1">
+            <MudText Typo="Typo.subtitle1">Live selection</MudText>
+            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Live viewer</MudChip>
+        </div>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary mb-2 d-block">
+            Synchronized <code class="live-selection-tag">&lt;CropperViewer&gt;</code> previews and real-time crop telemetry.
+        </MudText>
+
+        <div class="live-preview-tray pa-2 mb-3">
+            <div class="d-flex flex-row flex-wrap justify-center align-center gap-1" data-testid="live-selection-preview-list">
+                <CropperViewer CropperState="CropperState" Class="img-preview preview-lg studio-preview-lg" ActiveSelectionVersion="ActiveSelectionVersion" />
+                <div class="d-flex flex-row flex-wrap justify-center gap-1">
+                    <CropperViewer CropperState="CropperState" Class="img-preview preview-md studio-preview-md" ActiveSelectionVersion="ActiveSelectionVersion" />
+                    <div class="d-flex flex-column flex-wrap align-center gap-1">
+                        <CropperViewer CropperState="CropperState" Class="img-preview preview-sm studio-preview-sm" ActiveSelectionVersion="ActiveSelectionVersion" />
+                        <CropperViewer CropperState="CropperState" Class="img-preview preview-xs studio-preview-xs" ActiveSelectionVersion="ActiveSelectionVersion" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <MudText Typo="Typo.overline" Class="mud-text-secondary mb-1 d-block">Selection coordinates</MudText>
+        <div class="docs-data" data-testid="live-selection-data">
+            <CropperDataPreview @ref="CropperDataPreview"></CropperDataPreview>
+        </div>
+    </div>
+
+    <div>
+        <MudDivider Class="my-2" />
+        <MudText Typo="Typo.overline" Class="mud-text-secondary mb-2 d-block">Related images</MudText>
+        <div class="d-flex flex-row flex-wrap gap-2" data-testid="related-images-section">
+            @foreach (string relatedImageSource in RelatedImageSources)
+            {
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="pa-1 related-image-btn" OnClick="@(() => RelatedImageSelected.InvokeAsync(relatedImageSource))" data-testid="related-image-button">
+                    <MudImage Src="@relatedImageSource" Alt="Related cropper demo image" Width="76" Height="48" ObjectFit="ObjectFit.Cover" />
+                </MudButton>
+            }
+        </div>
+    </div>
+</MudPaper>

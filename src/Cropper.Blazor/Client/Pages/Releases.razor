@@ -1,4 +1,4 @@
-﻿@page "/releases"
+@page "/releases"
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 0.8)]
 
 @using System.Globalization
@@ -16,59 +16,124 @@
             })" />
 
 <DocsPage DisplayFooter="true">
-    <DocsPageHeader DocsPageHeaderClass="mt-8 mb-12">
+    <DocsPageHeader DocsPageHeaderClass="mt-6 mb-6">
         <SpecialHeaderContent>
-            <MudText Typo="Typo.h3" Class="mb-0" GutterBottom="true">
-                Releases
-            </MudText>
-            <MudLink Href="https://github.com/CropperBlazor/Cropper.Blazor/releases"
-                     Class="pl-1"
-                     UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })"
-                     Target="_blank">
-                Look at GitHub
-            </MudLink>
+            <div class="releases-header-bar">
+                <div class="releases-header-copy">
+                    <MudText Typo="Typo.h3" HtmlTag="h1" Class="mb-1 responsive-page-title" GutterBottom="false">
+                        Releases
+                    </MudText>
+                    <MudText Typo="Typo.subtitle1" Class="mud-text-secondary">
+                        Version history, changelogs, and release notes for Cropper.Blazor.
+                    </MudText>
+                </div>
+                <div class="releases-header-actions">
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Custom.Brands.GitHub"
+                               Href="https://github.com/CropperBlazor/Cropper.Blazor/releases"
+                               Target="_blank"
+                               Rel="noopener noreferrer">
+                        GitHub Releases
+                    </MudButton>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Default"
+                               StartIcon="@Icons.Material.Filled.Upgrade"
+                               Href="migration">
+                        Migration Guide
+                    </MudButton>
+                </div>
+            </div>
         </SpecialHeaderContent>
     </DocsPageHeader>
     <DocsPageContent>
         @if (HasGitHubReleasesRequestError is null)
         {
-            <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+            <div class="releases-list" aria-busy="true" aria-label="Loading releases">
+                @for (int skeletonIndex = 0; skeletonIndex < 3; skeletonIndex++)
+                {
+                    <MudPaper Outlined="true" Class="release-card">
+                        <div class="release-card-layout">
+                            <div class="release-meta-column">
+                                <div class="release-meta-sticky">
+                                    <MudStack Spacing="2">
+                                        <MudSkeleton SkeletonType="SkeletonType.Text" Width="55%" Height="32px" />
+                                        <MudSkeleton SkeletonType="SkeletonType.Text" Width="75%" Height="18px" />
+                                        <MudSkeleton SkeletonType="SkeletonType.Text" Width="50%" Height="18px" />
+                                    </MudStack>
+                                </div>
+                            </div>
+                            <div class="release-body-column">
+                                <MudStack Spacing="2">
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="40%" Height="24px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="92%" Height="18px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="85%" Height="18px" />
+                                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="70%" Height="18px" />
+                                </MudStack>
+                            </div>
+                        </div>
+                    </MudPaper>
+                }
+            </div>
         }
         else if (HasGitHubReleasesRequestError == true)
         {
-            <MudText Class="mb-2">
-                Oops something went wrong. Please try again later.
-            </MudText>
-            <MudButton Variant="Variant.Outlined" Color="Color.Primary"
-                       OnClick="@(()=>GetReleasesAsync())">
-                Get Releases
-            </MudButton>
+            <div class="releases-error-container">
+                <MudPaper Outlined="true" Class="release-error-card">
+                    <MudText Typo="Typo.h6" Class="mb-2">
+                        Could not load GitHub releases
+                    </MudText>
+                    <MudText Class="mud-text-secondary mb-4">
+                        Oops, something went wrong. Please try again later.
+                    </MudText>
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Refresh"
+                               OnClick="@(() => GetReleasesAsync())">
+                        Get Releases
+                    </MudButton>
+                </MudPaper>
+            </div>
         }
         else
         {
-            <MudGrid Spacing="3" Class="docs-github-releases">
-                @foreach (var release in GitHubReleases)
+            <div class="releases-list docs-github-releases">
+                @for (int index = 0; index < GitHubReleases.Length; index++)
                 {
-                    <MudItem xs="12" md="4">
-                        <div class="docs-sticky-info">
-                            <MudText Typo="Typo.h5" Inline="true">
-                                Version
-                            </MudText>
-                            <MudText Typo="Typo.h5" Inline="true" Color="Color.Primary">
-                                <b>@release.TagName</b>
-                            </MudText>
-                            <MudText Typo="Typo.subtitle1">
-                                Released on @release.PublishedAt.ToString("MMMM dd, yyyy", CultureInfo.InvariantCulture)
-                            </MudText>
+                    var release = GitHubReleases[index];
+                    bool isLatest = index == 0;
+
+                    <MudPaper Outlined="true" Class="release-card">
+                        <div class="release-card-layout">
+                            <div class="release-meta-column">
+                                <div class="release-meta-sticky">
+                                    <div class="release-version-row">
+                                        <MudText Typo="Typo.h5" HtmlTag="h2" Color="Color.Primary" Class="release-version-title">
+                                            @release.TagName
+                                        </MudText>
+                                        @if (isLatest)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Latest</MudChip>
+                                        }
+                                    </div>
+                                    <MudText Typo="Typo.body2" Class="mud-text-secondary release-date">
+                                        Released on @release.PublishedAt.ToString("MMMM dd, yyyy", CultureInfo.InvariantCulture)
+                                    </MudText>
+                                    @if (IsSafeHttpUrl(release.HtmlUrl))
+                                    {
+                                        <MudLink Href="@release.HtmlUrl" Target="_blank" rel="noopener noreferrer" Typo="Typo.body2" Color="Color.Primary">
+                                            View on GitHub &rarr;
+                                        </MudLink>
+                                    }
+                                </div>
+                            </div>
+                            <div class="release-body-column docs-github-release-body">
+                                @((MarkupString)GetBody(release.Body))
+                            </div>
                         </div>
-                    </MudItem>
-                    <MudItem xs="12" md="8">
-                        <div class="docs-github-release-body">
-                            @((MarkupString)GetBody(release.Body))
-                        </div>
-                    </MudItem>
+                    </MudPaper>
                 }
-            </MudGrid>
+            </div>
         }
     </DocsPageContent>
 </DocsPage>

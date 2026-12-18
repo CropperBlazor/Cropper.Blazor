@@ -1,9 +1,9 @@
 @using System
+@using System.Collections.Generic
 @using System.Linq
+@using System.Text.RegularExpressions
 @using Microsoft.AspNetCore.Components
 @using MudBlazor
-@using System.Collections.Generic
-@using System.Text.RegularExpressions
 @using MudBlazor.Utilities
 
 @if (SpecialHeaderContent != null)
@@ -15,19 +15,19 @@
 else
 {
     <div class="@DocsPageHeaderClassName">
-        <MudText Typo="@TitleTypo">@Title</MudText>
+        <MudText Typo="@TitleTypo" HtmlTag="h1">@Title</MudText>
             <MudText>@GetSubTitle() @Description</MudText>
         </div>
 }
 
 @code {
 
-    [Parameter] public string Title { get; set; }
-    [Parameter] public string SubTitle { get; set; }
-    [Parameter] public RenderFragment Description { get; set; }
-    [Parameter] public RenderFragment SpecialHeaderContent { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? SubTitle { get; set; }
+    [Parameter] public RenderFragment? Description { get; set; }
+    [Parameter] public RenderFragment? SpecialHeaderContent { get; set; }
     [Parameter] public Typo TitleTypo { get; set; } = Typo.h3;
-    [Parameter] public string DocsPageHeaderClass { get; set; }
+    [Parameter] public string? DocsPageHeaderClass { get; set; }
 
     protected string DocsPageHeaderClassName =>
         new CssBuilder("docs-page-header")

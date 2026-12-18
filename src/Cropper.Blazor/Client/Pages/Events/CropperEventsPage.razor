@@ -1,0 +1,48 @@
+@page "/examples/events"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.Events.Examples
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Events &amp; Multi-Instance - Cropper.Blazor"
+           Overview="Handle Cropper.Blazor lifecycle and interaction events across multiple simultaneous CropperComponent instances with isolated CorrelationId propagation."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Events",
+                "Multi-Instance Cropper",
+                nameof(JSEventData<object>.CorrelationId),
+                nameof(CropperComponent.OnReadyEvent),
+                nameof(CropperComponent.OnLoadImageEvent),
+                nameof(CropperComponent.OnCropStartEvent),
+                nameof(CropperComponent.OnCropMoveEvent),
+                nameof(CropperComponent.OnCropEndEvent),
+                nameof(CropperComponent.OnCropEvent),
+                nameof(CropperComponent.OnZoomEvent)
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Events &amp; Multi-Instance Isolation"
+                    SubTitle="Subscribe to lifecycle and pointer events across multiple concurrent CropperComponent instances with guaranteed CorrelationId isolation." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Side-by-Side Multi-Instance Event Streams">
+                <Description>
+                    Every <CodeInline>&lt;@nameof(CropperComponent)&gt;</CodeInline> registers its own isolated JS interop instance and propagates a unique
+                    <CodeInline>@(nameof(JSEventData<object>.CorrelationId))</CodeInline> on <CodeInline>@(nameof(JSEventData<object>))&lt;T&gt;</CodeInline> callbacks
+                    (<CodeInline>@nameof(CropperComponent.OnReadyEvent)</CodeInline>, <CodeInline>@nameof(CropperComponent.OnLoadImageEvent)</CodeInline>, <CodeInline>@nameof(CropperComponent.OnCropStartEvent)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.OnCropMoveEvent)</CodeInline>, <CodeInline>@nameof(CropperComponent.OnCropEndEvent)</CodeInline>, <CodeInline>@nameof(CropperComponent.OnCropEvent)</CodeInline>, and
+                    <CodeInline>@nameof(CropperComponent.OnZoomEvent)</CodeInline>). Trigger actions on either cropper below to verify that events remain strictly isolated.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(MultiInstanceEventsExample)">
+                <MultiInstanceEventsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+

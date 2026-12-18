@@ -1,0 +1,11 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+
+/* v2 Circle & Polygon Selection CSS (no cropper.min.css needed) */
+.img-container.cropper-face-circle cropper-selection {
+    border-radius: 50%;
+}
+
+.img-container.cropper-face-pentagon cropper-selection {
+    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+}
+
