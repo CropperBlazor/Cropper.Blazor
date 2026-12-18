@@ -201,6 +201,26 @@ internal sealed class DocsPage : BasePageObject
             "});"));
     }
 
+    public void WaitForStandaloneViewerImagesLoaded(string? expectedResize = null)
+    {
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "const selectors = ['#standalone-selection', '#standalone-secondary-selection'];" +
+            "const expected = arguments[0] ? String(arguments[0]).toLowerCase() : null;" +
+            "return selectors.every(sel => {" +
+            "  const viewer = document.querySelector(`cropper-viewer[selection=\"${sel}\"]`);" +
+            "  if (!viewer || !viewer.shadowRoot) return false;" +
+            "  const rect = viewer.getBoundingClientRect();" +
+            "  if (expected !== null) {" +
+            "    const resizeValue = String(viewer.getAttribute('resize') ?? viewer.resize ?? '').toLowerCase();" +
+            "    if (resizeValue !== expected) return false;" +
+            "  }" +
+            "  const cropperImg = viewer.shadowRoot.querySelector('cropper-image');" +
+            "  const innerImg = cropperImg?.shadowRoot?.querySelector('img') ?? cropperImg?.$image;" +
+            "  return rect.width > 0 && rect.height > 0 && innerImg && innerImg.complete && innerImg.naturalWidth > 0;" +
+            "});",
+            expectedResize ?? string.Empty));
+    }
+
     public string SelectNextResizeOption(string selectTestId)
     {
         IWebElement host = Fixture.WaitForClickable(By.CssSelector($"[data-testid='{selectTestId}']"));
@@ -367,6 +387,90 @@ internal sealed class DocsPage : BasePageObject
             href);
 
         Xunit.Assert.True(clicked, $"Could not find SPA navigation link for '{href}'.");
+    }
+
+    /// <summary>
+    /// Scrolls the real scrollable sidebar container (found by walking up from the target nav link) to its bottom,
+    /// tags it with a probe attribute, and clicks the nav link like a user would (Blazor SPA navigation).
+    /// </summary>
+    public (double ScrollTopBeforeClick, double MaxScrollTop, string Container) ScrollSidebarToBottomAndClickLink(string hrefSuffix)
+    {
+        string lastDiag = string.Empty;
+
+        string json = string.Empty;
+
+        try
+        {
+            json = Fixture.Wait.Until(_ =>
+            {
+                string? result = Fixture.ExecuteScript<string>(
+                    "const suffix = arguments[0].toLowerCase();" +
+                    "const links = Array.from(document.querySelectorAll('.mud-drawer a.mud-nav-link'));" +
+                    "const target = links.find(a => (a.getAttribute('href') ?? '').toLowerCase().endsWith(suffix));" +
+                    "if (!target) return JSON.stringify({ pending: 'no-link', linkCount: links.length, url: location.href, width: window.innerWidth, drawerClass: document.querySelector('.mud-drawer')?.className ?? '' });" +
+                    "let container = target.parentElement;" +
+                    "while (container && container !== document.body) {" +
+                    "  const overflowY = getComputedStyle(container).overflowY;" +
+                    "  if ((overflowY === 'auto' || overflowY === 'scroll') && container.scrollHeight > container.clientHeight + 4) break;" +
+                    "  container = container.parentElement;" +
+                    "}" +
+                    "if (!container || container === document.body) {" +
+                    "  const nav = document.querySelector('.mud-drawer nav.mud-navmenu.overflow-auto');" +
+                    "  return JSON.stringify({ pending: 'not-scrollable', width: window.innerWidth, height: window.innerHeight, navH: nav?.scrollHeight ?? -1, navC: nav?.clientHeight ?? -1, drawerClass: document.querySelector('.mud-drawer')?.className ?? '' });" +
+                    "}" +
+                    "container.setAttribute('data-nav-scroll-probe', '1');" +
+                    "container.scrollTop = container.scrollHeight;" +
+                    "const before = container.scrollTop;" +
+                    "const max = container.scrollHeight - container.clientHeight;" +
+                    "const descriptor = container.tagName.toLowerCase() + '.' + String(container.className).trim().replace(/\\s+/g, '.');" +
+                    "target.click();" +
+                    "return JSON.stringify({ before, max, descriptor });",
+                    hrefSuffix);
+
+                lastDiag = result ?? string.Empty;
+
+                return !string.IsNullOrEmpty(result) && !result.Contains("\"pending\":", StringComparison.Ordinal) ? result : null;
+            })!;
+        }
+        catch (WebDriverTimeoutException)
+        {
+            Xunit.Assert.Fail($"Sidebar scroll probe timed out. Last state: {lastDiag}");
+        }
+
+        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(json);
+        System.Text.Json.JsonElement root = document.RootElement;
+
+        return (root.GetProperty("before").GetDouble(), root.GetProperty("max").GetDouble(), root.GetProperty("descriptor").GetString() ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Reads the tagged sidebar container after navigation settled. Returns -1 when the node was re-created.
+    /// </summary>
+    public double ReadSidebarScrollTopAfterNavigation(string expectedUrlSuffix)
+    {
+        try
+        {
+            Fixture.Wait.Until(_ => Fixture.Driver.Url.Contains(expectedUrlSuffix, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (WebDriverTimeoutException)
+        {
+            Xunit.Assert.Fail($"Sidebar click did not navigate to '{expectedUrlSuffix}'. Current URL: '{Fixture.Driver.Url}'.");
+        }
+
+        long previous = long.MinValue;
+        long current = long.MinValue;
+
+        Fixture.Wait.Until(_ =>
+        {
+            current = Fixture.ExecuteScript<long>(
+                "const probe = document.querySelector('[data-nav-scroll-probe]');" +
+                "return probe ? Math.round(probe.scrollTop) : -1;");
+            bool stable = current == previous;
+            previous = current;
+            return stable;
+        });
+
+        return current;
     }
 
     public void WaitForActiveInteropInstanceCounts(int minExpectedInstances)

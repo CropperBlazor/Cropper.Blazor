@@ -76,36 +76,29 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
         _page.RunWithDiagnostics($"Demo_Responsive_{width}x{height}", () =>
         {
             // arrange
-            _page.SetViewportSize(width, height);
-            try
-            {
-                _page.Open();
+            using IDisposable _ = _page.WithViewport(width, height);
+            _page.Open();
 
-                // assert: zero horizontal overflow and all canvas tools visible on the tool rail (not clipped after 2 icons)
-                Assert.True(_page.HasNoHorizontalOverflow(), $"Viewport {width}x{height} must not overflow horizontally.");
-                Assert.True(_page.GetVisibleToolRailButtonCount() >= 15, $"All studio tool rail buttons must be visible at {width}x{height}.");
+            // assert: zero horizontal overflow and all canvas tools visible on the tool rail (not clipped after 2 icons)
+            Assert.True(_page.HasNoHorizontalOverflow(), $"Viewport {width}x{height} must not overflow horizontally.");
+            Assert.True(_page.GetVisibleToolRailButtonCount() >= 15, $"All studio tool rail buttons must be visible at {width}x{height}.");
 
-                // act & assert: Limits tab inputs have zero label/adornment overlap
-                _page.SelectInspectorTab("inspector-tab-limits");
-                Assert.True(_page.HasNoLimitsLabelAdornmentCollision(), $"Limits tab numeric labels must not overlap 'px' adornments at {width}x{height}.");
+            // act & assert: Limits tab inputs have zero label/adornment overlap
+            _page.SelectInspectorTab("inspector-tab-limits");
+            Assert.True(_page.HasNoLimitsLabelAdornmentCollision(), $"Limits tab numeric labels must not overlap 'px' adornments at {width}x{height}.");
 
-                // act & assert: Studio dialog fits within mobile/tablet viewport
-                _page.OpenStudioDialogFromFooter("footer-dialog-image");
-                Assert.True(_page.DoesActiveDialogFitViewport(), $"Studio settings dialog must fit cleanly inside {width}x{height} viewport.");
-                _page.CloseStudioDialog();
+            // act & assert: Studio dialog fits within mobile/tablet viewport
+            _page.OpenStudioDialogFromFooter("footer-dialog-image");
+            Assert.True(_page.DoesActiveDialogFitViewport(), $"Studio settings dialog must fit cleanly inside {width}x{height} viewport.");
+            _page.CloseStudioDialog();
 
-                // act & assert: Zero-copy cropped export dialog fits viewport and displays blob URL
-                _page.SelectInspectorTab("inspector-tab-preview");
-                _page.ClickTestIdAndWaitForExportDialog("export-active-selection-shape-aware");
-                Assert.StartsWith("blob:", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.OrdinalIgnoreCase);
-                Assert.True(_page.DoesActiveDialogFitViewport(), $"CroppedCanvasDialog must fit cleanly inside {width}x{height} viewport.");
-                _page.Dialog.Close();
-                _page.AssertNoBlazorError();
-            }
-            finally
-            {
-                _page.SetViewportSize(1440, 1200);
-            }
+            // act & assert: Zero-copy cropped export dialog fits viewport and displays blob URL
+            _page.SelectInspectorTab("inspector-tab-preview");
+            _page.ClickTestIdAndWaitForExportDialog("export-active-selection-shape-aware");
+            Assert.StartsWith("blob:", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.OrdinalIgnoreCase);
+            Assert.True(_page.DoesActiveDialogFitViewport(), $"CroppedCanvasDialog must fit cleanly inside {width}x{height} viewport.");
+            _page.Dialog.Close();
+            _page.AssertNoBlazorError();
         });
     }
 
@@ -123,16 +116,13 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
                 "return Boolean(document.querySelector('[data-testid=\"aspect-min-ratio\"]')?.disabled);");
             Assert.True(initiallyDisabled, "Min aspect ratio input should be disabled before Free mode.");
 
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"aspect-enable-free-btn\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return !document.querySelector('[data-testid=\"aspect-min-ratio\"]')?.disabled;"));
+            _page.ClickPresetAndWait(
+                "aspect-enable-free-btn",
+                "return !document.querySelector('[data-testid=\"aspect-min-ratio\"]')?.disabled;");
 
             // act & assert 2: Selections tab incremental "+ Add selection" button creates a bound viewer card
-            _page.SelectInspectorTab("inspector-tab-selections");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"allow-advanced-selection-figures\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('[data-testid=\"advanced-selection-figures\"]')?.getAttribute('data-enabled') === 'true';"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"add-single-selection-btn\"]')?.click();");
+            _page.SelectionCards.Enable();
+            _page.ClickByTestId("add-single-selection-btn");
             _page.SelectionCards.WaitForCardViewersBound(2);
 
             // act & assert 3: Export dialog renders transparent checkerboard stage and format metadata
@@ -195,96 +185,60 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
 
             // 1. Canvas & Shade dialog presets
             _page.OpenStudioDialogFromMenu("menu-window", "menu-open-canvas-dialog");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-canvas-transparent\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-canvas')?.background === false;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-canvas-light-shade\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-canvas')?.background === true;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-canvas-dark-shade\"]')?.click();");
+            _page.ClickPresetAndWait("preset-canvas-transparent", "return document.querySelector('cropper-canvas')?.background === false;");
+            _page.ClickPresetAndWait("preset-canvas-light-shade", "return document.querySelector('cropper-canvas')?.background === true;");
+            _page.ClickByTestId("preset-canvas-dark-shade");
             _page.CloseStudioDialog();
 
             // 2. Image Element dialog presets
             _page.OpenStudioDialogFromFooter("footer-dialog-image");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-image-cover\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-image')?.getAttribute('initial-fit') === 'cover';"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-image-inset-safe\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-image')?.getAttribute('min-inset') === '20px';"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-image-zoom-center\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-image')?.hasAttribute('zoom-around-center') === true;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-image-reset\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const v = document.querySelector('cropper-image')?.getAttribute('min-inset'); return !v || v === 'auto';"));
+            _page.ClickPresetAndWait("preset-image-cover", "return document.querySelector('cropper-image')?.getAttribute('initial-fit') === 'cover';");
+            _page.ClickPresetAndWait("preset-image-inset-safe", "return document.querySelector('cropper-image')?.getAttribute('min-inset') === '20px';");
+            _page.ClickPresetAndWait("preset-image-zoom-center", "return document.querySelector('cropper-image')?.hasAttribute('zoom-around-center') === true;");
+            _page.ClickPresetAndWait("preset-image-reset", "const v = document.querySelector('cropper-image')?.getAttribute('min-inset'); return !v || v === 'auto';");
             _page.CloseStudioDialog();
 
             // 3. Selection Element dialog presets
             _page.OpenStudioDialogFromFooter("footer-dialog-selection");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-selection-circle-avatar\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-selection')?.getAttribute('border-radius') === '50%';"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-selection-rounded-card\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-selection')?.getAttribute('border-radius') === '24px';"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-selection-outlined-keyboard\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const s = document.querySelector('cropper-selection'); return Boolean(s?.outlined && s?.keyboard);"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-selection-full-coverage\"]')?.click();");
+            _page.ClickPresetAndWait("preset-selection-circle-avatar", "return document.querySelector('cropper-selection')?.getAttribute('border-radius') === '50%';");
+            _page.ClickPresetAndWait("preset-selection-rounded-card", "return document.querySelector('cropper-selection')?.getAttribute('border-radius') === '24px';");
+            _page.ClickPresetAndWait("preset-selection-outlined-keyboard", "const s = document.querySelector('cropper-selection'); return Boolean(s?.outlined && s?.keyboard);");
+            _page.ClickByTestId("preset-selection-full-coverage");
             _page.CloseStudioDialog();
 
             // 4. Guides, Grid & Handles dialog presets
             _page.OpenStudioDialogFromMenu("menu-window", "menu-open-guides-dialog");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-guides-fine\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const g = document.querySelector('cropper-grid'); return Number(g?.rows) === 6 && Number(g?.columns) === 6;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-guides-minimal\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const g = document.querySelector('cropper-grid'); return !g || g.hidden === true;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-guides-thirds\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const g = document.querySelector('cropper-grid'); return Boolean(g && !g.hidden && Number(g.rows) === 3 && Number(g.columns) === 3);"));
+            _page.ClickPresetAndWait("preset-guides-fine", "const g = document.querySelector('cropper-grid'); return Number(g?.rows) === 6 && Number(g?.columns) === 6;");
+            _page.ClickPresetAndWait("preset-guides-minimal", "const g = document.querySelector('cropper-grid'); return !g || g.hidden === true;");
+            _page.ClickPresetAndWait("preset-guides-thirds", "const g = document.querySelector('cropper-grid'); return Boolean(g && !g.hidden && Number(g.rows) === 3 && Number(g.columns) === 3);");
             _page.CloseStudioDialog();
 
             // 5. Multi-Selections dialog presets (works directly without manually toggling Allow first)
             _page.OpenStudioDialogFromMenu("menu-window", "menu-open-multi-dialog");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-multi-add\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelectorAll('cropper-selection').length >= 2;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-multi-three\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelectorAll('cropper-selection').length === 3 && (document.querySelector('[data-testid=\"multi-dialog-presets\"]')?.textContent ?? '').includes('Refresh (3)');"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-multi-clear\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return Array.from(document.querySelectorAll('cropper-selection')).every(s => (s.width ?? 0) === 0 && (s.height ?? 0) === 0);"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-multi-single\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const all = Array.from(document.querySelectorAll('cropper-selection')); return all.length === 1 && (all[0].width ?? 0) > 0;"));
+            _page.ClickPresetAndWait("preset-multi-add", "return document.querySelectorAll('cropper-selection').length >= 2;");
+            _page.ClickPresetAndWait("preset-multi-three", "return document.querySelectorAll('cropper-selection').length === 3 && (document.querySelector('[data-testid=\"multi-dialog-presets\"]')?.textContent ?? '').includes('Refresh (3)');");
+            _page.ClickPresetAndWait("preset-multi-clear", "return Array.from(document.querySelectorAll('cropper-selection')).every(s => (s.width ?? 0) === 0 && (s.height ?? 0) === 0);");
+            _page.ClickPresetAndWait("preset-multi-single", "const all = Array.from(document.querySelectorAll('cropper-selection')); return all.length === 1 && (all[0].width ?? 0) > 0;");
             _page.CloseStudioDialog();
 
             // 6. Export & Quality dialog presets
             _page.OpenStudioDialogFromMenu("menu-window", "menu-open-export-dialog");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-export-webp\"]')?.click();");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-export-jpeg-white\"]')?.click();");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-export-png\"]')?.click();");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-export-avatar-512\"]')?.click();");
-            _page.Dialog.WaitForCroppedCanvasDialog();
+            _page.ClickByTestId("preset-export-webp");
+            _page.ClickByTestId("preset-export-jpeg-white");
+            _page.ClickByTestId("preset-export-png");
+            _page.ClickTestIdAndWaitForExportDialog("preset-export-avatar-512");
             (long avatarW, long avatarH) = _page.Dialog.GetCroppedCanvasDialogImageSize();
             Assert.Equal(512, Math.Max(avatarW, avatarH));
             Assert.InRange(avatarH, 100, 512);
             _page.Dialog.Close();
-            if (_fixture.ExecuteScript<bool>("return document.querySelector('[data-testid=\"studio-dialog-close\"]') !== null;"))
-            {
-                _page.CloseStudioDialog();
-            }
+            _page.CloseStudioDialogIfOpen();
 
             // 7. Limits & Data dialog presets
             _page.OpenStudioDialogFromFooter("footer-dialog-data");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-limits-avatar\"]')?.click();");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-limits-zoom-lock\"]')?.click();");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-limits-free-ratio\"]')?.click();");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-limits-clear\"]')?.click();");
+            _page.ClickByTestId("preset-limits-avatar");
+            _page.ClickByTestId("preset-limits-zoom-lock");
+            _page.ClickByTestId("preset-limits-free-ratio");
+            _page.ClickByTestId("preset-limits-clear");
             _page.CloseStudioDialog();
 
             _page.AssertNoBlazorError();
@@ -313,26 +267,16 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
 
             // edge 2: disabled canvas via preset sets cropper-canvas.disabled = true and recovers on re-enable
             _page.OpenStudioDialogFromMenu("menu-window", "menu-open-canvas-dialog");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-canvas-disabled\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-canvas')?.disabled === true;"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-canvas-dark-shade\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-canvas')?.disabled === false;"));
+            _page.ClickPresetAndWait("preset-canvas-disabled", "return document.querySelector('cropper-canvas')?.disabled === true;");
+            _page.ClickPresetAndWait("preset-canvas-dark-shade", "return document.querySelector('cropper-canvas')?.disabled === false;");
             _page.CloseStudioDialog();
 
             // edge 3: rapid multi-selection create -> remove all down to 0 -> re-add recovers cleanly
             _page.SelectInspectorTab("inspector-tab-selections");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"add-single-selection-btn\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelectorAll('cropper-selection').length >= 2;"));
+            _page.ClickPresetAndWait("add-single-selection-btn", "return document.querySelectorAll('cropper-selection').length >= 2;");
             _page.OpenStudioDialogFromMenu("menu-window", "menu-open-multi-dialog");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-multi-clear\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return Array.from(document.querySelectorAll('cropper-selection')).every(s => (s.width ?? 0) === 0 && (s.height ?? 0) === 0);"));
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-multi-add\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return Array.from(document.querySelectorAll('cropper-selection')).some(s => (s.width ?? 0) > 0 && (s.height ?? 0) > 0);"));
+            _page.ClickPresetAndWait("preset-multi-clear", "return Array.from(document.querySelectorAll('cropper-selection')).every(s => (s.width ?? 0) === 0 && (s.height ?? 0) === 0);");
+            _page.ClickPresetAndWait("preset-multi-add", "return Array.from(document.querySelectorAll('cropper-selection')).some(s => (s.width ?? 0) > 0 && (s.height ?? 0) > 0);");
             _page.CloseStudioDialog();
 
             _page.AssertNoBlazorError();
@@ -350,9 +294,9 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
             // invalid 1: exporting after clearing selection shows warning without crashing or leaving export stuck
             _page.ClickButtonByText("Clear Selection");
             _page.DataPreview.WaitForValue("Width", "0.0000");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"export-active-selection-shape-aware\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('.mud-snackbar') !== null && !document.querySelector('[data-testid=\"hero-export-active-selection\"]')?.disabled;"));
+            _page.ClickPresetAndWait(
+                "export-active-selection-shape-aware",
+                "return document.querySelector('.mud-snackbar') !== null && !document.querySelector('[data-testid=\"hero-export-active-selection\"]')?.disabled;");
 
             // recover selection and confirm export works again
             _page.ClickButtonByText("Reset Selection");
@@ -364,16 +308,12 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
             // invalid 2: invalid CSS strings in Selection border-radius & Image min-inset do not break Blazor, and presets recover cleanly
             _page.OpenStudioDialogFromFooter("footer-dialog-selection");
             _page.Settings.SetInput("dialog-selection-border-radius", "not-a-radius!@#");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-selection-rounded-card\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return document.querySelector('cropper-selection')?.getAttribute('border-radius') === '24px';"));
+            _page.ClickPresetAndWait("preset-selection-rounded-card", "return document.querySelector('cropper-selection')?.getAttribute('border-radius') === '24px';");
             _page.CloseStudioDialog();
 
             _page.OpenStudioDialogFromFooter("footer-dialog-image");
             _page.Settings.SetInput("dialog-image-min-inset", "invalid-unit");
-            _fixture.ExecuteScript<object>("document.querySelector('[data-testid=\"preset-image-contain\"]')?.click();");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const v = document.querySelector('cropper-image')?.getAttribute('min-inset'); return !v || v === 'auto';"));
+            _page.ClickPresetAndWait("preset-image-contain", "const v = document.querySelector('cropper-image')?.getAttribute('min-inset'); return !v || v === 'auto';");
             _page.CloseStudioDialog();
 
             // invalid 3: uploading a corrupt/non-image file does not crash Blazor, and uploading a valid PNG recovers cleanly

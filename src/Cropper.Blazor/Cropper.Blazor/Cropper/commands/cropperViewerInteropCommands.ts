@@ -3,6 +3,7 @@ import type { CropperSelection } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
+  CROPPER_ELEMENT_TAGS,
   CROPPER_VIEWER_RESIZE,
   INTEROP_ERROR_MESSAGES,
 } from "../constants/cropperInteropConstants";
@@ -73,18 +74,17 @@ export class CropperViewerInteropCommands {
       return false;
     }
 
-    const selectionSelector = viewerElement.getAttribute(CROPPER_ATTRIBUTES.SELECTION);
-
-    if (!selectionSelector) {
-      return false;
-    }
-
+    const selectionSelector = viewerElement.getAttribute(CROPPER_ATTRIBUTES.SELECTION)?.trim();
     let targetSelection: CropperSelection | null;
 
-    try {
-      targetSelection = document.querySelector<CropperSelection>(selectionSelector);
-    } catch {
-      return false;
+    if (selectionSelector) {
+      try {
+        targetSelection = document.querySelector<CropperSelection>(selectionSelector);
+      } catch {
+        return false;
+      }
+    } else {
+      targetSelection = viewerElement.closest<CropperSelection>(CROPPER_ELEMENT_TAGS.SELECTION);
     }
 
     if (!targetSelection) {
@@ -115,7 +115,9 @@ export class CropperViewerInteropCommands {
   }
 
   private static clearStaleResizeInlineStyles(viewerElement: HTMLElement): void {
-    const resize = (viewerElement.getAttribute(CROPPER_ATTRIBUTES.RESIZE) ?? "").toLowerCase();
+    const resize = (
+      viewerElement.getAttribute(CROPPER_ATTRIBUTES.RESIZE) || CROPPER_VIEWER_RESIZE.VERTICAL
+    ).toLowerCase();
 
     if (resize === CROPPER_VIEWER_RESIZE.VERTICAL || resize === CROPPER_VIEWER_RESIZE.NONE) {
       viewerElement.style.removeProperty(CROPPER_ATTRIBUTES.WIDTH);

@@ -49,7 +49,7 @@
                 <MudSwitch T="bool" Label="Resize handles hidden" Value="@(Options.ResizeHandleHidden ?? false)" ValueChanged="OnResizeHandleHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("resize-handle-hidden")" />
                 <MudTextField T="string" Label="Resize handle color" Value="@ResizeHandleThemeColor" ValueChanged="OnResizeHandleThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("resize-handle-theme-color")" />
                 <MudSwitch T="bool" Label="Plain handle hidden" Value="@(Options.HandleHidden ?? false)" ValueChanged="OnHandleHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("handle-hidden")" />
-                <MudSelect T="CropperAction" Label="Plain handle action" Value="@(Options.HandleAction ?? CropperAction.Select)" ValueChanged="OnHandleActionChanged" Dense="true" data-testid="@TestId("handle-action")">
+                <MudSelect T="CropperAction" Label="Plain handle action" Value="@EffectiveHandleAction" ValueChanged="OnHandleActionChanged" Dense="true" data-testid="@TestId("handle-action")">
                     <MudSelectItem T="CropperAction" Value="CropperAction.Select">select</MudSelectItem>
                     <MudSelectItem T="CropperAction" Value="CropperAction.Move">move</MudSelectItem>
                     <MudSelectItem T="CropperAction" Value="CropperAction.None">none</MudSelectItem>
@@ -94,6 +94,13 @@
     [Parameter] public EventCallback<bool> OnHandleHiddenChanged { get; set; }
     [Parameter] public EventCallback<CropperAction> OnHandleActionChanged { get; set; }
     [Parameter] public EventCallback<bool> OnHandlePlainChanged { get; set; }
+
+    private CropperAction EffectiveHandleAction => Options.HandleAction ?? Options.DragMode switch
+    {
+        DragMode.Move => CropperAction.Move,
+        DragMode.None => CropperAction.None,
+        _ => CropperAction.Select
+    };
 
     private string TestId(string suffix) => ForDialog ? $"dialog-{suffix}" : $"v2-main-{suffix}";
 }

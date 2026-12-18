@@ -45,7 +45,7 @@ export class CropperInstanceManager {
     }
 
     optionsImage.correlationId = optionsImage.correlationId ?? id;
-    const container = image.parentElement ?? undefined;
+    const container = optionsImage.container ?? image.parentElement ?? undefined;
     const options: CropperOptions = {
       container,
       template: optionsImage.template || buildCropperTemplate(optionsImage, id),

@@ -78,9 +78,11 @@ describe("CropperInstanceManager coverage", () => {
     expect(applyOptions).toHaveBeenCalledWith("img-id", options);
     expect(registerEvents).toHaveBeenCalledWith("img-id", dotNet, "img-id");
 
-    // Detached HTMLCanvasElement with custom template and explicit correlationId, no imageObject
+    // Detached HTMLCanvasElement with custom template, explicit container, and explicit correlationId, no imageObject
     const canvas = document.createElement("canvas");
+    const customContainer = document.createElement("div");
     const canvasOptions: any = {
+      container: customContainer,
       correlationId: "custom-corr",
       template:
         "<cropper-canvas><cropper-image></cropper-image><cropper-selection></cropper-selection></cropper-canvas>",
@@ -88,6 +90,10 @@ describe("CropperInstanceManager coverage", () => {
     manager.initCropper("canvas-id", canvas, canvasOptions);
     expect(canvasOptions.correlationId).toBe("custom-corr");
     expect(hoisted.instances[1]?.template).toBe(canvasOptions.template);
+
+    // Detached HTMLCanvasElement without explicit container falls back to undefined
+    manager.initCropper("detached-canvas-id", document.createElement("canvas"), {} as any);
+    expect(state.instances.has("detached-canvas-id")).toBe(true);
 
     // Populate associated state maps and destroy
     state.instanceOptions.set("img-id", { zoomOnTouch: true, zoomOnWheel: true });

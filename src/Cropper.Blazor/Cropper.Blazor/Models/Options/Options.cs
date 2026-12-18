@@ -20,7 +20,6 @@ namespace Cropper.Blazor.Models
             // Define the dragging mode of the cropper
             DragMode = Models.DragMode.Crop;
 
-            HandleAction = CropperAction.Select;
             HandlePlain = true;
             MoveHandleAction = CropperAction.Move;
 
@@ -66,7 +65,7 @@ namespace Cropper.Blazor.Models
             // Enable to scale the image
             Scalable = true;
 
-            // Enable to zoom the image
+            // Enable to zoom the selection (crop box). Image zooming is controlled by Scalable.
             Zoomable = false;
 
             // Enable to zoom the image by dragging touch
@@ -385,6 +384,9 @@ namespace Cropper.Blazor.Models
         /// <summary>
         /// Enable to skew the Cropper.js v2 image element.
         /// </summary>
+        /// <remarks>
+        /// Default: true (via Cropper.js v2 default template).
+        /// </remarks>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("skewable")]
         public bool? Skewable { get; set; }
@@ -434,7 +436,7 @@ namespace Cropper.Blazor.Models
         public bool? ZoomOnWheel { get; set; }
 
         /// <summary>
-        /// Enable to zoom the image.
+        /// Enable to zoom the selection (crop box). Image zooming is controlled by <see cref="Scalable"/>.
         /// </summary>
         /// <remarks>
         /// Default: false

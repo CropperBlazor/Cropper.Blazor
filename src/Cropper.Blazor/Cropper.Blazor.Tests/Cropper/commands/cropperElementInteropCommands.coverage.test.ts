@@ -22,7 +22,7 @@ describe("CropperElementInteropCommands coverage", () => {
     };
   }
 
-  it("throws when target element is null", () => {
+  it("throws when target element is null", async () => {
     const { handlers } = createExportHandlers();
     const commands = new CropperElementInteropCommands(handlers);
 
@@ -30,6 +30,9 @@ describe("CropperElementInteropCommands coverage", () => {
       INTEROP_ERROR_MESSAGES.ELEMENT_NOT_FOUND,
     );
     expect(() => commands.imageCenter(null)).toThrow(INTEROP_ERROR_MESSAGES.ELEMENT_NOT_FOUND);
+    await expect(commands.imageReady(null)).rejects.toThrow(
+      INTEROP_ERROR_MESSAGES.ELEMENT_NOT_FOUND,
+    );
     expect(() => commands.selectionCenter(null)).toThrow(INTEROP_ERROR_MESSAGES.ELEMENT_NOT_FOUND);
     expect(() => commands.shadeReset(null)).toThrow(INTEROP_ERROR_MESSAGES.ELEMENT_NOT_FOUND);
   });
@@ -63,6 +66,7 @@ describe("CropperElementInteropCommands coverage", () => {
 
     // Image commands (both with and without optional args)
     const imageEl = document.createElement("div") as any;
+    imageEl.$ready = vi.fn().mockResolvedValue(imageEl);
     imageEl.$center = vi.fn();
     imageEl.$move = vi.fn();
     imageEl.$moveTo = vi.fn();
@@ -76,6 +80,8 @@ describe("CropperElementInteropCommands coverage", () => {
     imageEl.$getTransform = vi.fn().mockReturnValue([1, 0, 0, 1, 0, 0]);
     imageEl.$resetTransform = vi.fn();
 
+    await commands.imageReady(imageEl);
+    expect(imageEl.$ready).toHaveBeenCalledTimes(1);
     commands.imageCenter(imageEl);
     commands.imageCenter(imageEl, "cover");
     commands.imageMove(imageEl, 10);
@@ -123,6 +129,7 @@ describe("CropperElementInteropCommands coverage", () => {
     commands.selectionMove(selectionEl, 4);
     commands.selectionMove(selectionEl, 4, 5);
     commands.selectionMoveTo(selectionEl, 1, 2);
+    commands.selectionMoveTo(selectionEl, 1, null);
     commands.selectionResize(selectionEl, "se-resize");
     commands.selectionResize(selectionEl, "se-resize", 10, 20, 1.5);
     commands.selectionZoom(selectionEl, 0.1);
@@ -130,6 +137,7 @@ describe("CropperElementInteropCommands coverage", () => {
     commands.selectionZoom(selectionEl, 0.1, 10, null);
     commands.selectionZoom(selectionEl, 0.1, null, 20);
     commands.selectionChange(selectionEl, 1, 2, 30, 40);
+    commands.selectionChange(selectionEl, 1, 2, null, null);
     commands.selectionChange(selectionEl, 1, 2, 30, 40, 1);
     commands.selectionReset(selectionEl);
     commands.selectionClear(selectionEl);

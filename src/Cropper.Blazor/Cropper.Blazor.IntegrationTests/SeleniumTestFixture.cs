@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Support.UI;
@@ -142,7 +140,7 @@ public sealed class SeleniumTestFixture : IDisposable
         }
         finally
         {
-            TryDeleteDirectory(_chromeUserDataDir);
+            ExampleTestHarness.TryDeleteDirectory(_chromeUserDataDir);
 
             if (ShouldManageServer)
             {
@@ -157,7 +155,7 @@ public sealed class SeleniumTestFixture : IDisposable
         {
             if (_sharedServerProcess is null || _sharedServerProcess.HasExited)
             {
-                string baseUrl = $"http://localhost:{GetFreeTcpPort()}";
+                string baseUrl = $"http://localhost:{ExampleTestHarness.GetFreeTcpPort()}";
                 _sharedServerProcess = StartServer(baseUrl, out _sharedServerOutputDirectory);
                 _sharedServerBaseUrl = baseUrl;
                 WaitForServer(baseUrl, _sharedServerProcess);
@@ -196,26 +194,9 @@ public sealed class SeleniumTestFixture : IDisposable
 
             if (_sharedServerOutputDirectory is not null)
             {
-                TryDeleteDirectory(_sharedServerOutputDirectory);
+                ExampleTestHarness.TryDeleteDirectory(_sharedServerOutputDirectory);
                 _sharedServerOutputDirectory = null;
             }
-        }
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
         }
     }
 
@@ -428,16 +409,6 @@ public sealed class SeleniumTestFixture : IDisposable
         process.BeginErrorReadLine();
 
         return process;
-    }
-
-    private static int GetFreeTcpPort()
-    {
-        TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-
-        return port;
     }
 
     private static void EnsureServerIsBuilt(string solutionDirectory, string serverOutputDirectory)

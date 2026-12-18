@@ -23,7 +23,8 @@ namespace Cropper.Blazor.Client.Pages
         {
             Options.SelectionMultiple = true;
             Options.SelectionMaximumCount = MaximumSelectionCount;
-            Options.HandleAction = CropperAction.Select;
+            Options.DragMode = DragMode.Crop;
+            Options.HandleAction = null;
             ReinitializeCropper();
             await Task.Delay(150);
 
@@ -54,7 +55,8 @@ namespace Cropper.Blazor.Client.Pages
         {
             Options.SelectionMultiple = true;
             Options.SelectionMaximumCount = MaximumSelectionCount;
-            Options.HandleAction = CropperAction.Select;
+            Options.DragMode = DragMode.Crop;
+            Options.HandleAction = null;
             Options.SelectionOptions = new SelectionElementOptions
             {
                 Multiple = true,

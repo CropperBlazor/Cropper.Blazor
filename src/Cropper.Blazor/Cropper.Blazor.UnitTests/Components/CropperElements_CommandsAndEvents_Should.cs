@@ -237,11 +237,20 @@ namespace Cropper.Blazor.UnitTests.Components
                 .ReturnsAsync(expectedMatrix);
 
             bool transformReceived = false;
+            bool changeReceived = false;
+            EventCallback<JSEventData<CropperImageTransformEvent>> transformCallback =
+                EventCallback.Factory.Create<JSEventData<CropperImageTransformEvent>>(this, _ => transformReceived = true);
+            EventCallback<JSEventData<CropperSelectionChangeEvent>> changeCallback =
+                EventCallback.Factory.Create<JSEventData<CropperSelectionChangeEvent>>(this, _ => changeReceived = true);
+
             IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>(p => p
-                .Add(i => i.OnTransform, EventCallback.Factory.Create<JSEventData<CropperImageTransformEvent>>(this, _ => transformReceived = true)));
+                .Add(i => i.OnTransform, transformCallback)
+                .Add(i => i.OnChange, changeCallback));
 
             // act
+            await image.Instance.ReadyAsync();
             await image.Instance.CenterAsync("cover");
+            await image.Instance.CenterAsync(CropperImageFit.Contain);
             await image.Instance.MoveAsync(10m, -5m);
             await image.Instance.MoveToAsync(20m, 30m);
             await image.Instance.RotateAsync(45m, 10m, 20m);
@@ -254,14 +263,26 @@ namespace Cropper.Blazor.UnitTests.Components
             double[] actualMatrix = await image.Instance.GetTransformAsync();
             await image.Instance.ResetTransformAsync();
             await image.Instance.HandleTransformAsync(new JSEventData<CropperImageTransformEvent>());
+            await image.Instance.HandleChangeAsync(new JSEventData<CropperSelectionChangeEvent>());
 
-            // Re-render without OnTransform to cover empty subscription branch
-            image.ReRender(p => p.Add(i => i.OnTransform, default(EventCallback<JSEventData<CropperImageTransformEvent>>)));
+            // Re-render with only OnChange, then only OnTransform, then neither to cover every subscription branch
+            image.ReRender(p => p
+                .Add(i => i.OnTransform, default(EventCallback<JSEventData<CropperImageTransformEvent>>))
+                .Add(i => i.OnChange, changeCallback));
+            image.ReRender(p => p
+                .Add(i => i.OnTransform, transformCallback)
+                .Add(i => i.OnChange, default(EventCallback<JSEventData<CropperSelectionChangeEvent>>)));
+            image.ReRender(p => p
+                .Add(i => i.OnTransform, default(EventCallback<JSEventData<CropperImageTransformEvent>>))
+                .Add(i => i.OnChange, default(EventCallback<JSEventData<CropperSelectionChangeEvent>>)));
 
             // assert
             actualMatrix.Should().Equal(expectedMatrix);
             transformReceived.Should().BeTrue();
+            changeReceived.Should().BeTrue();
+            _mockInterop.Verify(i => i.ImageElementReadyAsync(image.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.ImageElementCenterAsync(image.Instance.ElementReference, "cover", It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.ImageElementCenterAsync(image.Instance.ElementReference, "contain", It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.ImageElementMoveAsync(image.Instance.ElementReference, 10m, -5m, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.ImageElementMoveToAsync(image.Instance.ElementReference, 20m, 30m, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.ImageElementRotateAsync(image.Instance.ElementReference, "45deg", 10m, 20m, It.IsAny<CancellationToken>()), Times.Once());
@@ -279,9 +300,20 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<DotNetObjectReference<CropperElementBase>>(),
                     nameof(CropperImage.HandleTransformAsync),
                     It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+            _mockInterop.Verify(
+                i => i.SubscribeElementEventAsync(
+                    image.Instance.ElementReference,
+                    CropperDomEvents.Change,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperImage.HandleChangeAsync),
+                    It.IsAny<CancellationToken>()),
                 Times.Once());
             _mockInterop.Verify(
                 i => i.UnsubscribeElementEventsAsync(image.Instance.ElementReference, CropperDomEvents.Transform, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(image.Instance.ElementReference, CropperDomEvents.Change, It.IsAny<CancellationToken>()),
                 Times.Once());
         }
 
@@ -327,9 +359,11 @@ namespace Cropper.Blazor.UnitTests.Components
             await selection.Instance.CenterAsync();
             await selection.Instance.MoveAsync(10m, 20m);
             await selection.Instance.MoveToAsync(30m, 40m);
+            await selection.Instance.MoveToAsync(35m);
             await selection.Instance.ResizeAsync(CropperAction.ResizeNorthEast, 5m, -5m, 1m);
             await selection.Instance.ZoomAsync(0.15m, 25m, 35m);
             await selection.Instance.ChangeAsync(1m, 2m, 100m, 80m, 1.25m);
+            await selection.Instance.ChangeAsync(3m, 4m);
             await selection.Instance.ResetAsync();
             await selection.Instance.ClearAsync();
             await selection.Instance.RenderAsync();
@@ -348,9 +382,11 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockInterop.Verify(i => i.SelectionElementCenterAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementMoveAsync(selection.Instance.ElementReference, 10m, 20m, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementMoveToAsync(selection.Instance.ElementReference, 30m, 40m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementMoveToAsync(selection.Instance.ElementReference, 35m, null, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementResizeAsync(selection.Instance.ElementReference, CropperAction.ResizeNorthEast, 5m, -5m, 1m, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementZoomAsync(selection.Instance.ElementReference, 0.15m, 25m, 35m, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementChangeAsync(selection.Instance.ElementReference, 1m, 2m, 100m, 80m, 1.25m, It.IsAny<CancellationToken>()), Times.Once());
+            _mockInterop.Verify(i => i.SelectionElementChangeAsync(selection.Instance.ElementReference, 3m, 4m, null, null, null, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementResetAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementClearAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
             _mockInterop.Verify(i => i.SelectionElementRenderAsync(selection.Instance.ElementReference, It.IsAny<CancellationToken>()), Times.Once());
@@ -497,7 +533,8 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Add(c => c.OnAction, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => invokedCount++))
                 .Add(c => c.OnActionEnd, EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => invokedCount++)));
             IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>(p => p
-                .Add(i => i.OnTransform, EventCallback.Factory.Create<JSEventData<CropperImageTransformEvent>>(this, _ => invokedCount++)));
+                .Add(i => i.OnTransform, EventCallback.Factory.Create<JSEventData<CropperImageTransformEvent>>(this, _ => invokedCount++))
+                .Add(i => i.OnChange, EventCallback.Factory.Create<JSEventData<CropperSelectionChangeEvent>>(this, _ => invokedCount++)));
             IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>(p => p
                 .Add(s => s.OnChange, EventCallback.Factory.Create<JSEventData<CropperSelectionChangeEvent>>(this, _ => invokedCount++)));
 
@@ -512,6 +549,7 @@ namespace Cropper.Blazor.UnitTests.Components
             await canvas.Instance.HandleActionAsync(canvasEvent);
             await canvas.Instance.HandleActionEndAsync(canvasEvent);
             await image.Instance.HandleTransformAsync(new JSEventData<CropperImageTransformEvent>());
+            await image.Instance.HandleChangeAsync(new JSEventData<CropperSelectionChangeEvent>());
             await selection.Instance.HandleChangeAsync(new JSEventData<CropperSelectionChangeEvent>());
 
             // assert

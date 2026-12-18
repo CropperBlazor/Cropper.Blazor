@@ -10,10 +10,10 @@ import {
   CROPPER_DOM_EVENTS,
   CROPPER_INPUT_TYPES,
   CROPPER_LEGACY_EVENTS,
-  CROPPER_SELECTORS,
   ZOOM_RATIO_EPSILON,
 } from "../constants/cropperInteropConstants";
 import {
+  findCanvasHandle,
   fromCropperZoomScale,
   getSyntheticEvent,
   isZoomableStaticSelectionTarget,
@@ -430,7 +430,7 @@ export class CropperDomEventBridge {
   }
 
   private static isCanvasSelectAction(canvas: CropperCanvas): boolean {
-    const handle = canvas.querySelector(CROPPER_SELECTORS.PLAIN_HANDLE) as Element | null;
+    const handle = findCanvasHandle(canvas);
 
     return handle?.getAttribute(CROPPER_ATTRIBUTES.ACTION) === ACTION_SELECT;
   }

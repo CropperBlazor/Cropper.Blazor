@@ -61,6 +61,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
                         child.OpenComponent<CropperResizeHandleElement>(8);
                         child.AddAttribute(9, nameof(CropperResizeHandleElement.ThemeColor), "#39f");
+                        child.AddAttribute(10, nameof(CropperResizeHandleElement.Plain), true);
                         child.CloseComponent();
                     }));
                     builder.CloseComponent();
@@ -85,6 +86,7 @@ namespace Cropper.Blazor.UnitTests.Components
             capturedOptions.SelectionsOptions[0].CrosshairOptions!.Centered.Should().BeTrue();
             capturedOptions.SelectionsOptions[0].MoveHandleOptions!.Action.Should().Be(CropperAction.Move);
             capturedOptions.SelectionsOptions[0].ResizeHandleOptions!.ThemeColor.Should().Be("#39f");
+            capturedOptions.SelectionsOptions[0].ResizeHandleOptions!.Plain.Should().BeTrue();
             capturedOptions.SelectionsOptions[1].X.Should().Be(150m);
 
             // Re-render without nested children to exercise IDisposable cleanup on nested & top-level declarative elements

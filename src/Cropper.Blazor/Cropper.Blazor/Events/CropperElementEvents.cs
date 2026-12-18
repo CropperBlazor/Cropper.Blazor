@@ -51,6 +51,18 @@ namespace Cropper.Blazor.Events
         public decimal? EndY { get; set; }
 
         /// <summary>
+        /// Gets or sets the horizontal center coordinate of the pointer interaction.
+        /// </summary>
+        [JsonPropertyName("centerX")]
+        public decimal? CenterX { get; set; }
+
+        /// <summary>
+        /// Gets or sets the vertical center coordinate of the pointer interaction.
+        /// </summary>
+        [JsonPropertyName("centerY")]
+        public decimal? CenterY { get; set; }
+
+        /// <summary>
         /// Gets or sets the sanitized originating DOM event, if any.
         /// </summary>
         [JsonPropertyName("originalEvent")]

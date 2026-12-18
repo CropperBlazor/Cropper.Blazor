@@ -1,16 +1,4 @@
 ﻿<Router AppAssembly="@typeof(App).Assembly">
-    <Navigating>
-        <LayoutView Layout="@typeof(MainLayout)">
-            <MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
-                <MudStack Spacing="4">
-                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="40%" Height="44px" />
-                    <MudSkeleton SkeletonType="SkeletonType.Text" Width="70%" Height="24px" />
-                    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="100%" Height="260px" />
-                </MudStack>
-            </MudContainer>
-        </LayoutView>
-    </Navigating>
-
     <Found Context="routeData">
         <ErrorBoundary @ref="_errorBoundary">
             <ChildContent>

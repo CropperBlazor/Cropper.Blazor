@@ -106,7 +106,9 @@ namespace Cropper.Blazor.Components
         /// </summary>
         internal void SetOnCompleted(Action onCompleted)
         {
-            Volatile.Write(ref OnCompleted, onCompleted);
+            // Full fence (store-load ordering): a release-only Volatile.Write may be reordered after the IsCanceled
+            // read below, letting a concurrent Cancel() miss this callback and leak the interop references.
+            Interlocked.Exchange(ref OnCompleted, onCompleted);
 
             if (IsCanceled)
             {

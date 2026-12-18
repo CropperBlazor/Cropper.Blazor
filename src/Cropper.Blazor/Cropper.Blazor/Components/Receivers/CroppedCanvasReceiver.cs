@@ -111,7 +111,9 @@ namespace Cropper.Blazor.Components
         [JSInvokable(CropperReceiverInvokableMethods.ReceiveCanvasReference)]
         public async Task ReceiveCanvasReference(IJSObjectReference jsRuntimeObjectRef)
         {
-            if (IsCanceled)
+            CroppedCanvas croppedCanvas = new CroppedCanvas(jsRuntimeObjectRef);
+
+            if (!_canvasCompletionSource.TrySetResult(croppedCanvas))
             {
                 await SafeJsInterop.TryIgnoreDisconnectAsync(() => jsRuntimeObjectRef.DisposeAsync());
 
@@ -119,8 +121,7 @@ namespace Cropper.Blazor.Components
                 return;
             }
 
-            CroppedCanvas = new CroppedCanvas(jsRuntimeObjectRef);
-            _canvasCompletionSource.TrySetResult(CroppedCanvas);
+            CroppedCanvas = croppedCanvas;
 
             try
             {

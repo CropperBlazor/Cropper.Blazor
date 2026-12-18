@@ -28,7 +28,8 @@ Before committing, pushing, or opening a PR, run all mandatory checks via `.spec
 4. Vitest unit tests (`npm.cmd test` in `Cropper.Blazor/` -> `Cropper.Blazor.Tests`) — 100% passing.
 5. C# unit tests (`dotnet test Cropper.Blazor.UnitTests/Cropper.Blazor.UnitTests.csproj`) — 100% passing across all TFMs (`net6.0`–`net11.0`).
 6. Client Blazor WebAssembly & Docs build (`dotnet build Client/Cropper.Blazor.Client.csproj`) — 0 errors.
-7. Markdown (`.md`) verification & actualization — verify `README.md` ↔ `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, and `.specify/memory/*.md` reflect all current APIs, defaults, versions, and rules with zero broken links or uncompilable snippets.
+7. **Mandatory Pre-Ship Review Gate**: run the 6-point check (local `cropperjs` SDK parity, TS/C# lifecycle/leak/concurrency safety, multi-platform host safety, outside-in Demo/Examples trace, security/packaging/CI/E2E integrity, and `.md` audit).
+8. **Separate Mandatory Step — Markdown (`.md`) Auto-Update, Add, Remove & Misunderstanding Audit**: audit `README.md` ↔ `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, and `.specify/memory/*.md` to update changed APIs/defaults/versions, add missing docs/rules, remove retired content, and fix any ambiguous/uncompilable snippets or broken links before pushing.
 
 **Do NOT run** `Cropper.Blazor.IntegrationTests` (E2E), `Cropper.Blazor.LintTests`, or `Cropper.Blazor.Codecov` unless explicitly requested.
 

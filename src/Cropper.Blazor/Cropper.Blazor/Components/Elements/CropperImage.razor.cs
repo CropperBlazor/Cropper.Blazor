@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
 using Cropper.Blazor.Events;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -149,6 +150,22 @@ namespace Cropper.Blazor.Components
         public EventCallback<JSEventData<CropperImageTransformEvent>> OnTransform { get; set; }
 
         /// <summary>
+        /// Invoked when the <c>&lt;cropper-image&gt;</c> element dispatches a <c>change</c> event.
+        /// </summary>
+        [Parameter]
+        public EventCallback<JSEventData<CropperSelectionChangeEvent>> OnChange { get; set; }
+
+        /// <summary>
+        /// Waits for this <c>&lt;cropper-image&gt;</c> element to finish loading and initializing its internal image.
+        /// </summary>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        public ValueTask ReadyAsync(CancellationToken cancellationToken = default)
+        {
+            return GetRequiredJsInterop().ImageElementReadyAsync(ElementReference, cancellationToken);
+        }
+
+        /// <summary>
         /// Centers this <c>&lt;cropper-image&gt;</c> element inside its container.
         /// </summary>
         /// <param name="size">Optional sizing mode (<c>"contain"</c> or <c>"cover"</c>).</param>
@@ -157,6 +174,17 @@ namespace Cropper.Blazor.Components
         public ValueTask CenterAsync(string? size = null, CancellationToken cancellationToken = default)
         {
             return GetRequiredJsInterop().ImageElementCenterAsync(ElementReference, size, cancellationToken);
+        }
+
+        /// <summary>
+        /// Centers this <c>&lt;cropper-image&gt;</c> element inside its container using a typed <see cref="CropperImageFit"/> sizing mode.
+        /// </summary>
+        /// <param name="size">The sizing mode.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        public ValueTask CenterAsync(CropperImageFit size, CancellationToken cancellationToken = default)
+        {
+            return CenterAsync(size.ToEnumString(), cancellationToken);
         }
 
         /// <summary>
@@ -335,15 +363,36 @@ namespace Cropper.Blazor.Components
         public Task HandleTransformAsync(JSEventData<CropperImageTransformEvent> eventData) =>
             IsDisposed ? Task.CompletedTask : OnTransform.InvokeAsync(eventData);
 
+        /// <summary>
+        /// Handles <c>change</c> notifications from JavaScript.
+        /// </summary>
+        /// <param name="eventData">The serialized change event.</param>
+        /// <returns>A <see cref="Task"/> representing the asynchronous callback invocation.</returns>
+        [JSInvokable]
+        public Task HandleChangeAsync(JSEventData<CropperSelectionChangeEvent> eventData) =>
+            IsDisposed ? Task.CompletedTask : OnChange.InvokeAsync(eventData);
+
         /// <inheritdoc />
         protected override IReadOnlyList<(string EventType, string MethodName)> GetDesiredEventSubscriptions()
         {
-            if (!OnTransform.HasDelegate)
+            if (!OnTransform.HasDelegate && !OnChange.HasDelegate)
             {
                 return Array.Empty<(string, string)>();
             }
 
-            return new[] { (CropperDomEvents.Transform, nameof(HandleTransformAsync)) };
+            List<(string EventType, string MethodName)> subscriptions = new(2);
+
+            if (OnTransform.HasDelegate)
+            {
+                subscriptions.Add((CropperDomEvents.Transform, nameof(HandleTransformAsync)));
+            }
+
+            if (OnChange.HasDelegate)
+            {
+                subscriptions.Add((CropperDomEvents.Change, nameof(HandleChangeAsync)));
+            }
+
+            return subscriptions;
         }
     }
 }

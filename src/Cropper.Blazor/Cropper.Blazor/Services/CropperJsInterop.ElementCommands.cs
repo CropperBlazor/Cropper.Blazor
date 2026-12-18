@@ -119,6 +119,17 @@ namespace Cropper.Blazor.Services
         }
 
         /// <inheritdoc />
+        public ValueTask ImageElementReadyAsync(
+            ElementReference imageElement,
+            CancellationToken cancellationToken = default)
+        {
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.ImageElementReady,
+                cancellationToken,
+                imageElement);
+        }
+
+        /// <inheritdoc />
         public ValueTask ImageElementCenterAsync(
             ElementReference element,
             string? size = null,
@@ -328,7 +339,7 @@ namespace Cropper.Blazor.Services
         public ValueTask SelectionElementMoveToAsync(
             ElementReference element,
             decimal x,
-            decimal y,
+            decimal? y = null,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -380,8 +391,8 @@ namespace Cropper.Blazor.Services
             ElementReference element,
             decimal x,
             decimal y,
-            decimal width,
-            decimal height,
+            decimal? width = null,
+            decimal? height = null,
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {

@@ -94,6 +94,7 @@ namespace Cropper.Blazor.Constants
         public const string CanvasElementSetAction = "cropper.canvasElementSetAction";
         public const string CanvasElementToCanvasInBackground = "cropper.canvasElementToCanvasInBackground";
         public const string CanvasElementToObjectUrlInBackground = "cropper.canvasElementToObjectUrlInBackground";
+        public const string ImageElementReady = "cropper.imageElementReady";
         public const string ImageElementCenter = "cropper.imageElementCenter";
         public const string ImageElementMove = "cropper.imageElementMove";
         public const string ImageElementMoveTo = "cropper.imageElementMoveTo";

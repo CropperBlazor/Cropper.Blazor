@@ -110,6 +110,16 @@ namespace Cropper.Blazor.Services
             int? maximumReceiveChunkSize = null);
 
         /// <summary>
+        /// Waits for a standalone <c>&lt;cropper-image&gt;</c> element to finish loading and initializing its internal image.
+        /// </summary>
+        /// <param name="imageElement">Reference to the <c>&lt;cropper-image&gt;</c> element.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask ImageElementReadyAsync(
+            ElementReference imageElement,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Centers a standalone <c>&lt;cropper-image&gt;</c> element inside its container.
         /// </summary>
         /// <param name="element">Reference to the <c>&lt;cropper-image&gt;</c> element.</param>
@@ -306,13 +316,13 @@ namespace Cropper.Blazor.Services
         /// </summary>
         /// <param name="element">Reference to the <c>&lt;cropper-selection&gt;</c> element.</param>
         /// <param name="x">Target x-coordinate.</param>
-        /// <param name="y">Target y-coordinate.</param>
+        /// <param name="y">Optional target y-coordinate. Defaults to <paramref name="x"/> when omitted.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         ValueTask SelectionElementMoveToAsync(
             ElementReference element,
             decimal x,
-            decimal y,
+            decimal? y = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -355,8 +365,8 @@ namespace Cropper.Blazor.Services
         /// <param name="element">Reference to the <c>&lt;cropper-selection&gt;</c> element.</param>
         /// <param name="x">The x-coordinate.</param>
         /// <param name="y">The y-coordinate.</param>
-        /// <param name="width">The selection width.</param>
-        /// <param name="height">The selection height.</param>
+        /// <param name="width">Optional selection width. Defaults to the current width when omitted.</param>
+        /// <param name="height">Optional selection height. Defaults to the current height when omitted.</param>
         /// <param name="aspectRatio">Optional aspect ratio override.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
@@ -364,8 +374,8 @@ namespace Cropper.Blazor.Services
             ElementReference element,
             decimal x,
             decimal y,
-            decimal width,
-            decimal height,
+            decimal? width = null,
+            decimal? height = null,
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default);
 

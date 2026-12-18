@@ -180,27 +180,15 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
     {
         _page.RunWithDiagnostics(nameof(RebuildExample_ZeroCopyFileInputRebuildsCropperWithBlobUrl), () =>
         {
-            string tempPngPath = Path.Combine(Path.GetTempPath(), $"cropper-rebuild-{Guid.NewGuid():N}.png");
-            byte[] tinyPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=");
-            File.WriteAllBytes(tempPngPath, tinyPng);
+            string samplePngPath = ExampleTestHarness.GetProjectImagePath("error300px.png");
 
-            try
-            {
-                // arrange
-                _page.Open("/examples/rebuild");
-                _page.WaitForInitializedCropper();
+            // arrange
+            _page.Open("/examples/rebuild");
+            _page.WaitForInitializedCropper();
 
-                // act & assert
-                _page.UploadImageToInputAndWaitForBlobSrc("imageRebuildInput", tempPngPath);
-                _page.AssertNoBlazorError();
-            }
-            finally
-            {
-                if (File.Exists(tempPngPath))
-                {
-                    File.Delete(tempPngPath);
-                }
-            }
+            // act & assert
+            _page.UploadImageToInputAndWaitForBlobSrc("imageRebuildInput", samplePngPath);
+            _page.AssertNoBlazorError();
         });
     }
 
@@ -274,48 +262,26 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             Assert.StartsWith("blob:", formatBlobUrl, StringComparison.Ordinal);
             WaitForImageNaturalWidth("format-crop-img");
 
-            string formatMetadata = _fixture.Wait.Until(_ =>
-            {
-                string text = _fixture.ExecuteScript<string>(
-                    "const el = document.querySelector('[data-testid=\"format-crop-metadata\"]');" +
-                    "return el ? (el.textContent ?? '').trim() : '';") ?? string.Empty;
-
-                return text.Contains("Output:", StringComparison.OrdinalIgnoreCase)
-                    && text.Contains("image/jpeg", StringComparison.OrdinalIgnoreCase)
-                    ? text
-                    : null;
-            })!;
+            string formatMetadata = _page.WaitForTestIdTextContains("format-crop-metadata", "image/jpeg");
+            Assert.Contains("Output:", formatMetadata, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("image/jpeg", formatMetadata, StringComparison.OrdinalIgnoreCase);
 
             // act & assert: Multi-selection add & export by zero-based index
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const btn = document.querySelector('[data-testid=\"multi-add-selection-btn\"]');" +
-                "return !!btn && (btn.textContent ?? '').includes('(2 /');"));
+            _page.WaitForTestIdTextContains("multi-add-selection-btn", "(2 /");
 
             _page.ClickByTestId("multi-add-selection-btn");
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const status = document.querySelector('[data-testid=\"multi-export-status\"]');" +
-                "return !!status && (status.textContent ?? '').includes('Active selections:');"));
+            _page.WaitForTestIdTextContains("multi-export-status", "Active selections:");
 
             _page.ClickByTestId("multi-export-btn");
-            string firstSelectionSrc = WaitForBlobImageLoaded("multi-crop-img-0");
-            string secondSelectionSrc = WaitForBlobImageLoaded("multi-crop-img-1");
+            string firstSelectionSrc = _page.WaitForLoadedBlobImageByTestId("multi-crop-img-0");
+            string secondSelectionSrc = _page.WaitForLoadedBlobImageByTestId("multi-crop-img-1");
             Assert.StartsWith("blob:", firstSelectionSrc, StringComparison.Ordinal);
             Assert.StartsWith("blob:", secondSelectionSrc, StringComparison.Ordinal);
 
             // act & assert: Direct binary MultipartFormDataContent upload payload + external DataUrlDecoder utility
             _page.ClickByTestId("prepare-upload-btn");
-            string uploadSummary = _fixture.Wait.Until(_ =>
-            {
-                string text = _fixture.ExecuteScript<string>(
-                    "const el = document.querySelector('[data-testid=\"prepare-upload-summary\"]');" +
-                    "return el ? (el.textContent ?? '').trim() : '';") ?? string.Empty;
-
-                return text.Contains("bytes", StringComparison.OrdinalIgnoreCase)
-                    && text.Contains("Form field:", StringComparison.OrdinalIgnoreCase)
-                    ? text
-                    : null;
-            })!;
+            string uploadSummary = _page.WaitForTestIdTextContains("prepare-upload-summary", "Form field:");
+            Assert.Contains("bytes", uploadSummary, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("0% Base64 overhead", uploadSummary, StringComparison.OrdinalIgnoreCase);
 
             _page.ClickByTestId("decode-data-url-btn");
@@ -352,30 +318,18 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
     {
         _page.RunWithDiagnostics(nameof(ReplacingExample_ZeroCopyFileInputReplacesCropperWithBlobUrl), () =>
         {
-            string tempPngPath = Path.Combine(Path.GetTempPath(), $"cropper-replace-{Guid.NewGuid():N}.png");
-            byte[] tinyPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=");
-            File.WriteAllBytes(tempPngPath, tinyPng);
+            string samplePngPath = ExampleTestHarness.GetProjectImagePath("error300px.png");
 
-            try
-            {
-                // arrange
-                _page.Open("/examples/replacing");
-                _page.WaitForInitializedCropper();
-                _page.ClickButtonByText("Replace from file");
-                _page.WaitForInitializedCropper();
+            // arrange
+            _page.Open("/examples/replacing");
+            _page.WaitForInitializedCropper();
+            _page.ClickButtonByText("Replace from file");
+            _page.WaitForInitializedCropper();
 
-                // act & assert
-                _page.UploadImageToInputAndWaitForBlobSrc("imageReplaceInput", tempPngPath);
-                Assert.StartsWith("blob:", _page.GetActiveCropperImageSrc(), StringComparison.Ordinal);
-                _page.AssertNoBlazorError();
-            }
-            finally
-            {
-                if (File.Exists(tempPngPath))
-                {
-                    File.Delete(tempPngPath);
-                }
-            }
+            // act & assert
+            _page.UploadImageToInputAndWaitForBlobSrc("imageReplaceInput", samplePngPath);
+            Assert.StartsWith("blob:", _page.GetActiveCropperImageSrc(), StringComparison.Ordinal);
+            _page.AssertNoBlazorError();
         });
     }
 
@@ -450,21 +404,6 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             "const img = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
             "return !!img && img.complete && img.naturalWidth > 0;",
             imageTestId));
-    }
-
-    private string WaitForBlobImageLoaded(string imageTestId)
-    {
-        return _fixture.Wait.Until(_ =>
-        {
-            string? src = _fixture.ExecuteScript<string>(
-                "const img = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
-                "if (!img) return '';" +
-                "const value = img.getAttribute('src') ?? '';" +
-                "return value.startsWith('blob:') && img.complete && img.naturalWidth > 0 ? value : '';",
-                imageTestId);
-
-            return string.IsNullOrEmpty(src) ? null : src;
-        })!;
     }
 
     private void WaitForAllVisibleCropperCanvasesWide(int minWidth)

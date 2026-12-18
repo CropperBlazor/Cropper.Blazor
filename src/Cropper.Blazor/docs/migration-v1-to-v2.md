@@ -132,7 +132,7 @@ Matches the [official Cropper.js options migration table](https://fengyuanchen.g
 | `responsive`, `restore`, `minContainerWidth`, `minContainerHeight` | *(Removed — native CSS layout & Shadow DOM)* | **Removed** from `Options` — style `<CropperComponent Class="...">` with standard CSS (`width`, `height`, `min-width`, `min-height`) |
 | `checkCrossOrigin`, `checkOrientation`, `toggleDragModeOnDblclick` | *(Removed in Cropper.js v2)* | **Removed** from `Options` — set `CrossOrigin` on `<cropper-image>` / `InputAttributes`, rely on browser EXIF orientation, and wire double-click drag-mode toggles via Blazor/DOM events |
 | *(New in v2)* Fit & Insets | `<cropper-image>` `initialFit`, `minFit`, `maxFit`, `minInset`, `maxInset`, `zoomAroundCenter` | `ImageElementOptions` (`CropperImageFit` enum) |
-| *(New in v2)* Selection Geometry | `<cropper-selection>` `borderRadius`, `linked`, `minInset`, `maxInset`, `resizeAroundCenter`, `zoomAroundCenter`, `multiple`, `precise` | `SelectionElementOptions` |
+| *(New in v2)* Selection Geometry | `<cropper-selection>` `borderRadius`, `dynamic` (`linked` is deprecated in `cropperjs@2.3.1`), `minInset`, `maxInset`, `resizeAroundCenter`, `zoomAroundCenter`, `multiple`, `precise` | `SelectionElementOptions` |
 
 ---
 

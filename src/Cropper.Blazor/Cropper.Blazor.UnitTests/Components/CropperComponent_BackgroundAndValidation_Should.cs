@@ -508,8 +508,8 @@ namespace Cropper.Blazor.UnitTests.Components
                         It.IsAny<int>(),
                         It.IsAny<decimal>(),
                         It.IsAny<decimal>(),
-                        It.IsAny<decimal>(),
-                        It.IsAny<decimal>(),
+                        It.IsAny<decimal?>(),
+                        It.IsAny<decimal?>(),
                         It.IsAny<decimal?>(),
                         It.IsAny<CancellationToken>()),
                     Times.Never());

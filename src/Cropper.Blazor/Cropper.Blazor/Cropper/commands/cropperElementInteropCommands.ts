@@ -83,6 +83,10 @@ export class CropperElementInteropCommands {
   // <cropper-image> commands
   // --------------------------
 
+  async imageReady(element: CropperImage | null): Promise<void> {
+    await requireElement(element).$ready();
+  }
+
   imageCenter(element: CropperImage | null, size?: string | null): void {
     const target = requireElement(element);
 
@@ -210,8 +214,8 @@ export class CropperElementInteropCommands {
     }
   }
 
-  selectionMoveTo(element: CropperSelection | null, x: number, y: number): void {
-    requireElement(element).$moveTo(x, y);
+  selectionMoveTo(element: CropperSelection | null, x: number, y?: NullableNumber): void {
+    requireElement(element).$moveTo(x, y ?? undefined);
   }
 
   selectionResize(
@@ -242,11 +246,17 @@ export class CropperElementInteropCommands {
     element: CropperSelection | null,
     x: number,
     y: number,
-    width: number,
-    height: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
     aspectRatio?: NullableNumber,
   ): void {
-    requireElement(element).$change(x, y, width, height, aspectRatio ?? undefined);
+    requireElement(element).$change(
+      x,
+      y,
+      width ?? undefined,
+      height ?? undefined,
+      aspectRatio ?? undefined,
+    );
   }
 
   selectionReset(element: CropperSelection | null): void {

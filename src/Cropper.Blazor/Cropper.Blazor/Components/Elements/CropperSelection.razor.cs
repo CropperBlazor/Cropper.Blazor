@@ -182,12 +182,12 @@ namespace Cropper.Blazor.Components
         /// Moves this <c>&lt;cropper-selection&gt;</c> element to absolute coordinates.
         /// </summary>
         /// <param name="x">Target x-coordinate.</param>
-        /// <param name="y">Target y-coordinate.</param>
+        /// <param name="y">Optional target y-coordinate. Defaults to <paramref name="x"/> when omitted.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         public ValueTask MoveToAsync(
             decimal x,
-            decimal y,
+            decimal? y = null,
             CancellationToken cancellationToken = default)
         {
             return GetRequiredJsInterop().SelectionElementMoveToAsync(ElementReference, x, y, cancellationToken);
@@ -240,16 +240,16 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="x">The x-coordinate.</param>
         /// <param name="y">The y-coordinate.</param>
-        /// <param name="width">The selection width.</param>
-        /// <param name="height">The selection height.</param>
+        /// <param name="width">Optional selection width. Defaults to the current width when omitted.</param>
+        /// <param name="height">Optional selection height. Defaults to the current height when omitted.</param>
         /// <param name="aspectRatio">Optional aspect ratio override.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         public ValueTask ChangeAsync(
             decimal x,
             decimal y,
-            decimal width,
-            decimal height,
+            decimal? width = null,
+            decimal? height = null,
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {

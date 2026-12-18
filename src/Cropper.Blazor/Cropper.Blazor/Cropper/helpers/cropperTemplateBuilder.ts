@@ -26,7 +26,7 @@ export function getCanvasAction(action: string | null | undefined) {
 }
 
 export function getSelectionMoveAction(action: string | null | undefined) {
-  if (action === ACTION_NONE || action === ACTION_MOVE || action === ACTION_SELECT) {
+  if (action && VALID_CROPPER_ACTIONS.has(action)) {
     return action;
   }
 
@@ -43,6 +43,10 @@ export function getInitialCoverage(options: DataOptionsTypes.Data.CropperExtende
 
 export function booleanAttribute(name: string, value: boolean): string {
   return value ? name : "";
+}
+
+export function slottableAttribute(value: boolean | null | undefined): string {
+  return value === false ? `${CROPPER_ATTRIBUTES.SLOTTABLE}="false"` : "";
 }
 
 export function numberAttribute(name: string, value: NullableNumber): string {
@@ -66,22 +70,19 @@ export function stringAttribute(name: string, value: string | null | undefined):
 export function resizeHandleAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): string {
+  const opts = options.resizeHandleOptions;
   return [
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
-      options.resizeHandleOptions?.hidden ?? options.resizeHandleHidden ?? false,
+      opts?.hidden ?? options.resizeHandleHidden ?? false,
     ),
+    booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, Boolean(opts?.plain)),
     stringAttribute(
       CROPPER_ATTRIBUTES.THEME_COLOR,
-      options.resizeHandleOptions?.themeColor ??
-        options.resizeHandleThemeColor ??
-        CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
+      opts?.themeColor ?? options.resizeHandleThemeColor ?? CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
     ),
-    stringAttribute(
-      CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE,
-      options.resizeHandleOptions?.shadowRootMode,
-    ),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, options.resizeHandleOptions?.slottable ?? false),
+    stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
+    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
   ]
     .filter(Boolean)
     .join(" ");
@@ -128,7 +129,7 @@ function buildCanvasAttributes(options: DataOptionsTypes.Data.CropperExtendedOpt
     `${CROPPER_ATTRIBUTES.SCALE_STEP}="${pickOptionOrDefault(opts.scaleStep, options.wheelZoomRatio, DEFAULT_SCALE_STEP)}"`,
     stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.canvasThemeColor),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
+    slottableAttribute(opts.slottable),
   ]);
 }
 
@@ -355,7 +356,7 @@ function buildSelectionFlagAttributes(
     ),
     stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
-    booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
+    slottableAttribute(opts.slottable),
   ];
 }
 
@@ -417,6 +418,7 @@ function buildMoveHandleAttributes(options: DataOptionsTypes.Data.CropperExtende
   return joinAttributes([
     `${CROPPER_ATTRIBUTES.ACTION}="${getSelectionMoveAction(opts?.action ?? options.moveHandleAction)}"`,
     booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.moveHandleHidden ?? false),
+    booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, Boolean(opts?.plain)),
     stringAttribute(
       CROPPER_ATTRIBUTES.THEME_COLOR,
       opts?.themeColor ?? options.moveHandleThemeColor ?? CROPPER_DEFAULTS.MOVE_HANDLE_THEME_COLOR,

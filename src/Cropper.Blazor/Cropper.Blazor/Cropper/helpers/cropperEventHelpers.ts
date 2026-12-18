@@ -1,9 +1,10 @@
 import { ACTION_NONE, ACTION_SCALE } from "cropperjs";
-import type { CropperSelection } from "cropperjs";
+import type { CropperCanvas, CropperHandle, CropperSelection } from "cropperjs";
 import {
   CROPPER_DOM_EVENTS,
   CROPPER_ELEMENT_TAGS,
   CROPPER_LEGACY_EVENTS,
+  CROPPER_SELECTORS,
   DEGREES_IN_HALF_CIRCLE,
   MATRIX_2D_INDEX,
 } from "../constants/cropperInteropConstants";
@@ -109,6 +110,13 @@ export function isZoomableStaticSelectionTarget(relatedEvent: Event | null | und
   ) as CropperSelection | null;
 
   return Boolean(selection && selection.zoomable && !selection.dynamic);
+}
+
+export function findCanvasHandle(canvas: CropperCanvas): CropperHandle | null {
+  return (
+    canvas.querySelector<CropperHandle>(CROPPER_SELECTORS.CANVAS_DIRECT_HANDLE) ??
+    canvas.querySelector<CropperHandle>(CROPPER_SELECTORS.PLAIN_HANDLE)
+  );
 }
 
 function getAdjustedSizes(

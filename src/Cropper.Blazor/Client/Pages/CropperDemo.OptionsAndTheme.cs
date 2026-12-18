@@ -520,7 +520,7 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeCropper();
         }
 
-        private void ResetMainCropperSettings()
+        private void ResetMainCropperOptionsState()
         {
             Options.CanvasHidden = false;
             Options.Background = true;
@@ -541,18 +541,22 @@ namespace Cropper.Blazor.Client.Pages
             Options.ImageMinInset = null;
             Options.ImageZoomAroundCenter = false;
             Options.ImageAlt = "Cropper.Blazor demo image";
-            Options.ShadeHidden = false;
+            Options.ShadeHidden = null;
             Options.ShadeBorderRadius = null;
             ShadeThemeColor = "#000000";
             ShadeThemeAlpha = 0.65m;
             Options.ShadeThemeColor = ToRgba(ShadeThemeColor, ShadeThemeAlpha);
             Options.HandleHidden = false;
-            Options.HandleAction = CropperAction.Select;
+            Options.DragMode = DragMode.Crop;
+            Options.HandleAction = null;
             Options.HandlePlain = true;
             HandleThemeColor = "#3399ff";
             HandleThemeAlpha = 0.5m;
             Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
             Options.SelectionHidden = false;
+            Options.SelectionOptions = null;
+            MinimumSelectionCount = 0;
+            MaximumSelectionCount = 5;
             Options.SelectionMaximumCount = MaximumSelectionCount;
             Options.AutoCropArea = 0.5m;
             Options.SelectionDynamic = false;
@@ -596,8 +600,11 @@ namespace Cropper.Blazor.Client.Pages
             Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
             _selectionLimits.Clear();
             SelectionItems = [];
-            MinimumSelectionCount = 0;
-            MaximumSelectionCount = 5;
+        }
+
+        private void ResetMainCropperSettings()
+        {
+            ResetMainCropperOptionsState();
             ReinitializeCropper();
         }
     }

@@ -33,12 +33,14 @@ namespace Cropper.Blazor.Components
             CropperComponent = cropperComponent;
             Version++;
 
-            if (CropperInitialized is null)
+            Func<CropperComponent, ValueTask>? handlers = CropperInitialized;
+
+            if (handlers is null)
             {
                 return;
             }
 
-            foreach (Func<CropperComponent, ValueTask> handler in CropperInitialized.GetInvocationList().Cast<Func<CropperComponent, ValueTask>>())
+            foreach (Func<CropperComponent, ValueTask> handler in handlers.GetInvocationList().Cast<Func<CropperComponent, ValueTask>>())
             {
                 try
                 {

@@ -18,6 +18,8 @@ interface ElementEventDetail {
   startY?: number | null;
   endX?: number | null;
   endY?: number | null;
+  centerX?: number | null;
+  centerY?: number | null;
   relatedEvent?: Event | null;
   originalEvent?: Event | null;
   matrix?: number[] | null;
@@ -71,6 +73,8 @@ function serializeActionDetail(detail: ElementEventDetail | undefined): Record<s
     startY: source.startY ?? null,
     endX: source.endX ?? null,
     endY: source.endY ?? null,
+    centerX: source.centerX ?? null,
+    centerY: source.centerY ?? null,
     originalEvent,
   };
 }

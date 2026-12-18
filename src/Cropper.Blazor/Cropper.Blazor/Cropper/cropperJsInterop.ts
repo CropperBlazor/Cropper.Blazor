@@ -216,11 +216,11 @@ export class CropperFacade {
     return this.dataCommands.getImageData(id);
   }
 
-  move(id: CropperId, offsetX: number, offsetY?: number) {
+  move(id: CropperId, offsetX: number, offsetY?: NullableNumber) {
     return this.imageCommands.move(id, offsetX, offsetY);
   }
 
-  moveTo(id: CropperId, x: number, y?: number) {
+  moveTo(id: CropperId, x: number, y?: NullableNumber) {
     return this.imageCommands.moveTo(id, x, y);
   }
 
@@ -259,7 +259,7 @@ export class CropperFacade {
     return this.selectionCommands.moveSelection(id, x, y);
   }
 
-  moveSelectionTo(id: CropperId, x: number, y: number) {
+  moveSelectionTo(id: CropperId, x: number, y?: NullableNumber) {
     return this.selectionCommands.moveSelectionTo(id, x, y);
   }
 
@@ -281,8 +281,8 @@ export class CropperFacade {
     id: CropperId,
     x: number,
     y: number,
-    width: number,
-    height: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
     aspectRatio?: NullableNumber,
   ) {
     return this.selectionCommands.changeSelection(id, x, y, width, height, aspectRatio);
@@ -293,8 +293,8 @@ export class CropperFacade {
     index: number,
     x: number,
     y: number,
-    width: number,
-    height: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
     aspectRatio?: NullableNumber,
   ) {
     return this.selectionCommands.changeSelectionByIndex(
@@ -412,7 +412,7 @@ export class CropperFacade {
     return this.imageCommands.rotateTo(id, degree);
   }
 
-  scale(id: CropperId, x: number, y?: number) {
+  scale(id: CropperId, x: number, y?: NullableNumber) {
     return this.imageCommands.scale(id, x, y);
   }
 
@@ -561,6 +561,10 @@ export class CropperFacade {
     );
   }
 
+  imageElementReady(element: CropperImage | null) {
+    return this.elementCommands.imageReady(element);
+  }
+
   imageElementCenter(element: CropperImage | null, size?: string | null) {
     this.elementCommands.imageCenter(element, size);
   }
@@ -635,7 +639,7 @@ export class CropperFacade {
     this.elementCommands.selectionMove(element, x, y);
   }
 
-  selectionElementMoveTo(element: CropperSelection | null, x: number, y: number) {
+  selectionElementMoveTo(element: CropperSelection | null, x: number, y?: NullableNumber) {
     this.elementCommands.selectionMoveTo(element, x, y);
   }
 
@@ -662,8 +666,8 @@ export class CropperFacade {
     element: CropperSelection | null,
     x: number,
     y: number,
-    width: number,
-    height: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
     aspectRatio?: NullableNumber,
   ) {
     this.elementCommands.selectionChange(element, x, y, width, height, aspectRatio);
@@ -966,6 +970,7 @@ export class CropperFacade {
   private applyOptions(id: CropperId, options: DataOptionsTypes.Data.CropperExtendedOptions) {
     applyCropperOptions(id, options, {
       getCropperParts: (cropperId) => this.instanceManager.getCropperParts(cropperId),
+      tryGetCropperParts: (cropperId) => this.instanceManager.tryGetCropperParts(cropperId),
       setInstanceOptions: (cropperId, instanceOptions) => {
         this.state.instanceOptions.set(cropperId, instanceOptions);
       },

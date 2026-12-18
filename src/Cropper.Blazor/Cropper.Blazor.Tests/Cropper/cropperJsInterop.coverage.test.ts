@@ -290,7 +290,10 @@ describe("cropperJsInterop coverage", () => {
       instance.image.$image.naturalHeight = 320;
 
       expect(cropper.move("id", 1, 2)).toBe(instance.image);
+      expect(cropper.move("id", 1, null)).toBe(instance.image);
       expect(cropper.moveTo("id", 3, 4)).toBe(instance.image);
+      expect(cropper.moveTo("id", 3, null)).toBe(instance.image);
+      expect(cropper.scale("id", 2, null)).toBe(instance.image);
       cropper.replace("id", "next.png");
       cropper.reset("id");
       cropper.resetSelection("id");
@@ -299,12 +302,15 @@ describe("cropperJsInterop coverage", () => {
       expect(cropper.renderSelection("id")).toBe(instance.selection);
       expect(instance.selection.$render).toHaveBeenCalledTimes(1);
       cropper.moveSelectionTo("id", 5, 6);
+      cropper.moveSelectionTo("id", 5, null);
       cropper.changeSelection("id", 1, 2, 10, 20, 2);
       expect(instance.selection.aspectRatio).toBe(2);
+      cropper.changeSelection("id", 1, 2, null, null);
 
       instance.getCropperSelections = () => [instance.selection];
       cropper.changeSelectionByIndex("id", 0, 2, 3, 11, 22, 3);
       expect(instance.selection.aspectRatio).toBe(3);
+      cropper.changeSelectionByIndex("id", 0, 2, 3, null, null);
       cropper.changeSelectionByIndex("id", 0, 2, 3, 11, 22);
       expect(cropper.changeSelectionByIndex("id", 2, 2, 3, 11, 22, 3)).toBeUndefined();
 
@@ -1265,6 +1271,13 @@ describe("cropperJsInterop coverage", () => {
               image: instance.image,
               selection: instance.selection,
             }) as any,
+          tryGetCropperParts: () =>
+            ({
+              instance,
+              canvas: instance.canvas,
+              image: instance.image,
+              selection: instance.selection,
+            }) as any,
           setInstanceOptions: vi.fn(),
           setData: vi.fn(),
           initializeViewer: vi.fn(),
@@ -1441,5 +1454,35 @@ describe("cropperJsInterop coverage", () => {
       });
 
       cropper.destroy("custom-tpl");
+
+      // 6. Custom Options.Template with missing <cropper-selection> applies runtime-only options safely
+      const setDataSpy = vi.fn();
+      const initViewerSpy = vi.fn();
+      const previewEl = document.createElement("div");
+      applyCropperOptions(
+        "custom-tpl-no-sel",
+        {
+          template: "<cropper-canvas><cropper-image></cropper-image></cropper-canvas>",
+          data: { x: 1, y: 2, width: 30, height: 40 },
+          preview: previewEl,
+        } as any,
+        {
+          getCropperParts: () => {
+            throw new Error("should not call getCropperParts");
+          },
+          tryGetCropperParts: () => undefined,
+          setInstanceOptions: vi.fn(),
+          setData: setDataSpy,
+          initializeViewer: initViewerSpy,
+        },
+      );
+      expect(setDataSpy).not.toHaveBeenCalled();
+      expect(initViewerSpy).toHaveBeenCalledWith("custom-tpl-no-sel", previewEl);
+
+      // 7. Standalone imageElementReady facade method
+      const standaloneImage = document.createElement("cropper-image") as any;
+      standaloneImage.$ready = vi.fn().mockResolvedValue(standaloneImage);
+      await cropper.imageElementReady(standaloneImage);
+      expect(standaloneImage.$ready).toHaveBeenCalledTimes(1);
     });
 });

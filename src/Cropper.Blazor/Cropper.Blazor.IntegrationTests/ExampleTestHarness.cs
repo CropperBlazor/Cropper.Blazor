@@ -49,7 +49,7 @@ internal static class ExampleTestHarness
         }
         catch
         {
-            ChromeDriverSession.TryDeleteProfileDirectory(profileDirectory);
+            TryDeleteDirectory(profileDirectory);
             throw;
         }
     }
@@ -100,6 +100,32 @@ internal static class ExampleTestHarness
 
         return clientImagePath;
     }
+
+    internal static int GetFreeTcpPort()
+    {
+        TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
+
+    internal static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
 }
 
 internal sealed class ChromeDriverSession : IDisposable
@@ -128,24 +154,7 @@ internal sealed class ChromeDriverSession : IDisposable
             Driver.Dispose();
         }
 
-        TryDeleteProfileDirectory(ProfileDirectory);
-    }
-
-    internal static void TryDeleteProfileDirectory(string profileDirectory)
-    {
-        try
-        {
-            if (Directory.Exists(profileDirectory))
-            {
-                Directory.Delete(profileDirectory, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
+        ExampleTestHarness.TryDeleteDirectory(ProfileDirectory);
     }
 }
 
@@ -178,7 +187,7 @@ internal sealed class ExampleWebHost : IDisposable
             throw new FileNotFoundException($"Built example assembly not found at {assemblyPath}", assemblyPath);
         }
 
-        int port = GetFreeTcpPort();
+        int port = ExampleTestHarness.GetFreeTcpPort();
         string baseUrl = $"http://127.0.0.1:{port}";
 
         ProcessStartInfo startInfo = new("dotnet")
@@ -259,15 +268,6 @@ internal sealed class ExampleWebHost : IDisposable
         throw new TimeoutException(
             $"{projectName} did not become ready at {baseUrl}.{Environment.NewLine}{capturedLogs}",
             lastException);
-    }
-
-    private static int GetFreeTcpPort()
-    {
-        TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
     }
 
     public void Dispose()

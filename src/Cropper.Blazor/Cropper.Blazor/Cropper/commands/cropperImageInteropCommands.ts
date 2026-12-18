@@ -47,16 +47,16 @@ export class CropperImageInteropCommands {
     return image.$center(size);
   }
 
-  move(id: CropperId, offsetX: number, offsetY?: number) {
+  move(id: CropperId, offsetX: number, offsetY?: NullableNumber) {
     const { image } = this.getParts(id);
 
-    return image.$move(offsetX, offsetY);
+    return image.$move(offsetX, offsetY ?? undefined);
   }
 
-  moveTo(id: CropperId, x: number, y?: number) {
+  moveTo(id: CropperId, x: number, y?: NullableNumber) {
     const { image } = this.getParts(id);
 
-    return image.$moveTo(x, y);
+    return image.$moveTo(x, y ?? undefined);
   }
 
   replace(id: CropperId, url: string, revokePreviousBlobUrl = false) {
@@ -100,10 +100,10 @@ export class CropperImageInteropCommands {
     );
   }
 
-  scale(id: CropperId, x: number, y?: number) {
+  scale(id: CropperId, x: number, y?: NullableNumber) {
     const { image } = this.getParts(id);
 
-    return image.$scale(x, y);
+    return image.$scale(x, y ?? undefined);
   }
 
   scaleX(id: CropperId, x: number) {

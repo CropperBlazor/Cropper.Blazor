@@ -12,6 +12,7 @@ import {
   CROPPER_SELECTORS,
   DEFAULT_SCALE_STEP,
 } from "../constants/cropperInteropConstants";
+import { findCanvasHandle } from "../helpers/cropperEventHelpers";
 import {
   getCanvasAction,
   getInitialCoverage,
@@ -22,6 +23,7 @@ import {
 
 export interface CropperOptionsApplierCallbacks {
   getCropperParts: (id: CropperId) => CropperInstanceParts;
+  tryGetCropperParts: (id: CropperId) => CropperInstanceParts | undefined;
   setInstanceOptions: (id: CropperId, options: LegacyCropperInstanceOptions) => void;
   setData: (id: CropperId, data: LegacyCropperData) => void;
   initializeViewer: (id: CropperId, element: HTMLElement) => void;
@@ -64,18 +66,42 @@ export function getPreviewElements(
   return Array.from(preview as ArrayLike<Element>);
 }
 
+function applyRuntimeDataAndPreviews(
+  id: CropperId,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+  callbacks: CropperOptionsApplierCallbacks,
+  hasParts: boolean,
+): void {
+  const initialData = options.data ?? options.setDataOptions;
+
+  if (initialData && hasParts) {
+    callbacks.setData(id, initialData);
+  }
+
+  for (const element of getPreviewElements(options.preview)) {
+    callbacks.initializeViewer(id, element as HTMLElement);
+  }
+}
+
 export function applyCropperOptions(
   id: CropperId,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
   callbacks: CropperOptionsApplierCallbacks,
 ): void {
-  const { canvas, image, selection } = callbacks.getCropperParts(id);
-
   callbacks.setInstanceOptions(id, {
     selectionMaximumCount: options.selectionMaximumCount,
     zoomOnTouch: options.zoomOnTouch ?? true,
     zoomOnWheel: options.zoomOnWheel ?? true,
   });
+
+  if (options.template) {
+    const parts = callbacks.tryGetCropperParts(id);
+
+    applyRuntimeDataAndPreviews(id, options, callbacks, Boolean(parts));
+    return;
+  }
+
+  const { canvas, image, selection } = callbacks.getCropperParts(id);
 
   applyCanvasOptions(canvas, options);
   applyImageOptions(image, options);
@@ -90,15 +116,7 @@ export function applyCropperOptions(
     canvas.style.minHeight = `${options.minCanvasHeight}px`;
   }
 
-  const initialData = options.data ?? options.setDataOptions;
-
-  if (initialData) {
-    callbacks.setData(id, initialData);
-  }
-
-  for (const element of getPreviewElements(options.preview)) {
-    callbacks.initializeViewer(id, element as HTMLElement);
-  }
+  applyRuntimeDataAndPreviews(id, options, callbacks, true);
 }
 
 function pickOption<T>(
@@ -272,7 +290,7 @@ function applyShadeAndPlainHandleOptions(
   });
 
   const handleOpts = options.handleOptions ?? {};
-  applyOptionalElementOptions(canvas.querySelector(CROPPER_SELECTORS.PLAIN_HANDLE), {
+  applyOptionalElementOptions(findCanvasHandle(canvas), {
     hidden: pickOption(handleOpts.hidden, options.handleHidden),
     action: getCanvasAction(
       pickOption(handleOpts.action, options.handleAction) ?? options.dragMode,
@@ -311,24 +329,26 @@ function applyHandleChildOptions(
   selection: CropperSelection,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): void {
-  const moveOpts = options.moveHandleOptions;
-  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.MOVE_HANDLE), {
-    hidden: moveOpts?.hidden ?? options.moveHandleHidden,
-    action: getSelectionMoveAction(moveOpts?.action ?? options.moveHandleAction),
-    themeColor: moveOpts?.themeColor ?? options.moveHandleThemeColor,
-    slottable: moveOpts?.slottable,
+  const moveOpts = options.moveHandleOptions ?? {};
+  applyOptionalElementOptions(selection.querySelector(CROPPER_SELECTORS.SELECTION_MOVE_HANDLE), {
+    hidden: pickOption(moveOpts.hidden, options.moveHandleHidden),
+    action: getSelectionMoveAction(pickOption(moveOpts.action, options.moveHandleAction)),
+    plain: moveOpts.plain,
+    themeColor: pickOption(moveOpts.themeColor, options.moveHandleThemeColor),
+    slottable: moveOpts.slottable,
   });
 
-  const resizeOpts = options.resizeHandleOptions;
+  const resizeOpts = options.resizeHandleOptions ?? {};
   const resizeHandles = selection.querySelectorAll(
     CROPPER_SELECTORS.RESIZE_HANDLES,
   ) as NodeListOf<Element>;
 
   for (const handle of Array.from(resizeHandles)) {
     applyOptionalElementOptions(handle, {
-      hidden: resizeOpts?.hidden ?? options.resizeHandleHidden,
-      themeColor: resizeOpts?.themeColor ?? options.resizeHandleThemeColor,
-      slottable: resizeOpts?.slottable,
+      hidden: pickOption(resizeOpts.hidden, options.resizeHandleHidden),
+      plain: resizeOpts.plain,
+      themeColor: pickOption(resizeOpts.themeColor, options.resizeHandleThemeColor),
+      slottable: resizeOpts.slottable,
     });
   }
 }

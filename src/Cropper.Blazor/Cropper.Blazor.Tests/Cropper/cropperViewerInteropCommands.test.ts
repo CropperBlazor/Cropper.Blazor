@@ -338,7 +338,15 @@ describe("cropper viewer interop behavior", () => {
       document.createElement("cropper-image");
     (viewer as unknown as { $render: typeof renderSpy }).$render = renderSpy;
 
-    // No resize attribute -> preserves both inline dimensions
+    // No resize attribute -> defaults to "vertical" (clears stale inline width, keeps height)
+    viewer.style.width = "168px";
+    viewer.style.height = "168px";
+    expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+    expect(viewer.style.width).toBe("");
+    expect(viewer.style.height).toBe("168px");
+
+    // resize="both" -> preserves both inline dimensions
+    viewer.setAttribute("resize", "both");
     viewer.style.width = "168px";
     viewer.style.height = "168px";
     expect(commands.syncStandaloneViewer(viewer)).toBe(true);
@@ -379,8 +387,25 @@ describe("cropper viewer interop behavior", () => {
 
     expect(removeSpy).not.toHaveBeenCalled();
     expect(insertSpy).not.toHaveBeenCalled();
-    expect(renderSpy).toHaveBeenCalledTimes(5);
+    expect(renderSpy).toHaveBeenCalledTimes(6);
     expect(renderSpy).toHaveBeenLastCalledWith(targetSelection);
+
+    // Nested <cropper-viewer> without selection attribute (or whitespace) resolves ancestor <cropper-selection>
+    const nestedViewer = document.createElement("cropper-viewer") as MockCropperViewer;
+    const nestedRenderSpy = vi.fn();
+    targetSelection.appendChild(nestedViewer);
+    (nestedViewer as unknown as { $selection: unknown; $sourceImage: unknown; $render: typeof nestedRenderSpy }).$selection =
+      targetSelection;
+    (nestedViewer as unknown as { $sourceImage: unknown }).$sourceImage =
+      document.createElement("cropper-image");
+    (nestedViewer as unknown as { $render: typeof nestedRenderSpy }).$render = nestedRenderSpy;
+
+    expect(commands.syncStandaloneViewer(nestedViewer)).toBe(true);
+    expect(nestedRenderSpy).toHaveBeenCalledWith(targetSelection);
+
+    nestedViewer.setAttribute("selection", "   ");
+    expect(commands.syncStandaloneViewer(nestedViewer)).toBe(true);
+    expect(nestedRenderSpy).toHaveBeenCalledTimes(2);
 
     targetSelection.remove();
   });

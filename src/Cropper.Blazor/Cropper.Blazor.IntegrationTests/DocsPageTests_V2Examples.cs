@@ -1,12 +1,15 @@
-using System.Drawing;
+using System.Text.RegularExpressions;
 using Cropper.Blazor.IntegrationTests.Pages;
 using Xunit;
 
 namespace Cropper.Blazor.IntegrationTests;
 
-public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture>
+public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture>
 {
     private const int MinDesktopCanvasWidth = 240;
+
+    [GeneratedRegex(@"-?\d+(?:\.\d+)?")]
+    private static partial Regex NumericTokenRegex();
 
     private readonly SeleniumTestFixture _fixture;
     private readonly DocsPage _page;
@@ -101,34 +104,13 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
                 "return src.startsWith('blob:') && img.complete && img.naturalWidth > 0;"));
 
             // act & assert: BOTH standalone <cropper-viewer> elements render a live cloned <cropper-image> in Shadow DOM
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const selectors = ['#standalone-selection', '#standalone-secondary-selection'];" +
-                "return selectors.every(sel => {" +
-                "  const viewer = document.querySelector(`cropper-viewer[selection=\"${sel}\"]`);" +
-                "  if (!viewer || !viewer.shadowRoot) return false;" +
-                "  const rect = viewer.getBoundingClientRect();" +
-                "  const cropperImg = viewer.shadowRoot.querySelector('cropper-image');" +
-                "  const innerImg = cropperImg?.shadowRoot?.querySelector('img') ?? cropperImg?.$image;" +
-                "  return rect.width > 0 && rect.height > 0 && innerImg && innerImg.complete && innerImg.naturalWidth > 0;" +
-                "});"));
+            _page.WaitForStandaloneViewerImagesLoaded();
 
             // act & assert: cycling through ALL viewer resize modes (Horizontal -> Vertical -> None -> Both) updates ALL standalone <cropper-viewer> elements cleanly without collapsing
             for (int step = 0; step < 4; step++)
             {
                 string selectedResize = _page.SelectNextResizeOption("elements-viewer-resize-select");
-                _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                    "const selectors = ['#standalone-selection', '#standalone-secondary-selection'];" +
-                    "const expected = String(arguments[0] ?? '').toLowerCase();" +
-                    "return selectors.every(sel => {" +
-                    "  const viewer = document.querySelector(`cropper-viewer[selection=\"${sel}\"]`);" +
-                    "  if (!viewer || !viewer.shadowRoot) return false;" +
-                    "  const rect = viewer.getBoundingClientRect();" +
-                    "  const resizeValue = String(viewer.getAttribute('resize') ?? viewer.resize ?? '').toLowerCase();" +
-                    "  const cropperImg = viewer.shadowRoot.querySelector('cropper-image');" +
-                    "  const innerImg = cropperImg?.shadowRoot?.querySelector('img') ?? cropperImg?.$image;" +
-                    "  return rect.width > 0 && rect.height > 0 && resizeValue === expected && innerImg && innerImg.complete && innerImg.naturalWidth > 0;" +
-                    "});",
-                    selectedResize));
+                _page.WaitForStandaloneViewerImagesLoaded(selectedResize);
             }
 
             _page.AssertNoBlazorError();
@@ -198,13 +180,7 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             string matrixOutput = _fixture.Wait.Until(_ =>
             {
                 string text = _page.ReadTestIdText("tr-matrix-output");
-
-                bool hasNumericValues = _fixture.ExecuteScript<bool>(
-                    "const matches = String(arguments[0]).match(/-?\\d+(?:\\.\\d+)?/g);" +
-                    "return Array.isArray(matches) && matches.length >= 6;",
-                    text);
-
-                return hasNumericValues ? text : null;
+                return NumericTokenRegex().Matches(text).Count >= 6 ? text : null;
             })!;
             Assert.False(string.IsNullOrWhiteSpace(matrixOutput));
 
@@ -285,36 +261,28 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
     {
         _page.RunWithDiagnostics(nameof(ApiPage_HasNoHorizontalOverflowOnDesktopAndMobile), () =>
         {
-            Size originalSize = _fixture.Driver.Manage().Window.Size;
+            using IDisposable _ = _page.WithViewport(1440, 1200);
 
-            try
-            {
-                // arrange & act: desktop viewport
-                _page.DrainBrowserLogs();
-                _fixture.Driver.Manage().Window.Size = new Size(1440, 1200);
-                _page.Open("/api");
-                _page.WaitForText("Cropper Component API");
+            // arrange & act: desktop viewport
+            _page.DrainBrowserLogs();
+            _page.Open("/api");
+            _page.WaitForText("Cropper Component API");
 
-                // assert: desktop has no horizontal overflow and Name column is not squished
-                _page.WaitForNoHorizontalOverflow("desktop (1440x1200)");
-                long nameColumnWidth = _page.GetApiNameColumnWidth();
-                Assert.True(
-                    nameColumnWidth >= 180,
-                    $"Expected desktop API Name column width >= 180px to prevent mid-word wrapping, but got {nameColumnWidth}px.");
+            // assert: desktop has no horizontal overflow and Name column is not squished
+            _page.WaitForNoHorizontalOverflow("desktop (1440x1200)");
+            long nameColumnWidth = _page.GetApiNameColumnWidth();
+            Assert.True(
+                nameColumnWidth >= 180,
+                $"Expected desktop API Name column width >= 180px to prevent mid-word wrapping, but got {nameColumnWidth}px.");
 
-                // act & assert: mobile viewport (440x956) has no horizontal overflow
-                _fixture.Driver.Manage().Window.Size = new Size(440, 956);
-                _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                    "return window.innerWidth <= 520;"));
-                _page.WaitForNoHorizontalOverflow("mobile (440x956)");
+            // act & assert: mobile viewport (440x956) has no horizontal overflow
+            using IDisposable mobileViewport = _page.WithViewport(440, 956);
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "return window.innerWidth <= 520;"));
+            _page.WaitForNoHorizontalOverflow("mobile (440x956)");
 
-                _page.AssertNoBlazorError();
-                _fixture.AssertNoBrowserConsoleErrors();
-            }
-            finally
-            {
-                _fixture.Driver.Manage().Window.Size = originalSize;
-            }
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
         });
     }
 
@@ -421,6 +389,32 @@ public sealed class DocsPageTests_V2Examples : IClassFixture<SeleniumTestFixture
             _page.WaitForText("Migration Guide: v1 to v2");
             string migrationText = _page.GetMainContentText();
             Assert.Contains("JSEventData<CropperImageTransformEvent>", migrationText, StringComparison.Ordinal);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ApiSidebar_PreservesScrollPosition_WhenNavigatingBetweenItems()
+    {
+        _page.RunWithDiagnostics(nameof(ApiSidebar_PreservesScrollPosition_WhenNavigatingBetweenItems), () =>
+        {
+            using IDisposable _ = _page.WithViewport(1440, 900);
+
+            _page.DrainBrowserLogs();
+            _page.Open("/api");
+            _page.WaitForText("Cropper Component API");
+
+            // act: scroll the real sidebar container to the bottom and click a far-down item like a user
+            (double before, double max, string container) = _page.ScrollSidebarToBottomAndClickLink("api/CropperCrosshairElement");
+            Assert.True(max > 0, $"Expected the API sidebar ('{container}') to be scrollable, but max scrollTop was {max}.");
+            Assert.True(before > 0, $"Expected sidebar ('{container}') to be scrolled before the click, but scrollTop was {before}.");
+
+            // assert: same DOM node, scroll position preserved (not reset to the top)
+            double after = _page.ReadSidebarScrollTopAfterNavigation("api/CropperCrosshairElement");
+            Assert.True(after >= 0, $"Sidebar container '{container}' was re-created during navigation, which resets its scroll position.");
+            Assert.True(after >= before - 2, $"Sidebar '{container}' scrollTop jumped from {before} to {after} after navigating between items.");
 
             _page.AssertNoBlazorError();
             _fixture.AssertNoBrowserConsoleErrors();

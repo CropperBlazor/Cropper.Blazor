@@ -64,10 +64,10 @@ namespace Cropper.Blazor.Components
         /// Move the cropper selection to an absolute point.
         /// </summary>
         /// <param name="x">The x-axis coordinate.</param>
-        /// <param name="y">The y-axis coordinate.</param>
+        /// <param name="y">The optional y-axis coordinate. Defaults to <paramref name="x"/> when omitted.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public ValueTask MoveSelectionToAsync(decimal x, decimal y, CancellationToken cancellationToken = default)
+        public ValueTask MoveSelectionToAsync(decimal x, decimal? y = null, CancellationToken cancellationToken = default)
         {
             return CropperJsInterop!.MoveSelectionToAsync(CropperComponentId, x, y, cancellationToken);
         }
@@ -113,16 +113,16 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="x">The x-axis coordinate.</param>
         /// <param name="y">The y-axis coordinate.</param>
-        /// <param name="width">The selection width.</param>
-        /// <param name="height">The selection height.</param>
+        /// <param name="width">The optional selection width. Defaults to the current width when omitted.</param>
+        /// <param name="height">The optional selection height. Defaults to the current height when omitted.</param>
         /// <param name="aspectRatio">The optional selection aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask ChangeSelectionAsync(
             decimal x,
             decimal y,
-            decimal width,
-            decimal height,
+            decimal? width = null,
+            decimal? height = null,
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {
@@ -135,13 +135,13 @@ namespace Cropper.Blazor.Components
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="x">The x-axis coordinate.</param>
         /// <param name="y">The y-axis coordinate.</param>
-        /// <param name="width">The selection width.</param>
-        /// <param name="height">The selection height.</param>
+        /// <param name="width">The optional selection width. Defaults to the current width when omitted.</param>
+        /// <param name="height">The optional selection height. Defaults to the current height when omitted.</param>
         /// <param name="aspectRatio">The optional selection aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public ValueTask ChangeSelectionByIndexAsync(int selectionIndex, decimal x, decimal y, decimal width, decimal height, decimal? aspectRatio = null, CancellationToken cancellationToken = default)
+        public ValueTask ChangeSelectionByIndexAsync(int selectionIndex, decimal x, decimal y, decimal? width = null, decimal? height = null, decimal? aspectRatio = null, CancellationToken cancellationToken = default)
         {
             ValidateSelectionIndex(selectionIndex);
 

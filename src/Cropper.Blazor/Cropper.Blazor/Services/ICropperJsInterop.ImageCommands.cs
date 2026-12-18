@@ -22,7 +22,7 @@ namespace Cropper.Blazor.Services
         ValueTask MoveAsync(
             Guid cropperComponentId,
             decimal offsetX,
-            decimal? offsetY,
+            decimal? offsetY = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -36,7 +36,7 @@ namespace Cropper.Blazor.Services
         ValueTask MoveToAsync(
             Guid cropperComponentId,
             decimal x,
-            decimal? y,
+            decimal? y = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -250,7 +250,7 @@ namespace Cropper.Blazor.Services
         ValueTask ScaleAsync(
             Guid cropperComponentId,
             decimal scaleX,
-            decimal scaleY,
+            decimal? scaleY = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>

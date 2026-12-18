@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_MOVE, ACTION_NONE, ACTION_SCALE } from "cropperjs";
 import {
   clamp,
+  findCanvasHandle,
   fromCropperZoomScale,
   getCropperSelectionCanvasOptions,
   getJSEventData,
@@ -356,5 +357,22 @@ describe("cropperEventHelpers coverage", () => {
       const synthData = getSyntheticJSEventData("ready", "corr-3");
       expect(synthData.type).toBe("ready");
       expect(synthData.correlationId).toBe("corr-3");
+    });
+
+    it("finds direct non-plain canvas handle or falls back to nested plain handle", () => {
+      const canvas = document.createElement("cropper-canvas") as any;
+      expect(findCanvasHandle(canvas)).toBeNull();
+
+      const wrapper = document.createElement("div");
+      const nestedPlainHandle = document.createElement("cropper-handle");
+      nestedPlainHandle.setAttribute("plain", "");
+      wrapper.appendChild(nestedPlainHandle);
+      canvas.appendChild(wrapper);
+      expect(findCanvasHandle(canvas)).toBe(nestedPlainHandle);
+
+      const directNonPlainHandle = document.createElement("cropper-handle");
+      directNonPlainHandle.setAttribute("action", "select");
+      canvas.appendChild(directNonPlainHandle);
+      expect(findCanvasHandle(canvas)).toBe(directNonPlainHandle);
     });
 });

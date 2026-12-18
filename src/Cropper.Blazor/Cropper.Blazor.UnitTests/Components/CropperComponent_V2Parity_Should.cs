@@ -152,7 +152,9 @@ namespace Cropper.Blazor.UnitTests.Components
                     .Add(e => e.ShadowRootMode, "open"))
                 .AddChildContent<CropperShadeElement>(p => p.Add(e => e.ShadowRootMode, "open"))
                 .AddChildContent<CropperHandleElement>(p => p.Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperResizeHandleElement>(p => p.Add(e => e.ShadowRootMode, "open"))
+                .AddChildContent<CropperResizeHandleElement>(p => p
+                    .Add(e => e.Plain, true)
+                    .Add(e => e.ShadowRootMode, "open"))
                 .AddChildContent<CropperGridElement>(p => p.Add(e => e.ShadowRootMode, "open"))
                 .AddChildContent<CropperCrosshairElement>(p => p.Add(e => e.ShadowRootMode, "open")));
 
@@ -190,6 +192,7 @@ namespace Cropper.Blazor.UnitTests.Components
                         && o.HandleOptions != null
                         && o.HandleOptions.ShadowRootMode == "open"
                         && o.ResizeHandleOptions != null
+                        && o.ResizeHandleOptions.Plain == true
                         && o.ResizeHandleOptions.ShadowRootMode == "open"
                         && o.GridOptions != null
                         && o.GridOptions.ShadowRootMode == "open"
@@ -340,7 +343,13 @@ namespace Cropper.Blazor.UnitTests.Components
             await instance.CenterSelectionAsync();
             await instance.ClearSelectionAsync();
             await instance.MoveSelectionToAsync(10m, 20m);
+            await instance.MoveSelectionToAsync(15m);
             await instance.ChangeSelectionAsync(5m, 10m, 100m, 80m, 1.25m);
+            await instance.ChangeSelectionAsync(6m, 12m);
+            await instance.ChangeSelectionByIndexAsync(1, 7m, 14m);
+            await instance.MoveAsync(8m);
+            await instance.MoveToAsync(9m);
+            await instance.ScaleAsync(2m);
             await instance.RemoveSelectionByIndexAsync(1);
             IReadOnlyList<CropperSelectionData> actualSelections = await instance.GetSelectionsDataAsync();
             await instance.CenterAsync("contain");
@@ -351,7 +360,13 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockCropperJsInterop.Verify(c => c.CenterSelectionAsync(cropperId, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ClearSelectionAsync(cropperId, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.MoveSelectionToAsync(cropperId, 10m, 20m, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.MoveSelectionToAsync(cropperId, 15m, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ChangeSelectionAsync(cropperId, 5m, 10m, 100m, 80m, 1.25m, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ChangeSelectionAsync(cropperId, 6m, 12m, null, null, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ChangeSelectionByIndexAsync(cropperId, 1, 7m, 14m, null, null, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.MoveAsync(cropperId, 8m, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.MoveToAsync(cropperId, 9m, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ScaleAsync(cropperId, 2m, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.RemoveSelectionByIndexAsync(cropperId, 1, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.GetSelectionsDataAsync(cropperId, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.CenterAsync(cropperId, "contain", default), Times.Once());

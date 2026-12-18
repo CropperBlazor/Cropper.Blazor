@@ -159,17 +159,14 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task ResetAllDemoState()
         {
-            ResetMainCropperSettings();
+            ResetMainCropperOptionsState();
             CropperFace = CropperFace.Default;
             ViewMode = CropperViewMode.Vm0;
             IsFreeAspectRatioEnabled = false;
             Options.AspectRatio = 1.7777777777777777m;
+            await ReinitializeCropperAsync();
             await ApplyViewModeAsync();
             await GetSetCropperData!.ResetSettingsAsync();
-            if (CropperComponent is not null)
-            {
-                await CropperComponent.ResetAsync();
-            }
         }
 
         private async Task CenterContain()
@@ -684,6 +681,9 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task SetCropDragMode()
         {
+            Options.DragMode = DragMode.Crop;
+            Options.HandleAction = null;
+
             if (CropperComponent is not null)
             {
                 await CropperComponent.SetDragModeAsync(DragMode.Crop);
@@ -692,6 +692,9 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task SetMoveDragMode()
         {
+            Options.DragMode = DragMode.Move;
+            Options.HandleAction = null;
+
             if (CropperComponent is not null)
             {
                 await CropperComponent.SetDragModeAsync(DragMode.Move);

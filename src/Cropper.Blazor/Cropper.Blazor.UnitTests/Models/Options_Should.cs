@@ -147,6 +147,7 @@ namespace Cropper.Blazor.UnitTests.Models
             _options.ResizeHandleOptions = new ResizeHandleElementOptions
             {
                 Hidden = true,
+                Plain = true,
                 ThemeColor = "#00ffff",
                 ShadowRootMode = "open"
             };
@@ -196,6 +197,7 @@ namespace Cropper.Blazor.UnitTests.Models
             resultObj.Should().Contain("\"moveHandleOptions\":{");
             resultObj.Should().Contain("\"themeColor\":\"#ff00ff\"");
             resultObj.Should().Contain("\"resizeHandleOptions\":{");
+            resultObj.Should().Contain("\"plain\":true");
             resultObj.Should().Contain("\"themeColor\":\"#00ffff\"");
             resultObj.Should().Contain("\"template\":\"");
         }
@@ -263,7 +265,7 @@ namespace Cropper.Blazor.UnitTests.Models
         }
 
         private static string GetExpectedSerializedOptions()
-            => "{\"autoCrop\":true,\"autoCropArea\":0.5,\"background\":true,\"center\":true,\"cropBoxMovable\":true,\"cropBoxResizable\":true,\"dragMode\":\"crop\",\"guides\":true,\"highlight\":true,\"minCanvasHeight\":0,\"minCanvasWidth\":0,\"minCropBoxHeight\":0,\"minCropBoxWidth\":0,\"modal\":true,\"movable\":true,\"rotatable\":true,\"scalable\":true,\"wheelZoomRatio\":0.1,\"zoomOnTouch\":true,\"zoomOnWheel\":true,\"zoomable\":false,\"handleAction\":\"select\",\"moveHandleAction\":\"move\",\"handlePlain\":true,\"correlationId\":\"Cropper.Blazor\"}";
+            => "{\"autoCrop\":true,\"autoCropArea\":0.5,\"background\":true,\"center\":true,\"cropBoxMovable\":true,\"cropBoxResizable\":true,\"dragMode\":\"crop\",\"guides\":true,\"highlight\":true,\"minCanvasHeight\":0,\"minCanvasWidth\":0,\"minCropBoxHeight\":0,\"minCropBoxWidth\":0,\"modal\":true,\"movable\":true,\"rotatable\":true,\"scalable\":true,\"wheelZoomRatio\":0.1,\"zoomOnTouch\":true,\"zoomOnWheel\":true,\"zoomable\":false,\"moveHandleAction\":\"move\",\"handlePlain\":true,\"correlationId\":\"Cropper.Blazor\"}";
 
         public static IEnumerable<object[]> TestData_Throw_ArgumentException_When_Setup_Options_Preview()
         {

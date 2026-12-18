@@ -251,6 +251,8 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
                   Scalable="true"
                   Translatable="true"
                   OnTransform="OnImageTransform" />
+    <CropperShade Hidden="true" />
+    <CropperHandle Action="CropperAction.Select" Plain="true" />
     <CropperSelection @ref="selectionRef"
                       id="primary-selection"
                       InitialCoverage="0.6m"
@@ -260,6 +262,11 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
                       OnChange="OnSelectionChange">
         <CropperGrid Rows="3" Columns="3" Bordered="true" Covered="true" />
         <CropperCrosshair Centered="true" />
+        <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
+        <CropperHandle Action="CropperAction.ResizeNorthEast" />
+        <CropperHandle Action="CropperAction.ResizeNorthWest" />
+        <CropperHandle Action="CropperAction.ResizeSouthEast" />
+        <CropperHandle Action="CropperAction.ResizeSouthWest" />
     </CropperSelection>
 </CropperCanvas>
 
@@ -298,7 +305,15 @@ Subscribe to native Cropper.js v2 DOM events with strongly typed Blazor `EventCa
 ```razor
 <CropperCanvas Background="true" OnAction="OnCanvasAction">
     <CropperImage Src="images/sample.jpg" Rotatable="true" Scalable="true" Translatable="true" OnTransform="OnImageTransform" />
-    <CropperSelection InitialCoverage="0.6m" Movable="true" Resizable="true" OnChange="OnSelectionChange" />
+    <CropperShade Hidden="true" />
+    <CropperHandle Action="CropperAction.Select" Plain="true" />
+    <CropperSelection InitialCoverage="0.6m" Movable="true" Resizable="true" OnChange="OnSelectionChange">
+        <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
+        <CropperHandle Action="CropperAction.ResizeNorthEast" />
+        <CropperHandle Action="CropperAction.ResizeNorthWest" />
+        <CropperHandle Action="CropperAction.ResizeSouthEast" />
+        <CropperHandle Action="CropperAction.ResizeSouthWest" />
+    </CropperSelection>
 </CropperCanvas>
 
 @code {

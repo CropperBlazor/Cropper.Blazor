@@ -74,12 +74,12 @@ export class CropperSelectionInteropCommands {
     return y === undefined || y === null ? selection.$move(x) : selection.$move(x, y);
   }
 
-  moveSelectionTo(id: CropperId, x: number, y: number) {
+  moveSelectionTo(id: CropperId, x: number, y?: NullableNumber) {
     const { selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);
 
-    return selection.$moveTo(x, y);
+    return selection.$moveTo(x, y ?? undefined);
   }
 
   resizeSelection(
@@ -113,22 +113,29 @@ export class CropperSelectionInteropCommands {
     id: CropperId,
     x: number,
     y: number,
-    width: number,
-    height: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
     aspectRatio?: NullableNumber,
   ) {
     const { selection } = this.getParts(id);
-    const nextSelection = this.getLimitedSelection(id, { x, y, width, height });
+    const resolvedWidth = width ?? undefined;
+    const resolvedHeight = height ?? undefined;
+    const nextSelection = this.getLimitedSelection(id, {
+      x,
+      y,
+      width: resolvedWidth ?? selection.width,
+      height: resolvedHeight ?? selection.height,
+    });
 
-    if (width > 0 && height > 0) {
+    if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);
     }
 
     return selection.$change(
       nextSelection.x,
       nextSelection.y,
-      nextSelection.width,
-      nextSelection.height,
+      resolvedWidth !== undefined ? nextSelection.width : undefined,
+      resolvedHeight !== undefined ? nextSelection.height : undefined,
       aspectRatio ?? selection.aspectRatio,
       true,
     );
@@ -139,8 +146,8 @@ export class CropperSelectionInteropCommands {
     index: number,
     x: number,
     y: number,
-    width: number,
-    height: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
     aspectRatio?: NullableNumber,
   ) {
     const selections = this.getSelections(id);
@@ -155,17 +162,24 @@ export class CropperSelectionInteropCommands {
         this.ensureVisibleSelection(currentSelection);
       }
     });
-    const nextSelection = this.getLimitedSelection(id, { x, y, width, height });
+    const resolvedWidth = width ?? undefined;
+    const resolvedHeight = height ?? undefined;
+    const nextSelection = this.getLimitedSelection(id, {
+      x,
+      y,
+      width: resolvedWidth ?? selection.width,
+      height: resolvedHeight ?? selection.height,
+    });
 
-    if (width > 0 && height > 0) {
+    if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);
     }
 
     const result = selection.$change(
       nextSelection.x,
       nextSelection.y,
-      nextSelection.width,
-      nextSelection.height,
+      resolvedWidth !== undefined ? nextSelection.width : undefined,
+      resolvedHeight !== undefined ? nextSelection.height : undefined,
       aspectRatio ?? selection.aspectRatio,
       true,
     );

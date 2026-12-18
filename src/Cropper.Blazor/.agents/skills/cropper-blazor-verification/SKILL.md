@@ -71,8 +71,10 @@ Or run each required step individually (parallelizing independent fast checks):
    ```powershell
    dotnet build Client/Cropper.Blazor.Client.csproj
    ```
-7. **Markdown (`.md`) Verification & Actualization**:
-   - Whenever public APIs, defaults, architecture, dependencies, CI workflows, or tooling change, audit and actualize all affected `.md` files (`README.md`, `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, `.specify/memory/*.md`, `specs/README.md`, `.github/*.md`) for compilable v2 snippets, `README.md` ↔ `NuGet_README.md` parity, current defaults/versions, zero retired rules, and valid links/anchors/Mermaid diagrams.
+7. **Mandatory Pre-Ship Review Gate (6-Point Check)**:
+   - Before final verification on any non-trivial change, verify: (1) local `cropperjs` SDK `cropper.d.ts`/`cropper.esm.js` defaults/attributes/methods/events parity, (2) TS/C# lifecycle disposal, memory leaks & concurrency (`Interlocked.Exchange`, `Volatile.Read`, atomic `TrySetResult`, `[JSInvokable]` `IsDisposed`), (3) multi-platform Blazor host safety (`WASM`/`Server`/`Auto`/`MAUI`/`WPF`), (4) outside-in Demo/Examples/Standalone consumer trace, (5) security, `verify-nupkg.cjs`, `check-workflows.cjs`, and E2E `AssertNoLeakedInteropResources()`/`WithViewport(...)`, and (6) the separate `.md` audit below.
+8. **Separate Mandatory Step — Markdown (`.md`) Auto-Update, Add, Remove & Misunderstanding Audit**:
+   - Before finishing any task, run a dedicated pass across all user-facing and internal `.md` files (`README.md`, `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, `.specify/memory/*.md`, `specs/README.md`, `.github/*.md`) to **update** changed APIs/defaults/versions, **add** missing docs/rules, **remove** retired/stale references, and **find & resolve misunderstandings** (uncompilable snippets, v1-vs-v2 behavioral drift, contradictory rules, or broken links/anchors/Mermaid diagrams).
 
 ---
 

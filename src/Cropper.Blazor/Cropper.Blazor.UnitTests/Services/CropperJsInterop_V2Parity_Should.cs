@@ -423,6 +423,61 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_Optional_Nullable_Image_And_Selection_Command_Parameters()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.move",
+                () => _cropperJsInterop.MoveAsync(cropperComponentId, 10m).AsTask(),
+                cropperComponentId,
+                10m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.moveTo",
+                () => _cropperJsInterop.MoveToAsync(cropperComponentId, 20m).AsTask(),
+                cropperComponentId,
+                20m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.scale",
+                () => _cropperJsInterop.ScaleAsync(cropperComponentId, 2m).AsTask(),
+                cropperComponentId,
+                2m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.moveSelectionTo",
+                () => _cropperJsInterop.MoveSelectionToAsync(cropperComponentId, 25m).AsTask(),
+                cropperComponentId,
+                25m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.changeSelection",
+                () => _cropperJsInterop.ChangeSelectionAsync(cropperComponentId, 10m, 20m).AsTask(),
+                cropperComponentId,
+                10m,
+                20m,
+                null,
+                null,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.changeSelectionByIndex",
+                () => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, 2, 10m, 20m).AsTask(),
+                cropperComponentId,
+                2,
+                10m,
+                20m,
+                null,
+                null,
+                null);
+        }
+
+        [Fact]
         public async Task TryLoadModuleAsync_Should_Return_Immediately_After_DisposeAsync()
         {
             // arrange

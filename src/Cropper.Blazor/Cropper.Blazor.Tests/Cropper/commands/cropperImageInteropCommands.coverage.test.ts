@@ -125,6 +125,12 @@ describe("CropperImageInteropCommands coverage", () => {
     commands.scaleY("id", -1);
     expect(scaleSpy).toHaveBeenLastCalledWith(1, -1);
 
+    commands.scale("id", 2, null);
+    expect(scaleSpy).toHaveBeenLastCalledWith(2, undefined);
+
+    commands.scale("id", 2, 3);
+    expect(scaleSpy).toHaveBeenLastCalledWith(2, 3);
+
     // Non-finite zoom / non-positive zoomTo return early
     commands.zoom("id", Number.NaN);
     commands.zoom("id", Number.POSITIVE_INFINITY);

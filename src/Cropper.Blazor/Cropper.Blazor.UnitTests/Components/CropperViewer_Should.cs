@@ -155,6 +155,26 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
+        public void Should_Render_Nested_Standalone_CropperViewer_Without_Selection_Or_CropperState()
+        {
+            // arrange
+            _mockCropperJsInterop
+                .Setup(c => c.SyncStandaloneViewerAsync(
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            // act
+            IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>();
+
+            // assert
+            viewer.MarkupMatches("<cropper-viewer></cropper-viewer>");
+            _mockCropperJsInterop.Verify(
+                c => c.SyncStandaloneViewerAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
         public async Task Should_Ignore_Teardown_Exceptions_In_Initialize_Standalone_And_DisposeAsync()
         {
             // arrange

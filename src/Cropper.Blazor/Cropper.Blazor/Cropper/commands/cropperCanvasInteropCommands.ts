@@ -1,5 +1,6 @@
 import type { CropperCanvas, CropperShade } from "cropperjs";
 import { CROPPER_ATTRIBUTES, CROPPER_SELECTORS } from "../constants/cropperInteropConstants";
+import { findCanvasHandle } from "../helpers/cropperEventHelpers";
 import type { CropperId, CropperInstanceParts, NullableNumber } from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
@@ -63,7 +64,7 @@ export class CropperCanvasInteropCommands {
   }
 
   private setCanvasHandleAction(canvas: CropperCanvas, action: string) {
-    const handle = canvas.querySelector(CROPPER_SELECTORS.PLAIN_HANDLE) as HTMLElement | null;
+    const handle = findCanvasHandle(canvas);
 
     if (handle) {
       handle.setAttribute(CROPPER_ATTRIBUTES.ACTION, action);

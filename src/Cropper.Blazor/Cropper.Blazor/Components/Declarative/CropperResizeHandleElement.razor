@@ -7,10 +7,19 @@
     [CascadingParameter]
     public CropperSelectionElement? ParentSelection { get; set; }
 
+    /// <summary>
+    /// Render the resize handles as plain handles.
+    /// </summary>
+    [Parameter]
+    public bool? Plain { get; set; }
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
-        Models.ResizeHandleElementOptions options = new();
+        Models.ResizeHandleElementOptions options = new()
+        {
+            Plain = Plain
+        };
 
         ApplyBaseOptions(options);
 

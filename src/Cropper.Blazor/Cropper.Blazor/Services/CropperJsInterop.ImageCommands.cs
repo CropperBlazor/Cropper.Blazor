@@ -24,7 +24,7 @@ namespace Cropper.Blazor.Services
         public ValueTask MoveAsync(
             [NotNull] Guid cropperComponentId,
             decimal offsetX,
-            decimal? offsetY,
+            decimal? offsetY = null,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -46,7 +46,7 @@ namespace Cropper.Blazor.Services
         public ValueTask MoveToAsync(
             [NotNull] Guid cropperComponentId,
             decimal x,
-            decimal? y,
+            decimal? y = null,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -413,7 +413,7 @@ namespace Cropper.Blazor.Services
         public ValueTask ScaleAsync(
             [NotNull] Guid cropperComponentId,
             decimal scaleX,
-            decimal scaleY,
+            decimal? scaleY = null,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(

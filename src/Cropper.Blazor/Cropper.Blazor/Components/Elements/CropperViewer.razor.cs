@@ -61,7 +61,7 @@ namespace Cropper.Blazor.Components
         [Parameter]
         public string? Selection { get; set; }
 
-        private bool IsStandalone => CropperState is null && !string.IsNullOrWhiteSpace(Selection);
+        private bool IsStandalone => CropperState is null;
 
         private string? ResizeAttribute => FormatEnumAttribute(Resize);
 
@@ -125,7 +125,7 @@ namespace Cropper.Blazor.Components
             SyncedStandaloneSelection = null;
             SyncedStandaloneResize = null;
 
-            if (CropperState?.CropperComponent is not null)
+            if (CropperState!.CropperComponent is not null)
             {
                 await OnCropperInitializedAsync(CropperState.CropperComponent);
             }

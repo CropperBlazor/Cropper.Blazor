@@ -10,6 +10,7 @@ import {
   getSelectionMoveAction,
   numberAttribute,
   resizeHandleAttributes,
+  slottableAttribute,
   stringAttribute,
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder";
 
@@ -30,6 +31,10 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(getSelectionMoveAction(ACTION_NONE)).toBe(ACTION_NONE);
       expect(getSelectionMoveAction(ACTION_MOVE)).toBe(ACTION_MOVE);
       expect(getSelectionMoveAction(ACTION_SELECT)).toBe(ACTION_SELECT);
+      expect(getSelectionMoveAction("rotate")).toBe("rotate");
+      expect(getSelectionMoveAction("scale")).toBe("scale");
+      expect(getSelectionMoveAction("transform")).toBe("transform");
+      expect(getSelectionMoveAction("ne-resize")).toBe("ne-resize");
       expect(getSelectionMoveAction(undefined)).toBe(ACTION_MOVE);
       expect(getSelectionMoveAction(null)).toBe(ACTION_MOVE);
       expect(getSelectionMoveAction("other")).toBe(ACTION_MOVE);
@@ -49,11 +54,23 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(escapeAttribute('a&b"c<d>')).toBe("a&amp;b&quot;c&lt;d&gt;");
       expect(stringAttribute("alt", "")).toBe("");
       expect(stringAttribute("alt", "hi")).toBe('alt="hi"');
+      expect(slottableAttribute(false)).toBe('slottable="false"');
+      expect(slottableAttribute(true)).toBe("");
+      expect(slottableAttribute(undefined)).toBe("");
     });
 
     it("builds resize handles and attributes based on options", () => {
       expect(getResizeHandles({ cropBoxResizable: false } as any)).toBe("");
       expect(resizeHandleAttributes({ resizeHandleHidden: true } as any)).toContain("hidden");
+      expect(resizeHandleAttributes({ resizeHandleOptions: { plain: true } } as any)).toContain(
+        "plain",
+      );
+      expect(
+        buildCropperTemplate({
+          moveHandleOptions: { action: "rotate", plain: true },
+          resizeHandleOptions: { plain: true },
+        } as any),
+      ).toContain('action="rotate" plain');
     });
 
   // --- buildCropperTemplate ---
@@ -233,5 +250,15 @@ describe("cropperTemplateBuilder coverage", () => {
       expect(multiTpl).toContain('id="cropper-selection-multi-1-1"');
       expect(multiTpl).toContain('rows="4"');
       expect(multiTpl).toContain('theme-color="#abc"');
+    });
+
+    it('emits slottable="false" when slottable is disabled on canvas or selection', () => {
+      const tpl = buildCropperTemplate({
+        canvasOptions: { slottable: false },
+        selectionOptions: { slottable: false },
+      } as any);
+
+      expect(tpl).toMatch(/<cropper-canvas[^>]*slottable="false"/);
+      expect(tpl).toMatch(/<cropper-selection[^>]*slottable="false"/);
     });
 });

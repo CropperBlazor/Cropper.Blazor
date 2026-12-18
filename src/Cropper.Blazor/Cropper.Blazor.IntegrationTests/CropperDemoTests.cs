@@ -471,36 +471,23 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
     {
         _page.RunWithDiagnostics(nameof(Demo_ZeroCopyFileImportAndReplace_UpdateCropperToBlobUrl), () =>
         {
-            string tempPngPath = Path.Combine(Path.GetTempPath(), $"cropper-demo-{Guid.NewGuid():N}.png");
-            // Valid 1x1 transparent PNG
-            byte[] tinyPng = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2dIAAAAASUVORK5CYII=");
-            File.WriteAllBytes(tempPngPath, tinyPng);
+            string samplePngPath = ExampleTestHarness.GetProjectImagePath("error300px.png");
 
-            try
-            {
-                // arrange
-                _page.Open();
+            // arrange
+            _page.Open();
 
-                // act & assert: zero-copy background import via ImageReceiver
-                _page.UploadImageToInputAndWaitForBlobSrc("imageInput", tempPngPath);
-                string importedBlobUrl = _page.GetCropperImageSrc();
-                Assert.StartsWith("blob:", importedBlobUrl, StringComparison.OrdinalIgnoreCase);
-                _page.Cropper.WaitForSelectionVisible();
+            // act & assert: zero-copy background import via ImageReceiver
+            _page.UploadImageToInputAndWaitForBlobSrc("imageInput", samplePngPath);
+            string importedBlobUrl = _page.GetCropperImageSrc();
+            Assert.StartsWith("blob:", importedBlobUrl, StringComparison.OrdinalIgnoreCase);
+            _page.Cropper.WaitForSelectionVisible();
 
-                // act & assert: zero-copy background replace via ImageReceiver
-                _page.UploadImageToInputAndWaitForBlobSrc("imageReplaceInput", tempPngPath, importedBlobUrl);
-                string replacedBlobUrl = _page.GetCropperImageSrc();
-                Assert.StartsWith("blob:", replacedBlobUrl, StringComparison.OrdinalIgnoreCase);
-                Assert.NotEqual(importedBlobUrl, replacedBlobUrl);
-                _page.AssertNoBlazorError();
-            }
-            finally
-            {
-                if (File.Exists(tempPngPath))
-                {
-                    File.Delete(tempPngPath);
-                }
-            }
+            // act & assert: zero-copy background replace via ImageReceiver
+            _page.UploadImageToInputAndWaitForBlobSrc("imageReplaceInput", samplePngPath, importedBlobUrl);
+            string replacedBlobUrl = _page.GetCropperImageSrc();
+            Assert.StartsWith("blob:", replacedBlobUrl, StringComparison.OrdinalIgnoreCase);
+            Assert.NotEqual(importedBlobUrl, replacedBlobUrl);
+            _page.AssertNoBlazorError();
         });
     }
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Cropper.Blazor.Models
 {
     /// <summary>
@@ -5,5 +7,11 @@ namespace Cropper.Blazor.Models
     /// </summary>
     public class ResizeHandleElementOptions : CropperElementOptionsBase
     {
+        /// <summary>
+        /// Render the resize handles as plain handles.
+        /// </summary>
+        [JsonPropertyName("plain")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? Plain { get; set; }
     }
 }

@@ -52,6 +52,8 @@ describe("CropperElementEventCommands coverage", () => {
           startY: 2,
           endX: 3,
           endY: 4,
+          centerX: 2,
+          centerY: 3,
           relatedEvent: new MouseEvent("pointermove", { clientX: 10, clientY: 20 }),
         },
       }),
@@ -76,7 +78,13 @@ describe("CropperElementEventCommands coverage", () => {
       "HandleActionAsync",
       expect.objectContaining({
         type: "action",
-        detail: expect.objectContaining({ action: "move", scale: 0.1, rotate: 5 }),
+        detail: expect.objectContaining({
+          action: "move",
+          scale: 0.1,
+          rotate: 5,
+          centerX: 2,
+          centerY: 3,
+        }),
       }),
     );
     expect(receiver.invokeMethodAsync).toHaveBeenCalledWith(

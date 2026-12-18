@@ -77,7 +77,7 @@ namespace Cropper.Blazor.Components
         /// <param name="offsetY">Moving size (px) in the vertical direction. If not present, its default value is offsetX.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public ValueTask MoveAsync(decimal offsetX, decimal? offsetY, CancellationToken cancellationToken = default)
+        public ValueTask MoveAsync(decimal offsetX, decimal? offsetY = null, CancellationToken cancellationToken = default)
         {
             return CropperJsInterop!.MoveAsync(CropperComponentId, offsetX, offsetY, cancellationToken);
         }
@@ -89,7 +89,7 @@ namespace Cropper.Blazor.Components
         /// <param name="y">The top value of the canvas. If not present, its default value is x.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public ValueTask MoveToAsync(decimal x, decimal? y, CancellationToken cancellationToken = default)
+        public ValueTask MoveToAsync(decimal x, decimal? y = null, CancellationToken cancellationToken = default)
         {
             return CropperJsInterop!.MoveToAsync(CropperComponentId, x, y, cancellationToken);
         }
@@ -167,7 +167,7 @@ namespace Cropper.Blazor.Components
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public ValueTask ScaleAsync(decimal scaleX, decimal scaleY, CancellationToken cancellationToken = default)
+        public ValueTask ScaleAsync(decimal scaleX, decimal? scaleY = null, CancellationToken cancellationToken = default)
         {
             return CropperJsInterop!.ScaleAsync(CropperComponentId, scaleX, scaleY, cancellationToken);
         }

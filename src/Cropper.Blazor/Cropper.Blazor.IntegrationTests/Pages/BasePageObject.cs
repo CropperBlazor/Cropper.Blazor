@@ -1,3 +1,4 @@
+using System.Drawing;
 using OpenQA.Selenium;
 using Xunit;
 
@@ -150,6 +151,16 @@ internal abstract class BasePageObject
         }
     }
 
+    public IDisposable WithViewport(int width, int height)
+    {
+        Size originalSize = Fixture.Driver.Manage().Window.Size;
+        Fixture.Driver.Manage().Window.Size = new Size(width, height);
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "return Math.abs(window.innerWidth - arguments[0]) <= 80;",
+            width));
+        return new ViewportScope(Fixture, originalSize);
+    }
+
     public void RunWithDiagnostics(string testName, Action scenario)
     {
         try
@@ -168,6 +179,26 @@ internal abstract class BasePageObject
     {
         Fixture.Wait.Until(driver =>
             ((IJavaScriptExecutor)driver).ExecuteScript("return document.readyState")?.Equals("complete") == true);
+    }
+
+    private sealed class ViewportScope : IDisposable
+    {
+        private readonly SeleniumTestFixture _fixture;
+        private readonly Size _originalSize;
+
+        public ViewportScope(SeleniumTestFixture fixture, Size originalSize)
+        {
+            _fixture = fixture;
+            _originalSize = originalSize;
+        }
+
+        public void Dispose()
+        {
+            _fixture.Driver.Manage().Window.Size = _originalSize;
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "return Math.abs(window.innerWidth - arguments[0]) <= 80;",
+                _originalSize.Width));
+        }
     }
 }
 

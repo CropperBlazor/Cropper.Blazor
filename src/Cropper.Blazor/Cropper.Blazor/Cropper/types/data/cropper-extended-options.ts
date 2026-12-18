@@ -131,6 +131,7 @@ export namespace CropperBlazor.Data {
 
   type ResizeHandleElementOptions = {
     hidden?: boolean | null;
+    plain?: boolean | null;
     shadowRootMode?: string | null;
     slottable?: boolean | null;
     themeColor?: string | null;

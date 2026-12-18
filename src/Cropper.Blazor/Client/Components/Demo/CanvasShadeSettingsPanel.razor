@@ -21,7 +21,7 @@
         <MudExpansionPanel Text="Advanced Canvas & Shade" Expanded="@(!ForDialog)">
             <MudStack Spacing="2">
                 <MudSwitch T="bool" Label="Canvas hidden" Value="@(Options.CanvasHidden ?? false)" ValueChanged="OnCanvasHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-hidden")" />
-                <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? false)" ValueChanged="OnShadeHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("shade-hidden")" />
+                <MudSwitch T="bool" Label="Shade hidden" Value="@(Options.ShadeHidden ?? true)" ValueChanged="OnShadeHiddenChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("shade-hidden")" />
                 <MudNumericField T="decimal" Label="Scale step" Value="@(Options.WheelZoomRatio ?? 0.1m)" ValueChanged="OnWheelZoomRatioChanged" Min="0.05m" Max="1m" Step="0.05m" data-testid="@TestId("scale-step")" />
                 <MudTextField T="string" Label="Canvas theme color" Value="@CanvasThemeColor" ValueChanged="OnCanvasThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("canvas-theme-color")" />
                 <MudTextField T="string" Label="Shade theme color" Value="@ShadeThemeColor" ValueChanged="OnShadeThemeColorChanged" InputType="InputType.Color" data-testid="@TestId("shade-theme-color")" />

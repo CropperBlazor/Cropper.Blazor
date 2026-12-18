@@ -37,10 +37,12 @@ export const CROPPER_ELEMENT_TAGS = {
 
 export const CROPPER_SELECTORS = {
   SHADE: "cropper-shade",
+  CANVAS_DIRECT_HANDLE: ":scope > cropper-handle",
   PLAIN_HANDLE: "cropper-handle[plain]",
   GRID: "cropper-grid",
   CROSSHAIR: "cropper-crosshair",
   MOVE_HANDLE: "cropper-handle[action='move']",
+  SELECTION_MOVE_HANDLE: ":scope > cropper-handle:not([action$='-resize'])",
   RESIZE_HANDLES: "cropper-handle[action$='-resize']",
 } as const;
 

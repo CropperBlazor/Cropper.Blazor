@@ -118,6 +118,17 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_ImageElementReadyAsync()
+        {
+            ElementReference element = CreateElementRef();
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.imageElementReady",
+                () => _cropperJsInterop.ImageElementReadyAsync(element).AsTask(),
+                element);
+        }
+
+        [Fact]
         public async Task Verify_ImageElementCenterAsync()
         {
             ElementReference element = CreateElementRef();
@@ -316,6 +327,19 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_SelectionElementMoveToAsync_OptionalY()
+        {
+            ElementReference element = CreateElementRef();
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.selectionElementMoveTo",
+                () => _cropperJsInterop.SelectionElementMoveToAsync(element, 30m).AsTask(),
+                element,
+                30m,
+                null);
+        }
+
+        [Fact]
         public async Task Verify_SelectionElementResizeAsync()
         {
             ElementReference element = CreateElementRef();
@@ -358,6 +382,22 @@ namespace Cropper.Blazor.UnitTests.Services
                 100m,
                 80m,
                 1.25m);
+        }
+
+        [Fact]
+        public async Task Verify_SelectionElementChangeAsync_OptionalSize()
+        {
+            ElementReference element = CreateElementRef();
+
+            await SetupVoidAndVerifyAsync(
+                "cropper.selectionElementChange",
+                () => _cropperJsInterop.SelectionElementChangeAsync(element, 5m, 10m).AsTask(),
+                element,
+                5m,
+                10m,
+                null,
+                null,
+                null);
         }
 
         [Fact]
