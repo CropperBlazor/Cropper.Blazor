@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Bunit;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Cropper.Blazor.ModuleOptions;
@@ -20,7 +21,7 @@ namespace Cropper.Blazor.UnitTests.Services
             bool rounded = _faker.Random.Bool();
 
             CropperData actual = await SetupResultAndVerifyAsync(
-                "cropper.getData",
+                CropperJsInteropMethods.GetData,
                 expectedCropperData,
                 () => _cropperJsInterop.GetDataAsync(cropperComponentId, rounded).AsTask(),
                 cropperComponentId,
@@ -36,7 +37,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ImageData expectedImageData = new();
 
             ImageData actual = await SetupResultAndVerifyAsync(
-                "cropper.getImageData",
+                CropperJsInteropMethods.GetImageData,
                 expectedImageData,
                 () => _cropperJsInterop.GetImageDataAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -52,7 +53,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal? offsetY = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.move",
+                CropperJsInteropMethods.Move,
                 () => _cropperJsInterop.MoveAsync(cropperComponentId, offsetX, offsetY).AsTask(),
                 cropperComponentId,
                 offsetX,
@@ -67,7 +68,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal? y = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.moveTo",
+                CropperJsInteropMethods.MoveTo,
                 () => _cropperJsInterop.MoveToAsync(cropperComponentId, x, y).AsTask(),
                 cropperComponentId,
                 x,
@@ -81,7 +82,7 @@ namespace Cropper.Blazor.UnitTests.Services
             string url = _faker.Random.String();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.replace",
+                CropperJsInteropMethods.Replace,
                 () => _cropperJsInterop.ReplaceAsync(cropperComponentId, url).AsTask(),
                 cropperComponentId,
                 url);
@@ -93,7 +94,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.reset",
+                CropperJsInteropMethods.Reset,
                 () => _cropperJsInterop.ResetAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -105,7 +106,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal degree = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.rotate",
+                CropperJsInteropMethods.Rotate,
                 () => _cropperJsInterop.RotateAsync(cropperComponentId, degree).AsTask(),
                 cropperComponentId,
                 degree);
@@ -118,7 +119,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal degree = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.rotateTo",
+                CropperJsInteropMethods.RotateTo,
                 () => _cropperJsInterop.RotateToAsync(cropperComponentId, degree).AsTask(),
                 cropperComponentId,
                 degree);
@@ -132,7 +133,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal scaleY = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.scale",
+                CropperJsInteropMethods.Scale,
                 () => _cropperJsInterop.ScaleAsync(cropperComponentId, scaleX, scaleY).AsTask(),
                 cropperComponentId,
                 scaleX,
@@ -146,7 +147,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal scaleX = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.scaleX",
+                CropperJsInteropMethods.ScaleX,
                 () => _cropperJsInterop.ScaleXAsync(cropperComponentId, scaleX).AsTask(),
                 cropperComponentId,
                 scaleX);
@@ -159,7 +160,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal scaleY = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.scaleY",
+                CropperJsInteropMethods.ScaleY,
                 () => _cropperJsInterop.ScaleYAsync(cropperComponentId, scaleY).AsTask(),
                 cropperComponentId,
                 scaleY);
@@ -172,7 +173,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal aspectRatio = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setAspectRatio",
+                CropperJsInteropMethods.SetAspectRatio,
                 () => _cropperJsInterop.SetAspectRatioAsync(cropperComponentId, aspectRatio).AsTask(),
                 cropperComponentId,
                 aspectRatio);
@@ -185,7 +186,7 @@ namespace Cropper.Blazor.UnitTests.Services
             SetCanvasDataOptions options = new();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setCanvasData",
+                CropperJsInteropMethods.SetCanvasData,
                 () => _cropperJsInterop.SetCanvasDataAsync(cropperComponentId, options).AsTask(),
                 cropperComponentId,
                 options);
@@ -198,7 +199,7 @@ namespace Cropper.Blazor.UnitTests.Services
             SetCropBoxDataOptions options = new();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setCropBoxData",
+                CropperJsInteropMethods.SetCropBoxData,
                 () => _cropperJsInterop.SetCropBoxDataAsync(cropperComponentId, options).AsTask(),
                 cropperComponentId,
                 options);
@@ -211,7 +212,7 @@ namespace Cropper.Blazor.UnitTests.Services
             SetDataOptions options = new();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setData",
+                CropperJsInteropMethods.SetData,
                 () => _cropperJsInterop.SetDataAsync(cropperComponentId, options).AsTask(),
                 cropperComponentId,
                 options);
@@ -224,7 +225,7 @@ namespace Cropper.Blazor.UnitTests.Services
             DragMode dragMode = _faker.Random.Enum<DragMode>();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setDragMode",
+                CropperJsInteropMethods.SetDragMode,
                 () => _cropperJsInterop.SetDragModeAsync(cropperComponentId, dragMode).AsTask(),
                 cropperComponentId,
                 dragMode.ToEnumString());
@@ -240,7 +241,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal height = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.createSelection",
+                CropperJsInteropMethods.CreateSelection,
                 () => _cropperJsInterop.CreateSelectionAsync(cropperComponentId, x, y, width, height).AsTask(),
                 cropperComponentId,
                 x,
@@ -256,7 +257,7 @@ namespace Cropper.Blazor.UnitTests.Services
             int selectionIndex = _faker.Random.Int(0, 3);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.removeSelectionByIndex",
+                CropperJsInteropMethods.RemoveSelectionByIndex,
                 () => _cropperJsInterop.RemoveSelectionByIndexAsync(cropperComponentId, selectionIndex).AsTask(),
                 cropperComponentId,
                 selectionIndex);
@@ -274,7 +275,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal aspectRatio = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.changeSelectionByIndex",
+                CropperJsInteropMethods.ChangeSelectionByIndex,
                 () => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, selectionIndex, x, y, width, height, aspectRatio).AsTask(),
                 cropperComponentId,
                 selectionIndex,
@@ -293,7 +294,7 @@ namespace Cropper.Blazor.UnitTests.Services
             const string shape = "circle";
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setSelectionShapeByIndex",
+                CropperJsInteropMethods.SetSelectionShapeByIndex,
                 () => _cropperJsInterop.SetSelectionShapeByIndexAsync(cropperComponentId, selectionIndex, shape).AsTask(),
                 cropperComponentId,
                 selectionIndex,
@@ -306,7 +307,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             int result = await SetupResultAndVerifyAsync(
-                "cropper.getSelectionCount",
+                CropperJsInteropMethods.GetSelectionCount,
                 3,
                 () => _cropperJsInterop.GetSelectionCountAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -321,7 +322,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal ratio = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.zoom",
+                CropperJsInteropMethods.Zoom,
                 () => _cropperJsInterop.ZoomAsync(cropperComponentId, ratio).AsTask(),
                 cropperComponentId,
                 ratio);
@@ -336,7 +337,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal pivotY = _faker.Random.Decimal();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.zoomTo",
+                CropperJsInteropMethods.ZoomTo,
                 () => _cropperJsInterop.ZoomToAsync(cropperComponentId, ratio, pivotX, pivotY).AsTask(),
                 cropperComponentId,
                 ratio,
@@ -353,7 +354,7 @@ namespace Cropper.Blazor.UnitTests.Services
             await cropperJsInterop.TryLoadModuleAsync();
             await cropperJsInterop.DisposeAsync();
 
-            _testContext.JSInterop.VerifyInvoke("import", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
         }
     }
 }

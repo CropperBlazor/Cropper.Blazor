@@ -48,5 +48,15 @@ namespace Cropper.Blazor.Services
         ValueTask<bool> SyncStandaloneViewerAsync(
             [NotNull] ElementReference viewerElement,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Stops observing resize changes on a <c>&lt;cropper-viewer&gt;</c> element or host container.
+        /// </summary>
+        /// <param name="viewerElement">Reference to the viewer element or host container.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask UnobserveViewerResizeAsync(
+            [NotNull] ElementReference viewerElement,
+            CancellationToken cancellationToken = default);
     }
 }

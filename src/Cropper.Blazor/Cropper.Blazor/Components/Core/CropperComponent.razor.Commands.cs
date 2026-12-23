@@ -21,7 +21,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask InitCropperAsync(CancellationToken cancellationToken = default)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
+            if (Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
             {
                 return ValueTask.CompletedTask;
             }
@@ -65,7 +65,7 @@ namespace Cropper.Blazor.Components
                     cropperComponentBase,
                     cancellationToken);
 
-                if (Volatile.Read(ref DisposedState) != 0)
+                if (Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
                 {
                     await DestroySafelyAsync();
                     return;

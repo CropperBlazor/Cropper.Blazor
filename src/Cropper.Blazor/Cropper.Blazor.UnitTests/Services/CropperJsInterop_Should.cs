@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Bunit;
 using Cropper.Blazor.Base;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
@@ -19,13 +20,13 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_InitCropperAsync()
         {
             Guid cropperComponentId = Guid.NewGuid();
-            ElementReference elementReference = new(Guid.NewGuid().ToString());
+            ElementReference elementReference = CreateElementRef();
             Options options = new();
             ICropperComponentBase cropperComponentBase = new Mock<ICropperComponentBase>().Object;
             using DotNetObjectReference<ICropperComponentBase> refToCropperComponentBase = DotNetObjectReference.Create(cropperComponentBase);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.initCropper",
+                CropperJsInteropMethods.InitCropper,
                 () => _cropperJsInterop.InitCropperAsync(cropperComponentId, elementReference, options, refToCropperComponentBase).AsTask(),
                 cropperComponentId,
                 elementReference,
@@ -39,7 +40,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.clear",
+                CropperJsInteropMethods.Clear,
                 () => _cropperJsInterop.ClearAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -50,7 +51,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.crop",
+                CropperJsInteropMethods.Crop,
                 () => _cropperJsInterop.CropAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -61,7 +62,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.destroy",
+                CropperJsInteropMethods.Destroy,
                 () => _cropperJsInterop.DestroyAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -72,7 +73,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.disable",
+                CropperJsInteropMethods.Disable,
                 () => _cropperJsInterop.DisableAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -83,7 +84,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.enable",
+                CropperJsInteropMethods.Enable,
                 () => _cropperJsInterop.EnableAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -95,7 +96,7 @@ namespace Cropper.Blazor.UnitTests.Services
             CanvasData expected = new();
 
             CanvasData actual = await SetupResultAndVerifyAsync(
-                "cropper.getCanvasData",
+                CropperJsInteropMethods.GetCanvasData,
                 expected,
                 () => _cropperJsInterop.GetCanvasDataAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -110,7 +111,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ContainerData expected = new();
 
             ContainerData actual = await SetupResultAndVerifyAsync(
-                "cropper.getContainerData",
+                CropperJsInteropMethods.GetContainerData,
                 expected,
                 () => _cropperJsInterop.GetContainerDataAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -125,7 +126,7 @@ namespace Cropper.Blazor.UnitTests.Services
             CropBoxData expected = new();
 
             CropBoxData actual = await SetupResultAndVerifyAsync(
-                "cropper.getCropBoxData",
+                CropperJsInteropMethods.GetCropBoxData,
                 expected,
                 () => _cropperJsInterop.GetCropBoxDataAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -142,7 +143,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CroppedCanvasReceiver> refToCanvasReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.getSelectionCanvasInBackground",
+                CropperJsInteropMethods.GetSelectionCanvasInBackground,
                 () => _cropperJsInterop.GetSelectionCanvasInBackgroundAsync(cropperComponentId, options, refToCanvasReceiver).AsTask(),
                 cropperComponentId,
                 options,
@@ -159,7 +160,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CroppedCanvasReceiver> refToCanvasReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.getSelectionCanvasByIndexInBackground",
+                CropperJsInteropMethods.GetSelectionCanvasByIndexInBackground,
                 () => _cropperJsInterop.GetSelectionCanvasByIndexInBackgroundAsync(cropperComponentId, selectionIndex, options, refToCanvasReceiver).AsTask(),
                 cropperComponentId,
                 selectionIndex,
@@ -177,7 +178,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.replaceImageInBackground",
+                CropperJsInteropMethods.ReplaceImageInBackground,
                 () => _cropperJsInterop.ReplaceImageInBackgroundAsync(cropperComponentId, streamRef, receiverRef).AsTask(),
                 cropperComponentId,
                 streamRef,
@@ -189,13 +190,13 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_ReplaceImageFromInputElementInBackgroundAsync()
         {
             Guid cropperComponentId = Guid.NewGuid();
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             const int fileIndex = 0;
             using ImageReceiver receiver = new();
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.replaceImageFromInputElementInBackground",
+                CropperJsInteropMethods.ReplaceImageFromInputElementInBackground,
                 () => _cropperJsInterop.ReplaceImageFromInputElementInBackgroundAsync(cropperComponentId, inputElement, receiverRef, fileIndex).AsTask(),
                 cropperComponentId,
                 inputElement,
@@ -210,16 +211,16 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
             using MemoryStream stream = new(new byte[] { 1, 2, 3, 4 });
             using DotNetStreamReference streamRef = new(stream);
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             using ImageReceiver receiver = new();
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             _testContext.JSInterop
-                .SetupVoid("cropper.replaceImageInBackground", cropperComponentId, streamRef, receiverRef, (int?)null, true)
+                .SetupVoid(CropperJsInteropMethods.ReplaceImageInBackground, cropperComponentId, streamRef, receiverRef, (int?)null, true)
                 .SetVoidResult();
 
             _testContext.JSInterop
-                .SetupVoid("cropper.replaceImageFromInputElementInBackground", cropperComponentId, inputElement, receiverRef, 0, (int?)null, true)
+                .SetupVoid(CropperJsInteropMethods.ReplaceImageFromInputElementInBackground, cropperComponentId, inputElement, receiverRef, 0, (int?)null, true)
                 .SetVoidResult();
 
             SetupCropperModule();
@@ -237,8 +238,8 @@ namespace Cropper.Blazor.UnitTests.Services
                 fileIndex: 0,
                 revokePreviousBlobUrl: true);
 
-            _testContext.JSInterop.VerifyInvoke("cropper.replaceImageInBackground", 1);
-            _testContext.JSInterop.VerifyInvoke("cropper.replaceImageFromInputElementInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ReplaceImageInBackground, 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ReplaceImageFromInputElementInBackground, 1);
         }
 
         [Fact]
@@ -253,11 +254,11 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(receiver);
 
             _testContext.JSInterop
-                .SetupVoid("cropper.sendSelectionCanvasObjectUrlInBackground", cropperComponentId, options, refToImageReceiver, type, quality, (int?)null)
+                .SetupVoid(CropperJsInteropMethods.SendSelectionCanvasObjectUrlInBackground, cropperComponentId, options, refToImageReceiver, type, quality, (int?)null)
                 .SetVoidResult();
 
             _testContext.JSInterop
-                .SetupVoid("cropper.sendSelectionCanvasObjectUrlByIndexInBackground", cropperComponentId, selectionIndex, options, refToImageReceiver, type, quality, (int?)null)
+                .SetupVoid(CropperJsInteropMethods.SendSelectionCanvasObjectUrlByIndexInBackground, cropperComponentId, selectionIndex, options, refToImageReceiver, type, quality, (int?)null)
                 .SetVoidResult();
 
             SetupCropperModule();
@@ -277,21 +278,21 @@ namespace Cropper.Blazor.UnitTests.Services
                 type,
                 quality);
 
-            _testContext.JSInterop.VerifyInvoke("cropper.sendSelectionCanvasObjectUrlInBackground", 1);
-            _testContext.JSInterop.VerifyInvoke("cropper.sendSelectionCanvasObjectUrlByIndexInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.SendSelectionCanvasObjectUrlInBackground, 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.SendSelectionCanvasObjectUrlByIndexInBackground, 1);
         }
 
         [Fact]
         public async Task Verify_GetCanvasObjectUrlInBackground_Async()
         {
             Mock<IJSObjectReference> mockCanvasRef = new();
-            const string type = "image/png";
+            const string type = CropperInteropDefaults.DefaultImageMimeType;
             const float number = 0.9f;
             using ImageReceiver receiver = new();
             using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.sendCanvasObjectUrlInBackground",
+                CropperJsInteropMethods.SendCanvasObjectUrlInBackground,
                 () => _cropperJsInterop.GetCanvasObjectUrlInBackgroundAsync(mockCanvasRef.Object, refToImageReceiver, type, number).AsTask(),
                 mockCanvasRef.Object,
                 refToImageReceiver,
@@ -311,7 +312,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.sendCroppedCanvasObjectUrlInBackground",
+                CropperJsInteropMethods.SendCroppedCanvasObjectUrlInBackground,
                 () => _cropperJsInterop.GetCroppedCanvasObjectUrlInBackgroundAsync(cropperComponentId, options, refToImageReceiver, type, number).AsTask(),
                 cropperComponentId,
                 options,
@@ -332,7 +333,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.sendCanvasInChunks",
+                CropperJsInteropMethods.SendCanvasInChunks,
                 () => _cropperJsInterop.GetCanvasDataInBackgroundAsync(mockCanvasRef.Object, refToImageReceiver, type, number, maximumReceiveChunkSize).AsTask(),
                 mockCanvasRef.Object,
                 refToImageReceiver,
@@ -350,7 +351,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CroppedCanvasReceiver> refToCanvasReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.getCroppedCanvasInBackground",
+                CropperJsInteropMethods.GetCroppedCanvasInBackground,
                 () => _cropperJsInterop.GetCroppedCanvasInBackgroundAsync(cropperComponentId, options, refToCanvasReceiver).AsTask(),
                 cropperComponentId,
                 options,
@@ -369,7 +370,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> refToImageReceiver = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.sendImageInChunks",
+                CropperJsInteropMethods.SendImageInChunks,
                 () => _cropperJsInterop.GetCroppedCanvasDataInBackgroundAsync(cropperComponentId, options, refToImageReceiver, type, number, maximumReceiveChunkSize).AsTask(),
                 cropperComponentId,
                 options,

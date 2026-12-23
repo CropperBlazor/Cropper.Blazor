@@ -33,6 +33,7 @@ import {
   CENTER_DIVISOR,
   CROPPER_DOM_EVENTS,
   DEFAULT_FILE_INDEX,
+  IDENTITY_SCALE,
   MATRIX_2D_INDEX,
 } from "./constants/cropperInteropConstants";
 import {
@@ -79,6 +80,7 @@ export class CropperFacade {
     instances: new Map<CropperId, Cropper>(),
     eventHandlers: new Map<CropperId, CropperEventHandlerRegistration[]>(),
     instanceOptions: new Map<CropperId, LegacyCropperInstanceOptions>(),
+    resizeCleanups: new Map<CropperId, () => void>(),
     viewers: new WeakMap<HTMLElement, CropperViewer>(),
     zoomLimits: new Map<CropperId, ZoomLimits>(),
     zoomEventRatios: new Map<CropperId, ZoomEventRatio>(),
@@ -224,7 +226,7 @@ export class CropperFacade {
     return this.imageCommands.moveTo(id, x, y);
   }
 
-  center(id: CropperId, size: string) {
+  center(id: CropperId, size?: string | null) {
     return this.imageCommands.center(id, size);
   }
 
@@ -234,8 +236,18 @@ export class CropperFacade {
 
   reset(id: CropperId) {
     const { image, selection } = this.instanceManager.getCropperParts(id);
+    const { minFit, maxFit, minInset, maxInset } = image;
 
+    image.minFit = "";
+    image.maxFit = "";
+    image.minInset = "";
+    image.maxInset = "";
     image.$resetTransform();
+    image.minFit = minFit;
+    image.maxFit = maxFit;
+    image.minInset = minInset;
+    image.maxInset = maxInset;
+    image.$center(image.initialCenterSize || image.initialFit);
     selection.$reset();
   }
 
@@ -404,6 +416,10 @@ export class CropperFacade {
     return this.viewerCommands.syncStandaloneViewer(viewerElement);
   }
 
+  unobserveViewerResize(viewerElement: HTMLElement | null): void {
+    this.viewerCommands.unobserveViewerResize(viewerElement);
+  }
+
   rotate(id: CropperId, degree: number, x?: NullableNumber, y?: NullableNumber) {
     return this.imageCommands.rotate(id, degree, x, y);
   }
@@ -529,6 +545,14 @@ export class CropperFacade {
 
   unsubscribeElementEvent(element: Element | null, eventType?: string | null) {
     this.elementEventCommands.unsubscribeEvent(element, eventType);
+  }
+
+  canvasElementObserveResize(element: CropperCanvas | null) {
+    this.elementCommands.canvasObserveResize(element);
+  }
+
+  canvasElementUnobserveResize(element: CropperCanvas | null) {
+    this.elementCommands.canvasUnobserveResize(element);
   }
 
   canvasElementSetAction(element: CropperCanvas | null, action: string) {
@@ -770,7 +794,10 @@ export class CropperFacade {
   private static getImageZoomRatio(image: CropperImage) {
     const transform = image.$getTransform();
 
-    return Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) || 1;
+    return (
+      Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]) ||
+      IDENTITY_SCALE
+    );
   }
 
   // --------------------------

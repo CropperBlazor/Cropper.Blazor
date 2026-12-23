@@ -72,5 +72,16 @@ namespace Cropper.Blazor.Services
                 cancellationToken,
                 viewerElement);
         }
+
+        /// <inheritdoc />
+        public ValueTask UnobserveViewerResizeAsync(
+            [NotNull] ElementReference viewerElement,
+            CancellationToken cancellationToken = default)
+        {
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.UnobserveViewerResize,
+                cancellationToken,
+                viewerElement);
+        }
     }
 }

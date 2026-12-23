@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Bunit;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using Cropper.Blazor.UnitTests.TestSupport;
@@ -73,7 +74,7 @@ namespace Cropper.Blazor.UnitTests.Services
             await cropperJsInterop.TryLoadModuleAsync();
 
             // assert
-            _testContext.JSInterop.VerifyInvoke("import", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
         }
 
         [Theory]
@@ -107,7 +108,7 @@ namespace Cropper.Blazor.UnitTests.Services
             await cropperJsInterop.TryLoadModuleAsync();
 
             // assert
-            _testContext.JSInterop.VerifyInvoke("import", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
         }
 
         [Fact]

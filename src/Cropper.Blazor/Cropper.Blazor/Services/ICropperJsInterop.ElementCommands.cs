@@ -64,6 +64,26 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Observes container size changes on a standalone <c>&lt;cropper-canvas&gt;</c> element to proportionally rescale its child image and selections.
+        /// </summary>
+        /// <param name="element">Reference to the <c>&lt;cropper-canvas&gt;</c> element.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask CanvasElementObserveResizeAsync(
+            ElementReference element,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Stops observing container size changes on a standalone <c>&lt;cropper-canvas&gt;</c> element.
+        /// </summary>
+        /// <param name="element">Reference to the <c>&lt;cropper-canvas&gt;</c> element.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
+        ValueTask CanvasElementUnobserveResizeAsync(
+            ElementReference element,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Changes the current interaction action on a standalone <c>&lt;cropper-canvas&gt;</c> element.
         /// </summary>
         /// <param name="element">Reference to the <c>&lt;cropper-canvas&gt;</c> element.</param>

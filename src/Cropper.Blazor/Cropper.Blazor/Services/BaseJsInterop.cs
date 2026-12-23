@@ -58,7 +58,7 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="Task"/> representing any asynchronous operation.</returns>
         public async Task TryLoadModuleAsync(CancellationToken cancellationToken = default)
         {
-            if (Module is not null || Volatile.Read(ref DisposedState) != 0)
+            if (Module is not null || Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
             {
                 return;
             }
@@ -104,7 +104,7 @@ namespace Cropper.Blazor.Services
 
                 lock (_loadModuleLock)
                 {
-                    disposeLateModule = Volatile.Read(ref DisposedState) != 0;
+                    disposeLateModule = Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive;
 
                     if (!disposeLateModule)
                     {
@@ -245,7 +245,7 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         protected virtual async ValueTask DisposeAsyncCore()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
+            if (Interlocked.Exchange(ref DisposedState, CropperInteropDefaults.StateActive) != CropperInteropDefaults.StateInactive)
             {
                 return;
             }

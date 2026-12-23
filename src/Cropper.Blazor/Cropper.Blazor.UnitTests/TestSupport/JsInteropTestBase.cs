@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Bogus;
 using Bunit;
 using Cropper.Blazor.Testing;
+using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.UnitTests.TestSupport
 {
@@ -12,6 +13,8 @@ namespace Cropper.Blazor.UnitTests.TestSupport
         protected static string DefaultPathToCropperModule => $"http://localhost/{PathToCropperModule}";
 
         protected readonly Faker _faker = new();
+
+        protected static ElementReference CreateElementRef() => new(Guid.NewGuid().ToString());
 
         protected void SetupCropperModule(string? pathToCropperModule = null)
         {

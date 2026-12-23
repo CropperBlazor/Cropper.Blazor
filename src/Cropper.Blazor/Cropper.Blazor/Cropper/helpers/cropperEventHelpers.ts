@@ -1,12 +1,21 @@
-import { ACTION_NONE, ACTION_SCALE } from "cropperjs";
-import type { CropperCanvas, CropperHandle, CropperSelection } from "cropperjs";
+import { ACTION_NONE, ACTION_SCALE, OBJECT_FIT_CONTAIN, OBJECT_FIT_COVER } from "cropperjs";
+import type { CropperCanvas, CropperHandle, CropperImage, CropperSelection } from "cropperjs";
 import {
+  CANVAS_ORIGIN,
+  CENTER_DIVISOR,
   CROPPER_DOM_EVENTS,
   CROPPER_ELEMENT_TAGS,
   CROPPER_LEGACY_EVENTS,
   CROPPER_SELECTORS,
+  DEFAULT_ROTATION_ANGLE,
   DEGREES_IN_HALF_CIRCLE,
+  DOM_PROPERTY_NAMES,
+  EVENT_PHASE_NONE,
+  IDENTITY_SCALE,
+  JS_TYPES,
   MATRIX_2D_INDEX,
+  MIN_PIXEL_DIMENSION,
+  RADIAN_START,
 } from "../constants/cropperInteropConstants";
 import type { CropperBlazor as DataEventTypes } from "../types/data/cropper-event-data";
 import type {
@@ -23,18 +32,59 @@ export function clamp(
   if (value === undefined) {
     return value;
   }
-
   let result = value;
-
   if (min !== undefined && min !== null) {
     result = Math.max(result, min);
   }
-
   if (max !== undefined && max !== null) {
     result = Math.min(result, max);
   }
-
   return result;
+}
+
+export function invokeWithOptionalPivot<TValue, TResult>(
+  fn: (value: TValue, x?: number, y?: number) => TResult,
+  value: TValue,
+  x?: NullableNumber,
+  y?: NullableNumber,
+): TResult {
+  const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
+  return hasPivot ? fn(value, x ?? undefined, y ?? undefined) : fn(value);
+}
+
+export function invokeWithOptionalSecondArg<TFirst, TResult>(
+  fn: (first: TFirst, second?: number) => TResult,
+  first: TFirst,
+  second?: NullableNumber,
+): TResult {
+  return second === undefined || second === null ? fn(first) : fn(first, second);
+}
+
+export function applyRotationScaleTransform(
+  image: CropperImage,
+  transform: number[],
+  degrees: number,
+  scaleX: number,
+  scaleY: number,
+) {
+  const radians = (degrees * Math.PI) / DEGREES_IN_HALF_CIRCLE;
+  return image.$setTransform(
+    Math.cos(radians) * scaleX,
+    Math.sin(radians) * scaleX,
+    -Math.sin(radians) * scaleY,
+    Math.cos(radians) * scaleY,
+    transform[MATRIX_2D_INDEX.TRANSLATE_X],
+    transform[MATRIX_2D_INDEX.TRANSLATE_Y],
+  );
+}
+
+export function getElementOffset(element: Element): { left: number; top: number } {
+  const bounds = element.getBoundingClientRect();
+
+  return {
+    left: bounds.left + window.scrollX,
+    top: bounds.top + window.scrollY,
+  };
 }
 
 export function getNumericStyleValue(value: string): number {
@@ -44,10 +94,11 @@ export function getNumericStyleValue(value: string): number {
 }
 
 export function getRotationInDegrees(transform: number[]): number {
-  return (
-    Math.atan2(transform[MATRIX_2D_INDEX.SKEW_Y], transform[MATRIX_2D_INDEX.SCALE_X]) *
-    (DEGREES_IN_HALF_CIRCLE / Math.PI)
-  );
+  const degrees =
+    Math.atan2(-transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]) *
+    (DEGREES_IN_HALF_CIRCLE / Math.PI);
+
+  return degrees === 0 ? 0 : degrees;
 }
 
 export function extractTransformScales(transform: number[]): { scaleX: number; scaleY: number } {
@@ -55,9 +106,9 @@ export function extractTransformScales(transform: number[]): { scaleX: number; s
   const b = transform[MATRIX_2D_INDEX.SKEW_Y];
   const c = transform[MATRIX_2D_INDEX.SKEW_X];
   const d = transform[MATRIX_2D_INDEX.SCALE_Y];
-  const rawScaleX = Math.hypot(a, b) || 1;
+  const rawScaleX = Math.hypot(a, b) || IDENTITY_SCALE;
   const scaleX = a * d - b * c < 0 ? -rawScaleX : rawScaleX;
-  const scaleY = Math.hypot(c, d) || 1;
+  const scaleY = Math.hypot(c, d) || IDENTITY_SCALE;
 
   return { scaleX, scaleY };
 }
@@ -66,7 +117,7 @@ export function roundNumericProperties<T extends Record<string, unknown>>(data: 
   const mutableData = data as Record<string, unknown>;
 
   for (const key of Object.keys(mutableData)) {
-    if (typeof mutableData[key] === "number") {
+    if (typeof mutableData[key] === JS_TYPES.NUMBER) {
       mutableData[key] = Math.round(mutableData[key] as number);
     }
   }
@@ -85,7 +136,7 @@ export interface CropperCanvasDimensionSource {
 }
 
 export function isFiniteNumber(value: NullableNumber | undefined): value is number {
-  return typeof value === "number" && Number.isFinite(value);
+  return typeof value === JS_TYPES.NUMBER && Number.isFinite(value);
 }
 
 export function isPositiveFiniteNumber(value: NullableNumber | undefined): value is number {
@@ -119,28 +170,25 @@ export function findCanvasHandle(canvas: CropperCanvas): CropperHandle | null {
   );
 }
 
-function getAdjustedSizes(
+export function getAdjustedSizes(
   aspectRatio: number,
   width: NullableNumber | undefined,
   height: NullableNumber | undefined,
-  mode: "contain" | "cover",
+  mode: typeof OBJECT_FIT_CONTAIN | typeof OBJECT_FIT_COVER,
 ): { width: number; height: number } {
   const hasWidth = isPositiveFiniteNumber(width);
   const hasHeight = isPositiveFiniteNumber(height);
-
   if (hasWidth && hasHeight) {
     const adjustedWidth = height * aspectRatio;
-    const adjustByWidth = mode === "contain" ? adjustedWidth > width : adjustedWidth < width;
-
+    const adjustByWidth =
+      mode === OBJECT_FIT_CONTAIN ? adjustedWidth > width : adjustedWidth < width;
     return adjustByWidth
       ? { width, height: width / aspectRatio }
       : { width: adjustedWidth, height };
   }
-
   if (hasWidth) {
     return { width, height: width / aspectRatio };
   }
-
   return { width: (height as number) * aspectRatio, height: height as number };
 }
 
@@ -152,24 +200,29 @@ function clampProportionalBounds(
 ): { width: number; height: number } {
   let nextWidth = width;
   let nextHeight = height;
-
   if (isPositiveFiniteNumber(options.minWidth) || isPositiveFiniteNumber(options.minHeight)) {
-    const minSizes = getAdjustedSizes(aspectRatio, options.minWidth, options.minHeight, "cover");
-
+    const minSizes = getAdjustedSizes(
+      aspectRatio,
+      options.minWidth,
+      options.minHeight,
+      OBJECT_FIT_COVER,
+    );
     nextWidth = Math.max(minSizes.width, nextWidth);
     nextHeight = Math.max(minSizes.height, nextHeight);
   }
-
   if (isPositiveFiniteNumber(options.maxWidth) || isPositiveFiniteNumber(options.maxHeight)) {
-    const maxSizes = getAdjustedSizes(aspectRatio, options.maxWidth, options.maxHeight, "contain");
-
+    const maxSizes = getAdjustedSizes(
+      aspectRatio,
+      options.maxWidth,
+      options.maxHeight,
+      OBJECT_FIT_CONTAIN,
+    );
     nextWidth = Math.min(maxSizes.width, nextWidth);
     nextHeight = Math.min(maxSizes.height, nextHeight);
   }
-
   return {
-    width: Math.max(1, Math.round(nextWidth)),
-    height: Math.max(1, Math.round(nextHeight)),
+    width: Math.max(MIN_PIXEL_DIMENSION, Math.round(nextWidth)),
+    height: Math.max(MIN_PIXEL_DIMENSION, Math.round(nextHeight)),
   };
 }
 
@@ -180,7 +233,6 @@ function resolveCanvasDimensions(
   const hasExplicitSize =
     isPositiveFiniteNumber(options.width) || isPositiveFiniteNumber(options.height);
   const selection = source?.selection;
-
   if (!selection || selection.width <= 0 || selection.height <= 0) {
     return {
       width: clamp(
@@ -195,29 +247,21 @@ function resolveCanvasDimensions(
       ),
     };
   }
-
   const aspectRatio = selection.width / selection.height;
-
   if (hasExplicitSize) {
-    const target = getAdjustedSizes(aspectRatio, options.width, options.height, "contain");
-
+    const target = getAdjustedSizes(aspectRatio, options.width, options.height, OBJECT_FIT_CONTAIN);
     return clampProportionalBounds(target.width, target.height, aspectRatio, options);
   }
-
   const transform = source?.image?.$getTransform?.();
-
   if (!transform) {
     return { width: undefined, height: undefined };
   }
-
   const scaleX = Math.hypot(transform[MATRIX_2D_INDEX.SCALE_X], transform[MATRIX_2D_INDEX.SKEW_Y]);
   const scaleY = Math.hypot(transform[MATRIX_2D_INDEX.SKEW_X], transform[MATRIX_2D_INDEX.SCALE_Y]);
   const effectiveScale = Math.min(scaleX, scaleY);
-
   if (effectiveScale <= 0) {
     return { width: undefined, height: undefined };
   }
-
   return clampProportionalBounds(
     selection.width / effectiveScale,
     selection.height / effectiveScale,
@@ -232,37 +276,35 @@ export function getCropperSelectionCanvasOptions(
 ) {
   const safeOptions = options ?? {};
   const { width, height } = resolveCanvasDimensions(safeOptions, source);
-
   return {
     width,
     height,
     beforeDraw: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
       if (safeOptions.rounded) {
+        const halfWidth = canvas.width / CENTER_DIVISOR;
+        const halfHeight = canvas.height / CENTER_DIVISOR;
         context.beginPath();
         context.ellipse(
-          canvas.width / 2,
-          canvas.height / 2,
-          canvas.width / 2,
-          canvas.height / 2,
-          0,
-          0,
-          Math.PI * 2,
+          halfWidth,
+          halfHeight,
+          halfWidth,
+          halfHeight,
+          DEFAULT_ROTATION_ANGLE,
+          RADIAN_START,
+          Math.PI * CENTER_DIVISOR,
         );
         context.clip();
       }
-
       if (safeOptions.fillColor) {
         context.fillStyle = safeOptions.fillColor;
-        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillRect(CANVAS_ORIGIN, CANVAS_ORIGIN, canvas.width, canvas.height);
       }
-
       if (
         safeOptions.imageSmoothingEnabled !== undefined &&
         safeOptions.imageSmoothingEnabled !== null
       ) {
         context.imageSmoothingEnabled = safeOptions.imageSmoothingEnabled;
       }
-
       if (safeOptions.imageSmoothingQuality) {
         context.imageSmoothingQuality = safeOptions.imageSmoothingQuality;
       }
@@ -318,7 +360,9 @@ export function getSanitizedOriginalEvent(
 
   const mouseEvent = originalEvent instanceof MouseEvent ? originalEvent : null;
   const pointerEvent =
-    "PointerEvent" in window && originalEvent instanceof PointerEvent ? originalEvent : null;
+    DOM_PROPERTY_NAMES.POINTER_EVENT in window && originalEvent instanceof PointerEvent
+      ? originalEvent
+      : null;
   const wheelEvent = originalEvent instanceof WheelEvent ? originalEvent : null;
 
   return {
@@ -404,7 +448,7 @@ export function getSyntheticJSEventData(
     isTrusted: true,
     detail: { action: ACTION_NONE, originalEvent: null },
     type,
-    eventPhase: 0,
+    eventPhase: EVENT_PHASE_NONE,
     bubbles: false,
     cancelable: false,
     defaultPrevented: false,
@@ -414,4 +458,39 @@ export function getSyntheticJSEventData(
     cancelBubble: false,
     correlationId,
   };
+}
+
+function hasCanvasDimensionBounds(options?: LegacyCroppedCanvasOptions | null): boolean {
+  if (!options || isPositiveFiniteNumber(options.width) || isPositiveFiniteNumber(options.height)) {
+    return false;
+  }
+
+  return (
+    isPositiveFiniteNumber(options.minWidth) ||
+    isPositiveFiniteNumber(options.maxWidth) ||
+    isPositiveFiniteNumber(options.minHeight) ||
+    isPositiveFiniteNumber(options.maxHeight)
+  );
+}
+
+export function getCanvasToCanvasOptions(
+  canvas: CropperCanvas,
+  options?: LegacyCroppedCanvasOptions | null,
+): Record<string, unknown> {
+  if (hasCanvasDimensionBounds(options)) {
+    const bounds = canvas.getBoundingClientRect();
+
+    if (bounds.width > 0 && bounds.height > 0) {
+      return getCropperSelectionCanvasOptions(
+        {
+          ...options,
+          width: bounds.width,
+          height: bounds.height,
+        },
+        { selection: { width: bounds.width, height: bounds.height } },
+      );
+    }
+  }
+
+  return getCropperSelectionCanvasOptions(options);
 }

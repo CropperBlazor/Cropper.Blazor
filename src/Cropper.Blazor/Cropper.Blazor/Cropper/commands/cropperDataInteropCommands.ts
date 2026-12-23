@@ -1,6 +1,8 @@
-import { DEGREES_IN_HALF_CIRCLE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
+import { IDENTITY_SCALE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
 import {
+  applyRotationScaleTransform,
   extractTransformScales,
+  getCanvasToCanvasOptions,
   isFiniteNumber,
   isPositiveFiniteNumber,
   type CropperCanvasDimensionSource,
@@ -81,7 +83,7 @@ export class CropperDataInteropCommands {
   getCanvas(id: CropperId, options?: LegacyCroppedCanvasOptions): Promise<HTMLCanvasElement> {
     const { canvas } = this.getParts(id);
 
-    return canvas.$toCanvas(this.getSelectionCanvasOptions(options));
+    return canvas.$toCanvas(getCanvasToCanvasOptions(canvas, options));
   }
 
   getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions): Promise<HTMLCanvasElement> {
@@ -95,14 +97,15 @@ export class CropperDataInteropCommands {
   getData(id: CropperId, rounded?: boolean) {
     const { image, selection } = this.getParts(id);
     const transform = image.$getTransform();
+    const { scaleX, scaleY } = extractTransformScales(transform);
     const data = {
       x: selection.x,
       y: selection.y,
       width: selection.width,
       height: selection.height,
       rotate: this.getRotationInDegrees(transform),
-      scaleX: transform[MATRIX_2D_INDEX.SCALE_X],
-      scaleY: transform[MATRIX_2D_INDEX.SCALE_Y],
+      scaleX,
+      scaleY,
     };
 
     return rounded ? this.roundNumericProperties(data) : data;
@@ -112,6 +115,7 @@ export class CropperDataInteropCommands {
     const { image } = this.getParts(id);
     const bounds = image.getBoundingClientRect();
     const transform = image.$getTransform();
+    const { scaleX, scaleY } = extractTransformScales(transform);
     const naturalWidth = image.$image.naturalWidth;
     const naturalHeight = image.$image.naturalHeight;
 
@@ -121,8 +125,8 @@ export class CropperDataInteropCommands {
       width: bounds.width,
       height: bounds.height,
       rotate: this.getRotationInDegrees(transform),
-      scaleX: transform[MATRIX_2D_INDEX.SCALE_X],
-      scaleY: transform[MATRIX_2D_INDEX.SCALE_Y],
+      scaleX,
+      scaleY,
       naturalWidth,
       naturalHeight,
       aspectRatio: naturalHeight ? naturalWidth / naturalHeight : 0,
@@ -131,9 +135,17 @@ export class CropperDataInteropCommands {
 
   setAspectRatio(id: CropperId, ratio: number) {
     const { selection } = this.getParts(id);
+    const normalizedRatio = isPositiveFiniteNumber(ratio) ? ratio : Number.NaN;
 
-    selection.aspectRatio = ratio;
-    selection.$change(selection.x, selection.y, selection.width, selection.height, ratio, true);
+    selection.aspectRatio = normalizedRatio;
+    selection.$change(
+      selection.x,
+      selection.y,
+      selection.width,
+      selection.height,
+      normalizedRatio,
+      true,
+    );
   }
 
   setCanvasData(id: CropperId, data: LegacyCanvasData | null | undefined) {
@@ -154,14 +166,14 @@ export class CropperDataInteropCommands {
 
     if (isPositiveFiniteNumber(data.width)) {
       const bounds = image.getBoundingClientRect();
-      const scaleRatio = bounds.width ? data.width / bounds.width : 1;
+      const scaleRatio = bounds.width ? data.width / bounds.width : IDENTITY_SCALE;
       transform[MATRIX_2D_INDEX.SCALE_X] *= scaleRatio;
       transform[MATRIX_2D_INDEX.SKEW_Y] *= scaleRatio;
     }
 
     if (isPositiveFiniteNumber(data.height)) {
       const bounds = image.getBoundingClientRect();
-      const scaleRatio = bounds.height ? data.height / bounds.height : 1;
+      const scaleRatio = bounds.height ? data.height / bounds.height : IDENTITY_SCALE;
       transform[MATRIX_2D_INDEX.SKEW_X] *= scaleRatio;
       transform[MATRIX_2D_INDEX.SCALE_Y] *= scaleRatio;
     }
@@ -242,18 +254,13 @@ export class CropperDataInteropCommands {
 
     const transform = image.$getTransform();
     const { scaleX: derivedScaleX, scaleY: derivedScaleY } = extractTransformScales(transform);
-    const radians =
-      ((rotate ?? this.getRotationInDegrees(transform)) * Math.PI) / DEGREES_IN_HALF_CIRCLE;
-    const scaleX = targetScaleX ?? derivedScaleX;
-    const scaleY = targetScaleY ?? derivedScaleY;
 
-    image.$setTransform(
-      Math.cos(radians) * scaleX,
-      Math.sin(radians) * scaleX,
-      -Math.sin(radians) * scaleY,
-      Math.cos(radians) * scaleY,
-      transform[MATRIX_2D_INDEX.TRANSLATE_X],
-      transform[MATRIX_2D_INDEX.TRANSLATE_Y],
+    applyRotationScaleTransform(
+      image,
+      transform,
+      rotate ?? this.getRotationInDegrees(transform),
+      targetScaleX ?? derivedScaleX,
+      targetScaleY ?? derivedScaleY,
     );
   }
 

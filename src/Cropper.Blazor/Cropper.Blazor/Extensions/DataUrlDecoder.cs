@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Globalization;
 using System.Text.RegularExpressions;
+using Cropper.Blazor.Constants;
 
 namespace Cropper.Blazor.Extensions
 {
@@ -25,11 +27,12 @@ namespace Cropper.Blazor.Extensions
 
             if (!match.Success)
             {
-                throw new ArgumentException($"Could not parse '{dataUrl}' as '\"data:(?<type>.+?),(?<data>.+)\"' data URL pattern.");
+                throw new ArgumentException(
+                    string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.InvalidDataUrlPatternFormat, dataUrl));
             }
 
-            string mediaType = match.Groups["type"].Value;
-            string base64ImageData = match.Groups["data"].Value;
+            string mediaType = match.Groups[CropperInteropDefaults.DataUrlTypeGroupName].Value;
+            string base64ImageData = match.Groups[CropperInteropDefaults.DataUrlDataGroupName].Value;
 
             return (base64ImageData, mediaType);
         }

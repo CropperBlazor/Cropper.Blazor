@@ -5,6 +5,7 @@ import {
   BASE64_GROUP_CHARS,
   IMAGE_RECEIVER_METHODS,
   INTEROP_ERROR_MESSAGES,
+  JS_TYPES,
   MIN_SMART_CHUNK_BYTES,
   SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
   SIGNALR_ENVELOPE_DIVISOR,
@@ -160,7 +161,10 @@ export namespace CropperBlazor.Helpers {
     }
 
     // Validate dotNetImageReceiverRef
-    if (!dotNetImageReceiverRef || typeof dotNetImageReceiverRef.invokeMethodAsync !== "function") {
+    if (
+      !dotNetImageReceiverRef ||
+      typeof dotNetImageReceiverRef.invokeMethodAsync !== JS_TYPES.FUNCTION
+    ) {
       throw new TypeError(INTEROP_ERROR_MESSAGES.INVALID_RECEIVER);
     }
 

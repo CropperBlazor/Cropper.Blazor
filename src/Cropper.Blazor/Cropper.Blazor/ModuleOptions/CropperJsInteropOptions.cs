@@ -1,4 +1,6 @@
-﻿namespace Cropper.Blazor.ModuleOptions
+﻿using Cropper.Blazor.Constants;
+
+namespace Cropper.Blazor.ModuleOptions
 {
     /// <summary>
     /// Contains cropper JavaScript interop options.
@@ -8,7 +10,7 @@
         /// <summary>
         /// Represents an internal (default) path to cropper js interop module.
         /// </summary>
-        public string DefaultInternalPathToCropperModule { get; set; } = "_content/Cropper.Blazor/cropperJsInterop.min.js";
+        public string DefaultInternalPathToCropperModule { get; set; } = CropperInteropDefaults.DefaultInternalPathToCropperModule;
 
         /// <summary>
         /// Represents state regarding using global path to cropper js interop module instead of internal (default).

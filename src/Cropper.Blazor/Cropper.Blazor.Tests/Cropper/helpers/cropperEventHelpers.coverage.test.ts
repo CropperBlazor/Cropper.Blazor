@@ -88,7 +88,8 @@ describe("cropperEventHelpers coverage", () => {
     });
 
     it("computes rotation degrees and rounds only numeric properties", () => {
-      expect(getRotationInDegrees([0, 1])).toBeCloseTo(90);
+      expect(getRotationInDegrees([0, 1, -1, 0])).toBeCloseTo(90);
+      expect(getRotationInDegrees([-1, 0, 0, 1])).toBe(0);
       expect(roundNumericProperties({ x: 1.6, label: "keep", y: 2.2 })).toEqual({
         x: 2,
         label: "keep",

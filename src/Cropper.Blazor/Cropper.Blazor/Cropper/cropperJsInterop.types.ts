@@ -116,6 +116,7 @@ export type CropperRuntimeState = {
   instances: Map<CropperId, Cropper>;
   eventHandlers: Map<CropperId, CropperEventHandlerRegistration[]>;
   instanceOptions: Map<CropperId, LegacyCropperInstanceOptions>;
+  resizeCleanups: Map<CropperId, () => void>;
   viewers: WeakMap<HTMLElement, CropperViewer>;
   zoomLimits: Map<CropperId, ZoomLimits>;
   zoomEventRatios: Map<CropperId, ZoomEventRatio>;

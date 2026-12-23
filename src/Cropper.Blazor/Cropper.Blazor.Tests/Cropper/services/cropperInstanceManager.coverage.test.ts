@@ -7,6 +7,7 @@ import {
   patchSelection,
   type MockCropperInstance,
 } from "../../test-utils/mockCropperJs";
+import { stubAnimationFrame, stubResizeObserver } from "../../test-utils/mockBrowserApis";
 import { createMockCropperComponentReceiver } from "../../test-utils/mockDotNet";
 
 const hoisted = vi.hoisted(() => ({
@@ -34,6 +35,7 @@ describe("CropperInstanceManager coverage", () => {
       instances: new Map(),
       eventHandlers: new Map(),
       instanceOptions: new Map(),
+      resizeCleanups: new Map(),
       viewers: new WeakMap(),
       zoomLimits: new Map(),
       zoomEventRatios: new Map(),
@@ -62,7 +64,9 @@ describe("CropperInstanceManager coverage", () => {
       manager.initCropper("bad-options", createAttachedImageElement(), null as any),
     ).toThrow(INTEROP_ERROR_MESSAGES.NULL_OPTIONS_PARAMETER);
 
-    manager.initCropper("unsupported", document.createElement("div") as any, {} as any);
+    expect(() =>
+      manager.initCropper("unsupported", document.createElement("div") as any, {} as any),
+    ).toThrow(TypeError);
     expect(consoleError).toHaveBeenCalledWith(expect.any(TypeError));
   });
 
@@ -128,7 +132,9 @@ describe("CropperInstanceManager coverage", () => {
       throw new Error("options failure");
     });
 
-    manager.initCropper("fail-id", createAttachedImageElement(), {} as any);
+    expect(() =>
+      manager.initCropper("fail-id", createAttachedImageElement(), {} as any),
+    ).toThrow("options failure");
 
     expect(consoleError).toHaveBeenCalledWith(expect.any(Error));
     expect(state.instances.has("fail-id")).toBe(false);
@@ -177,5 +183,135 @@ describe("CropperInstanceManager coverage", () => {
     instance.getCropperSelection = () => null;
     expect(manager.tryGetCropperParts("parts-id")).toBeUndefined();
     instance.getCropperSelection = origSelection;
+  });
+
+  it("observes canvas resize when responsive is enabled and cleans up on destroy", () => {
+    const { state, manager } = createHarness();
+    const resizeObserver = stubResizeObserver();
+    const raf = stubAnimationFrame();
+    const stubbedResizeObserver = globalThis.ResizeObserver;
+
+    try {
+      // Disabled via responsive: false
+      manager.initCropper("non-responsive", createAttachedImageElement(), {
+        responsive: false,
+      } as any);
+      expect(state.resizeCleanups.has("non-responsive")).toBe(false);
+
+      // Missing ResizeObserver global -> no-op
+      (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver = undefined;
+      manager.initCropper("no-ro", createAttachedImageElement(), {} as any);
+      expect(state.resizeCleanups.has("no-ro")).toBe(false);
+
+      // Missing parts on init -> no-op
+      (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver =
+        stubbedResizeObserver;
+      const origTryGet = manager.tryGetCropperParts.bind(manager);
+      vi.spyOn(manager, "tryGetCropperParts").mockReturnValueOnce(undefined);
+      manager.initCropper("no-parts", createAttachedImageElement(), {} as any);
+      expect(state.resizeCleanups.has("no-parts")).toBe(false);
+      vi.spyOn(manager, "tryGetCropperParts").mockImplementation(origTryGet);
+
+      // Full responsive resize lifecycle
+      manager.initCropper("resp-id", createAttachedImageElement(), {} as any);
+      const instance = hoisted.instances[hoisted.instances.length - 1]!;
+      expect(state.resizeCleanups.has("resp-id")).toBe(true);
+      expect(resizeObserver.observe).toHaveBeenCalledWith(instance.canvas);
+
+      const triggerResize = resizeObserver.callbacks[resizeObserver.callbacks.length - 1]!;
+      let canvasWidth = 0;
+      let canvasHeight = 0;
+      Object.defineProperty(instance.canvas, "clientWidth", {
+        configurable: true,
+        get: () => canvasWidth,
+      });
+      Object.defineProperty(instance.canvas, "clientHeight", {
+        configurable: true,
+        get: () => canvasHeight,
+      });
+
+      // Zero dimensions -> ignored
+      triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
+      expect(instance.image.$setTransform).not.toHaveBeenCalled();
+
+      // First positive dimensions when lastWidth/lastHeight were 0 -> records baseline only
+      canvasWidth = 800;
+      canvasHeight = 400;
+      triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
+      expect(instance.image.$setTransform).not.toHaveBeenCalled();
+
+      // Sub-epsilon delta -> ignored
+      canvasWidth = 800.2;
+      canvasHeight = 400.1;
+      triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
+      expect(instance.image.$setTransform).not.toHaveBeenCalled();
+
+      // Rapid double trigger coalesces rAF via cancelAnimationFrame
+      canvasWidth = 400;
+      canvasHeight = 200;
+      Object.defineProperty(instance.image, "offsetWidth", { configurable: true, value: 0 });
+      Object.defineProperty(instance.image, "offsetHeight", { configurable: true, value: 0 });
+      instance.image.$image.naturalWidth = 1600;
+      instance.image.$image.naturalHeight = 800;
+      instance.image.$getTransform.mockReturnValue([0.5, 0, 0, 0.5, -400, -200]);
+      instance.selection.hidden = false;
+      instance.selection.x = 200;
+      instance.selection.y = 100;
+      instance.selection.width = 400;
+      instance.selection.height = 200;
+
+      // Add a hidden selection to verify skip branch
+      const hiddenSelection = patchSelection(document.createElement("cropper-selection"));
+      hiddenSelection.hidden = true;
+      instance.canvas.appendChild(hiddenSelection);
+
+      triggerResize([], {} as ResizeObserver);
+      triggerResize([], {} as ResizeObserver);
+      expect(raf.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+      raf.flushAll(0);
+
+      expect(instance.image.$setTransform).toHaveBeenCalledWith(0.25, 0, 0, 0.25, -600, -300);
+      expect(instance.selection.$change).toHaveBeenCalledWith(100, 50, 200, 100);
+      expect(hiddenSelection.$change).not.toHaveBeenCalled();
+
+      // Zero image dimensions skips image transform while still updating selection
+      instance.image.$setTransform.mockClear();
+      instance.image.$image.naturalWidth = 0;
+      instance.image.$image.naturalHeight = 0;
+      canvasWidth = 200;
+      canvasHeight = 100;
+      triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
+      expect(instance.image.$setTransform).not.toHaveBeenCalled();
+
+      // Pending rAF + destroy cancels rAF and disconnects observer
+      canvasWidth = 300;
+      canvasHeight = 150;
+      triggerResize([], {} as ResizeObserver);
+      manager.destroy("resp-id");
+      expect(resizeObserver.disconnect).toHaveBeenCalled();
+      expect(raf.cancelAnimationFrame).toHaveBeenCalledTimes(2);
+      expect(state.resizeCleanups.has("resp-id")).toBe(false);
+
+      // Stale rAF callback after destroy safely no-ops
+      manager.initCropper("stale-id", createAttachedImageElement(), {} as any);
+      const staleTrigger = resizeObserver.callbacks[resizeObserver.callbacks.length - 1]!;
+      staleTrigger([], {} as ResizeObserver);
+      const staleCb =
+        raf.requestAnimationFrame.mock.calls[raf.requestAnimationFrame.mock.calls.length - 1]![0]!;
+      manager.destroy("stale-id");
+      staleCb(0);
+
+      // Destroy when no rAF is pending disconnects observer cleanly
+      manager.initCropper("idle-destroy-id", createAttachedImageElement(), {} as any);
+      manager.destroy("idle-destroy-id");
+      expect(state.resizeCleanups.has("idle-destroy-id")).toBe(false);
+    } finally {
+      resizeObserver.restore();
+      raf.restore();
+    }
   });
 });

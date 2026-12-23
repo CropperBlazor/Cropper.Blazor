@@ -2,14 +2,17 @@ import type { CropperCanvas, CropperImage } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
   CROPPER_DOM_EVENTS,
-  DEGREES_IN_HALF_CIRCLE,
+  DEGREE_UNIT,
+  IDENTITY_SCALE,
   isBlobUrl,
-  MATRIX_2D_INDEX,
   scheduleMacrotask,
 } from "../constants/cropperInteropConstants";
 import {
+  applyRotationScaleTransform,
   extractTransformScales,
   fromCropperZoomScale,
+  invokeWithOptionalPivot,
+  invokeWithOptionalSecondArg,
   isPositiveFiniteNumber,
   toCropperZoomScale,
 } from "../helpers/cropperEventHelpers";
@@ -41,10 +44,10 @@ export class CropperImageInteropCommands {
     private readonly getSyntheticEvent: GetSyntheticEvent,
   ) {}
 
-  center(id: CropperId, size: string) {
+  center(id: CropperId, size?: string | null) {
     const { image } = this.getParts(id);
 
-    return image.$center(size);
+    return size ? image.$center(size) : image.$center();
   }
 
   move(id: CropperId, offsetX: number, offsetY?: NullableNumber) {
@@ -74,10 +77,12 @@ export class CropperImageInteropCommands {
 
   rotate(id: CropperId, degree: number, x?: NullableNumber, y?: NullableNumber) {
     const { image, selection } = this.getParts(id);
-    const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
-    const result = hasPivot
-      ? image.$rotate(`${degree}deg`, x ?? undefined, y ?? undefined)
-      : image.$rotate(`${degree}deg`);
+    const result = invokeWithOptionalPivot(
+      image.$rotate.bind(image),
+      `${degree}${DEGREE_UNIT}`,
+      x,
+      y,
+    );
 
     selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
 
@@ -88,16 +93,8 @@ export class CropperImageInteropCommands {
     const { image } = this.getParts(id);
     const transform = image.$getTransform();
     const { scaleX, scaleY } = extractTransformScales(transform);
-    const radians = (degree * Math.PI) / DEGREES_IN_HALF_CIRCLE;
 
-    return image.$setTransform(
-      Math.cos(radians) * scaleX,
-      Math.sin(radians) * scaleX,
-      -Math.sin(radians) * scaleY,
-      Math.cos(radians) * scaleY,
-      transform[MATRIX_2D_INDEX.TRANSLATE_X],
-      transform[MATRIX_2D_INDEX.TRANSLATE_Y],
-    );
+    return applyRotationScaleTransform(image, transform, degree, scaleX, scaleY);
   }
 
   scale(id: CropperId, x: number, y?: NullableNumber) {
@@ -108,7 +105,7 @@ export class CropperImageInteropCommands {
 
   scaleX(id: CropperId, x: number) {
     const { image, selection } = this.getParts(id);
-    const result = image.$scale(x, 1);
+    const result = image.$scale(x, IDENTITY_SCALE);
 
     selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
 
@@ -118,7 +115,7 @@ export class CropperImageInteropCommands {
   scaleY(id: CropperId, y: number) {
     const { image } = this.getParts(id);
 
-    return image.$scale(1, y);
+    return image.$scale(IDENTITY_SCALE, y);
   }
 
   zoom(id: CropperId, ratio: number, x?: NullableNumber, y?: NullableNumber) {
@@ -130,10 +127,7 @@ export class CropperImageInteropCommands {
     const oldRatio = this.getImageZoomRatio(image);
     const nextRatio = this.clampZoomRatio(id, oldRatio * fromCropperZoomScale(ratio));
     const relativeScale = toCropperZoomScale(nextRatio / oldRatio);
-    const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
-    const result = hasPivot
-      ? image.$zoom(relativeScale, x ?? undefined, y ?? undefined)
-      : image.$zoom(relativeScale);
+    const result = invokeWithOptionalPivot(image.$zoom.bind(image), relativeScale, x, y);
 
     this.dispatchZoomEvent(id, canvas, oldRatio, this.getImageZoomRatio(image));
 
@@ -177,13 +171,13 @@ export class CropperImageInteropCommands {
   skew(id: CropperId, x: number, y?: NullableNumber) {
     const { image } = this.getParts(id);
 
-    return y === undefined || y === null ? image.$skew(x) : image.$skew(x, y);
+    return invokeWithOptionalSecondArg(image.$skew.bind(image), x, y);
   }
 
   translate(id: CropperId, x: number, y?: NullableNumber) {
     const { image } = this.getParts(id);
 
-    return y === undefined || y === null ? image.$translate(x) : image.$translate(x, y);
+    return invokeWithOptionalSecondArg(image.$translate.bind(image), x, y);
   }
 
   transform(id: CropperId, a: number, b: number, c: number, d: number, e: number, f: number) {

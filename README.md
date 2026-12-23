@@ -56,6 +56,7 @@ Supported hosting models across `.NET 6.0` through `.NET 11.0`:
 - **Multi-Selection & Live `<CropperViewer>` Previews**: Create, style, resize, and export multiple independent selections with real-time synchronized `<CropperViewer>` elements — zero snapshot polling.
 - **Strongly-Typed Element Options & Two Composition Modes**: Configure Cropper.js v2 via option classes, nest declarative `*Element` children (including multiple `<CropperSelectionElement>` regions with nested `<CropperGridElement>` / `<CropperCrosshairElement>`) inside `<CropperComponent>`, or compose standalone custom-element wrappers (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, `<CropperShade>`, `<CropperViewer>`) with typed `@ref` commands and Blazor `EventCallback`s.
 - **Full Transform & Geometry Control**: Zoom, rotate, scale, skew, move, flip, aspect ratio locking, custom circle/polygon shapes (`border-radius` & `clip-path`), and multi-instance isolation via `CorrelationId`.
+- **Responsive Refitting (`Options.Responsive`, default `true`)**: Attaches a leak-free `ResizeObserver` to `<cropper-canvas>` (and `<cropper-viewer>`) so resizing the browser viewport or container proportionally rescales and recenters `<cropper-image>` and `<cropper-selection>` elements while preserving aspect ratio and clamping within bounds (opt out with `Responsive = false`), cleaning up automatically on `DestroyAsync()` / `DisposeAsync()`.
 - **Resilient Lifecycle & Blazor Server Cleanup**: `CropperComponent.DisposeAsync()` gracefully handles `JSDisconnectedException` and `TaskCanceledException` during SignalR circuit teardown.
 
 ## Installation
@@ -143,13 +144,27 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
 <button @onclick="ExportZeroCopyPreviewAsync">Preview Crop (Zero-Copy)</button>
 <button @onclick="ExportBytesAsync">Export PNG Bytes (Smart Chunks)</button>
 
-<CropperComponent @ref="cropperComponent"
-                  Class="cropper-container"
-                  Src="@imageSrc"
-                  Options="options"
-                  CropperState="cropperState" />
+<div class="cropper-container">
+    <CropperComponent @ref="cropperComponent"
+                      Src="@imageSrc"
+                      Options="options"
+                      CropperState="cropperState" />
+</div>
 
 <CropperViewer CropperState="cropperState" Class="preview-box" />
+
+<style>
+    /* Cropper.js v2 <cropper-canvas> requires an explicit CSS height to avoid collapsing to 100px */
+    .cropper-container cropper-canvas {
+        height: 400px;
+    }
+
+    .preview-box {
+        width: 240px;
+        height: 135px;
+        overflow: hidden;
+    }
+</style>
 
 @if (!string.IsNullOrEmpty(croppedPreviewUrl))
 {
@@ -222,16 +237,24 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
 #### Way A: `<CropperComponent>` with Multiple `<CropperSelectionElement>` Regions
 
 ```razor
-<CropperComponent Src="images/sample.jpg" CropperState="cropperState" Options="options">
-    <CropperSelectionElement X="20" Y="20" Width="160" Height="160" Multiple="true" Movable="true" Resizable="true" Outlined="true">
-        <CropperGridElement Rows="3" Columns="3" Bordered="true" Covered="true" />
-        <CropperCrosshairElement Centered="true" />
-    </CropperSelectionElement>
-    <CropperSelectionElement X="210" Y="40" Width="180" Height="120" Multiple="true" Movable="true" Resizable="true" Outlined="true">
-        <CropperGridElement Rows="2" Columns="2" Bordered="true" Covered="true" />
-        <CropperCrosshairElement Centered="true" />
-    </CropperSelectionElement>
-</CropperComponent>
+<div class="cropper-container">
+    <CropperComponent Src="images/sample.jpg" CropperState="cropperState" Options="options">
+        <CropperSelectionElement X="20" Y="20" Width="160" Height="160" Multiple="true" Movable="true" Resizable="true" Outlined="true">
+            <CropperGridElement Rows="3" Columns="3" Bordered="true" Covered="true" />
+            <CropperCrosshairElement Centered="true" />
+        </CropperSelectionElement>
+        <CropperSelectionElement X="210" Y="40" Width="180" Height="120" Multiple="true" Movable="true" Resizable="true" Outlined="true">
+            <CropperGridElement Rows="2" Columns="2" Bordered="true" Covered="true" />
+            <CropperCrosshairElement Centered="true" />
+        </CropperSelectionElement>
+    </CropperComponent>
+</div>
+
+<style>
+    .cropper-container cropper-canvas {
+        height: 400px;
+    }
+</style>
 ```
 
 #### Way B: Standalone `<CropperCanvas>` with `@ref` Commands & Typed `EventCallback`s
@@ -244,7 +267,7 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
 <button @onclick="async () => await selectionRef!.CenterAsync()">Center Selection</button>
 <button @onclick="ExportObjectUrlAsync">Export Object URL</button>
 
-<CropperCanvas Background="true">
+<CropperCanvas Background="true" style="height: 400px;">
     <CropperImage @ref="imageRef"
                   Src="images/sample.jpg"
                   Rotatable="true"
@@ -303,7 +326,7 @@ await cropperComponent.SetZoomLimitsAsync(minRatio: 0.5m, maxRatio: 3.0m);
 Subscribe to native Cropper.js v2 DOM events with strongly typed Blazor `EventCallback`s on standalone elements (or `OnReadyEvent` / `OnCropStartEvent` / `OnCropMoveEvent` / `OnCropEndEvent` / `OnCropEvent` / `OnZoomEvent` on `<CropperComponent>` with `Options.CorrelationId` for multi-instance isolation):
 
 ```razor
-<CropperCanvas Background="true" OnAction="OnCanvasAction">
+<CropperCanvas Background="true" OnAction="OnCanvasAction" style="height: 400px;">
     <CropperImage Src="images/sample.jpg" Rotatable="true" Scalable="true" Translatable="true" OnTransform="OnImageTransform" />
     <CropperShade Hidden="true" />
     <CropperHandle Action="CropperAction.Select" Plain="true" />

@@ -2,6 +2,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -27,7 +28,7 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
         ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
             IBrowserFile imageFile,
-            long maxAllowedSize = 512000L,
+            long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -58,7 +59,7 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
         ValueTask<ImageReceiver> GetImageFromInputElementInBackgroundAsync(
             ElementReference inputFileElement,
-            int fileIndex = 0,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -74,7 +75,7 @@ namespace Cropper.Blazor.Services
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         ValueTask<string> GetImageObjectUrlFromInputElementAsync(
             ElementReference inputFileElement,
-            int fileIndex = 0,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 

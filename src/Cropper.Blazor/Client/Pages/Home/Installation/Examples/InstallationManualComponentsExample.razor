@@ -1,8 +1,16 @@
 ﻿@using Cropper.Blazor.Components
 
-<CropperComponent Class="cropper-example" Src="cropperblazor.png" />
+<div class="cropper-example-container">
+    <CropperComponent Class="cropper-example" Src="cropperblazor.png" />
+</div>
 
 <style>
+    .cropper-example-container cropper-canvas {
+        display: block;
+        height: 300px;
+        width: 100%;
+    }
+
     .cropper-example {
         max-height: 300px;
         width: 100%;

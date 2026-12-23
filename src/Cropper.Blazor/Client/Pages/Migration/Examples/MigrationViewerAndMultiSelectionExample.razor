@@ -2,16 +2,24 @@
 @using Cropper.Blazor.Components
 @using Cropper.Blazor.Models
 
-<CropperComponent Src="@Src"
-                  @ref="CropperComponentRef"
-                  CropperState="@_cropperState"
-                  Options="_options" />
+<div class="migration-cropper-container">
+    <CropperComponent Src="@Src"
+                      @ref="CropperComponentRef"
+                      CropperState="@_cropperState"
+                      Options="_options" />
+</div>
 
 <CropperViewer CropperState="@_cropperState"
                SelectionIndex="0"
                Class="preview-card" />
 
 <style>
+    .migration-cropper-container cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 420px);
+        width: 100%;
+    }
+
     .preview-card {
         display: block;
         max-width: 320px;

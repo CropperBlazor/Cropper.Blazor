@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Bogus;
 using Bunit;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Cropper.Blazor.Testing;
 using FluentAssertions;
@@ -270,7 +271,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 (await streamReceiver.GetObjectUrlAsync()).Should().Be(expectedBlobUrl);
 
                 // act & assert: Zero-copy ElementReference (opt-in revokePreviousBlobUrl = true)
-                ElementReference inputElement = new(Guid.NewGuid().ToString());
+                ElementReference inputElement = CreateElementRef();
                 using ImageReceiver inputReceiver = await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(
                     inputElement,
                     fileIndex: 0,
@@ -326,8 +327,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<Guid>(),
                     options,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     It.IsAny<int?>()))
                 .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
@@ -408,8 +409,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<Guid>(),
                     options,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     It.IsAny<int?>()))
                 .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(

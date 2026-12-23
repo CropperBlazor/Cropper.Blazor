@@ -29,6 +29,7 @@
                   Scalable="true"
                   Translatable="true"
                   OnTransform="OnImageTransform" />
+    <CropperHandle Action="CropperAction.Select" Plain="true" />
     <CropperSelection @ref="SelectionRef"
                       id="migration-standalone-selection"
                       InitialCoverage="0.6m"
@@ -38,9 +39,26 @@
                       OnChange="OnSelectionChange">
         <CropperGrid Rows="3" Columns="3" Bordered="true" Covered="true" />
         <CropperCrosshair Centered="true" />
+        <CropperHandle Action="CropperAction.Move" />
+        <CropperHandle Action="CropperAction.ResizeNorth" />
+        <CropperHandle Action="CropperAction.ResizeEast" />
+        <CropperHandle Action="CropperAction.ResizeSouth" />
+        <CropperHandle Action="CropperAction.ResizeWest" />
+        <CropperHandle Action="CropperAction.ResizeNorthEast" />
+        <CropperHandle Action="CropperAction.ResizeNorthWest" />
+        <CropperHandle Action="CropperAction.ResizeSouthEast" />
+        <CropperHandle Action="CropperAction.ResizeSouthWest" />
     </CropperSelection>
 </CropperCanvas>
 <CropperViewer Selection="#migration-standalone-selection" />
+
+<style>
+    cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 420px);
+        width: 100%;
+    }
+</style>
 
 @code {
     private readonly CropperState _cropperState = new();

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using Cropper.Blazor.Testing;
@@ -64,7 +65,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Mock<IJSObjectReference> mockModule = new();
             Mock<IJSRuntime> mockJsRuntime = new();
             mockJsRuntime
-                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Setup(r => r.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
                 .Returns(() =>
                 {
                     Interlocked.Increment(ref importCalls);
@@ -91,7 +92,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Mock<IJSObjectReference> mockModule = new();
             Mock<IJSRuntime> mockJsRuntime = new();
             mockJsRuntime
-                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Setup(r => r.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
                 .Returns(() =>
                 {
                     int attempt = Interlocked.Increment(ref importCalls);
@@ -122,7 +123,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Mock<IJSObjectReference> mockModule = new();
             Mock<IJSRuntime> mockJsRuntime = new();
             mockJsRuntime
-                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Setup(r => r.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
                 .Returns(() => new ValueTask<IJSObjectReference>(tcs.Task));
 
             await using TestBaseJsInterop service = new(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
@@ -141,7 +142,7 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             mockJsRuntime.Verify(
-                r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()),
+                r => r.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()),
                 Times.Once());
         }
 
@@ -201,7 +202,7 @@ namespace Cropper.Blazor.UnitTests.Services
 
             Mock<IJSRuntime> mockJsRuntime = new();
             mockJsRuntime
-                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Setup(r => r.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
                 .Returns(() => new ValueTask<IJSObjectReference>(tcs.Task));
 
             TestBaseJsInterop service = new(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
@@ -234,7 +235,7 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             result.Should().Be(99);
-            _testContext.JSInterop.VerifyInvoke("import", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
             _testContext.JSInterop.VerifyInvoke("cropper.testVoid", 1);
             _testContext.JSInterop.VerifyInvoke("cropper.testResult", 1);
         }
@@ -243,7 +244,7 @@ namespace Cropper.Blazor.UnitTests.Services
         {
             Mock<IJSRuntime> mockJsRuntime = new();
             mockJsRuntime
-                .Setup(r => r.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
+                .Setup(r => r.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]?>()))
                 .ReturnsAsync(module);
 
             return new TestBaseJsInterop(mockJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());

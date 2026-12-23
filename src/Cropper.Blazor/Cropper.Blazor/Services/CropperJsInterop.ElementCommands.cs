@@ -68,6 +68,28 @@ namespace Cropper.Blazor.Services
         }
 
         /// <inheritdoc />
+        public ValueTask CanvasElementObserveResizeAsync(
+            ElementReference element,
+            CancellationToken cancellationToken = default)
+        {
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.CanvasElementObserveResize,
+                cancellationToken,
+                element);
+        }
+
+        /// <inheritdoc />
+        public ValueTask CanvasElementUnobserveResizeAsync(
+            ElementReference element,
+            CancellationToken cancellationToken = default)
+        {
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.CanvasElementUnobserveResize,
+                cancellationToken,
+                element);
+        }
+
+        /// <inheritdoc />
         public ValueTask CanvasElementSetActionAsync(
             ElementReference element,
             CropperAction action,

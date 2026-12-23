@@ -6,7 +6,11 @@ import {
   CROPPER_DOM_EVENTS,
   CROPPER_SELECTORS,
 } from "../constants/cropperInteropConstants";
-import type { CropperCanvasDimensionSource } from "../helpers/cropperEventHelpers";
+import {
+  getElementOffset,
+  invokeWithOptionalSecondArg,
+  type CropperCanvasDimensionSource,
+} from "../helpers/cropperEventHelpers";
 import type {
   CropperId,
   CropperInstanceParts,
@@ -71,7 +75,7 @@ export class CropperSelectionInteropCommands {
 
     this.ensureVisibleSelection(selection);
 
-    return y === undefined || y === null ? selection.$move(x) : selection.$move(x, y);
+    return invokeWithOptionalSecondArg(selection.$move.bind(selection), x, y);
   }
 
   moveSelectionTo(id: CropperId, x: number, y?: NullableNumber) {
@@ -118,27 +122,8 @@ export class CropperSelectionInteropCommands {
     aspectRatio?: NullableNumber,
   ) {
     const { selection } = this.getParts(id);
-    const resolvedWidth = width ?? undefined;
-    const resolvedHeight = height ?? undefined;
-    const nextSelection = this.getLimitedSelection(id, {
-      x,
-      y,
-      width: resolvedWidth ?? selection.width,
-      height: resolvedHeight ?? selection.height,
-    });
 
-    if (nextSelection.width > 0 && nextSelection.height > 0) {
-      this.ensureVisibleSelection(selection);
-    }
-
-    return selection.$change(
-      nextSelection.x,
-      nextSelection.y,
-      resolvedWidth !== undefined ? nextSelection.width : undefined,
-      resolvedHeight !== undefined ? nextSelection.height : undefined,
-      aspectRatio ?? selection.aspectRatio,
-      true,
-    );
+    return this.applySelectionChange(id, selection, x, y, width, height, aspectRatio);
   }
 
   changeSelectionByIndex(
@@ -162,6 +147,27 @@ export class CropperSelectionInteropCommands {
         this.ensureVisibleSelection(currentSelection);
       }
     });
+
+    const result = this.applySelectionChange(id, selection, x, y, width, height, aspectRatio);
+
+    this.getSelections(id).forEach((currentSelection) => {
+      if (currentSelection.width > 0 && currentSelection.height > 0) {
+        this.ensureVisibleSelection(currentSelection);
+      }
+    });
+
+    return result;
+  }
+
+  private applySelectionChange(
+    id: CropperId,
+    selection: CropperSelection,
+    x: number,
+    y: number,
+    width?: NullableNumber,
+    height?: NullableNumber,
+    aspectRatio?: NullableNumber,
+  ) {
     const resolvedWidth = width ?? undefined;
     const resolvedHeight = height ?? undefined;
     const nextSelection = this.getLimitedSelection(id, {
@@ -175,7 +181,7 @@ export class CropperSelectionInteropCommands {
       this.ensureVisibleSelection(selection);
     }
 
-    const result = selection.$change(
+    return selection.$change(
       nextSelection.x,
       nextSelection.y,
       resolvedWidth !== undefined ? nextSelection.width : undefined,
@@ -183,19 +189,11 @@ export class CropperSelectionInteropCommands {
       aspectRatio ?? selection.aspectRatio,
       true,
     );
-
-    this.getSelections(id).forEach((currentSelection) => {
-      if (currentSelection.width > 0 && currentSelection.height > 0) {
-        this.ensureVisibleSelection(currentSelection);
-      }
-    });
-
-    return result;
   }
 
   createSelection(id: CropperId, x: number, y: number, width: number, height: number) {
     const { canvas } = this.getParts(id);
-    const bounds = canvas.getBoundingClientRect();
+    const offset = getElementOffset(canvas);
     const selections = this.getSelections(id);
 
     selections.forEach((selection) => this.ensureVisibleSelection(selection));
@@ -206,10 +204,10 @@ export class CropperSelectionInteropCommands {
         cancelable: true,
         detail: {
           action: ACTION_SELECT,
-          startX: bounds.left + x,
-          startY: bounds.top + y,
-          endX: bounds.left + x + width,
-          endY: bounds.top + y + height,
+          startX: offset.left + x,
+          startY: offset.top + y,
+          endX: offset.left + x + width,
+          endY: offset.top + y + height,
         },
       }),
     );

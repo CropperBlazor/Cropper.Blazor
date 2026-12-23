@@ -40,6 +40,7 @@ export default defineConfig({
         "**/Cropper.Blazor/Cropper/helpers/blob-helper.ts",
         "**/Cropper.Blazor/Cropper/helpers/cropper-url-image-helper.ts",
         "**/Cropper.Blazor/Cropper/helpers/cropperEventHelpers.ts",
+        "**/Cropper.Blazor/Cropper/helpers/cropperResizeObserver.ts",
         "**/Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder.ts",
         "**/Cropper.Blazor/Cropper/helpers/dotNetInteropHelpers.ts",
         "**/Cropper.Blazor/Cropper/services/cropperBackgroundExports.ts",

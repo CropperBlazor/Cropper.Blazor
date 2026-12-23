@@ -85,12 +85,15 @@ namespace Cropper.Blazor.Constants
         // Viewer commands
         public const string InitializeViewer = "cropper.initializeViewer";
         public const string SyncStandaloneViewer = "cropper.syncStandaloneViewer";
+        public const string UnobserveViewerResize = "cropper.unobserveViewerResize";
 
         // Standalone element commands & events
         public const string ElementAddStyles = "cropper.elementAddStyles";
         public const string ElementNextTick = "cropper.elementNextTick";
         public const string SubscribeElementEvent = "cropper.subscribeElementEvent";
         public const string UnsubscribeElementEvent = "cropper.unsubscribeElementEvent";
+        public const string CanvasElementObserveResize = "cropper.canvasElementObserveResize";
+        public const string CanvasElementUnobserveResize = "cropper.canvasElementUnobserveResize";
         public const string CanvasElementSetAction = "cropper.canvasElementSetAction";
         public const string CanvasElementToCanvasInBackground = "cropper.canvasElementToCanvasInBackground";
         public const string CanvasElementToObjectUrlInBackground = "cropper.canvasElementToObjectUrlInBackground";

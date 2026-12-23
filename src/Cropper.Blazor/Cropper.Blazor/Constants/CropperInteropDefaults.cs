@@ -56,6 +56,71 @@ namespace Cropper.Blazor.Constants
         /// end-to-end backpressure across JavaScript, SignalR, and .NET consumers.
         /// </summary>
         public const int DefaultImageReceiverChannelCapacity = 32;
+
+        /// <summary>
+        /// CSS angle unit suffix for degree rotations (<c>deg</c>).
+        /// </summary>
+        public const string DegreeUnit = "deg";
+
+        /// <summary>
+        /// Explicit HTML attribute value emitted for <see langword="false"/> nullable boolean parameters on Cropper.js custom elements.
+        /// </summary>
+        public const string BooleanFalseAttributeValue = "false";
+
+        /// <summary>
+        /// Default internal static web asset path to the Cropper.Blazor JavaScript interop module.
+        /// </summary>
+        public const string DefaultInternalPathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
+
+        /// <summary>
+        /// Default fill color for alpha values in the output cropped canvas.
+        /// </summary>
+        public const string DefaultFillColor = "transparent";
+
+        /// <summary>
+        /// Default automatic cropping area percentage when initializing the cropper.
+        /// </summary>
+        public static readonly decimal DefaultAutoCropArea = 0.5m;
+
+        /// <summary>
+        /// Default zoom ratio applied when zooming by mouse wheel.
+        /// </summary>
+        public static readonly decimal DefaultWheelZoomRatio = 0.1m;
+
+        /// <summary>
+        /// Default correlation identifier included with cropper JavaScript events.
+        /// </summary>
+        public const string DefaultCorrelationId = "Cropper.Blazor";
+
+        /// <summary>
+        /// Default minimum dimension (width or height) for canvas and crop box constraints.
+        /// </summary>
+        public static readonly decimal DefaultMinDimension = 0;
+
+        /// <summary>
+        /// Sentinel version value indicating a viewer or state version has not yet been initialized.
+        /// </summary>
+        public const int UninitializedVersion = -1;
+
+        /// <summary>
+        /// Atomic state flag value indicating an inactive (not canceled / not disposed) state.
+        /// </summary>
+        public const int StateInactive = 0;
+
+        /// <summary>
+        /// Atomic state flag value indicating an active (canceled / disposed) state.
+        /// </summary>
+        public const int StateActive = 1;
+
+        /// <summary>
+        /// Regular expression capture group name for the media type portion of a data URL.
+        /// </summary>
+        public const string DataUrlTypeGroupName = "type";
+
+        /// <summary>
+        /// Regular expression capture group name for the encoded payload portion of a data URL.
+        /// </summary>
+        public const string DataUrlDataGroupName = "data";
     }
 }
 

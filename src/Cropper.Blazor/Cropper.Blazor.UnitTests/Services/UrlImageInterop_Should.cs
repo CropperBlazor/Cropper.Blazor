@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using Cropper.Blazor.UnitTests.TestSupport;
@@ -44,7 +45,7 @@ namespace Cropper.Blazor.UnitTests.Services
                 .Returns(stream);
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.getImageUsingStreamingInBackground",
+                .SetupVoid(CropperJsInteropMethods.GetImageUsingStreamingInBackground,
                     invocation => invocation.Arguments.Count == 3 &&
                         invocation.Arguments[0] is DotNetStreamReference &&
                         invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> &&
@@ -62,7 +63,7 @@ namespace Cropper.Blazor.UnitTests.Services
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageUsingStreamingInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.GetImageUsingStreamingInBackground, 1);
         }
 
         [Fact]
@@ -72,7 +73,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using MemoryStream stream = new(Encoding.UTF8.GetBytes("image-bytes"));
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.getImageUsingStreamingInBackground",
+                .SetupVoid(CropperJsInteropMethods.GetImageUsingStreamingInBackground,
                     invocation => invocation.Arguments.Count == 3 &&
                         invocation.Arguments[0] is DotNetStreamReference &&
                         invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> &&
@@ -89,7 +90,7 @@ namespace Cropper.Blazor.UnitTests.Services
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageUsingStreamingInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.GetImageUsingStreamingInBackground, 1);
         }
 
         [Fact]
@@ -107,11 +108,11 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_GetImageFromInputElementInBackgroundAsync()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             int fileIndex = 0;
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.getImageFromInputElementInBackground",
+                .SetupVoid(CropperJsInteropMethods.GetImageFromInputElementInBackground,
                     invocation => invocation.Arguments.Count == 4 &&
                         invocation.Arguments[0] is ElementReference &&
                         invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> &&
@@ -129,18 +130,18 @@ namespace Cropper.Blazor.UnitTests.Services
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageFromInputElementInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.GetImageFromInputElementInBackground, 1);
         }
 
         [Fact]
         public async Task Verify_GetImageObjectUrlFromInputElementAsync()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             const string expectedUrl = "blob:https://localhost/input-file-object-url";
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.getImageFromInputElementInBackground", invocation =>
+                .SetupVoid(CropperJsInteropMethods.GetImageFromInputElementInBackground, invocation =>
                 {
                     if (invocation.Arguments.Count == 4
                         && invocation.Arguments[0] is ElementReference
@@ -163,14 +164,14 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             actualUrl.Should().Be(expectedUrl);
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageFromInputElementInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.GetImageFromInputElementInBackground, 1);
         }
 
         [Fact]
         public async Task Throw_ArgumentOutOfRangeException_When_FileIndex_Is_Negative()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
 
             // act
             Func<Task> act = async () => await _urlImageInterop.GetImageFromInputElementInBackgroundAsync(inputElement, -1);
@@ -183,7 +184,7 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Throw_ArgumentOutOfRangeException_When_MaximumReceiveChunkSize_Is_Not_Positive()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             using MemoryStream stream = new(new byte[] { 1, 2, 3 });
             Mock<IBrowserFile> mockImageFile = new();
 
@@ -203,11 +204,11 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_Explicit_MaximumReceiveChunkSize_Is_Forwarded()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             int explicitChunkSize = 16384;
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.getImageFromInputElementInBackground", invocation =>
+                .SetupVoid(CropperJsInteropMethods.GetImageFromInputElementInBackground, invocation =>
                     invocation.Arguments.Count == 4 &&
                     Equals(invocation.Arguments[2], 0) &&
                     Equals(invocation.Arguments[3], explicitChunkSize))
@@ -224,7 +225,7 @@ namespace Cropper.Blazor.UnitTests.Services
             // assert
             receiver.Should().NotBeNull();
             receiver.CompleteImageTransfer();
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.getImageFromInputElementInBackground", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.GetImageFromInputElementInBackground, 1);
         }
 
         [Theory]
@@ -233,7 +234,7 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_RevokeObjectUrlAsync_For_Blob_Url(string url)
         {
             await SetupVoidAndVerifyAsync(
-                "cropperUrlImageHelper.revokeObjectUrl",
+                CropperJsInteropMethods.RevokeObjectUrl,
                 () => _urlImageInterop.RevokeObjectUrlAsync(url).AsTask(),
                 url);
         }
@@ -256,10 +257,10 @@ namespace Cropper.Blazor.UnitTests.Services
         [Fact]
         public async Task Verify_RevokeObjectUrlFromElementAsync()
         {
-            ElementReference element = new(Guid.NewGuid().ToString());
+            ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropperUrlImageHelper.revokeObjectUrlFromElement",
+                CropperJsInteropMethods.RevokeObjectUrlFromElement,
                 () => _urlImageInterop.RevokeObjectUrlFromElementAsync(element).AsTask(),
                 element);
         }
@@ -290,12 +291,12 @@ namespace Cropper.Blazor.UnitTests.Services
             Mock<IJSRuntime> disconnectedJsRuntime = new();
 #pragma warning disable BL0016 // Moq expression tree setup, not a runtime JS interop invocation
             disconnectedJsRuntime
-                .Setup(js => js.InvokeAsync<IJSObjectReference>("import", It.IsAny<CancellationToken>(), It.IsAny<object?[]>()))
+                .Setup(js => js.InvokeAsync<IJSObjectReference>(CropperJsInteropMethods.ImportModule, It.IsAny<CancellationToken>(), It.IsAny<object?[]>()))
                 .ThrowsAsync(teardownException);
 #pragma warning restore BL0016
 
             UrlImageInterop urlImageInterop = new(disconnectedJsRuntime.Object, NavigationManager, new CropperJsInteropOptions());
-            ElementReference element = new(Guid.NewGuid().ToString());
+            ElementReference element = CreateElementRef();
 
             // act
             Func<Task> revokeUrlAct = async () => await urlImageInterop.RevokeObjectUrlAsync("blob:https://localhost/test");
@@ -310,11 +311,11 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_ReadInputFileInChunksInBackgroundAsync()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             byte[] expectedPayload = Encoding.UTF8.GetBytes("chunked-file-bytes");
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.readInputFileInChunks", invocation =>
+                .SetupVoid(CropperJsInteropMethods.ReadInputFileInChunks, invocation =>
                 {
                     if (invocation.Arguments.Count == 4
                         && invocation.Arguments[0] is ElementReference
@@ -338,18 +339,18 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             ms.ToArray().Should().Equal(expectedPayload);
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.readInputFileInChunks", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ReadInputFileInChunks, 1);
         }
 
         [Fact]
         public async Task Verify_ReadInputFileInChunksInBackgroundAsync_Forwards_ChunkSize_And_Validates()
         {
             // arrange
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             const int explicitChunkSize = 8192;
 
             _testContext.JSInterop
-                .SetupVoid("cropperUrlImageHelper.readInputFileInChunks", invocation =>
+                .SetupVoid(CropperJsInteropMethods.ReadInputFileInChunks, invocation =>
                     invocation.Arguments.Count == 4 &&
                     Equals(invocation.Arguments[2], 0) &&
                     Equals(invocation.Arguments[3], explicitChunkSize))
@@ -367,7 +368,7 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // assert
             receiver.CompleteImageTransfer();
-            _testContext.JSInterop.VerifyInvoke("cropperUrlImageHelper.readInputFileInChunks", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ReadInputFileInChunks, 1);
             await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
         }
 
@@ -383,7 +384,7 @@ namespace Cropper.Blazor.UnitTests.Services
             await urlImageInterop.DisposeAsync();
 
             // assert
-            _testContext.JSInterop.VerifyInvoke("import", 1);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
         }
     }
 }

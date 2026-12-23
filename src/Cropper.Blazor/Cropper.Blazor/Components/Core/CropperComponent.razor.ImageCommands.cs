@@ -9,10 +9,10 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Center the image within the cropper canvas.
         /// </summary>
-        /// <param name="size">The center sizing mode. Supported values are <c>contain</c> and <c>cover</c>.</param>
+        /// <param name="size">Optional center sizing mode (for example <c>contain</c> or <c>cover</c>). Omit or pass <see langword="null"/> to center without resizing.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
-        public ValueTask CenterAsync(string size, CancellationToken cancellationToken = default)
+        public ValueTask CenterAsync(string? size = null, CancellationToken cancellationToken = default)
         {
             return CropperJsInterop!.CenterAsync(CropperComponentId, size, cancellationToken);
         }

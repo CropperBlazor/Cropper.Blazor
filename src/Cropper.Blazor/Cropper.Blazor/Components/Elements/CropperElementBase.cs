@@ -91,7 +91,7 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Gets a value indicating whether this component has been disposed.
         /// </summary>
-        protected bool IsDisposed => Volatile.Read(ref DisposedState) != 0;
+        protected bool IsDisposed => Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive;
 
         /// <summary>
         /// Gets additional attributes to render on the Cropper.js custom element.
@@ -181,7 +181,7 @@ namespace Cropper.Blazor.Components
         /// <param name="value">The nullable boolean value.</param>
         /// <returns>The Blazor attribute value to render, or <see langword="null"/> to omit the attribute.</returns>
         protected static object? FormatBooleanAttribute(bool? value) =>
-            value.HasValue ? (value.Value ? true : "false") : null;
+            value.HasValue ? (value.Value ? true : CropperInteropDefaults.BooleanFalseAttributeValue) : null;
 
         /// <summary>
         /// Formats a nullable decimal attribute using <see cref="CultureInfo.InvariantCulture"/>.
@@ -204,7 +204,7 @@ namespace Cropper.Blazor.Components
         /// <inheritdoc />
         public virtual async ValueTask DisposeAsync()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
+            if (Interlocked.Exchange(ref DisposedState, CropperInteropDefaults.StateActive) != CropperInteropDefaults.StateInactive)
             {
                 return;
             }

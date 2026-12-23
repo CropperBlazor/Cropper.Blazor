@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CropperElementInteropCommands } from "../../../Cropper.Blazor/Cropper/commands/cropperElementInteropCommands";
 import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
+import { stubAnimationFrame, stubResizeObserver } from "../../test-utils/mockBrowserApis";
 import { createMockCanvasReceiver, createMockImageReceiver } from "../../test-utils/mockDotNet";
 
 describe("CropperElementInteropCommands coverage", () => {
@@ -206,5 +207,48 @@ describe("CropperElementInteropCommands coverage", () => {
     expect(cropperSelection.$toCanvas).toHaveBeenCalledWith(
       expect.objectContaining({ width: undefined, height: undefined }),
     );
+  });
+
+  it("observes and unobserves standalone cropper-canvas resize safely", () => {
+    const resizeObserver = stubResizeObserver();
+    const raf = stubAnimationFrame();
+    const stubbedResizeObserver = globalThis.ResizeObserver;
+    const { handlers } = createExportHandlers();
+    const commands = new CropperElementInteropCommands(handlers);
+
+    try {
+      // Null unobserve is a no-op
+      commands.canvasUnobserveResize(null);
+
+      // Missing ResizeObserver global -> no-op
+      (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver = undefined;
+      const canvasNoRo = document.createElement("cropper-canvas") as any;
+      commands.canvasObserveResize(canvasNoRo);
+      commands.canvasUnobserveResize(canvasNoRo);
+
+      // With ResizeObserver
+      (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver =
+        stubbedResizeObserver;
+      const canvas = document.createElement("cropper-canvas") as any;
+      document.body.appendChild(canvas);
+
+      commands.canvasObserveResize(canvas);
+      // Duplicate call is a no-op
+      commands.canvasObserveResize(canvas);
+      expect(resizeObserver.observe).toHaveBeenCalledTimes(1);
+
+      // Connected resize callback resolves targets
+      resizeObserver.triggerAll();
+      raf.flushAll(0);
+
+      // Disconnected canvas auto-unobserves
+      canvas.remove();
+      resizeObserver.triggerAll();
+      raf.flushAll(0);
+      expect(resizeObserver.disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      resizeObserver.restore();
+      raf.restore();
+    }
   });
 });

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
@@ -18,7 +19,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setAction",
+                CropperJsInteropMethods.SetAction,
                 () => _cropperJsInterop.SetActionAsync(cropperComponentId, CropperAction.Rotate).AsTask(),
                 cropperComponentId,
                 "rotate");
@@ -30,7 +31,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.changeShade",
+                CropperJsInteropMethods.ChangeShade,
                 () => _cropperJsInterop.ChangeShadeAsync(cropperComponentId, 10m, 20m, 100m, 80m).AsTask(),
                 cropperComponentId,
                 10m,
@@ -45,7 +46,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.resetShade",
+                CropperJsInteropMethods.ResetShade,
                 () => _cropperJsInterop.ResetShadeAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -56,7 +57,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.renderShade",
+                CropperJsInteropMethods.RenderShade,
                 () => _cropperJsInterop.RenderShadeAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -67,7 +68,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.renderSelection",
+                CropperJsInteropMethods.RenderSelection,
                 () => _cropperJsInterop.RenderSelectionAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -78,7 +79,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.rotate",
+                CropperJsInteropMethods.Rotate,
                 () => _cropperJsInterop.RotateAsync(cropperComponentId, 45m, x: 100m, y: 200m).AsTask(),
                 cropperComponentId,
                 45m,
@@ -92,7 +93,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.zoom",
+                CropperJsInteropMethods.Zoom,
                 () => _cropperJsInterop.ZoomAsync(cropperComponentId, 0.25m, x: 50m, y: 60m).AsTask(),
                 cropperComponentId,
                 0.25m,
@@ -109,7 +110,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CroppedCanvasReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.getCanvasInBackground",
+                CropperJsInteropMethods.GetCanvasInBackground,
                 () => _cropperJsInterop.GetCanvasInBackgroundAsync(cropperComponentId, options, receiverRef).AsTask(),
                 cropperComponentId,
                 options,
@@ -122,7 +123,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.center",
+                CropperJsInteropMethods.Center,
                 () => _cropperJsInterop.CenterAsync(cropperComponentId, CropperImageFit.Cover).AsTask(),
                 cropperComponentId,
                 "cover");
@@ -134,7 +135,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setZoomLimits",
+                CropperJsInteropMethods.SetZoomLimits,
                 () => _cropperJsInterop.SetZoomLimitsAsync(cropperComponentId, 0.5m, 3.0m).AsTask(),
                 cropperComponentId,
                 0.5m,
@@ -147,7 +148,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.skew",
+                CropperJsInteropMethods.Skew,
                 () => _cropperJsInterop.SkewAsync(cropperComponentId, 0.15m, 0.25m).AsTask(),
                 cropperComponentId,
                 0.15m,
@@ -160,7 +161,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.translate",
+                CropperJsInteropMethods.Translate,
                 () => _cropperJsInterop.TranslateAsync(cropperComponentId, 12m, -8m).AsTask(),
                 cropperComponentId,
                 12m,
@@ -173,7 +174,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.transform",
+                CropperJsInteropMethods.Transform,
                 () => _cropperJsInterop.TransformAsync(cropperComponentId, 1m, 0m, 0m, 1m, 10m, 20m).AsTask(),
                 cropperComponentId,
                 1m,
@@ -191,7 +192,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal[] matrix = { 1m, 0m, 0m, 1m, 5m, 6m };
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setTransform",
+                CropperJsInteropMethods.SetTransform,
                 () => _cropperJsInterop.SetTransformAsync(cropperComponentId, matrix).AsTask(),
                 cropperComponentId,
                 matrix);
@@ -204,7 +205,7 @@ namespace Cropper.Blazor.UnitTests.Services
             decimal[] expected = { 1m, 0m, 0m, 1m, 10m, 20m };
 
             decimal[] actual = await SetupResultAndVerifyAsync(
-                "cropper.getTransform",
+                CropperJsInteropMethods.GetTransform,
                 expected,
                 () => _cropperJsInterop.GetTransformAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -218,7 +219,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.resetTransform",
+                CropperJsInteropMethods.ResetTransform,
                 () => _cropperJsInterop.ResetTransformAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -229,7 +230,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.moveSelection",
+                CropperJsInteropMethods.MoveSelection,
                 () => _cropperJsInterop.MoveSelectionAsync(cropperComponentId, 15m, -5m).AsTask(),
                 cropperComponentId,
                 15m,
@@ -242,7 +243,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.resizeSelection",
+                CropperJsInteropMethods.ResizeSelection,
                 () => _cropperJsInterop.ResizeSelectionAsync(cropperComponentId, CropperAction.ResizeNorthEast, 20m, -10m, 1.5m).AsTask(),
                 cropperComponentId,
                 "ne-resize",
@@ -257,7 +258,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.zoomSelection",
+                CropperJsInteropMethods.ZoomSelection,
                 () => _cropperJsInterop.ZoomSelectionAsync(cropperComponentId, 0.25m, 50m, 60m).AsTask(),
                 cropperComponentId,
                 0.25m,
@@ -271,7 +272,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.setSelectionShape",
+                CropperJsInteropMethods.SetSelectionShape,
                 () => _cropperJsInterop.SetSelectionShapeAsync(cropperComponentId, "circle").AsTask(),
                 cropperComponentId,
                 "circle");
@@ -281,7 +282,7 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_InitializeViewerAsync_With_Options()
         {
             Guid cropperComponentId = Guid.NewGuid();
-            ElementReference viewerElement = new(Guid.NewGuid().ToString());
+            ElementReference viewerElement = CreateElementRef();
             ViewerElementOptions viewerOptions = new()
             {
                 Resize = CropperViewerResize.Both,
@@ -289,7 +290,7 @@ namespace Cropper.Blazor.UnitTests.Services
             };
 
             await SetupVoidAndVerifyAsync(
-                "cropper.initializeViewer",
+                CropperJsInteropMethods.InitializeViewer,
                 () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, viewerOptions, selectionIndex: 0).AsTask(),
                 cropperComponentId,
                 viewerElement,
@@ -301,10 +302,10 @@ namespace Cropper.Blazor.UnitTests.Services
         public async Task Verify_InitializeViewerAsync_Without_Options()
         {
             Guid cropperComponentId = Guid.NewGuid();
-            ElementReference viewerElement = new(Guid.NewGuid().ToString());
+            ElementReference viewerElement = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.initializeViewer",
+                CropperJsInteropMethods.InitializeViewer,
                 () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, selectionIndex: 1).AsTask(),
                 cropperComponentId,
                 viewerElement,
@@ -314,10 +315,10 @@ namespace Cropper.Blazor.UnitTests.Services
         [Fact]
         public async Task Verify_SyncStandaloneViewerAsync()
         {
-            ElementReference viewerElement = new(Guid.NewGuid().ToString());
+            ElementReference viewerElement = CreateElementRef();
 
             bool actual = await SetupResultAndVerifyAsync(
-                "cropper.syncStandaloneViewer",
+                CropperJsInteropMethods.SyncStandaloneViewer,
                 true,
                 () => _cropperJsInterop.SyncStandaloneViewerAsync(viewerElement).AsTask(),
                 viewerElement);
@@ -335,7 +336,7 @@ namespace Cropper.Blazor.UnitTests.Services
             };
 
             IReadOnlyList<CropperSelectionData> actual = await SetupResultAndVerifyAsync(
-                "cropper.getSelectionsData",
+                CropperJsInteropMethods.GetSelectionsData,
                 expected,
                 () => _cropperJsInterop.GetSelectionsDataAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
@@ -349,7 +350,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.resetSelection",
+                CropperJsInteropMethods.ResetSelection,
                 () => _cropperJsInterop.ResetSelectionAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -360,7 +361,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.centerSelection",
+                CropperJsInteropMethods.CenterSelection,
                 () => _cropperJsInterop.CenterSelectionAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -371,7 +372,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.clearSelection",
+                CropperJsInteropMethods.ClearSelection,
                 () => _cropperJsInterop.ClearSelectionAsync(cropperComponentId).AsTask(),
                 cropperComponentId);
         }
@@ -382,7 +383,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.moveSelectionTo",
+                CropperJsInteropMethods.MoveSelectionTo,
                 () => _cropperJsInterop.MoveSelectionToAsync(cropperComponentId, 25m, 35m).AsTask(),
                 cropperComponentId,
                 25m,
@@ -395,7 +396,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.changeSelectionByIndex",
+                CropperJsInteropMethods.ChangeSelectionByIndex,
                 () => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, 2, 10m, 20m, 120m, 90m, 1.33m).AsTask(),
                 cropperComponentId,
                 2,
@@ -412,7 +413,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.changeSelection",
+                CropperJsInteropMethods.ChangeSelection,
                 () => _cropperJsInterop.ChangeSelectionAsync(cropperComponentId, 10m, 20m, 120m, 90m, 1.33m).AsTask(),
                 cropperComponentId,
                 10m,
@@ -428,35 +429,35 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.move",
+                CropperJsInteropMethods.Move,
                 () => _cropperJsInterop.MoveAsync(cropperComponentId, 10m).AsTask(),
                 cropperComponentId,
                 10m,
                 null);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.moveTo",
+                CropperJsInteropMethods.MoveTo,
                 () => _cropperJsInterop.MoveToAsync(cropperComponentId, 20m).AsTask(),
                 cropperComponentId,
                 20m,
                 null);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.scale",
+                CropperJsInteropMethods.Scale,
                 () => _cropperJsInterop.ScaleAsync(cropperComponentId, 2m).AsTask(),
                 cropperComponentId,
                 2m,
                 null);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.moveSelectionTo",
+                CropperJsInteropMethods.MoveSelectionTo,
                 () => _cropperJsInterop.MoveSelectionToAsync(cropperComponentId, 25m).AsTask(),
                 cropperComponentId,
                 25m,
                 null);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.changeSelection",
+                CropperJsInteropMethods.ChangeSelection,
                 () => _cropperJsInterop.ChangeSelectionAsync(cropperComponentId, 10m, 20m).AsTask(),
                 cropperComponentId,
                 10m,
@@ -466,7 +467,13 @@ namespace Cropper.Blazor.UnitTests.Services
                 null);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.changeSelectionByIndex",
+                CropperJsInteropMethods.Center,
+                () => _cropperJsInterop.CenterAsync(cropperComponentId).AsTask(),
+                cropperComponentId,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ChangeSelectionByIndex,
                 () => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, 2, 10m, 20m).AsTask(),
                 cropperComponentId,
                 2,
@@ -475,6 +482,17 @@ namespace Cropper.Blazor.UnitTests.Services
                 null,
                 null,
                 null);
+        }
+
+        [Fact]
+        public async Task Verify_UnobserveViewerResizeAsync()
+        {
+            ElementReference viewerElement = default;
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.UnobserveViewerResize,
+                () => _cropperJsInterop.UnobserveViewerResizeAsync(viewerElement).AsTask(),
+                viewerElement);
         }
 
         [Fact]

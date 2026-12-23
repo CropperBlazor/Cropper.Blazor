@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Exceptions;
 
 namespace Cropper.Blazor.Components
@@ -48,7 +49,7 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Gets a value indicating whether the receiver has been canceled or disposed.
         /// </summary>
-        public bool IsCanceled => Volatile.Read(ref CanceledState) != 0;
+        public bool IsCanceled => Volatile.Read(ref CanceledState) != CropperInteropDefaults.StateInactive;
 
         /// <summary>
         /// Cancels the pending receiver operation and releases internal interop resources.
@@ -57,9 +58,9 @@ namespace Cropper.Blazor.Components
         {
             lock (_lifecycleLock)
             {
-                if (CanceledState == 0)
+                if (CanceledState == CropperInteropDefaults.StateInactive)
                 {
-                    Volatile.Write(ref CanceledState, 1);
+                    Volatile.Write(ref CanceledState, CropperInteropDefaults.StateActive);
                     OnCanceled();
                 }
             }
@@ -72,7 +73,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) == 0)
+            if (Interlocked.Exchange(ref DisposedState, CropperInteropDefaults.StateActive) == CropperInteropDefaults.StateInactive)
             {
                 Cancel();
                 DisposeManagedResources();

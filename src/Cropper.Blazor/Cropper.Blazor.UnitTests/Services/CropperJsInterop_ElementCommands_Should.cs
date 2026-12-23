@@ -1,6 +1,6 @@
-using System;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
@@ -11,15 +11,13 @@ namespace Cropper.Blazor.UnitTests.Services
 {
     public class CropperJsInterop_ElementCommands_Should : CropperJsInteropTestBase
     {
-        private static ElementReference CreateElementRef() => new(Guid.NewGuid().ToString());
-
         [Fact]
         public async Task Verify_ElementAddStylesAsync()
         {
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.elementAddStyles",
+                CropperJsInteropMethods.ElementAddStyles,
                 () => _cropperJsInterop.ElementAddStylesAsync(element, ":host { border: 1px solid red; }").AsTask(),
                 element,
                 ":host { border: 1px solid red; }");
@@ -31,7 +29,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.elementNextTick",
+                CropperJsInteropMethods.ElementNextTick,
                 () => _cropperJsInterop.ElementNextTickAsync(element).AsTask(),
                 element);
         }
@@ -44,10 +42,10 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CropperCanvas> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.subscribeElementEvent",
-                () => _cropperJsInterop.SubscribeElementEventAsync(element, "action", receiverRef, "HandleActionAsync").AsTask(),
+                CropperJsInteropMethods.SubscribeElementEvent,
+                () => _cropperJsInterop.SubscribeElementEventAsync(element, CropperDomEvents.Action, receiverRef, "HandleActionAsync").AsTask(),
                 element,
-                "action",
+                CropperDomEvents.Action,
                 receiverRef,
                 "HandleActionAsync");
         }
@@ -58,10 +56,32 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.unsubscribeElementEvent",
-                () => _cropperJsInterop.UnsubscribeElementEventsAsync(element, "action").AsTask(),
+                CropperJsInteropMethods.UnsubscribeElementEvent,
+                () => _cropperJsInterop.UnsubscribeElementEventsAsync(element, CropperDomEvents.Action).AsTask(),
                 element,
-                "action");
+                CropperDomEvents.Action);
+        }
+
+        [Fact]
+        public async Task Verify_CanvasElementObserveResizeAsync()
+        {
+            ElementReference element = CreateElementRef();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.CanvasElementObserveResize,
+                () => _cropperJsInterop.CanvasElementObserveResizeAsync(element).AsTask(),
+                element);
+        }
+
+        [Fact]
+        public async Task Verify_CanvasElementUnobserveResizeAsync()
+        {
+            ElementReference element = CreateElementRef();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.CanvasElementUnobserveResize,
+                () => _cropperJsInterop.CanvasElementUnobserveResizeAsync(element).AsTask(),
+                element);
         }
 
         [Fact]
@@ -70,7 +90,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.canvasElementSetAction",
+                CropperJsInteropMethods.CanvasElementSetAction,
                 () => _cropperJsInterop.CanvasElementSetActionAsync(element, CropperAction.Move).AsTask(),
                 element,
                 "move");
@@ -85,7 +105,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CroppedCanvasReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.canvasElementToCanvasInBackground",
+                CropperJsInteropMethods.CanvasElementToCanvasInBackground,
                 () => _cropperJsInterop.CanvasElementToCanvasInBackgroundAsync(element, options, receiverRef).AsTask(),
                 element,
                 options,
@@ -101,7 +121,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.canvasElementToObjectUrlInBackground",
+                CropperJsInteropMethods.CanvasElementToObjectUrlInBackground,
                 () => _cropperJsInterop.CanvasElementToObjectUrlInBackgroundAsync(
                     element,
                     options,
@@ -123,7 +143,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementReady",
+                CropperJsInteropMethods.ImageElementReady,
                 () => _cropperJsInterop.ImageElementReadyAsync(element).AsTask(),
                 element);
         }
@@ -134,7 +154,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementCenter",
+                CropperJsInteropMethods.ImageElementCenter,
                 () => _cropperJsInterop.ImageElementCenterAsync(element, "contain").AsTask(),
                 element,
                 "contain");
@@ -146,7 +166,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementMove",
+                CropperJsInteropMethods.ImageElementMove,
                 () => _cropperJsInterop.ImageElementMoveAsync(element, 10m, -5m).AsTask(),
                 element,
                 10m,
@@ -159,7 +179,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementMoveTo",
+                CropperJsInteropMethods.ImageElementMoveTo,
                 () => _cropperJsInterop.ImageElementMoveToAsync(element, 20m, 30m).AsTask(),
                 element,
                 20m,
@@ -172,7 +192,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementRotate",
+                CropperJsInteropMethods.ImageElementRotate,
                 () => _cropperJsInterop.ImageElementRotateAsync(element, "45deg", 50m, 60m).AsTask(),
                 element,
                 "45deg",
@@ -186,7 +206,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementZoom",
+                CropperJsInteropMethods.ImageElementZoom,
                 () => _cropperJsInterop.ImageElementZoomAsync(element, 0.2m, 10m, 20m).AsTask(),
                 element,
                 0.2m,
@@ -200,7 +220,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementScale",
+                CropperJsInteropMethods.ImageElementScale,
                 () => _cropperJsInterop.ImageElementScaleAsync(element, 1.5m, 2m).AsTask(),
                 element,
                 1.5m,
@@ -213,7 +233,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementSkew",
+                CropperJsInteropMethods.ImageElementSkew,
                 () => _cropperJsInterop.ImageElementSkewAsync(element, 0.1m, 0.2m).AsTask(),
                 element,
                 0.1m,
@@ -226,7 +246,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementTranslate",
+                CropperJsInteropMethods.ImageElementTranslate,
                 () => _cropperJsInterop.ImageElementTranslateAsync(element, 15m, -10m).AsTask(),
                 element,
                 15m,
@@ -239,7 +259,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementTransform",
+                CropperJsInteropMethods.ImageElementTransform,
                 () => _cropperJsInterop.ImageElementTransformAsync(element, 1d, 0d, 0d, 1d, 5d, 6d).AsTask(),
                 element,
                 1d,
@@ -257,7 +277,7 @@ namespace Cropper.Blazor.UnitTests.Services
             double[] matrix = { 1d, 0d, 0d, 1d, 10d, 20d };
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementSetTransform",
+                CropperJsInteropMethods.ImageElementSetTransform,
                 () => _cropperJsInterop.ImageElementSetTransformAsync(element, matrix).AsTask(),
                 element,
                 matrix);
@@ -270,7 +290,7 @@ namespace Cropper.Blazor.UnitTests.Services
             double[] expected = { 1d, 0d, 0d, 1d, 10d, 20d };
 
             double[] actual = await SetupResultAndVerifyAsync(
-                "cropper.imageElementGetTransform",
+                CropperJsInteropMethods.ImageElementGetTransform,
                 expected,
                 () => _cropperJsInterop.ImageElementGetTransformAsync(element).AsTask(),
                 element);
@@ -284,7 +304,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.imageElementResetTransform",
+                CropperJsInteropMethods.ImageElementResetTransform,
                 () => _cropperJsInterop.ImageElementResetTransformAsync(element).AsTask(),
                 element);
         }
@@ -295,7 +315,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementCenter",
+                CropperJsInteropMethods.SelectionElementCenter,
                 () => _cropperJsInterop.SelectionElementCenterAsync(element).AsTask(),
                 element);
         }
@@ -306,7 +326,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementMove",
+                CropperJsInteropMethods.SelectionElementMove,
                 () => _cropperJsInterop.SelectionElementMoveAsync(element, 12m, -4m).AsTask(),
                 element,
                 12m,
@@ -319,7 +339,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementMoveTo",
+                CropperJsInteropMethods.SelectionElementMoveTo,
                 () => _cropperJsInterop.SelectionElementMoveToAsync(element, 30m, 40m).AsTask(),
                 element,
                 30m,
@@ -332,7 +352,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementMoveTo",
+                CropperJsInteropMethods.SelectionElementMoveTo,
                 () => _cropperJsInterop.SelectionElementMoveToAsync(element, 30m).AsTask(),
                 element,
                 30m,
@@ -345,7 +365,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementResize",
+                CropperJsInteropMethods.SelectionElementResize,
                 () => _cropperJsInterop.SelectionElementResizeAsync(element, CropperAction.ResizeSouthEast, 10m, 15m, 1.5m).AsTask(),
                 element,
                 "se-resize",
@@ -360,7 +380,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementZoom",
+                CropperJsInteropMethods.SelectionElementZoom,
                 () => _cropperJsInterop.SelectionElementZoomAsync(element, 0.25m, 50m, 60m).AsTask(),
                 element,
                 0.25m,
@@ -374,7 +394,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementChange",
+                CropperJsInteropMethods.SelectionElementChange,
                 () => _cropperJsInterop.SelectionElementChangeAsync(element, 5m, 10m, 100m, 80m, 1.25m).AsTask(),
                 element,
                 5m,
@@ -390,7 +410,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementChange",
+                CropperJsInteropMethods.SelectionElementChange,
                 () => _cropperJsInterop.SelectionElementChangeAsync(element, 5m, 10m).AsTask(),
                 element,
                 5m,
@@ -406,7 +426,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementReset",
+                CropperJsInteropMethods.SelectionElementReset,
                 () => _cropperJsInterop.SelectionElementResetAsync(element).AsTask(),
                 element);
         }
@@ -417,7 +437,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementClear",
+                CropperJsInteropMethods.SelectionElementClear,
                 () => _cropperJsInterop.SelectionElementClearAsync(element).AsTask(),
                 element);
         }
@@ -428,7 +448,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementRender",
+                CropperJsInteropMethods.SelectionElementRender,
                 () => _cropperJsInterop.SelectionElementRenderAsync(element).AsTask(),
                 element);
         }
@@ -442,7 +462,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<CroppedCanvasReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementToCanvasInBackground",
+                CropperJsInteropMethods.SelectionElementToCanvasInBackground,
                 () => _cropperJsInterop.SelectionElementToCanvasInBackgroundAsync(element, options, receiverRef).AsTask(),
                 element,
                 options,
@@ -458,7 +478,7 @@ namespace Cropper.Blazor.UnitTests.Services
             using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
 
             await SetupVoidAndVerifyAsync(
-                "cropper.selectionElementToObjectUrlInBackground",
+                CropperJsInteropMethods.SelectionElementToObjectUrlInBackground,
                 () => _cropperJsInterop.SelectionElementToObjectUrlInBackgroundAsync(
                     element,
                     options,
@@ -480,7 +500,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.shadeElementChange",
+                CropperJsInteropMethods.ShadeElementChange,
                 () => _cropperJsInterop.ShadeElementChangeAsync(element, 10m, 20m, 150m, 120m).AsTask(),
                 element,
                 10m,
@@ -495,7 +515,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.shadeElementReset",
+                CropperJsInteropMethods.ShadeElementReset,
                 () => _cropperJsInterop.ShadeElementResetAsync(element).AsTask(),
                 element);
         }
@@ -506,7 +526,7 @@ namespace Cropper.Blazor.UnitTests.Services
             ElementReference element = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
-                "cropper.shadeElementRender",
+                CropperJsInteropMethods.ShadeElementRender,
                 () => _cropperJsInterop.ShadeElementRenderAsync(element).AsTask(),
                 element);
         }

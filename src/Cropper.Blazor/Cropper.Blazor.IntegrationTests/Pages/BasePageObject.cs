@@ -88,6 +88,7 @@ internal abstract class BasePageObject
                     "};" +
                     "checkKeys('eventHandlers', s.eventHandlers);" +
                     "checkKeys('instanceOptions', s.instanceOptions);" +
+                    "checkKeys('resizeCleanups', s.resizeCleanups);" +
                     "checkKeys('zoomLimits', s.zoomLimits);" +
                     "checkKeys('zoomEventRatios', s.zoomEventRatios);" +
                     "return issues.join('; ');");

@@ -23,6 +23,7 @@ namespace Cropper.Blazor.Client.Pages
             new(nameof(Options.Highlight), static o => o.Highlight, static (o, v) => o.Highlight = v),
             new(nameof(Options.Modal), static o => o.Modal, static (o, v) => o.Modal = v),
             new(nameof(Options.Movable), static o => o.Movable, static (o, v) => o.Movable = v),
+            new(nameof(Options.Responsive), static o => o.Responsive, static (o, v) => o.Responsive = v),
             new(nameof(Options.Rotatable), static o => o.Rotatable, static (o, v) => o.Rotatable = v),
             new(nameof(Options.Scalable), static o => o.Scalable, static (o, v) => o.Scalable = v),
             new(nameof(Options.Skewable), static o => o.Skewable, static (o, v) => o.Skewable = v),
@@ -115,6 +116,12 @@ namespace Cropper.Blazor.Client.Pages
         private void SetCanvasBackground(bool value)
         {
             Options.Background = value;
+            ReinitializeCropper();
+        }
+
+        private void SetCanvasResponsive(bool value)
+        {
+            Options.Responsive = value;
             ReinitializeCropper();
         }
 
@@ -524,6 +531,7 @@ namespace Cropper.Blazor.Client.Pages
         {
             Options.CanvasHidden = false;
             Options.Background = true;
+            Options.Responsive = true;
             Options.Modal = true;
             Options.Disabled = false;
             Options.WheelZoomRatio = 0.1m;

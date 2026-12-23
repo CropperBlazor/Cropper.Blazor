@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -43,12 +44,12 @@ namespace Cropper.Blazor.Services
         /// Center the image within the cropper canvas.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="size">The center sizing mode. Supported values are <c>contain</c> and <c>cover</c>.</param>
+        /// <param name="size">Optional center sizing mode (for example <c>contain</c> or <c>cover</c>). Omit or pass <see langword="null"/> to center without resizing.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask CenterAsync(
             Guid cropperComponentId,
-            string size,
+            string? size = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -206,7 +207,7 @@ namespace Cropper.Blazor.Services
             Guid cropperComponentId,
             ElementReference inputFileElement,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
-            int fileIndex = 0,
+            int fileIndex = CropperInteropDefaults.DefaultFileIndex,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null,
             bool revokePreviousBlobUrl = false);

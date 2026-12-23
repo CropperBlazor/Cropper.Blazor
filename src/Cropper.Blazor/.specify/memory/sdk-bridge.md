@@ -51,15 +51,16 @@ Because Cropper.js v2 encapsulates all core component styles inside **Shadow DOM
      - `instances` (`Map<CropperId, Cropper>`)
      - `instanceOptions` (`Map<CropperId, CropperExtendedOptions>` — normalized options including `selectionMaximumCount`, `correlationId`)
      - `eventHandlers` (`Map<CropperId, CropperEventHandlers>` — bound DOM listeners for clean teardown)
+     - `resizeCleanups` (`Map<CropperId, () => void>` — resize cleanup callbacks)
      - `viewers`: `WeakMap<HTMLElement, CropperViewer>`
-     - `zoomLimits` (`Map<CropperId, CropperZoomLimits>`) & `zoomEventRatios` (`Map<CropperId, number>`)
+     - `zoomLimits` (`Map<CropperId, CropperZoomLimits>`) & `zoomEventRatios` (`Map<CropperId, ZoomEventRatio>`)
    - Registers DOM event listeners on `<cropper-canvas>`, `<cropper-image>`, and `<cropper-selection>` and notifies `CropperState.NotifyCropperInitializedAsync(...)` so attached `<CropperViewer>` components bind immediately.
 
 ### Phase C: Modular Command Dispatch (7 TS Command Classes)
 `CropperFacade` delegates all runtime operations to single-responsibility command and service modules:
 1. **`CropperCanvasInteropCommands`** (`cropperCanvasInteropCommands.ts`): `setDragMode`, `enable`, `disable`, canvas action handle (`ACTION_SELECT` default allows zero selections).
 2. **`CropperDataInteropCommands`** (`cropperDataInteropCommands.ts`): `getData`, `setData`, `getContainerData`, `getImageData`, `getCanvasData`, `setCanvasData`, `getCropBoxData`, `setCropBoxData`, internal `getCroppedCanvas` (invoked only by async background receivers).
-3. **`CropperElementEventCommands`** (`cropperElementEventCommands.ts`): lazy `WeakMap`-tracked DOM event attachment/detachment for standalone custom elements (`attachElementEvent`, `detachElementEvent`).
+3. **`CropperElementEventCommands`** (`cropperElementEventCommands.ts`): lazy `WeakMap`-tracked DOM event attachment/detachment for standalone custom elements (`subscribeEvent`, `unsubscribeEvent`).
 4. **`CropperElementInteropCommands`** (`cropperElementInteropCommands.ts`): direct element command invocation (`$rotate`, `$zoom`, `$transform`, `$move`, `$resize`, `$center`, `$reset`, `$clear`, `$render`, `$toCanvas`, etc.) for standalone custom elements.
 5. **`CropperImageInteropCommands`** (`cropperImageInteropCommands.ts`): `move`, `moveTo`, `rotate`, `rotateTo`, `scale`, `scaleX`, `scaleY`, `zoom`, `zoomTo`, `center` (`contain`/`cover`), `setZoomLimits`.
 6. **`CropperSelectionInteropCommands`** (`cropperSelectionInteropCommands.ts`): `changeSelection`, `changeSelectionByIndex`, `centerSelection`, `resetSelection`, `clearSelection`, `moveSelectionTo`, `createSelection`, `removeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`.

@@ -33,6 +33,7 @@ public sealed class CodecovVerificationTests
         "Cropper/helpers/blob-helper.ts",
         "Cropper/helpers/cropper-url-image-helper.ts",
         "Cropper/helpers/cropperEventHelpers.ts",
+        "Cropper/helpers/cropperResizeObserver.ts",
         "Cropper/helpers/cropperTemplateBuilder.ts",
         "Cropper/helpers/dotNetInteropHelpers.ts",
         "Cropper/services/cropperBackgroundExports.ts",

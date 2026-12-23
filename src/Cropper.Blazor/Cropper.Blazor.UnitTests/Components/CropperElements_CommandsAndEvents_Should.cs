@@ -126,8 +126,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<ElementReference>(),
                     options,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     null))
                 .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
@@ -150,6 +150,53 @@ namespace Cropper.Blazor.UnitTests.Components
                 Times.Once());
             croppedCanvas.JSRuntimeObjectRef.Should().BeSameAs(mockCanvasRef.Object);
             objectUrl.Should().Be("blob:https://localhost/canvas-1");
+        }
+
+        [Fact]
+        public async Task Observe_And_Unobserve_Resize_On_CropperCanvas_Lifecycle()
+        {
+            // arrange & act: initial render with default Responsive=true observes resize
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+            _mockInterop.Verify(
+                i => i.CanvasElementObserveResizeAsync(canvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Once());
+
+            // act: toggling Responsive=false unobserves resize
+            canvas.ReRender(p => p.Add(c => c.Responsive, false));
+            _mockInterop.Verify(
+                i => i.CanvasElementUnobserveResizeAsync(canvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Once());
+
+            // act: toggling Responsive=true re-observes and DisposeAsync unobserves
+            canvas.ReRender(p => p.Add(c => c.Responsive, true));
+            await canvas.Instance.DisposeAsync();
+            _mockInterop.Verify(
+                i => i.CanvasElementObserveResizeAsync(canvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+            _mockInterop.Verify(
+                i => i.CanvasElementUnobserveResizeAsync(canvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+
+            // act: disposing while CanvasElementObserveResizeAsync is in-flight immediately unobserves
+            TaskCompletionSource<bool> observeGate = new();
+            TaskCompletionSource<bool> unobserveDone = new();
+            _mockInterop
+                .Setup(i => i.CanvasElementObserveResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Returns(() => new ValueTask(observeGate.Task));
+            _mockInterop
+                .Setup(i => i.CanvasElementUnobserveResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Callback(() => unobserveDone.TrySetResult(true))
+                .Returns(ValueTask.CompletedTask);
+
+            IRenderedComponent<CropperCanvas> raceCanvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+            await raceCanvas.Instance.DisposeAsync();
+            observeGate.SetResult(true);
+            await Task.WhenAny(unobserveDone.Task, Task.Delay(5000));
+
+            unobserveDone.Task.IsCompletedSuccessfully.Should().BeTrue();
+            _mockInterop.Verify(
+                i => i.CanvasElementUnobserveResizeAsync(raceCanvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Once());
         }
 
         [Fact]
@@ -217,7 +264,7 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<CancellationToken>()),
                 Times.Once());
             _mockInterop.Verify(
-                i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, "actionmove", It.IsAny<CancellationToken>()),
+                i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, CropperDomEvents.ActionMove, It.IsAny<CancellationToken>()),
                 Times.Once());
             _mockInterop.Verify(
                 i => i.UnsubscribeElementEventsAsync(canvas.Instance.ElementReference, CropperDomEvents.ActionEnd, It.IsAny<CancellationToken>()),
@@ -341,8 +388,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<ElementReference>(),
                     options,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     null))
                 .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(

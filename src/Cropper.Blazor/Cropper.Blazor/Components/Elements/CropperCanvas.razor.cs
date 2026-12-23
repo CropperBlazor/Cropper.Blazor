@@ -4,7 +4,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
 using Cropper.Blazor.Events;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
+using Cropper.Blazor.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -15,6 +17,8 @@ namespace Cropper.Blazor.Components
     /// </summary>
     public partial class CropperCanvas : CropperElementBase
     {
+        private bool IsObservingResize;
+
         /// <summary>
         /// Show the checkered canvas background.
         /// </summary>
@@ -26,6 +30,13 @@ namespace Cropper.Blazor.Components
         /// </summary>
         [Parameter]
         public bool? Disabled { get; set; }
+
+        /// <summary>
+        /// Automatically rescale and recenter child <c>&lt;cropper-image&gt;</c> and <c>&lt;cropper-selection&gt;</c> elements when this canvas resizes.
+        /// Defaults to <see langword="true"/>.
+        /// </summary>
+        [Parameter]
+        public bool Responsive { get; set; } = true;
 
         /// <summary>
         /// Set the zoom scale step used for wheel interactions.
@@ -192,6 +203,61 @@ namespace Cropper.Blazor.Components
             }
 
             return subscriptions;
+        }
+
+        /// <inheritdoc />
+        protected override async Task OnAfterRenderAsync(bool firstRender)
+        {
+            await base.OnAfterRenderAsync(firstRender);
+
+            ICropperJsInterop? cropperJsInterop = CropperJsInterop;
+
+            if (IsDisposed || cropperJsInterop is null)
+            {
+                return;
+            }
+
+            if (Responsive && !IsObservingResize)
+            {
+                bool observed = false;
+
+                await SafeJsInterop.TryIgnoreDisconnectAsync(async ValueTask () =>
+                {
+                    await cropperJsInterop.CanvasElementObserveResizeAsync(ElementReference);
+                    observed = true;
+                });
+
+                if (IsDisposed)
+                {
+                    await SafeJsInterop.TryIgnoreDisconnectAsync(
+                        () => cropperJsInterop.CanvasElementUnobserveResizeAsync(ElementReference));
+                    return;
+                }
+
+                IsObservingResize = observed;
+            }
+            else if (!Responsive && IsObservingResize)
+            {
+                await SafeJsInterop.TryIgnoreDisconnectAsync(
+                    () => cropperJsInterop.CanvasElementUnobserveResizeAsync(ElementReference));
+                IsObservingResize = false;
+            }
+        }
+
+        /// <inheritdoc />
+        public override async ValueTask DisposeAsync()
+        {
+            ICropperJsInterop? cropperJsInterop = CropperJsInterop;
+
+            if (IsObservingResize && cropperJsInterop is not null)
+            {
+                IsObservingResize = false;
+                await SafeJsInterop.TryIgnoreDisconnectAsync(
+                    () => cropperJsInterop.CanvasElementUnobserveResizeAsync(ElementReference));
+            }
+
+            await base.DisposeAsync();
+            GC.SuppressFinalize(this);
         }
     }
 }

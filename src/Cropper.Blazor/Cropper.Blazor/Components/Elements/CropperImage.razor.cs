@@ -231,7 +231,7 @@ namespace Cropper.Blazor.Components
             decimal? y = null,
             CancellationToken cancellationToken = default)
         {
-            string angle = string.Concat(degree.ToString(CultureInfo.InvariantCulture), "deg");
+            string angle = string.Concat(degree.ToString(CultureInfo.InvariantCulture), CropperInteropDefaults.DegreeUnit);
 
             return GetRequiredJsInterop().ImageElementRotateAsync(ElementReference, angle, x, y, cancellationToken);
         }

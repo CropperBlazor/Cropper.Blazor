@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Cropper.Blazor.Constants;
 
 namespace Cropper.Blazor.Converters
 {
@@ -21,7 +23,8 @@ namespace Cropper.Blazor.Converters
         {
             if (reader.TokenType != JsonTokenType.String)
             {
-                throw new JsonException($"Unable to convert token type {reader.TokenType} to {typeof(TEnum).Name}.");
+                throw new JsonException(
+                    string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.UnableToConvertTokenType, reader.TokenType, typeof(TEnum).Name));
             }
 
             string value = reader.GetString()!;
@@ -31,7 +34,8 @@ namespace Cropper.Blazor.Converters
                 return enumValue;
             }
 
-            throw new JsonException($"Unable to convert value '{value}' to {typeof(TEnum).Name}.");
+            throw new JsonException(
+                string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.UnableToConvertValue, value, typeof(TEnum).Name));
         }
 
         public override void Write(Utf8JsonWriter writer, TEnum value, JsonSerializerOptions options)

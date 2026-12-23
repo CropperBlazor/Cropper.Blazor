@@ -148,7 +148,7 @@ describe("CropperDomEventBridge coverage", () => {
     expect(zeroRatioEvent.defaultPrevented).toBe(false);
     expect(image.$zoom).not.toHaveBeenCalled();
 
-    // Out-of-range zoom -> clamped, prevented, $zoom called, and onZoom dispatched
+    // Out-of-range zoom -> clamped, prevented, $zoom called with cursor pivot, and onZoom dispatched
     state.imageZoomRatio = 1;
     const clampedEvent = new CustomEvent("action", {
       cancelable: true,
@@ -156,8 +156,19 @@ describe("CropperDomEventBridge coverage", () => {
     });
     canvas.dispatchEvent(clampedEvent);
     expect(clampedEvent.defaultPrevented).toBe(true);
-    expect(image.$zoom).toHaveBeenCalledWith(0.5);
+    expect(image.$zoom).toHaveBeenCalledWith(0.5, expect.any(Number), expect.any(Number));
     expect(eventDispatcher.onZoom).toHaveBeenCalledWith(dotNet, clampedEvent, "id", "corr-id");
+
+    // Out-of-range zoom with zoomAroundCenter = true calls $zoom without pivot coordinates
+    image.$zoom.mockClear();
+    (image as unknown as { zoomAroundCenter: boolean }).zoomAroundCenter = true;
+    const centerZoomEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 1.5 },
+    });
+    canvas.dispatchEvent(centerZoomEvent);
+    expect(image.$zoom).toHaveBeenCalledWith(0.5);
+    (image as unknown as { zoomAroundCenter: boolean }).zoomAroundCenter = false;
 
     // Scale action without explicit ratio or scale falls back to imageRatio
     const fallbackScaleEvent = new CustomEvent<{ action: string; ratio?: number }>("action", {
@@ -186,7 +197,11 @@ describe("CropperDomEventBridge coverage", () => {
     expect(zoomOutEvent.defaultPrevented).toBe(true);
     expect(zoomOutEvent.detail.ratio).toBe(0.5);
     expect(zoomOutEvent.detail.scale).toBe(-1);
-    expect(zoomOutHarness.image.$zoom).toHaveBeenCalledWith(-1);
+    expect(zoomOutHarness.image.$zoom).toHaveBeenCalledWith(
+      -1,
+      expect.any(Number),
+      expect.any(Number),
+    );
     zoomOutHarness.bridge.unregisterEvents("zoom-out");
 
     bridge.unregisterEvents("id");
@@ -206,7 +221,41 @@ describe("CropperDomEventBridge coverage", () => {
     (CropperDomEventBridge as any).ensureActionRelatedEvent(detachedEvent);
     expect(detachedEvent.detail.relatedEvent?.target).toBe(document.body);
 
-    // Move action converted to select by ensureCanvasSelectAction
+    // Move action originating inside <cropper-selection> is NOT converted to select even if pointer leaves selection mid-drag
+    const moveHandle = document.createElement("cropper-handle");
+    moveHandle.setAttribute("action", "move");
+    selection.appendChild(moveHandle);
+    canvas.dispatchEvent(
+      new CustomEvent("actionstart", {
+        cancelable: true,
+        detail: {
+          action: "move",
+          relatedEvent: getSyntheticMouseEvent("pointerdown", moveHandle, { bubbles: true }),
+        },
+      }),
+    );
+    const fastSelectionMoveEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: {
+        action: "move",
+        relatedEvent: getSyntheticMouseEvent("pointermove", canvas, { bubbles: true }),
+      },
+    });
+    canvas.dispatchEvent(fastSelectionMoveEvent);
+    expect(fastSelectionMoveEvent.detail.action).toBe("move");
+    canvas.dispatchEvent(new CustomEvent("actionend", { detail: { action: "move" } }));
+
+    const selectionMoveEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: {
+        action: "move",
+        relatedEvent: getSyntheticMouseEvent("pointerdown", moveHandle, { bubbles: true }),
+      },
+    });
+    canvas.dispatchEvent(selectionMoveEvent);
+    expect(selectionMoveEvent.detail.action).toBe("move");
+
+    // Move action converted to select by ensureCanvasSelectAction when outside <cropper-selection>
     const moveToSelectEvent = new CustomEvent("action", {
       cancelable: true,
       detail: { action: "move", startX: 20, startY: 30, endX: 80, endY: 90 },

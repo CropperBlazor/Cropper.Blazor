@@ -373,6 +373,9 @@ export function createCropperJsMockModule(instances: MockCropperInstance[]) {
     ACTION_SELECT: "select",
     ACTION_TRANSFORM: "transform",
     CROPPER_SELECTION: "cropper-selection",
+    OBJECT_FIT_CONTAIN: "contain",
+    OBJECT_FIT_COVER: "cover",
+    OBJECT_FIT_FILL: "fill",
     DEFAULT_TEMPLATE:
       "<cropper-canvas><cropper-image></cropper-image><cropper-selection></cropper-selection></cropper-canvas>",
   };

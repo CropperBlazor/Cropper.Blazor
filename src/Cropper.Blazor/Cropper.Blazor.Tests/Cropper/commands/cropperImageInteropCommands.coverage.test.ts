@@ -74,6 +74,20 @@ describe("CropperImageInteropCommands coverage", () => {
     commands.rotate("id", 45);
     expect(rotateSpy).toHaveBeenLastCalledWith("45deg");
 
+    const centerSpy = vi.fn();
+    const centerCommands = new CropperImageInteropCommands(
+      () => ({ image: { $center: centerSpy } }) as any,
+      vi.fn(),
+      () => 1,
+      (_id, ratio) => ratio,
+      vi.fn(),
+      () => new Event("change"),
+    );
+    centerCommands.center("id");
+    expect(centerSpy).toHaveBeenLastCalledWith();
+    centerCommands.center("id", "contain");
+    expect(centerSpy).toHaveBeenLastCalledWith("contain");
+
     commands.rotate("id", 45, 100, 200);
     expect(rotateSpy).toHaveBeenLastCalledWith("45deg", 100, 200);
 

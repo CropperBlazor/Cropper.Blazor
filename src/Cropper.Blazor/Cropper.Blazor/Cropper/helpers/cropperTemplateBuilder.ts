@@ -1,5 +1,6 @@
 import { ACTION_MOVE, ACTION_NONE, ACTION_SELECT, DEFAULT_TEMPLATE } from "cropperjs";
 import {
+  BOOLEAN_FALSE_VALUE,
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
   CROPPER_ELEMENT_TAGS,
@@ -7,6 +8,7 @@ import {
   DEFAULT_GRID_ROWS,
   DEFAULT_INITIAL_COVERAGE,
   DEFAULT_SCALE_STEP,
+  NO_INITIAL_COVERAGE,
   RESIZE_HANDLE_DIRECTIONS,
   VALID_CROPPER_ACTIONS,
 } from "../constants/cropperInteropConstants";
@@ -35,7 +37,7 @@ export function getSelectionMoveAction(action: string | null | undefined) {
 
 export function getInitialCoverage(options: DataOptionsTypes.Data.CropperExtendedOptions): number {
   if (options.autoCrop === false) {
-    return 0;
+    return NO_INITIAL_COVERAGE;
   }
 
   return options.autoCropArea ?? DEFAULT_INITIAL_COVERAGE;
@@ -46,7 +48,7 @@ export function booleanAttribute(name: string, value: boolean): string {
 }
 
 export function slottableAttribute(value: boolean | null | undefined): string {
-  return value === false ? `${CROPPER_ATTRIBUTES.SLOTTABLE}="false"` : "";
+  return value === false ? `${CROPPER_ATTRIBUTES.SLOTTABLE}="${BOOLEAN_FALSE_VALUE}"` : "";
 }
 
 export function numberAttribute(name: string, value: NullableNumber): string {
@@ -74,12 +76,16 @@ export function resizeHandleAttributes(
   return [
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
-      opts?.hidden ?? options.resizeHandleHidden ?? false,
+      pickOptionOrDefault(opts?.hidden, options.resizeHandleHidden, false),
     ),
     booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, Boolean(opts?.plain)),
     stringAttribute(
       CROPPER_ATTRIBUTES.THEME_COLOR,
-      opts?.themeColor ?? options.resizeHandleThemeColor ?? CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
+      pickOptionOrDefault(
+        opts?.themeColor,
+        options.resizeHandleThemeColor,
+        CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
+      ),
     ),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
@@ -89,7 +95,7 @@ export function resizeHandleAttributes(
 }
 
 export function getResizeHandles(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
-  if ((options.selectionOptions?.resizable ?? options.cropBoxResizable) === false) {
+  if (pickOption(options.selectionOptions?.resizable, options.cropBoxResizable) === false) {
     return "";
   }
 
@@ -103,12 +109,19 @@ function joinAttributes(attributes: string[]): string {
   return attributes.filter(Boolean).join(" ");
 }
 
+export function pickOption<T>(
+  primary: T | null | undefined,
+  secondary: T | null | undefined,
+): T | null | undefined {
+  return primary ?? secondary;
+}
+
 export function pickOptionOrDefault<T>(
   primary: T | null | undefined,
   secondary: T | null | undefined,
   fallback: T,
 ): T {
-  return primary ?? secondary ?? fallback;
+  return pickOption(primary, secondary) ?? fallback;
 }
 
 function buildCanvasAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
@@ -267,7 +280,7 @@ function buildSelectionGeometryAttributes(
     `${CROPPER_ATTRIBUTES.ID}="${selectionId}"`,
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
-      opts?.hidden ?? options.selectionHidden ?? options.autoCrop === false,
+      pickOptionOrDefault(opts?.hidden, options.selectionHidden, options.autoCrop === false),
     ),
     numberAttribute(CROPPER_ATTRIBUTES.X, opts?.x),
     numberAttribute(CROPPER_ATTRIBUTES.Y, opts?.y),
@@ -282,17 +295,26 @@ function buildSelectionSizingAttributes(
 ): string[] {
   const opts = options.selectionOptions;
   return [
-    numberAttribute(CROPPER_ATTRIBUTES.ASPECT_RATIO, opts?.aspectRatio ?? options.aspectRatio),
+    numberAttribute(
+      CROPPER_ATTRIBUTES.ASPECT_RATIO,
+      pickOption(opts?.aspectRatio, options.aspectRatio),
+    ),
     stringAttribute(
       CROPPER_ATTRIBUTES.BORDER_RADIUS,
-      opts?.borderRadius ?? options.selectionBorderRadius,
+      pickOption(opts?.borderRadius, options.selectionBorderRadius),
     ),
     numberAttribute(
       CROPPER_ATTRIBUTES.INITIAL_ASPECT_RATIO,
-      opts?.initialAspectRatio ?? options.initialAspectRatio,
+      pickOption(opts?.initialAspectRatio, options.initialAspectRatio),
     ),
-    stringAttribute(CROPPER_ATTRIBUTES.MAX_INSET, opts?.maxInset ?? options.selectionMaxInset),
-    stringAttribute(CROPPER_ATTRIBUTES.MIN_INSET, opts?.minInset ?? options.selectionMinInset),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.MAX_INSET,
+      pickOption(opts?.maxInset, options.selectionMaxInset),
+    ),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.MIN_INSET,
+      pickOption(opts?.minInset, options.selectionMinInset),
+    ),
   ];
 }
 
@@ -390,7 +412,10 @@ function buildGridAttributes(options: DataOptionsTypes.Data.CropperExtendedOptio
       CROPPER_ATTRIBUTES.COVERED,
       pickOptionOrDefault(opts.covered, options.gridCovered, true),
     ),
-    stringAttribute(CROPPER_ATTRIBUTES.THEME_COLOR, opts.themeColor ?? options.gridThemeColor),
+    stringAttribute(
+      CROPPER_ATTRIBUTES.THEME_COLOR,
+      pickOption(opts.themeColor, options.gridThemeColor),
+    ),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts.slottable ?? false),
   ]);
@@ -399,14 +424,17 @@ function buildGridAttributes(options: DataOptionsTypes.Data.CropperExtendedOptio
 function buildCrosshairAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.crosshairOptions;
   return joinAttributes([
-    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.crosshairHidden ?? false),
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.HIDDEN,
+      pickOptionOrDefault(opts?.hidden, options.crosshairHidden, false),
+    ),
     booleanAttribute(
       CROPPER_ATTRIBUTES.CENTERED,
-      opts?.centered ?? options.crosshairCentered ?? true,
+      pickOptionOrDefault(opts?.centered, options.crosshairCentered, true),
     ),
     stringAttribute(
       CROPPER_ATTRIBUTES.THEME_COLOR,
-      opts?.themeColor ?? options.crosshairThemeColor,
+      pickOption(opts?.themeColor, options.crosshairThemeColor),
     ),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
@@ -416,12 +444,19 @@ function buildCrosshairAttributes(options: DataOptionsTypes.Data.CropperExtended
 function buildMoveHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.moveHandleOptions;
   return joinAttributes([
-    `${CROPPER_ATTRIBUTES.ACTION}="${getSelectionMoveAction(opts?.action ?? options.moveHandleAction)}"`,
-    booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.moveHandleHidden ?? false),
+    `${CROPPER_ATTRIBUTES.ACTION}="${getSelectionMoveAction(pickOption(opts?.action, options.moveHandleAction))}"`,
+    booleanAttribute(
+      CROPPER_ATTRIBUTES.HIDDEN,
+      pickOptionOrDefault(opts?.hidden, options.moveHandleHidden, false),
+    ),
     booleanAttribute(CROPPER_ATTRIBUTES.PLAIN, Boolean(opts?.plain)),
     stringAttribute(
       CROPPER_ATTRIBUTES.THEME_COLOR,
-      opts?.themeColor ?? options.moveHandleThemeColor ?? CROPPER_DEFAULTS.MOVE_HANDLE_THEME_COLOR,
+      pickOptionOrDefault(
+        opts?.themeColor,
+        options.moveHandleThemeColor,
+        CROPPER_DEFAULTS.MOVE_HANDLE_THEME_COLOR,
+      ),
     ),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),

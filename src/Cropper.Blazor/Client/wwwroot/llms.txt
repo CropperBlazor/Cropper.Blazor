@@ -1,6 +1,6 @@
 # Cropper.Blazor
 
-> Free, open-source Blazor image cropper library powered by Cropper.js v2 custom elements (`<cropper-canvas>`, `<cropper-image>`, `<cropper-selection>`, `<cropper-viewer>`) with non-blocking async receivers (`CroppedCanvasReceiver`, `ImageReceiver`) and zero-copy Object URL streaming (`IUrlImageInterop`) for .NET 6 through .NET 11.
+> Free, open-source Blazor image cropper library powered by Cropper.js v2 custom elements (`<cropper-canvas>`, `<cropper-image>`, `<cropper-selection>`, `<cropper-viewer>`) with automatic `ResizeObserver` responsive refitting (`Options.Responsive`, default `true`), non-blocking async receivers (`CroppedCanvasReceiver`, `ImageReceiver`), and zero-copy Object URL streaming (`IUrlImageInterop`) for .NET 6 through .NET 11.
 
 ## Documentation & Live App
 - Home & Installation: https://cropperblazor.github.io/

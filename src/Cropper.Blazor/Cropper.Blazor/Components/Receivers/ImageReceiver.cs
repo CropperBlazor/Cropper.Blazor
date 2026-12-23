@@ -114,36 +114,23 @@ namespace Cropper.Blazor.Components
         /// Creates an <see cref="ImageReceiver"/> with a managed <see cref="DotNetObjectReference{ImageReceiver}"/>,
         /// executes <paramref name="invokeJsAsync"/>, and guarantees disposal when the transfer completes, cancels, or initiation fails.
         /// </summary>
-        internal static async ValueTask<ImageReceiver> InvokeWithReceiverAsync(
+        internal static ValueTask<ImageReceiver> InvokeWithReceiverAsync(
             Func<DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync,
             CancellationToken cancellationToken = default,
             Func<string, Task>? onStringReceived = null)
         {
-            ImageReceiver receiver = new(
-                onCompleted: null,
+            return CreateAndInvokeAsync(
+                onCompleted: static receiverReference => receiverReference.Dispose(),
+                invokeJsAsync,
                 cancellationToken,
-                onStringReceived: onStringReceived);
-            DotNetObjectReference<ImageReceiver> receiverReference = DotNetObjectReference.Create(receiver);
-            receiver.SetOnCompleted(receiverReference.Dispose);
-
-            try
-            {
-                await invokeJsAsync(receiverReference);
-            }
-            catch
-            {
-                receiver.Dispose();
-                throw;
-            }
-
-            return receiver;
+                onStringReceived);
         }
 
         /// <summary>
         /// Creates an <see cref="ImageReceiver"/> paired with a <see cref="DotNetStreamReference"/>,
         /// executes <paramref name="invokeJsAsync"/>, and guarantees both references are disposed when the transfer completes, cancels, or initiation fails.
         /// </summary>
-        internal static async ValueTask<ImageReceiver> InvokeWithStreamReceiverAsync(
+        internal static ValueTask<ImageReceiver> InvokeWithStreamReceiverAsync(
             Stream imageStream,
             bool leaveOpen,
             Func<DotNetStreamReference, DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync,
@@ -151,20 +138,34 @@ namespace Cropper.Blazor.Components
             Func<string, Task>? onStringReceived = null)
         {
             DotNetStreamReference dotnetImageStream = new(imageStream, leaveOpen);
+
+            return CreateAndInvokeAsync(
+                onCompleted: receiverReference =>
+                {
+                    receiverReference.Dispose();
+                    dotnetImageStream.Dispose();
+                },
+                invokeJsAsync: receiverReference => invokeJsAsync(dotnetImageStream, receiverReference),
+                cancellationToken,
+                onStringReceived);
+        }
+
+        private static async ValueTask<ImageReceiver> CreateAndInvokeAsync(
+            Action<DotNetObjectReference<ImageReceiver>> onCompleted,
+            Func<DotNetObjectReference<ImageReceiver>, ValueTask> invokeJsAsync,
+            CancellationToken cancellationToken,
+            Func<string, Task>? onStringReceived)
+        {
             ImageReceiver receiver = new(
                 onCompleted: null,
                 cancellationToken,
                 onStringReceived: onStringReceived);
             DotNetObjectReference<ImageReceiver> receiverReference = DotNetObjectReference.Create(receiver);
-            receiver.SetOnCompleted(() =>
-            {
-                receiverReference.Dispose();
-                dotnetImageStream.Dispose();
-            });
+            receiver.SetOnCompleted(() => onCompleted(receiverReference));
 
             try
             {
-                await invokeJsAsync(dotnetImageStream, receiverReference);
+                await invokeJsAsync(receiverReference);
             }
             catch
             {

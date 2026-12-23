@@ -9,7 +9,7 @@
 <div class="standalone-example-container" data-testid="elements-standalone-canvas">
     <div class="standalone-layout">
         <div class="standalone-canvas-column">
-            <CropperCanvas Class="standalone-cropper-canvas" Background="true">
+            <CropperCanvas Class="standalone-cropper-canvas" Background="true" Responsive="@IsCanvasResponsive">
                 <CropperImage @ref="ImageRef"
                               Src="images/Mushrooms.jpg"
                               Alt="Standalone elements demo"
@@ -99,6 +99,12 @@
                            OnClick="ExportPrimaryObjectUrlAsync">
                     Export Object URL
                 </MudButton>
+                <MudSwitch T="bool"
+                           @bind-Value="IsCanvasResponsive"
+                           Label="Responsive"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-responsive-switch" />
             </div>
 
             <div class="standalone-status-strip" data-testid="elements-standalone-status">
@@ -282,6 +288,7 @@
     private CropperImage? ImageRef;
     private CropperSelection? PrimarySelectionRef;
     private CropperViewerResize ViewerResize = CropperViewerResize.Both;
+    private bool IsCanvasResponsive = true;
     private string ImageTransformStatus = "Waiting for image transform…";
     private string SelectionChangeStatus = "Waiting for selection change…";
     private string? ExportedObjectUrl;

@@ -78,6 +78,7 @@ namespace Cropper.Blazor.UnitTests.Models
         public void Verify_Serialize_V2_Element_Options()
         {
             // arrange
+            _options.Responsive = false;
             _options.CanvasOptions = new CanvasElementOptions
             {
                 Hidden = true,
@@ -159,6 +160,8 @@ namespace Cropper.Blazor.UnitTests.Models
                 _internalJSRuntime.GetJsonSerializerOptions);
 
             // assert
+            _options.Responsive.Should().BeFalse();
+            resultObj.Should().Contain("\"responsive\":false");
             resultObj.Should().Contain("\"canvasOptions\":{");
             resultObj.Should().Contain("\"hidden\":true");
             resultObj.Should().Contain("\"themeColor\":\"#ff0000\"");

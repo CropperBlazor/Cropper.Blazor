@@ -10,13 +10,16 @@ import {
   CROPPER_DEFAULTS,
   CROPPER_ELEMENT_TAGS,
   CROPPER_SELECTORS,
+  CSS_PIXEL_UNIT,
   DEFAULT_SCALE_STEP,
+  JS_TYPES,
 } from "../constants/cropperInteropConstants";
 import { findCanvasHandle } from "../helpers/cropperEventHelpers";
 import {
   getCanvasAction,
   getInitialCoverage,
   getSelectionMoveAction,
+  pickOption,
   pickOptionOrDefault,
   resolveSelectionOptions,
 } from "../helpers/cropperTemplateBuilder";
@@ -55,8 +58,8 @@ export function getPreviewElements(
     return [];
   }
 
-  if (typeof preview === "string") {
-    return Array.from(document.querySelectorAll(preview));
+  if (typeof preview === JS_TYPES.STRING) {
+    return Array.from(document.querySelectorAll(preview as string));
   }
 
   if (preview instanceof Element) {
@@ -109,21 +112,14 @@ export function applyCropperOptions(
   applySelectionsAndChildren(canvas, selection, options);
 
   if (options.minCanvasWidth) {
-    canvas.style.minWidth = `${options.minCanvasWidth}px`;
+    canvas.style.minWidth = `${options.minCanvasWidth}${CSS_PIXEL_UNIT}`;
   }
 
   if (options.minCanvasHeight) {
-    canvas.style.minHeight = `${options.minCanvasHeight}px`;
+    canvas.style.minHeight = `${options.minCanvasHeight}${CSS_PIXEL_UNIT}`;
   }
 
   applyRuntimeDataAndPreviews(id, options, callbacks, true);
-}
-
-function pickOption<T>(
-  primary: T | null | undefined,
-  secondary: T | null | undefined,
-): T | null | undefined {
-  return primary ?? secondary;
 }
 
 function applyCanvasOptions(
@@ -362,11 +358,11 @@ function applySingleSelectionWithChildren(
   applyHandleChildOptions(selection, options);
 
   if (options.minCropBoxWidth) {
-    selection.style.minWidth = `${options.minCropBoxWidth}px`;
+    selection.style.minWidth = `${options.minCropBoxWidth}${CSS_PIXEL_UNIT}`;
   }
 
   if (options.minCropBoxHeight) {
-    selection.style.minHeight = `${options.minCropBoxHeight}px`;
+    selection.style.minHeight = `${options.minCropBoxHeight}${CSS_PIXEL_UNIT}`;
   }
 }
 

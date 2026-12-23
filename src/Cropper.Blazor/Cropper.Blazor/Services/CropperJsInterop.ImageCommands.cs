@@ -61,12 +61,12 @@ namespace Cropper.Blazor.Services
         /// Center the image within the cropper canvas.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="size">The center sizing mode. Supported values are <c>contain</c> and <c>cover</c>.</param>
+        /// <param name="size">Optional center sizing mode (for example <c>contain</c> or <c>cover</c>). Omit or pass <see langword="null"/> to center without resizing.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask CenterAsync(
             [NotNull] Guid cropperComponentId,
-            string size,
+            string? size = null,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -365,22 +365,13 @@ namespace Cropper.Blazor.Services
             decimal? x = null,
             decimal? y = null)
         {
-            if (x.HasValue || y.HasValue)
-            {
-                return InvokeModuleVoidAsync(
-                    CropperJsInteropMethods.Rotate,
-                    cancellationToken,
-                    cropperComponentId,
-                    degree,
-                    x,
-                    y);
-            }
-
-            return InvokeModuleVoidAsync(
+            return InvokeWithOptionalPivotAsync(
                 CropperJsInteropMethods.Rotate,
-                cancellationToken,
                 cropperComponentId,
-                degree);
+                degree,
+                x,
+                y,
+                cancellationToken);
         }
 
         /// <summary>
@@ -478,22 +469,13 @@ namespace Cropper.Blazor.Services
             decimal? x = null,
             decimal? y = null)
         {
-            if (x.HasValue || y.HasValue)
-            {
-                return InvokeModuleVoidAsync(
-                    CropperJsInteropMethods.Zoom,
-                    cancellationToken,
-                    cropperComponentId,
-                    ratio,
-                    x,
-                    y);
-            }
-
-            return InvokeModuleVoidAsync(
+            return InvokeWithOptionalPivotAsync(
                 CropperJsInteropMethods.Zoom,
-                cancellationToken,
                 cropperComponentId,
-                ratio);
+                ratio,
+                x,
+                y,
+                cancellationToken);
         }
 
         /// <summary>
@@ -519,6 +501,32 @@ namespace Cropper.Blazor.Services
                 ratio,
                 pivotX,
                 pivotY);
+        }
+
+        private ValueTask InvokeWithOptionalPivotAsync(
+            string identifier,
+            Guid cropperComponentId,
+            decimal value,
+            decimal? x,
+            decimal? y,
+            CancellationToken cancellationToken)
+        {
+            if (x.HasValue || y.HasValue)
+            {
+                return InvokeModuleVoidAsync(
+                    identifier,
+                    cancellationToken,
+                    cropperComponentId,
+                    value,
+                    x,
+                    y);
+            }
+
+            return InvokeModuleVoidAsync(
+                identifier,
+                cancellationToken,
+                cropperComponentId,
+                value);
         }
     }
 }

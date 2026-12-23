@@ -129,20 +129,21 @@
     </div>
 }
 
-<CropperComponent Class="cropper-container"
-                  ErrorLoadImageClass="cropper-error-load"
-                  @ref="CropperComponentRef"
-                  OnCropStartEvent="OnCropStartEvent"
-                  OnCropEndEvent="OnCropEndEvent"
-                  OnCropEvent="OnCropEvent"
-                  OnZoomEvent="OnZoomEvent"
-                  OnCropMoveEvent="OnCropMoveEvent"
-                  OnReadyEvent="OnCropReadyEvent"
-                  OnLoadImageEvent="OnLoadImageEvent"
-                  Src="@Src"
-                  InputAttributes="@InputAttributes"
-                  ErrorLoadImageSrc="@_errorLoadImageSrc"
-                  IsErrorLoadImage="@IsErrorLoadImage"
-                  OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                  Options="OptionsConfig" />
+<div class="cropper-container">
+    <CropperComponent ErrorLoadImageClass="cropper-error-load"
+                      @ref="CropperComponentRef"
+                      OnCropStartEvent="OnCropStartEvent"
+                      OnCropEndEvent="OnCropEndEvent"
+                      OnCropEvent="OnCropEvent"
+                      OnZoomEvent="OnZoomEvent"
+                      OnCropMoveEvent="OnCropMoveEvent"
+                      OnReadyEvent="OnCropReadyEvent"
+                      OnLoadImageEvent="OnLoadImageEvent"
+                      Src="@Src"
+                      InputAttributes="@InputAttributes"
+                      ErrorLoadImageSrc="@_errorLoadImageSrc"
+                      IsErrorLoadImage="@IsErrorLoadImage"
+                      OnErrorLoadImageEvent="OnErrorLoadImageEvent"
+                      Options="OptionsConfig" />
+</div>
 

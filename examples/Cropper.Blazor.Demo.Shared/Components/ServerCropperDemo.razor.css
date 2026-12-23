@@ -130,7 +130,7 @@
     max-width: 320px;
 }
 
-::deep .cropper-container {
+.cropper-container {
     display: block;
     max-height: 70vh;
     max-width: 100%;
@@ -138,7 +138,8 @@
     width: 100%;
 }
 
-::deep .cropper-container cropper-canvas {
+.cropper-container ::deep cropper-canvas {
+    display: block;
     height: 60vh;
     min-height: 360px;
     width: 100%;

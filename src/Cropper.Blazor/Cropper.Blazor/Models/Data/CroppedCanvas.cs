@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Microsoft.JSInterop;
 
@@ -32,7 +33,7 @@ namespace Cropper.Blazor.Models
         /// </summary>
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
+            if (Interlocked.Exchange(ref DisposedState, CropperInteropDefaults.StateActive) != CropperInteropDefaults.StateInactive)
             {
                 return;
             }
@@ -51,7 +52,7 @@ namespace Cropper.Blazor.Models
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous disposal operation.</returns>
         public async ValueTask DisposeAsync()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) != 0)
+            if (Interlocked.Exchange(ref DisposedState, CropperInteropDefaults.StateActive) != CropperInteropDefaults.StateInactive)
             {
                 return;
             }

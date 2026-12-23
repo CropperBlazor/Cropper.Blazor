@@ -353,17 +353,17 @@ export class CropperBackgroundExports {
     });
   }
 
-  private streamCanvasChunks(
+  private exportCanvasBlob(
     canvas: HTMLCanvasElement,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    onBlob: (blob: Blob | null) => Promise<void>,
     type?: string,
     encoderOptions?: number,
-    maximumReceiveChunkSize?: number,
   ) {
     try {
       canvas.toBlob(
         (blob: Blob | null) => {
-          void this.handleCanvasChunksBlob(blob, dotNetImageReceiverRef, maximumReceiveChunkSize);
+          void onBlob(blob);
         },
         type,
         encoderOptions,
@@ -371,6 +371,22 @@ export class CropperBackgroundExports {
     } catch (error) {
       void safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
     }
+  }
+
+  private streamCanvasChunks(
+    canvas: HTMLCanvasElement,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.exportCanvasBlob(
+      canvas,
+      dotNetImageReceiverRef,
+      (blob) => this.handleCanvasChunksBlob(blob, dotNetImageReceiverRef, maximumReceiveChunkSize),
+      type,
+      encoderOptions,
+    );
   }
 
   private async handleCanvasChunksBlob(
@@ -392,21 +408,14 @@ export class CropperBackgroundExports {
     encoderOptions?: number,
     maximumReceiveChunkSize?: number,
   ) {
-    try {
-      canvas.toBlob(
-        (blob: Blob | null) => {
-          void this.handleCanvasObjectUrlBlob(
-            blob,
-            dotNetImageReceiverRef,
-            maximumReceiveChunkSize,
-          );
-        },
-        type,
-        encoderOptions,
-      );
-    } catch (error) {
-      void safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
-    }
+    this.exportCanvasBlob(
+      canvas,
+      dotNetImageReceiverRef,
+      (blob) =>
+        this.handleCanvasObjectUrlBlob(blob, dotNetImageReceiverRef, maximumReceiveChunkSize),
+      type,
+      encoderOptions,
+    );
   }
 
   private async handleCanvasObjectUrlBlob(

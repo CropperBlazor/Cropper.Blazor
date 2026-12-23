@@ -22,7 +22,7 @@
 
 3. **Clean Strongly-Typed Configuration API**
    - Split large option objects into element-specific option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `GridElementOptions`, `CrosshairElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`).
-   - Prefer enum-backed APIs (`CropperAction`, `CropperImageInitialCenterSize`, `DragMode`, `ImageSmoothingQuality`) over raw magic strings.
+   - Prefer enum-backed APIs (`CropperAction`, `CropperImageFit`, `CropperViewerResize`, `DragMode`, `ImageSmoothingQuality`) over raw magic strings.
    - Keep XML documentation complete on all public C# APIs (`CS1591`, `CS1572`, `CS1573` are treated as errors on library builds).
    - Follow `.specify/memory/code-style.md` and `.specify/memory/architecture.md` across all layers.
 

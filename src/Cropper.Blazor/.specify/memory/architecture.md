@@ -10,7 +10,7 @@ This document describes the layered architecture of `Cropper.Blazor` (wrapping C
 flowchart TD
     Client["Client Blazor WebAssembly Docs & Demo (Client/)<br/>Pages/Index.razor · CropperDemo.razor · MigrationGuidePage.razor · Examples/* · API Docs"]
     Lib["Cropper.Blazor C# Library (Cropper.Blazor/)<br/>Components/{Core,Declarative,Elements,Receivers}/ · Services/ (ICropperJsInterop 7 partials) · Models/{Data,Enums,Options/Elements}/ · Converters/ · Constants/"]
-    TS["TypeScript Interop Layer (Cropper.Blazor/Cropper/)<br/>CropperFacade (cropperJsInterop.ts) · commands/ (7 modules) · services/ (5 modules) · helpers/ (5 modules) · constants/"]
+    TS["TypeScript Interop Layer (Cropper.Blazor/Cropper/)<br/>CropperFacade (cropperJsInterop.ts) · commands/ (7 modules) · services/ (5 modules) · helpers/ (6 modules) · constants/"]
     Web["Cropper.js v2.3.1 Custom Elements (Shadow DOM)<br/>cropper-canvas | cropper-image | cropper-selection | cropper-grid | cropper-shade | cropper-handle | cropper-crosshair | cropper-viewer"]
 
     Client --> Lib
@@ -49,17 +49,18 @@ flowchart TD
     - `cropperElementInteropCommands.ts`: direct element command invocation (`$rotate`, `$zoom`, `$transform`, `$move`, `$resize`, `$center`, `$reset`, `$clear`, `$render`, `$toCanvas`, etc.) for standalone custom elements.
     - `cropperImageInteropCommands.ts`: image transform matrix, rotate, rotateTo, scale, scaleX, scaleY, move, moveTo, zoom, zoomTo, center, fit/contain/cover, opt-in `revokePreviousBlobUrl` replace.
     - `cropperSelectionInteropCommands.ts`: active & indexed selection CRUD (`createSelection`, `changeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`).
-    - `cropperViewerInteropCommands.ts`: binds/updates/detaches `<cropper-viewer>` elements against active or indexed selections.
+    - `cropperViewerInteropCommands.ts`: binds/updates/detaches `<cropper-viewer>` elements against active or indexed selections and manages per-viewer `ResizeObserver` cleanup (`unobserveViewerResize`).
   - `services/`:
     - `cropperBackgroundExports.ts`: non-blocking background canvas reference delivery, zero-copy Object URL exports (including single-hop selection Object URLs), chunked canvas streaming, orphan `blob:` auto-revocation, safe error callbacks, and background image replacement (`CropperBackgroundExports`).
     - `cropperDomEventBridge.ts`: DOM event wiring and cleanup across `<cropper-canvas>`, `<cropper-image>`, and `<cropper-selection>` elements.
     - `cropperEventDispatcher.ts`: `requestAnimationFrame`-coalesced crop/move event dispatching, duplicate payload deduplication, and zoom-limit enforcement (`CropperEventDispatcher`).
-    - `cropperInstanceManager.ts`: `Map<CropperId, ...>` instance registry, rollback on failed init, and safe cleanup of all runtime state maps on `destroy(id)` (background macrotasks use stateless `scheduleMacrotask(...)` sync wrappers with `try/catch`).
+    - `cropperInstanceManager.ts`: `Map<CropperId, ...>` instance registry, `ResizeObserver` wiring (`Options.Responsive`, tracked in `resizeCleanups`), rollback on failed init, and safe cleanup of all 6 runtime state maps on `destroy(id)` (background macrotasks use stateless `scheduleMacrotask(...)` sync wrappers with `try/catch`).
     - `cropperOptionsApplier.ts`: applies `CropperExtendedOptions` across all v2 custom elements and initializes preview viewers (`applyCropperOptions`, `getPreviewElements`).
   - `helpers/`:
     - `blob-helper.ts`: `calculateSmartChunkSize` (Base64-aware SignalR sizing with 256 B envelope reserve), `sendUint8ArrayChunks` (zero-copy `Uint8Array.subarray()` slicing), `sendSingleChunkAndComplete` (1-RTT), and `readBlobInChunks` (direct single-reader `blob.stream()` chunking with `reader.cancel()` on cancellation).
     - `cropper-url-image-helper.ts`: non-blocking `Response.blob()` streaming (`getImageUsingStreaming` / `getImageUsingStreamingInBackground`), zero-copy HTML input Object URL (`getObjectUrlFromInputElement` / `getImageFromInputElementInBackground`), unified `ImageReceiver` delivery (`sendTextToImageReceiver`), and `revokeObjectUrl` / `revokeObjectUrlFromElement`.
     - `cropperEventHelpers.ts`: pure DOM event normalization, `getJSEventData`, sanitized original event extraction, rotation/clamp math, and canvas draw options.
+    - `cropperResizeObserver.ts`: shared telescoping-ratio `ResizeObserver` engine (`observeCanvasElementResize`, `rescaleCropperElementsToCanvas`) used by both `<CropperComponent>` (`Options.Responsive`) and standalone `<CropperCanvas Responsive="true">`.
     - `cropperTemplateBuilder.ts`: pure HTML template and attribute builders for Cropper.js v2 custom elements (`buildCropperTemplate`, `getCanvasAction`, `getSelectionMoveAction`, `getResizeHandles`).
     - `dotNetInteropHelpers.ts`: safe `invokeMethodAsync` wrapper (`safeInvokeDotNetAsync`) preventing unhandled promise rejections when Blazor disposes mid-event.
 - **Bundling (`webpack.config.js`)**:

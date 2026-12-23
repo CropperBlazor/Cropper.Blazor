@@ -212,6 +212,7 @@ export namespace CropperBlazor.Data {
     keyboard?: boolean | null;
     outlined?: boolean | null;
     preview?: string | Element | Element[] | NodeListOf<Element> | null;
+    responsive?: boolean | null;
     resizeHandleHidden?: boolean | null;
     resizeHandleOptions?: ResizeHandleElementOptions | null;
     resizeHandleThemeColor?: string | null;

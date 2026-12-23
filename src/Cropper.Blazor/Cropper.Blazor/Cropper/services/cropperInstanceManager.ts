@@ -6,6 +6,7 @@ import type { CropperBlazor as DataOptionsTypes } from "../types/data/cropper-ex
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import { getCropperSelections } from "../commands/cropperViewerInteropCommands";
 import { INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
+import { observeCanvasElementResize } from "../helpers/cropperResizeObserver";
 import { buildCropperTemplate } from "../helpers/cropperTemplateBuilder";
 import type {
   CropperId,
@@ -63,18 +64,22 @@ export class CropperInstanceManager {
         if (imageObject) {
           this.deps.registerEvents(id, imageObject, correlationId);
         }
+
+        this.observeCanvasResize(id, optionsImage);
       } else {
         throw new TypeError(INTEROP_ERROR_MESSAGES.unsupportedElementType(image));
       }
     } catch (error) {
       this.destroy(id);
       console.error(error);
+      throw error;
     }
   }
 
   destroy(id: CropperId): void {
     const instance = this.deps.state.instances.get(id);
 
+    this.disconnectResizeObserver(id);
     this.deps.unregisterEvents(id);
 
     if (instance) {
@@ -113,6 +118,48 @@ export class CropperInstanceManager {
     }
 
     return { instance, canvas, image, selection };
+  }
+
+  private observeCanvasResize(
+    id: CropperId,
+    options: DataOptionsTypes.Data.CropperExtendedOptions,
+  ): void {
+    if (options.responsive === false) {
+      return;
+    }
+
+    const parts = this.tryGetCropperParts(id);
+
+    if (!parts) {
+      return;
+    }
+
+    const cleanup = observeCanvasElementResize(parts.canvas, () => {
+      const currentParts = this.tryGetCropperParts(id);
+
+      if (!currentParts) {
+        return undefined;
+      }
+
+      return {
+        canvas: currentParts.canvas,
+        image: currentParts.image,
+        selections: getCropperSelections(currentParts.instance),
+      };
+    });
+
+    if (cleanup) {
+      this.deps.state.resizeCleanups.set(id, cleanup);
+    }
+  }
+
+  private disconnectResizeObserver(id: CropperId): void {
+    const cleanup = this.deps.state.resizeCleanups.get(id);
+
+    if (cleanup) {
+      cleanup();
+      this.deps.state.resizeCleanups.delete(id);
+    }
   }
 
   private static getActiveSelection(instance: Cropper): CropperSelection | null {

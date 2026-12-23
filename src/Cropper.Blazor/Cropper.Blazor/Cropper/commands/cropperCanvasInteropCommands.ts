@@ -43,24 +43,21 @@ export class CropperCanvasInteropCommands {
     width?: NullableNumber,
     height?: NullableNumber,
   ) {
-    const { canvas } = this.getParts(id);
-    const shade = canvas.querySelector(CROPPER_SELECTORS.SHADE) as CropperShade | null;
-
-    shade?.$change(x, y, width ?? undefined, height ?? undefined);
+    this.getShade(id)?.$change(x, y, width ?? undefined, height ?? undefined);
   }
 
   resetShade(id: CropperId) {
-    const { canvas } = this.getParts(id);
-    const shade = canvas.querySelector(CROPPER_SELECTORS.SHADE) as CropperShade | null;
-
-    shade?.$reset();
+    this.getShade(id)?.$reset();
   }
 
   renderShade(id: CropperId) {
-    const { canvas } = this.getParts(id);
-    const shade = canvas.querySelector(CROPPER_SELECTORS.SHADE) as CropperShade | null;
+    this.getShade(id)?.$render();
+  }
 
-    shade?.$render();
+  private getShade(id: CropperId): CropperShade | null {
+    const { canvas } = this.getParts(id);
+
+    return canvas.querySelector(CROPPER_SELECTORS.SHADE) as CropperShade | null;
   }
 
   private setCanvasHandleAction(canvas: CropperCanvas, action: string) {

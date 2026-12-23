@@ -5,9 +5,13 @@ import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global
 import type { LegacyCroppedCanvasOptions, NullableNumber } from "../cropperJsInterop.types";
 import { CROPPER_ELEMENT_TAGS } from "../constants/cropperInteropConstants";
 import {
+  getCanvasToCanvasOptions,
   getCropperSelectionCanvasOptions,
+  invokeWithOptionalPivot,
+  invokeWithOptionalSecondArg,
   type CropperCanvasDimensionSource,
 } from "../helpers/cropperEventHelpers";
+import { observeCanvasElementResize } from "../helpers/cropperResizeObserver";
 import { getCanvasAction } from "../helpers/cropperTemplateBuilder";
 import { requireElement } from "./cropperElementEventCommands";
 
@@ -27,27 +31,54 @@ export interface CropperElementExportHandlers {
   ) => void;
 }
 
-function zoomWithOptionalPivot(
-  target: CropperImage | CropperSelection,
-  scale: number,
-  x?: NullableNumber,
-  y?: NullableNumber,
-): void {
-  const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
-
-  if (hasPivot) {
-    target.$zoom(scale, x ?? undefined, y ?? undefined);
-  } else {
-    target.$zoom(scale);
-  }
-}
-
 export class CropperElementInteropCommands {
+  private readonly canvasResizeCleanups = new WeakMap<HTMLElement, () => void>();
+
   constructor(private readonly exportHandlers: CropperElementExportHandlers) {}
 
   // --------------------------
   // <cropper-canvas> commands
   // --------------------------
+
+  canvasObserveResize(element: CropperCanvas | null): void {
+    const canvas = requireElement(element);
+
+    if (this.canvasResizeCleanups.has(canvas)) {
+      return;
+    }
+
+    const cleanup = observeCanvasElementResize(canvas, () => {
+      if (!canvas.isConnected) {
+        this.canvasUnobserveResize(canvas);
+        return undefined;
+      }
+
+      return {
+        canvas,
+        image: canvas.querySelector<CropperImage>(CROPPER_ELEMENT_TAGS.IMAGE),
+        selections: Array.from(
+          canvas.querySelectorAll<CropperSelection>(CROPPER_ELEMENT_TAGS.SELECTION),
+        ),
+      };
+    });
+
+    if (cleanup) {
+      this.canvasResizeCleanups.set(canvas, cleanup);
+    }
+  }
+
+  canvasUnobserveResize(element: CropperCanvas | null): void {
+    if (!element) {
+      return;
+    }
+
+    const cleanup = this.canvasResizeCleanups.get(element);
+
+    if (cleanup) {
+      cleanup();
+      this.canvasResizeCleanups.delete(element);
+    }
+  }
 
   canvasSetAction(element: CropperCanvas | null, action: string): void {
     requireElement(element).$setAction(getCanvasAction(action));
@@ -58,7 +89,11 @@ export class CropperElementInteropCommands {
     options: LegacyCroppedCanvasOptions | null | undefined,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ): void {
-    this.exportElementCanvasInBackground(element, options, dotNetCanvasReceiverRef);
+    this.exportHandlers.exportCanvasReferenceInBackground(() => {
+      const target = requireElement(element);
+
+      return target.$toCanvas(getCanvasToCanvasOptions(target, options));
+    }, dotNetCanvasReceiverRef);
   }
 
   canvasToObjectUrlInBackground(
@@ -69,9 +104,12 @@ export class CropperElementInteropCommands {
     encoderOptions?: number,
     maximumReceiveChunkSize?: number,
   ): void {
-    this.exportElementObjectUrlInBackground(
-      element,
-      options,
+    this.exportHandlers.exportCanvasObjectUrlInBackground(
+      () => {
+        const target = requireElement(element);
+
+        return target.$toCanvas(getCanvasToCanvasOptions(target, options));
+      },
       dotNetImageReceiverRef,
       type,
       encoderOptions,
@@ -100,21 +138,13 @@ export class CropperElementInteropCommands {
   imageMove(element: CropperImage | null, offsetX: number, offsetY?: NullableNumber): void {
     const target = requireElement(element);
 
-    if (offsetY === undefined || offsetY === null) {
-      target.$move(offsetX);
-    } else {
-      target.$move(offsetX, offsetY);
-    }
+    invokeWithOptionalSecondArg(target.$move.bind(target), offsetX, offsetY);
   }
 
   imageMoveTo(element: CropperImage | null, x: number, y?: NullableNumber): void {
     const target = requireElement(element);
 
-    if (y === undefined || y === null) {
-      target.$moveTo(x);
-    } else {
-      target.$moveTo(x, y);
-    }
+    invokeWithOptionalSecondArg(target.$moveTo.bind(target), x, y);
   }
 
   imageRotate(
@@ -124,13 +154,8 @@ export class CropperElementInteropCommands {
     y?: NullableNumber,
   ): void {
     const target = requireElement(element);
-    const hasPivot = (x !== undefined && x !== null) || (y !== undefined && y !== null);
 
-    if (hasPivot) {
-      target.$rotate(angle, x ?? undefined, y ?? undefined);
-    } else {
-      target.$rotate(angle);
-    }
+    invokeWithOptionalPivot(target.$rotate.bind(target), angle, x, y);
   }
 
   imageZoom(
@@ -139,37 +164,27 @@ export class CropperElementInteropCommands {
     x?: NullableNumber,
     y?: NullableNumber,
   ): void {
-    zoomWithOptionalPivot(requireElement(element), scale, x, y);
+    const target = requireElement(element);
+
+    invokeWithOptionalPivot(target.$zoom.bind(target), scale, x, y);
   }
 
   imageScale(element: CropperImage | null, x: number, y?: NullableNumber): void {
     const target = requireElement(element);
 
-    if (y === undefined || y === null) {
-      target.$scale(x);
-    } else {
-      target.$scale(x, y);
-    }
+    invokeWithOptionalSecondArg(target.$scale.bind(target), x, y);
   }
 
   imageSkew(element: CropperImage | null, x: number, y?: NullableNumber): void {
     const target = requireElement(element);
 
-    if (y === undefined || y === null) {
-      target.$skew(x);
-    } else {
-      target.$skew(x, y);
-    }
+    invokeWithOptionalSecondArg(target.$skew.bind(target), x, y);
   }
 
   imageTranslate(element: CropperImage | null, x: number, y?: NullableNumber): void {
     const target = requireElement(element);
 
-    if (y === undefined || y === null) {
-      target.$translate(x);
-    } else {
-      target.$translate(x, y);
-    }
+    invokeWithOptionalSecondArg(target.$translate.bind(target), x, y);
   }
 
   imageTransform(
@@ -207,11 +222,7 @@ export class CropperElementInteropCommands {
   selectionMove(element: CropperSelection | null, x: number, y?: NullableNumber): void {
     const target = requireElement(element);
 
-    if (y === undefined || y === null) {
-      target.$move(x);
-    } else {
-      target.$move(x, y);
-    }
+    invokeWithOptionalSecondArg(target.$move.bind(target), x, y);
   }
 
   selectionMoveTo(element: CropperSelection | null, x: number, y?: NullableNumber): void {
@@ -239,7 +250,9 @@ export class CropperElementInteropCommands {
     x?: NullableNumber,
     y?: NullableNumber,
   ): void {
-    zoomWithOptionalPivot(requireElement(element), scale, x, y);
+    const target = requireElement(element);
+
+    invokeWithOptionalPivot(target.$zoom.bind(target), scale, x, y);
   }
 
   selectionChange(

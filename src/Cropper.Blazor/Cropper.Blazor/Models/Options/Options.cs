@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json.Serialization;
+using Cropper.Blazor.Constants;
 using Microsoft.AspNetCore.Components;
 
 namespace Cropper.Blazor.Models
@@ -54,7 +56,7 @@ namespace Cropper.Blazor.Models
             AutoCrop = true;
 
             // Define the percentage of automatic cropping area when initializes
-            AutoCropArea = 0.5m;
+            AutoCropArea = CropperInteropDefaults.DefaultAutoCropArea;
 
             // Enable to move the image
             Movable = true;
@@ -75,7 +77,7 @@ namespace Cropper.Blazor.Models
             ZoomOnWheel = true;
 
             // Define zoom ratio when zoom the image by wheeling mouse
-            WheelZoomRatio = 0.1m;
+            WheelZoomRatio = CropperInteropDefaults.DefaultWheelZoomRatio;
 
             // Enable to move the crop box
             CropBoxMovable = true;
@@ -84,10 +86,10 @@ namespace Cropper.Blazor.Models
             CropBoxResizable = true;
 
             // Size limitation
-            MinCanvasWidth = 0;
-            MinCanvasHeight = 0;
-            MinCropBoxWidth = 0;
-            MinCropBoxHeight = 0;
+            MinCanvasWidth = CropperInteropDefaults.DefaultMinDimension;
+            MinCanvasHeight = CropperInteropDefaults.DefaultMinDimension;
+            MinCropBoxWidth = CropperInteropDefaults.DefaultMinDimension;
+            MinCropBoxHeight = CropperInteropDefaults.DefaultMinDimension;
         }
 
         private object? PreviewValue = null;
@@ -103,7 +105,7 @@ namespace Cropper.Blazor.Models
         public decimal? AspectRatio { get; set; }
 
         /// <summary>
-        /// Add extra elements (containers) for preview. 
+        /// Add extra elements (containers) for preview.
         /// An element or an array of elements or a list <see cref="ElementReference"/> or a valid string selector for <seealso href="https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelectorAll">Document.querySelectorAll</seealso>.
         /// </summary>
         /// <remarks>
@@ -130,7 +132,7 @@ namespace Cropper.Blazor.Models
                 {
                     if (elementReference.Equals(default(ElementReference)))
                     {
-                        throw new ArgumentException("'Preview' must not contain an empty Reference element.");
+                        throw new ArgumentException(CropperErrorMessages.PreviewEmptyElementReference);
                     }
 
                     PreviewValue = value;
@@ -143,14 +145,14 @@ namespace Cropper.Blazor.Models
                     }
                     else
                     {
-                        throw new ArgumentException("'Preview' should be not an empty or include white spaces in the string.");
+                        throw new ArgumentException(CropperErrorMessages.PreviewEmptyOrWhitespaceString);
                     }
                 }
                 else if (value is IEnumerable<ElementReference> listElementReferences)
                 {
                     if (listElementReferences.Any(elementReference => elementReference.Equals(default(ElementReference))))
                     {
-                        throw new ArgumentException("'Preview' must not contain an empty Reference element in the ElementReference collection.");
+                        throw new ArgumentException(CropperErrorMessages.PreviewCollectionContainsEmptyElementReference);
                     }
 
                     if (listElementReferences.Any())
@@ -159,7 +161,7 @@ namespace Cropper.Blazor.Models
                     }
                     else
                     {
-                        throw new ArgumentException("'Preview' should be not an empty collection of ElementReference.");
+                        throw new ArgumentException(CropperErrorMessages.PreviewEmptyElementReferenceCollection);
                     }
                 }
                 else if (value is null)
@@ -168,7 +170,8 @@ namespace Cropper.Blazor.Models
                 }
                 else
                 {
-                    throw new ArgumentException($"'Preview' is only available for string, ElementReference, IEnumerable<ElementReference> types, but found '{value!.GetType()}' type.");
+                    throw new ArgumentException(
+                        string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.PreviewUnsupportedTypeFormat, value!.GetType()));
                 }
             }
         }
@@ -184,7 +187,7 @@ namespace Cropper.Blazor.Models
         public bool? AutoCrop { get; set; }
 
         /// <summary>
-        /// It should be a number between 0 and 1. Define the automatic cropping area size (percentage). 
+        /// It should be a number between 0 and 1. Define the automatic cropping area size (percentage).
         /// </summary>
         /// <remarks>
         /// Default: 0.5 (50% of the image)
@@ -360,6 +363,16 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         [JsonPropertyName("movable")]
         public bool? Movable { get; set; }
+
+        /// <summary>
+        /// Automatically rescale and recenter the image and selections when the cropper canvas container resizes.
+        /// </summary>
+        /// <remarks>
+        /// Default: true
+        /// </remarks>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        [JsonPropertyName("responsive")]
+        public bool? Responsive { get; set; }
 
         /// <summary>
         /// Enable to rotate the image.
@@ -823,7 +836,7 @@ namespace Cropper.Blazor.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
         [JsonPropertyName("correlationId")]
-        public string? CorrelationId { get; set; } = "Cropper.Blazor";
+        public string? CorrelationId { get; set; } = CropperInteropDefaults.DefaultCorrelationId;
 
         internal Options Clone()
         {

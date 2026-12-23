@@ -519,4 +519,64 @@ public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
             _page.AssertNoBlazorError();
         });
     }
+
+    [Fact]
+    public void Demo_ScreenResize_RescalesImageSelectionAndViewer_AndSelectionMoveWorksInCropMode()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_ScreenResize_RescalesImageSelectionAndViewer_AndSelectionMoveWorksInCropMode), () =>
+        {
+            // arrange
+            _page.Open();
+            _page.Cropper.WaitForSelectionVisible();
+            _page.Cropper.WaitForPreviewImages();
+
+            decimal initialSelectionWidth = _page.GetSelectionWidth();
+            decimal initialZoomRatio = _page.Cropper.GetImageZoomRatio();
+            Assert.True(initialSelectionWidth > 0m, "Initial selection width must be positive.");
+
+            // act & assert 1: shrinking the viewport must proportionally rescale <cropper-image> and <cropper-selection>
+            // and keep the selection within <cropper-canvas> bounds without clipping
+            using (_page.WithViewport(480, 850))
+            {
+                _page.WaitForSelectionWidthLessThan(initialSelectionWidth);
+                decimal mobileZoomRatio = _page.Cropper.GetImageZoomRatio();
+                Assert.True(mobileZoomRatio < initialZoomRatio, "Expected cropper-image transform scale to shrink on narrower viewport.");
+                Assert.True(_page.IsSelectionInsideCanvasBounds(), "Rescaled selection must remain inside <cropper-canvas> bounds on mobile viewport.");
+            }
+
+            // act & assert 2: restoring desktop viewport scales selection back up
+            _page.WaitForSelectionWidthGreaterThan(initialSelectionWidth * 0.8m);
+
+            // act & assert 3: toggling Responsive OFF stops rescaling on resize, and toggling back ON resumes rescaling
+            _page.OpenStudioDialogFromMenu("menu-window", "menu-open-canvas-dialog");
+            _page.Settings.ClickSwitch("dialog-canvas-responsive");
+            _page.CloseStudioDialog();
+            _page.Cropper.WaitForSelectionVisible();
+            decimal widthWithResponsiveOff = _page.GetSelectionWidth();
+
+            using (_page.WithViewport(480, 850))
+            {
+                decimal widthAfterShrinkWithResponsiveOff = _page.GetSelectionWidth();
+                Assert.True(
+                    Math.Abs(widthAfterShrinkWithResponsiveOff - widthWithResponsiveOff) <= 1m,
+                    "Selection width must remain unchanged on resize when Options.Responsive is false.");
+            }
+
+            _page.OpenStudioDialogFromMenu("menu-window", "menu-open-canvas-dialog");
+            _page.Settings.ClickSwitch("dialog-canvas-responsive");
+            _page.CloseStudioDialog();
+            _page.Cropper.WaitForSelectionVisible();
+            decimal widthAfterResponsiveReEnabled = _page.GetSelectionWidth();
+
+            using (_page.WithViewport(480, 850))
+            {
+                _page.WaitForSelectionWidthLessThan(widthAfterResponsiveReEnabled);
+            }
+
+            // act & assert 4: dragging <cropper-handle action="move"> inside <cropper-selection> in default DragMode.Crop
+            // must keep action="move" (moving the selection instead of replacing it with action="select")
+            Assert.True(_page.IsSelectionMoveHandlePreservedInCropMode(), "Dragging cropper-selection move handle in default DragMode.Crop must not be rewritten to action='select'.");
+            _page.AssertNoBlazorError();
+        });
+    }
 }

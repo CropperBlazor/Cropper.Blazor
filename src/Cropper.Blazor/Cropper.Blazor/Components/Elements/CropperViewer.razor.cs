@@ -1,6 +1,6 @@
 using System;
-using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Cropper.Blazor.Services;
@@ -16,8 +16,8 @@ namespace Cropper.Blazor.Components
     {
         private CropperState? SubscribedCropperState;
         private Guid? InitializedCropperComponentId;
-        private int InitializedCropperStateVersion = -1;
-        private int InitializedActiveSelectionVersion = -1;
+        private int InitializedCropperStateVersion = CropperInteropDefaults.UninitializedVersion;
+        private int InitializedActiveSelectionVersion = CropperInteropDefaults.UninitializedVersion;
         private int? InitializedSelectionIndex;
         private CropperViewerResize? InitializedResize;
         private bool? InitializedSlottable;
@@ -29,7 +29,6 @@ namespace Cropper.Blazor.Components
         private bool HasSyncedStandaloneViewer;
         private string? SyncedStandaloneSelection;
         private CropperViewerResize? SyncedStandaloneResize;
-        private int DisposedState;
 
         /// <summary>
         /// Provides shared synchronization state between the cropper component and this viewer.
@@ -87,7 +86,7 @@ namespace Cropper.Blazor.Components
                 }
 
                 InitializedCropperComponentId = null;
-                InitializedCropperStateVersion = -1;
+                InitializedCropperStateVersion = CropperInteropDefaults.UninitializedVersion;
             }
         }
 
@@ -134,13 +133,19 @@ namespace Cropper.Blazor.Components
         /// <inheritdoc />
         public override async ValueTask DisposeAsync()
         {
-            if (Interlocked.Exchange(ref DisposedState, 1) == 0)
+            if (SubscribedCropperState is not null)
             {
-                if (SubscribedCropperState is not null)
-                {
-                    SubscribedCropperState.CropperInitialized -= OnCropperInitializedAsync;
-                    SubscribedCropperState = null;
-                }
+                SubscribedCropperState.CropperInitialized -= OnCropperInitializedAsync;
+                SubscribedCropperState = null;
+            }
+
+            ICropperJsInterop? cropperJsInterop = CropperJsInterop;
+
+            if (IsElementRendered && cropperJsInterop is not null)
+            {
+                IsElementRendered = false;
+                await SafeJsInterop.TryIgnoreDisconnectAsync(
+                    () => cropperJsInterop.UnobserveViewerResizeAsync(ElementReference));
             }
 
             await base.DisposeAsync();
@@ -195,7 +200,7 @@ namespace Cropper.Blazor.Components
         {
             ICropperJsInterop? cropperJsInterop = CropperJsInterop;
 
-            if (Volatile.Read(ref DisposedState) != 0
+            if (IsDisposed
                 || !IsElementRendered
                 || cropperJsInterop is null
                 || CropperState is null

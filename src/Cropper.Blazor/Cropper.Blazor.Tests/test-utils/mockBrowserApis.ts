@@ -89,6 +89,51 @@ export function stubAnimationFrame(): AnimationFrameStubHandle {
   };
 }
 
+export interface ResizeObserverStubHandle {
+  readonly callbacks: ResizeObserverCallback[];
+  readonly observe: Mock<(target: Element, options?: ResizeObserverOptions) => void>;
+  readonly unobserve: Mock<(target: Element) => void>;
+  readonly disconnect: Mock<() => void>;
+  triggerAll(entries?: ResizeObserverEntry[]): void;
+  restore(): void;
+}
+
+export function stubResizeObserver(): ResizeObserverStubHandle {
+  const previousResizeObserver = globalThis.ResizeObserver;
+  const callbacks: ResizeObserverCallback[] = [];
+  const observe = vi.fn((_target: Element, _options?: ResizeObserverOptions) => undefined);
+  const unobserve = vi.fn((_target: Element) => undefined);
+  const disconnect = vi.fn(() => undefined);
+
+  class MockResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      callbacks.push(callback);
+    }
+    observe = observe;
+    unobserve = unobserve;
+    disconnect = disconnect;
+  }
+
+  (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver =
+    MockResizeObserver as unknown as typeof ResizeObserver;
+
+  return {
+    callbacks,
+    observe,
+    unobserve,
+    disconnect,
+    triggerAll(entries: ResizeObserverEntry[] = []) {
+      for (const callback of [...callbacks]) {
+        callback(entries, {} as ResizeObserver);
+      }
+    },
+    restore() {
+      (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver =
+        previousResizeObserver;
+    },
+  };
+}
+
 export interface MockCanvasOptions {
   blob?: Blob | null;
   throwOnToBlob?: unknown;

@@ -5,6 +5,7 @@ import {
   DEFAULT_FILE_INDEX,
   IMAGE_RECEIVER_METHODS,
   INTEROP_ERROR_MESSAGES,
+  JS_TYPES,
   isBlobUrl,
   scheduleMacrotask,
 } from "../constants/cropperInteropConstants";
@@ -18,10 +19,12 @@ export namespace CropperBlazor.Helpers {
     async getImageUsingStreaming(
       imageStream: DotNetTypes.Global.DotNetStreamReference,
     ): Promise<string> {
-      if (typeof imageStream.stream === "function") {
-        const readableStream: ReadableStream<Uint8Array> = await imageStream.stream();
+      if (typeof imageStream.stream === JS_TYPES.FUNCTION) {
+        const readableStream: ReadableStream<Uint8Array> = await (
+          imageStream as Required<DotNetTypes.Global.DotNetStreamReference>
+        ).stream();
 
-        if (typeof Response === "function") {
+        if (typeof Response === JS_TYPES.FUNCTION) {
           const blob: Blob = await new Response(readableStream).blob();
 
           return URL.createObjectURL(blob);

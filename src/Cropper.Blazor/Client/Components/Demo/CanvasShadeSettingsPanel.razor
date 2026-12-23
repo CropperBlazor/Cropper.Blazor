@@ -12,6 +12,7 @@
         <MudDivider />
     }
     <MudSwitch T="bool" Label="Background grid" Value="@(Options.Background ?? true)" ValueChanged="OnBackgroundChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-background", "background")" />
+    <MudSwitch T="bool" Label="Responsive (auto-resize)" Value="@(Options.Responsive ?? true)" ValueChanged="OnResponsiveChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-responsive", "responsive")" />
     <MudSwitch T="bool" Label="Shade overlay (modal)" Value="@(Options.Modal ?? true)" ValueChanged="OnModalChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-modal", "modal")" />
     <MudSwitch T="bool" Label="Disabled" Value="@(Options.Disabled ?? false)" ValueChanged="OnDisabledChanged" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("canvas-disabled", "disabled")" />
     <MudSlider T="decimal" Value="ShadeThemeAlpha" ValueChanged="OnShadeThemeAlphaChanged" Min="0" Max="1" Step="0.05m" Color="Color.Primary" Size="Size.Small" data-testid="@TestId("shade-theme-alpha")">
@@ -44,6 +45,7 @@
     [Parameter] public EventCallback OnDisabledPreset { get; set; }
 
     [Parameter] public EventCallback<bool> OnBackgroundChanged { get; set; }
+    [Parameter] public EventCallback<bool> OnResponsiveChanged { get; set; }
     [Parameter] public EventCallback<bool> OnModalChanged { get; set; }
     [Parameter] public EventCallback<bool> OnDisabledChanged { get; set; }
     [Parameter] public EventCallback<decimal> OnShadeThemeAlphaChanged { get; set; }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Events;
 using Cropper.Blazor.Events.CropEndEvent;
 using Cropper.Blazor.Events.CropEvent;
@@ -99,15 +100,10 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{CropEvent}"/> containing data of the underlying
         /// JavaScript <c>crop</c> event.
         /// </param>
-        [JSInvokable("CropperIsCroped")]
+        [JSInvokable(CropperComponentInvokableMethods.CropperIsCroped)]
         public void CropperIsCroped(JSEventData<CropEvent> jSEventData)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
-            {
-                return;
-            }
-
-            OnCropEvent?.Invoke(jSEventData);
+            InvokeIfNotDisposed(OnCropEvent, jSEventData);
         }
 
         /// <summary>
@@ -117,15 +113,10 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{CropEndEvent}"/> containing data of the underlying
         /// JavaScript <c>cropend</c> event.
         /// </param>
-        [JSInvokable("CropperIsEnded")]
+        [JSInvokable(CropperComponentInvokableMethods.CropperIsEnded)]
         public void CropperIsEnded(JSEventData<CropEndEvent> jSEventData)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
-            {
-                return;
-            }
-
-            OnCropEndEvent?.Invoke(jSEventData);
+            InvokeIfNotDisposed(OnCropEndEvent, jSEventData);
         }
 
         /// <summary>
@@ -135,15 +126,10 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{CropMoveEvent}"/> containing data of the underlying
         /// JavaScript <c>cropmove</c> event.
         /// </param>
-        [JSInvokable("CropperIsMoved")]
+        [JSInvokable(CropperComponentInvokableMethods.CropperIsMoved)]
         public void CropperIsMoved(JSEventData<CropMoveEvent> jSEventData)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
-            {
-                return;
-            }
-
-            OnCropMoveEvent?.Invoke(jSEventData);
+            InvokeIfNotDisposed(OnCropMoveEvent, jSEventData);
         }
 
         /// <summary>
@@ -153,15 +139,10 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{CropStartEvent}"/> containing data of the underlying
         /// JavaScript <c>cropstart</c> event.
         /// </param>
-        [JSInvokable("CropperIsStarted")]
+        [JSInvokable(CropperComponentInvokableMethods.CropperIsStarted)]
         public void CropperIsStarted(JSEventData<CropStartEvent> jSEventData)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
-            {
-                return;
-            }
-
-            OnCropStartEvent?.Invoke(jSEventData);
+            InvokeIfNotDisposed(OnCropStartEvent, jSEventData);
         }
 
         /// <summary>
@@ -171,15 +152,10 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{ZoomEvent}"/> containing data of the underlying
         /// JavaScript <c>zoom</c> event.
         /// </param>
-        [JSInvokable("CropperIsZoomed")]
+        [JSInvokable(CropperComponentInvokableMethods.CropperIsZoomed)]
         public void CropperIsZoomed(JSEventData<ZoomEvent> jSEventData)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
-            {
-                return;
-            }
-
-            OnZoomEvent?.Invoke(jSEventData);
+            InvokeIfNotDisposed(OnZoomEvent, jSEventData);
         }
 
         /// <summary>
@@ -189,15 +165,20 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{CropReadyEvent}"/> containing the data of the
         /// underlying JavaScript <c>ready</c> event.
         /// </param>
-        [JSInvokable]
+        [JSInvokable(CropperComponentInvokableMethods.IsReady)]
         public void IsReady(JSEventData<CropReadyEvent> jSEventData)
         {
-            if (Volatile.Read(ref DisposedState) != 0)
+            InvokeIfNotDisposed(OnReadyEvent, jSEventData);
+        }
+
+        private void InvokeIfNotDisposed<TEvent>(Action<JSEventData<TEvent>>? handler, JSEventData<TEvent> eventData)
+        {
+            if (Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
             {
                 return;
             }
 
-            OnReadyEvent?.Invoke(jSEventData);
+            handler?.Invoke(eventData);
         }
     }
 }

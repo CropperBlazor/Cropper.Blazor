@@ -3,6 +3,7 @@ using Bunit;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Services;
 using Cropper.Blazor.Testing;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -25,6 +26,8 @@ namespace Cropper.Blazor.UnitTests.Components
                 ? _testContext.GetIRenderedComponent<CropperComponent>()
                 : _testContext.GetIRenderedComponent(configure);
         }
+
+        protected static ElementReference CreateElementRef() => new(Guid.NewGuid().ToString());
 
         protected static Guid GetCropperId(IRenderedComponent<CropperComponent> cropperComponent)
         {

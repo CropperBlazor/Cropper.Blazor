@@ -1014,7 +1014,7 @@ describe("cropperJsInterop coverage", () => {
       );
 
       const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
-      cropper.initCropper("bad", {} as any, {} as any);
+      expect(() => cropper.initCropper("bad", {} as any, {} as any)).toThrow(TypeError);
       expect(consoleError).toHaveBeenCalled();
       consoleError.mockRestore();
 
@@ -1036,6 +1036,35 @@ describe("cropperJsInterop coverage", () => {
       // Cover remaining branch paths across Data, Selection, and Viewer commands
       cropper.initCropper("cov-branches", createAttachedImageElement(), {} as any);
       const covInstance = latestInstance();
+      // Cover getCanvas with min/max bounds and omitted width/height, setAspectRatio(0) -> NaN, and rotated getData/getImageData
+      const canvasReceiver = {
+        invokeMethodAsync: vi.fn().mockResolvedValue(undefined),
+      } as any;
+      cropper.getCanvasInBackground("cov-branches", { minWidth: 100, maxWidth: 250 }, canvasReceiver);
+      cropper.getCanvasInBackground("cov-branches", { maxHeight: 150 }, canvasReceiver);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      vi.spyOn(covInstance.canvas, "getBoundingClientRect").mockReturnValueOnce({
+        left: 0,
+        top: 0,
+        width: 0,
+        height: 0,
+        right: 0,
+        bottom: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect);
+      cropper.getCanvasInBackground("cov-branches", { minHeight: 50 }, canvasReceiver);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      cropper.setAspectRatio("cov-branches", 0);
+      expect(Number.isNaN(covInstance.selection.aspectRatio)).toBe(true);
+
+      covInstance.image.$getTransform.mockReturnValueOnce([0, 1, -1, 0, 10, 20]);
+      const rotatedData = cropper.getData("cov-branches");
+      expect(rotatedData.scaleX).toBe(1);
+      expect(rotatedData.scaleY).toBe(1);
+
       cropper.setCropBoxData("cov-branches", { width: 0, height: 0 });
       cropper.setData("cov-branches", { width: 0, height: 0 });
       cropper.changeSelection("cov-branches", 0, 0, 0, 0);

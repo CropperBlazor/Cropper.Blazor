@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CropperViewerInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperViewerInteropCommands";
+import { stubResizeObserver } from "../test-utils/mockBrowserApis";
 import {
   createMockCropperSelection,
   type MockCropperViewer,
@@ -408,5 +409,114 @@ describe("cropper viewer interop behavior", () => {
     expect(nestedRenderSpy).toHaveBeenCalledTimes(2);
 
     targetSelection.remove();
+  });
+
+  it("re-renders cropper-viewer on ResizeObserver changes and disconnects when detached or replaced", () => {
+    const resizeObserver = stubResizeObserver();
+
+    try {
+      const targetSelection = createSelection("viewer-resize-sel");
+      document.body.appendChild(targetSelection);
+
+      const viewer = document.createElement("cropper-viewer") as MockCropperViewer;
+      viewer.setAttribute("selection", "#viewer-resize-sel");
+      document.body.appendChild(viewer);
+
+      const renderSpy = vi.fn();
+      (viewer as unknown as { $selection: unknown; $sourceImage: unknown; $render: typeof renderSpy }).$selection =
+        targetSelection;
+      (viewer as unknown as { $sourceImage: unknown }).$sourceImage =
+        document.createElement("cropper-image");
+      (viewer as unknown as { $render: typeof renderSpy }).$render = renderSpy;
+
+      let width = 200;
+      let height = 100;
+      Object.defineProperty(viewer, "clientWidth", { configurable: true, get: () => width });
+      Object.defineProperty(viewer, "clientHeight", { configurable: true, get: () => height });
+
+      const commands = new CropperViewerInteropCommands(() => undefined, new WeakMap());
+      expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+      expect(resizeObserver.observe).toHaveBeenCalledWith(viewer);
+
+      // Re-syncing an already observed viewer does not attach a duplicate observer
+      expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+      expect(resizeObserver.observe).toHaveBeenCalledTimes(1);
+
+      const triggerResize = resizeObserver.callbacks[0]!;
+      renderSpy.mockClear();
+
+      // Default resize="vertical": width change triggers render, height-only change does not
+      width = 240;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(1);
+
+      height = 140;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(1);
+
+      // resize="horizontal": height change triggers render, width-only change does not
+      viewer.setAttribute("resize", "horizontal");
+      width = 250;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(1);
+
+      height = 180;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(2);
+
+      // resize="none": width or height change triggers render, no change skipped
+      viewer.setAttribute("resize", "none");
+      width = 260;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(3);
+
+      height = 200;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(4);
+
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(4);
+
+      // resize="both": observer skips render to avoid feedback loops
+      viewer.setAttribute("resize", "both");
+      width = 300;
+      height = 220;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(4);
+
+      // Missing $selection skips render safely
+      viewer.setAttribute("resize", "vertical");
+      (viewer as unknown as { $selection: unknown }).$selection = undefined;
+      width = 320;
+      triggerResize([], {} as ResizeObserver);
+      expect(renderSpy).toHaveBeenCalledTimes(4);
+
+      // Disconnected viewer disconnects observer
+      viewer.remove();
+      triggerResize([], {} as ResizeObserver);
+      expect(resizeObserver.disconnect).toHaveBeenCalledTimes(1);
+
+      // Removing selection on an observed viewer disconnects its observer immediately
+      document.body.appendChild(viewer);
+      expect(commands.syncStandaloneViewer(viewer)).toBe(true);
+      targetSelection.remove();
+      expect(commands.syncStandaloneViewer(viewer)).toBe(false);
+      expect(resizeObserver.disconnect).toHaveBeenCalledTimes(2);
+
+      // unobserveViewerResize safely handles null, direct viewer, and host container with mounted viewer
+      commands.unobserveViewerResize(null);
+      commands.unobserveViewerResize(viewer);
+      const host = document.createElement("div");
+      const mountedViewer = document.createElement("cropper-viewer") as MockCropperViewer;
+      const viewersMap = new WeakMap<HTMLElement, any>();
+      viewersMap.set(host, mountedViewer);
+      const hostCommands = new CropperViewerInteropCommands(() => undefined, viewersMap);
+      hostCommands.unobserveViewerResize(host);
+      expect(viewersMap.has(host)).toBe(false);
+
+      viewer.remove();
+    } finally {
+      resizeObserver.restore();
+    }
   });
 });

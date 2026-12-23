@@ -3,21 +3,49 @@ using System;
 using System.Collections.Frozen;
 #endif
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Events;
 
 namespace Cropper.Blazor.Converters
 {
     internal sealed class ActionEventJsonConverter : JsonConverter<ActionEvent>
     {
+        private const string SelectAction = "select";
+        private const string CropAction = "crop";
+        private const string MoveAction = "move";
+        private const string ScaleAction = "scale";
+        private const string ZoomAction = "zoom";
+        private const string EastResizeAction = "e-resize";
+        private const string EastAction = "e";
+        private const string SouthResizeAction = "s-resize";
+        private const string SouthAction = "s";
+        private const string WestResizeAction = "w-resize";
+        private const string WestAction = "w";
+        private const string NorthResizeAction = "n-resize";
+        private const string NorthAction = "n";
+        private const string NorthEastResizeAction = "ne-resize";
+        private const string NorthEastAction = "ne";
+        private const string NorthWestResizeAction = "nw-resize";
+        private const string NorthWestAction = "nw";
+        private const string SouthEastResizeAction = "se-resize";
+        private const string SouthEastAction = "se";
+        private const string SouthWestResizeAction = "sw-resize";
+        private const string SouthWestAction = "sw";
+        private const string TransformAction = "transform";
+        private const string AllAction = "all";
+        private const string NoneAction = "none";
+
         private static readonly IReadOnlyDictionary<string, ActionEvent> ActionEventsByName = CreateActionEventsByName();
 
         public override ActionEvent Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String)
             {
-                throw new JsonException($"Unable to convert token type {reader.TokenType} to {nameof(ActionEvent)}.");
+                throw new JsonException(
+                    string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.UnableToConvertTokenType, reader.TokenType, nameof(ActionEvent)));
             }
 
             string? value = reader.GetString();
@@ -37,27 +65,28 @@ namespace Cropper.Blazor.Converters
                 return parsedActionEvent;
             }
 
-            throw new JsonException($"Unable to convert value '{value}' to {nameof(ActionEvent)}.");
+            throw new JsonException(
+                string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.UnableToConvertValue, value, nameof(ActionEvent)));
         }
 
         public override void Write(Utf8JsonWriter writer, ActionEvent value, JsonSerializerOptions options)
         {
             string action = value switch
             {
-                ActionEvent.Crop => "select",
-                ActionEvent.Move => "move",
-                ActionEvent.Zoom => "scale",
-                ActionEvent.E => "e-resize",
-                ActionEvent.S => "s-resize",
-                ActionEvent.W => "w-resize",
-                ActionEvent.N => "n-resize",
-                ActionEvent.Ne => "ne-resize",
-                ActionEvent.Nw => "nw-resize",
-                ActionEvent.Se => "se-resize",
-                ActionEvent.Sw => "sw-resize",
-                ActionEvent.All => "transform",
-                ActionEvent.None => "none",
-                _ => "none",
+                ActionEvent.Crop => SelectAction,
+                ActionEvent.Move => MoveAction,
+                ActionEvent.Zoom => ScaleAction,
+                ActionEvent.E => EastResizeAction,
+                ActionEvent.S => SouthResizeAction,
+                ActionEvent.W => WestResizeAction,
+                ActionEvent.N => NorthResizeAction,
+                ActionEvent.Ne => NorthEastResizeAction,
+                ActionEvent.Nw => NorthWestResizeAction,
+                ActionEvent.Se => SouthEastResizeAction,
+                ActionEvent.Sw => SouthWestResizeAction,
+                ActionEvent.All => TransformAction,
+                ActionEvent.None => NoneAction,
+                _ => NoneAction,
             };
 
             writer.WriteStringValue(action);
@@ -67,30 +96,30 @@ namespace Cropper.Blazor.Converters
         {
             Dictionary<string, ActionEvent> map = new(StringComparer.Ordinal)
             {
-                ["select"] = ActionEvent.Crop,
-                ["crop"] = ActionEvent.Crop,
-                ["move"] = ActionEvent.Move,
-                ["scale"] = ActionEvent.Zoom,
-                ["zoom"] = ActionEvent.Zoom,
-                ["e-resize"] = ActionEvent.E,
-                ["e"] = ActionEvent.E,
-                ["s-resize"] = ActionEvent.S,
-                ["s"] = ActionEvent.S,
-                ["w-resize"] = ActionEvent.W,
-                ["w"] = ActionEvent.W,
-                ["n-resize"] = ActionEvent.N,
-                ["n"] = ActionEvent.N,
-                ["ne-resize"] = ActionEvent.Ne,
-                ["ne"] = ActionEvent.Ne,
-                ["nw-resize"] = ActionEvent.Nw,
-                ["nw"] = ActionEvent.Nw,
-                ["se-resize"] = ActionEvent.Se,
-                ["se"] = ActionEvent.Se,
-                ["sw-resize"] = ActionEvent.Sw,
-                ["sw"] = ActionEvent.Sw,
-                ["transform"] = ActionEvent.All,
-                ["all"] = ActionEvent.All,
-                ["none"] = ActionEvent.None,
+                [SelectAction] = ActionEvent.Crop,
+                [CropAction] = ActionEvent.Crop,
+                [MoveAction] = ActionEvent.Move,
+                [ScaleAction] = ActionEvent.Zoom,
+                [ZoomAction] = ActionEvent.Zoom,
+                [EastResizeAction] = ActionEvent.E,
+                [EastAction] = ActionEvent.E,
+                [SouthResizeAction] = ActionEvent.S,
+                [SouthAction] = ActionEvent.S,
+                [WestResizeAction] = ActionEvent.W,
+                [WestAction] = ActionEvent.W,
+                [NorthResizeAction] = ActionEvent.N,
+                [NorthAction] = ActionEvent.N,
+                [NorthEastResizeAction] = ActionEvent.Ne,
+                [NorthEastAction] = ActionEvent.Ne,
+                [NorthWestResizeAction] = ActionEvent.Nw,
+                [NorthWestAction] = ActionEvent.Nw,
+                [SouthEastResizeAction] = ActionEvent.Se,
+                [SouthEastAction] = ActionEvent.Se,
+                [SouthWestResizeAction] = ActionEvent.Sw,
+                [SouthWestAction] = ActionEvent.Sw,
+                [TransformAction] = ActionEvent.All,
+                [AllAction] = ActionEvent.All,
+                [NoneAction] = ActionEvent.None,
             };
 
 #if NET8_0_OR_GREATER

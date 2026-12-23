@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Extensions;
 
 namespace Cropper.Blazor.Models
@@ -28,14 +29,14 @@ namespace Cropper.Blazor.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("minWidth")]
-        public decimal? MinWidth { get; set; } = 0;
+        public decimal? MinWidth { get; set; } = CropperInteropDefaults.DefaultMinDimension;
 
         /// <summary>
         /// The minimum destination height of the output canvas, the default value is 0.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("minHeight")]
-        public decimal? MinHeight { get; set; } = 0;
+        public decimal? MinHeight { get; set; } = CropperInteropDefaults.DefaultMinDimension;
 
         /// <summary>
         /// The maximum destination width of the output canvas, the default value is null (Infinity).
@@ -56,7 +57,7 @@ namespace Cropper.Blazor.Models
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("fillColor")]
-        public string? FillColor { get; set; } = "transparent";
+        public string? FillColor { get; set; } = CropperInteropDefaults.DefaultFillColor;
 
         /// <summary>
         /// Set to change if images are smoothed (true, default) or not (false).

@@ -234,8 +234,8 @@
 }
 
 .studio-page-root .img-container > cropper-canvas,
-.studio-page-root .img-container > cropper-image,
-.studio-page-root .img-container > cropper-selection {
+.studio-page-root .img-container cropper-image,
+.studio-page-root .img-container cropper-selection {
     display: block;
 }
 
@@ -391,7 +391,7 @@
 }
 
 /* Multi-Selection & Custom Shapes (Cropper.js v2 Shadow DOM-safe selectors) */
-.studio-page-root .img-container > cropper-selection[data-cropper-face] {
+.studio-page-root .img-container cropper-selection[data-cropper-face] {
     background-color: var(--cropper-advanced-selection-background);
     border: var(--cropper-advanced-selection-line-width) solid var(--cropper-advanced-selection-color);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--cropper-advanced-selection-color), transparent 55%);
@@ -402,7 +402,7 @@
     visibility: visible;
 }
 
-.studio-page-root .img-container > cropper-selection[data-cropper-face]:not([active]) {
+.studio-page-root .img-container cropper-selection[data-cropper-face]:not([active]) {
     background-color: color-mix(in srgb, var(--cropper-advanced-selection-background), transparent 15%);
     border-style: dashed;
     filter: saturate(1.15) contrast(1.05);
@@ -410,15 +410,15 @@
     visibility: visible;
 }
 
-.studio-page-root .img-container > cropper-selection[data-cropper-face="circle"] {
+.studio-page-root .img-container cropper-selection[data-cropper-face="circle"] {
     border-radius: 50%;
 }
 
-.studio-page-root .img-container > cropper-selection[data-cropper-face="pentagon"] {
+.studio-page-root .img-container cropper-selection[data-cropper-face="pentagon"] {
     clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
 }
 
-.studio-page-root .img-container > cropper-selection[data-cropper-face="arrow"] {
+.studio-page-root .img-container cropper-selection[data-cropper-face="arrow"] {
     clip-path: polygon(40% 0%, 40% 40%, 100% 40%, 100% 60%, 40% 60%, 40% 100%, 0% 50%);
 }
 
@@ -438,7 +438,7 @@
         transition: none;
     }
 
-    .studio-page-root .img-container > cropper-selection[data-cropper-face] {
+    .studio-page-root .img-container cropper-selection[data-cropper-face] {
         animation: none;
     }
 }

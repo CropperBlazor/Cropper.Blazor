@@ -122,6 +122,55 @@ internal sealed class DemoPage : BasePageObject
         return Fixture.ExecuteScript<string>("return document.body?.innerText ?? '';");
     }
 
+    public decimal GetSelectionWidth()
+    {
+        return Convert.ToDecimal(
+            Fixture.ExecuteScript<object>("return Number(document.querySelector('cropper-selection')?.width ?? 0);"));
+    }
+
+    public void WaitForSelectionWidthLessThan(decimal maxWidth)
+    {
+        Fixture.Wait.Until(_ =>
+        {
+            decimal currentWidth = GetSelectionWidth();
+            return currentWidth > 0m && currentWidth < maxWidth;
+        });
+    }
+
+    public void WaitForSelectionWidthGreaterThan(decimal minWidth)
+    {
+        Fixture.Wait.Until(_ => GetSelectionWidth() > minWidth);
+    }
+
+    public bool IsSelectionInsideCanvasBounds()
+    {
+        return Fixture.ExecuteScript<bool>(@"
+            const canvas = document.querySelector('cropper-canvas');
+            const sel = document.querySelector('cropper-selection');
+            if (!canvas || !sel) return false;
+            return sel.x >= -1 && sel.y >= -1
+                && (sel.x + sel.width) <= (canvas.clientWidth + 1)
+                && (sel.y + sel.height) <= (canvas.clientHeight + 1);
+        ");
+    }
+
+    public bool IsSelectionMoveHandlePreservedInCropMode()
+    {
+        return Fixture.ExecuteScript<bool>(@"
+            const canvas = document.querySelector('cropper-canvas');
+            const handle = document.querySelector('cropper-selection > cropper-handle[action=""move""]');
+            if (!canvas || !handle) return false;
+            const detail = {
+                action: 'move',
+                relatedEvent: new PointerEvent('pointerdown', { bubbles: true, cancelable: true })
+            };
+            Object.defineProperty(detail.relatedEvent, 'target', { value: handle });
+            const ev = new CustomEvent('action', { bubbles: true, cancelable: true, detail });
+            canvas.dispatchEvent(ev);
+            return detail.action === 'move';
+        ");
+    }
+
     public void UploadImageToInputAndWaitForBlobSrc(string inputElementId, string filePath, string? previousSrc = null, int timeoutSeconds = 15)
     {
         IWebElement input = Fixture.Driver.FindElement(By.Id(inputElementId));

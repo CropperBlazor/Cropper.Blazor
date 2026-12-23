@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
 using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
 using Cropper.Blazor.Testing;
 using FluentAssertions;
@@ -210,7 +211,7 @@ namespace Cropper.Blazor.UnitTests.Components
             IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
             CropperComponent instance = cropperComponent.Instance;
             Guid cropperId = GetCropperId(cropperComponent);
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             Mock<IJSObjectReference> mockCanvasRef = new();
             byte[] expectedBytes = { 137, 80, 78, 71 };
 
@@ -219,8 +220,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     cropperId,
                     It.IsAny<GetCroppedCanvasOptions>(),
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     null))
                 .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
@@ -232,8 +233,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     cropperId,
                     It.IsAny<GetCroppedCanvasOptions>(),
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     null))
                 .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
@@ -246,8 +247,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     1,
                     It.IsAny<GetCroppedCanvasOptions>(),
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     null))
                 .Returns<Guid, int, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
@@ -268,8 +269,8 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Setup(c => c.GetCanvasObjectUrlInBackgroundAsync(
                     mockCanvasRef.Object,
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     It.IsAny<CancellationToken>(),
                     null))
                 .Returns<IJSObjectReference, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
@@ -281,8 +282,8 @@ namespace Cropper.Blazor.UnitTests.Components
                     cropperId,
                     It.IsAny<GetCroppedCanvasOptions>(),
                     It.IsAny<DotNetObjectReference<ImageReceiver>>(),
-                    "image/png",
-                    1f,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
                     null,
                     It.IsAny<CancellationToken>()))
                 .Returns<Guid, GetCroppedCanvasOptions, DotNetObjectReference<ImageReceiver>, string, float, int?, CancellationToken>(
@@ -459,7 +460,7 @@ namespace Cropper.Blazor.UnitTests.Components
             IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
             CropperComponent instance = cropperComponent.Instance;
             Guid cropperId = GetCropperId(cropperComponent);
-            ElementReference inputElement = new(Guid.NewGuid().ToString());
+            ElementReference inputElement = CreateElementRef();
             using MemoryStream stream = new(new byte[] { 1, 2, 3 });
 
             _mockCropperJsInterop

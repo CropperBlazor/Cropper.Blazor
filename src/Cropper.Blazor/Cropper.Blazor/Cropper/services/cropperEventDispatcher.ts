@@ -6,6 +6,7 @@ import type { CropperId, CropperInstanceParts } from "../cropperJsInterop.types"
 import {
   CROPPER_EVENT_METHODS,
   CROPPER_LEGACY_EVENTS,
+  JS_TYPES,
   ZOOM_RATIO_EPSILON,
 } from "../constants/cropperInteropConstants";
 import {
@@ -27,17 +28,14 @@ interface PendingDispatchArgs {
   correlationId: string | undefined;
 }
 
-interface CropDispatchState {
+interface ThrottledDispatchState {
   framePending: boolean;
   rafId: number | null;
-  lastSignature: string | null;
   pendingArgs: PendingDispatchArgs | null;
 }
 
-interface MoveDispatchState {
-  framePending: boolean;
-  rafId: number | null;
-  pendingArgs: PendingDispatchArgs | null;
+interface CropDispatchState extends ThrottledDispatchState {
+  lastSignature: string | null;
 }
 
 export interface CropperEventDispatcherDeps {
@@ -62,7 +60,7 @@ export interface CropperEventDispatcherDeps {
 
 export class CropperEventDispatcher {
   private readonly cropDispatchState = new Map<CropperId, CropDispatchState>();
-  private readonly moveDispatchState = new Map<CropperId, MoveDispatchState>();
+  private readonly moveDispatchState = new Map<CropperId, ThrottledDispatchState>();
 
   constructor(private readonly deps: CropperEventDispatcherDeps) {}
 
@@ -84,50 +82,19 @@ export class CropperEventDispatcher {
     id: string | undefined,
     correlationId: string | undefined = id,
   ): void {
-    if (!id || typeof requestAnimationFrame !== "function") {
-      safeInvokeDotNetAsync(
-        imageObject,
-        CROPPER_EVENT_METHODS.MOVE,
-        getJSEventData(e, correlationId),
-      );
-      return;
-    }
-
-    let state = this.moveDispatchState.get(id);
-
-    if (!state) {
-      state = {
-        framePending: false,
-        rafId: null,
-        pendingArgs: null,
-      };
-      this.moveDispatchState.set(id, state);
-    }
-
-    if (!state.framePending) {
-      state.framePending = true;
-      safeInvokeDotNetAsync(
-        imageObject,
-        CROPPER_EVENT_METHODS.MOVE,
-        getJSEventData(e, correlationId),
-      );
-      state.rafId = requestAnimationFrame(() => {
-        state.framePending = false;
-        state.rafId = null;
-        const pending = state.pendingArgs;
-        state.pendingArgs = null;
-
-        if (pending && this.deps.hasInstance(id)) {
-          safeInvokeDotNetAsync(
-            pending.imageObject,
-            CROPPER_EVENT_METHODS.MOVE,
-            getJSEventData(pending.event, pending.correlationId),
-          );
-        }
-      });
-    } else {
-      state.pendingArgs = { imageObject, event: e, correlationId };
-    }
+    this.dispatchThrottled(
+      this.moveDispatchState,
+      () => ({ framePending: false, rafId: null, pendingArgs: null }),
+      { imageObject, event: e, correlationId },
+      id,
+      (args) => {
+        safeInvokeDotNetAsync(
+          args.imageObject,
+          CROPPER_EVENT_METHODS.MOVE,
+          getJSEventData(args.event, args.correlationId),
+        );
+      },
+    );
   }
 
   onCropEnd(imageObject: CropperComponentRef, e: Event, id: string | undefined): void {
@@ -140,27 +107,44 @@ export class CropperEventDispatcher {
     id: string | undefined,
     correlationId: string | undefined = id,
   ): void {
-    if (!id || typeof requestAnimationFrame !== "function") {
-      this.dispatchCropNow(imageObject, e, id, undefined, correlationId);
+    this.dispatchThrottled(
+      this.cropDispatchState,
+      () => ({ framePending: false, rafId: null, lastSignature: null, pendingArgs: null }),
+      { imageObject, event: e, correlationId },
+      id,
+      (args, state) => {
+        this.dispatchCropNow(args.imageObject, args.event, id, state, args.correlationId);
+      },
+      (state) => {
+        state.lastSignature = null;
+      },
+    );
+  }
+
+  private dispatchThrottled<TState extends ThrottledDispatchState>(
+    stateMap: Map<CropperId, TState>,
+    createState: () => TState,
+    args: PendingDispatchArgs,
+    id: string | undefined,
+    dispatchNow: (dispatchArgs: PendingDispatchArgs, state?: TState) => void,
+    resetFrameState?: (state: TState) => void,
+  ): void {
+    if (!id || typeof requestAnimationFrame !== JS_TYPES.FUNCTION) {
+      dispatchNow(args);
       return;
     }
 
-    let state = this.cropDispatchState.get(id);
+    let state = stateMap.get(id);
 
     if (!state) {
-      state = {
-        framePending: false,
-        rafId: null,
-        lastSignature: null,
-        pendingArgs: null,
-      };
-      this.cropDispatchState.set(id, state);
+      state = createState();
+      stateMap.set(id, state);
     }
 
     if (!state.framePending) {
       state.framePending = true;
-      state.lastSignature = null;
-      this.dispatchCropNow(imageObject, e, id, state, correlationId);
+      resetFrameState?.(state);
+      dispatchNow(args, state);
       state.rafId = requestAnimationFrame(() => {
         state.framePending = false;
         state.rafId = null;
@@ -168,19 +152,13 @@ export class CropperEventDispatcher {
         state.pendingArgs = null;
 
         if (pending && this.deps.hasInstance(id)) {
-          this.dispatchCropNow(
-            pending.imageObject,
-            pending.event,
-            id,
-            state,
-            pending.correlationId,
-          );
+          dispatchNow(pending, state);
         }
 
-        state.lastSignature = null;
+        resetFrameState?.(state);
       });
     } else {
-      state.pendingArgs = { imageObject, event: e, correlationId };
+      state.pendingArgs = args;
     }
   }
 
@@ -324,25 +302,22 @@ export class CropperEventDispatcher {
     }
   }
 
-  cancelPendingDispatches(id: CropperId): void {
-    const cropState = this.cropDispatchState.get(id);
-    if (
-      cropState?.rafId !== null &&
-      cropState?.rafId !== undefined &&
-      typeof cancelAnimationFrame === "function"
-    ) {
-      cancelAnimationFrame(cropState.rafId);
-    }
-    this.cropDispatchState.delete(id);
+  private cancelPendingMap(stateMap: Map<CropperId, ThrottledDispatchState>, id: CropperId): void {
+    const state = stateMap.get(id);
 
-    const moveState = this.moveDispatchState.get(id);
     if (
-      moveState?.rafId !== null &&
-      moveState?.rafId !== undefined &&
-      typeof cancelAnimationFrame === "function"
+      state?.rafId !== null &&
+      state?.rafId !== undefined &&
+      typeof cancelAnimationFrame === JS_TYPES.FUNCTION
     ) {
-      cancelAnimationFrame(moveState.rafId);
+      cancelAnimationFrame(state.rafId);
     }
-    this.moveDispatchState.delete(id);
+
+    stateMap.delete(id);
+  }
+
+  cancelPendingDispatches(id: CropperId): void {
+    this.cancelPendingMap(this.cropDispatchState, id);
+    this.cancelPendingMap(this.moveDispatchState, id);
   }
 }
