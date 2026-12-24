@@ -1,0 +1,136 @@
+---
+name: PR Optional - Examples E2E Tests
+
+concurrency:
+  group: pr-examples-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches-ignore:
+      - master
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  check-run:
+    permissions:
+      contents: read
+      actions: read
+    name: Check Examples E2E execution
+    uses: ./.github/workflows/pr-e2e-gate.yml
+    with:
+      workflow-file: pr-examples-e2e.yml
+      job-prefix: "Examples E2E ("
+      checkbox-label: "Run Examples E2E tests"
+
+  examples-e2e:
+    needs: check-run
+    permissions:
+      contents: read
+    name: Examples E2E (${{ matrix.suite }})
+    if: needs.check-run.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - suite: Examples-Net6-Net8-Mvc7
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net6_To_Net8
+            sdks: |
+              6.0.x
+              7.0.x
+              8.0.x
+              11.0.x
+            tfms: "net6.0 net7.0 net8.0"
+          - suite: Examples-Net9-Net11
+            filter: FullyQualifiedName~ExamplesDemoE2ETests_Net9_To_Net11
+            sdks: |
+              9.0.x
+              10.0.x
+              11.0.x
+            tfms: "net9.0 net10.0 net11.0"
+          - suite: SmartChunking-Net6-Net7
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7
+            sdks: |
+              6.0.x
+              7.0.x
+              11.0.x
+            tfms: "net6.0 net7.0"
+          - suite: SmartChunking-Net8-Net9
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9
+            sdks: |
+              8.0.x
+              9.0.x
+              11.0.x
+            tfms: "net8.0 net9.0"
+          - suite: SmartChunking-Net10-Net11
+            filter: FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11
+            sdks: |
+              10.0.x
+              11.0.x
+            tfms: "net10.0 net11.0"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDKs and NuGet cache
+        uses: ./.github/actions/setup-dotnet-cached
+        with:
+          dotnet-version: ${{ matrix.sdks }}
+          cache-prefix: nuget-examples-${{ matrix.suite }}
+          cache-key-files: '**/*.csproj'
+
+      - name: Setup Node.js and build Cropper.Blazor npm assets
+        uses: ./.github/actions/setup-node-and-install
+        with:
+          build-debug: 'true'
+
+      - name: Restore IntegrationTests
+        run: dotnet restore Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+        working-directory: src/Cropper.Blazor
+
+      - name: Build IntegrationTests and Blazor Server Example once
+        env:
+          TARGET_TFMS: ${{ matrix.tfms }}
+        run: |
+          dotnet build Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj -c Debug --no-restore
+          read -ra tfms <<< "$TARGET_TFMS"
+          for tfm in "${tfms[@]}"; do
+            dotnet build ../../examples/Cropper.Blazor.Server/Cropper.Blazor.Server.csproj -f "$tfm" -c Debug
+          done
+        working-directory: src/Cropper.Blazor
+
+      - name: Build MVC Net7 Example once
+        if: ${{ matrix.suite == 'Examples-Net6-Net8-Mvc7' }}
+        run: dotnet build ../../examples/Cropper.MVC.With.Blazor.Server.Net7/Cropper.MVC.With.Blazor.Server.Net7.csproj -c Debug
+        working-directory: src/Cropper.Blazor
+
+      - name: Run Examples E2E (${{ matrix.suite }})
+        env:
+          CROPPER_BLAZOR_TEST_SKIP_BUILD: "true"
+          CROPPER_BLAZOR_TEST_UI_WAIT_SECONDS: "15"
+          TEST_FILTER: ${{ matrix.filter }}
+        run: >
+          dotnet test src/Cropper.Blazor/Cropper.Blazor.IntegrationTests/Cropper.Blazor.IntegrationTests.csproj
+          --no-build
+          --filter "$TEST_FILTER"
+          --blame-hang-timeout 10m
+          --verbosity normal
+          -- xUnit.MaxParallelThreads=2
+
+      - name: Upload Selenium failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: selenium-diagnostics-${{ matrix.suite }}
+          path: src/Cropper.Blazor/TestResults/Selenium
+          if-no-files-found: ignore

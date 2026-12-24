@@ -1,0 +1,62 @@
+---
+name: Setup Node.js and install npm dependencies
+description: Sets up Node.js 24 LTS with npm cache and optionally installs and builds library assets.
+
+inputs:
+  include-tests:
+    description: "Include Cropper.Blazor.Tests package.json in npm cache and install"
+    required: false
+    default: 'false'
+  install:
+    description: "Run npm install after setting up Node.js"
+    required: false
+    default: 'true'
+  build-debug:
+    description: "Run npm run build:debug in the library project"
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js 24 LTS (library)
+      if: inputs.include-tests != 'true'
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: 'npm'
+        cache-dependency-path: src/Cropper.Blazor/Cropper.Blazor/package.json
+
+    - name: Setup Node.js 24 LTS (library & tests)
+      if: inputs.include-tests == 'true'
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+        cache: 'npm'
+        cache-dependency-path: |
+          src/Cropper.Blazor/Cropper.Blazor/package.json
+          src/Cropper.Blazor/Cropper.Blazor.Tests/package.json
+
+    - name: Install npm dependencies (library)
+      if: inputs.install == 'true' && inputs.include-tests != 'true'
+      shell: bash
+      working-directory: src/Cropper.Blazor/Cropper.Blazor
+      run: npm install --prefer-offline --no-audit --no-fund
+
+    - name: Install npm dependencies (library & tests)
+      if: inputs.install == 'true' && inputs.include-tests == 'true'
+      shell: bash
+      run: |
+        (cd src/Cropper.Blazor/Cropper.Blazor && npm install --prefer-offline --no-audit --no-fund) &
+        pid1=$!
+        (cd src/Cropper.Blazor/Cropper.Blazor.Tests && npm install --prefer-offline --no-audit --no-fund) &
+        pid2=$!
+        wait "$pid1"
+        wait "$pid2"
+
+    - name: Build Cropper.Blazor debug assets
+      if: inputs.build-debug == 'true'
+      shell: bash
+      working-directory: src/Cropper.Blazor/Cropper.Blazor
+      run: npm run build:debug
+

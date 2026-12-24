@@ -1,0 +1,1242 @@
+#nullable enable
+
+using System;
+using System.Collections.Frozen;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using Cropper.Blazor.Client.Compiler.Reflection;
+using Cropper.Blazor.Components;
+using Cropper.Blazor.Events;
+using Cropper.Blazor.Exceptions;
+using Cropper.Blazor.Models;
+using Cropper.Blazor.Services;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using DocMethodInfoExtensions = Cropper.Blazor.Client.Compiler.Reflection.MethodInfoExtensions;
+
+namespace Cropper.Blazor.Client.Compiler
+{
+    public sealed partial class ApiDocsCompiler
+    {
+        private static readonly FrozenSet<string> HiddenMethods = FrozenSet.ToFrozenSet(
+        [
+            "ToString",
+            "GetType",
+            "GetHashCode",
+            "Equals",
+            "SetParametersAsync",
+            "ReferenceEquals"
+        ], StringComparer.Ordinal);
+
+        private static readonly FrozenSet<Type> ExcludedInternalServices = FrozenSet.ToFrozenSet(
+        [
+            typeof(CropperJsInterop),
+            typeof(ICropperJsInterop),
+            typeof(BaseJsInterop),
+            typeof(IBaseJsInterop),
+            typeof(UrlImageInterop)
+        ]);
+
+        private static readonly FrozenSet<string> AbstractOrBaseTypeNames = FrozenSet.ToFrozenSet(
+        [
+            "CropperElementBase",
+            "CropperDeclarativeElementBase",
+            "CropperReceiverBase",
+            "CropperElementOptionsBase",
+            "ICropperComponentBase"
+        ], StringComparer.Ordinal);
+
+        private static readonly (string RouteKey, string? Group)[] CuratedNavigationOrder =
+        [
+            // Core
+            ("CropperComponent", null),
+            ("CropperViewer", null),
+            ("CropperState", null),
+            ("CroppedCanvasReceiver", null),
+            ("ImageReceiver", null),
+            // Elements - standalone
+            ("CropperCanvas", "Elements"),
+            ("CropperImage", "Elements"),
+            ("CropperSelection", "Elements"),
+            ("CropperShade", "Elements"),
+            ("CropperHandle", "Elements"),
+            ("CropperGrid", "Elements"),
+            ("CropperCrosshair", "Elements"),
+            // Elements - declarative
+            ("CropperCanvasElement", "Elements"),
+            ("CropperImageElement", "Elements"),
+            ("CropperSelectionElement", "Elements"),
+            ("CropperShadeElement", "Elements"),
+            ("CropperHandleElement", "Elements"),
+            ("CropperResizeHandleElement", "Elements"),
+            ("CropperGridElement", "Elements"),
+            ("CropperCrosshairElement", "Elements"),
+            // Data
+            ("CropperImageFit", "Data"),
+            ("CropperViewerResize", "Data"),
+            ("CropperAction", "Data"),
+            ("CropperHandleElementTarget", "Data"),
+            ("DragMode", "Data"),
+            ("CropperComponentType", "Data"),
+            ("CropperData", "Data"),
+            ("CropperSelectionData", "Data"),
+            ("ImageData", "Data"),
+            ("ContainerData", "Data"),
+            ("CanvasData", "Data"),
+            ("CropBoxData", "Data"),
+            ("JSEventData", "Data"),
+            ("OriginalEvent", "Data"),
+            ("CroppedCanvas", "Data"),
+            ("ActionEvent", "Data"),
+            ("ImageSmoothingQuality", "Data"),
+            // Options
+            ("Options", "Options"),
+            ("CanvasElementOptions", "Options"),
+            ("ImageElementOptions", "Options"),
+            ("SelectionElementOptions", "Options"),
+            ("ShadeElementOptions", "Options"),
+            ("HandleElementOptions", "Options"),
+            ("ResizeHandleElementOptions", "Options"),
+            ("GridElementOptions", "Options"),
+            ("CrosshairElementOptions", "Options"),
+            ("ViewerElementOptions", "Options"),
+            ("GetCroppedCanvasOptions", "Options"),
+            ("SetCropBoxDataOptions", "Options"),
+            ("SetCanvasDataOptions", "Options"),
+            ("SetDataOptions", "Options"),
+            ("CropperJsInteropOptions", "Options"),
+            ("ICropperJsInteropOptions", "Options"),
+            // Events
+            ("CropEndEvent", "Events"),
+            ("CropMoveEvent", "Events"),
+            ("CropStartEvent", "Events"),
+            ("CropReadyEvent", "Events"),
+            ("ZoomEvent", "Events"),
+            ("CropEvent", "Events"),
+            ("CropperCanvasActionEvent", "Events"),
+            ("CropperImageTransformEvent", "Events"),
+            ("CropperSelectionChangeEvent", "Events"),
+            // Exceptions
+            ("ImageProcessingException", "Exceptions"),
+            // Helpers
+            ("IUrlImageInterop", "Helpers"),
+            ("DataUrlDecoder", "Helpers"),
+            ("EnumExtensions", "Helpers"),
+            ("ServiceCollectionExtensions", "Helpers")
+        ];
+
+        private static readonly string[] NavigationGroupOrder =
+        [
+            "",
+            "Elements",
+            "Data",
+            "Options",
+            "Events",
+            "Exceptions",
+            "Helpers"
+        ];
+
+        private sealed record CompiledTypeDisplay(
+            string DisplayText,
+            string HtmlLink,
+            bool IsEnum,
+            bool ShowEnumTooltip,
+            string[] EnumTooltipLines);
+
+        private sealed record CompiledProperty(
+            string Name,
+            CompiledTypeDisplay Type,
+            string DefaultValue,
+            string DescriptionHtml,
+            bool IsTwoWay);
+
+        private sealed record CompiledEventCallback(
+            string Name,
+            string FormattedTypeHtml,
+            string DescriptionHtml,
+            bool IsTwoWay);
+
+        private sealed record CompiledParameter(
+            string TypeHtml,
+            string Name,
+            string DescriptionHtml);
+
+        private sealed record CompiledMethod(
+            string Signature,
+            string WarningSignatureMessage,
+            bool IsJsInvokable,
+            CompiledParameter[] Parameters,
+            string ReturnHtml,
+            string DescriptionHtml);
+
+        private sealed record CompiledContract(
+            string RouteKey,
+            string DisplayName,
+            string KindName,
+            bool IsContract,
+            bool IsHelper,
+            string? PageLinkHref,
+            string? PageLinkDescription,
+            string DescriptionHtml,
+            CompiledProperty[] Properties,
+            bool ShowPropertiesDescription,
+            CompiledEventCallback[] EventCallbacks,
+            CompiledMethod[] Methods);
+
+        private sealed record NavigationEntry(string RouteKey, string? Group, string Href);
+
+        public bool Execute()
+        {
+            try
+            {
+                Assembly assembly = typeof(CropperComponent).Assembly;
+                List<Type> exportedTypes = assembly
+                    .GetExportedTypes()
+                    .Where(ShouldIncludeType)
+                    .OrderBy(GetRouteKey, StringComparer.Ordinal)
+                    .ToList();
+
+                FrozenSet<string> publishedContractNames = exportedTypes
+                    .Select(GetRouteKey)
+                    .ToFrozenSet(StringComparer.Ordinal);
+
+                List<CompiledContract> contracts = exportedTypes
+                    .Select(type => CompileContract(type, publishedContractNames))
+                    .ToList();
+
+                List<NavigationEntry> navigationEntries = BuildNavigationEntries(exportedTypes);
+
+                string apiDocsCode = GenerateApiDocsCode(contracts, navigationEntries);
+                WriteIfChanged(Paths.ApiDocsFilePath, apiDocsCode);
+
+                string sitemapCode = GenerateSitemapCode(navigationEntries);
+                WriteIfChanged(Paths.DataContractSitemapFilePath, sitemapCode);
+
+                return true;
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Error generating API docs: {e}");
+                return false;
+            }
+        }
+
+        private static bool ShouldIncludeType(Type type)
+        {
+            if (type.FullName is null || !type.FullName.StartsWith("Cropper.Blazor.", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (ExcludedInternalServices.Contains(type))
+            {
+                return false;
+            }
+
+            if (type.IsSubclassOf(typeof(Attribute)))
+            {
+                return false;
+            }
+
+            string routeKey = GetRouteKey(type);
+            if (routeKey == "TypeInference" ||
+                routeKey == "_Imports" ||
+                routeKey.StartsWith("EventUtil_", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool IsAbstractOrBaseType(Type type)
+        {
+            string routeKey = GetRouteKey(type);
+            if (AbstractOrBaseTypeNames.Contains(routeKey))
+            {
+                return true;
+            }
+
+            // Static classes are IsAbstract && IsSealed; non-sealed abstract classes are base types.
+            return type.IsAbstract && !type.IsSealed && !type.IsInterface;
+        }
+
+        private static string GetRouteKey(Type type)
+        {
+            int genericSeparatorIndex = type.Name.IndexOf('`');
+            return genericSeparatorIndex >= 0 ? type.Name[..genericSeparatorIndex] : type.Name;
+        }
+
+        private static List<NavigationEntry> BuildNavigationEntries(List<Type> exportedTypes)
+        {
+            Dictionary<string, Type> navigableByRouteKey = exportedTypes
+                .Where(type => !IsAbstractOrBaseType(type))
+                .ToDictionary(GetRouteKey, StringComparer.Ordinal);
+
+            Dictionary<string, List<NavigationEntry>> grouped = NavigationGroupOrder
+                .ToDictionary(group => group, _ => new List<NavigationEntry>(), StringComparer.Ordinal);
+
+            HashSet<string> placed = new(StringComparer.Ordinal);
+
+            foreach ((string routeKey, string? group) in CuratedNavigationOrder)
+            {
+                if (!navigableByRouteKey.ContainsKey(routeKey))
+                {
+                    continue;
+                }
+
+                string groupKey = group ?? string.Empty;
+                string href = routeKey == nameof(CropperComponent) ? "api" : $"api/{routeKey}";
+                grouped[groupKey].Add(new NavigationEntry(routeKey, group, href));
+                placed.Add(routeKey);
+            }
+
+            // Auto-classify any newly added public exported type not yet in CuratedNavigationOrder
+            foreach (KeyValuePair<string, Type> pair in navigableByRouteKey.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                if (placed.Contains(pair.Key))
+                {
+                    continue;
+                }
+
+                string? inferredGroup = InferNavigationGroup(pair.Value, pair.Key);
+                string groupKey = inferredGroup ?? string.Empty;
+                string href = pair.Key == nameof(CropperComponent) ? "api" : $"api/{pair.Key}";
+                grouped[groupKey].Add(new NavigationEntry(pair.Key, inferredGroup, href));
+            }
+
+            List<NavigationEntry> ordered = [];
+            foreach (string groupKey in NavigationGroupOrder)
+            {
+                ordered.AddRange(grouped[groupKey]);
+            }
+
+            return ordered;
+        }
+
+        private static string? InferNavigationGroup(Type type, string routeKey)
+        {
+            if (type.IsSubclassOf(typeof(Exception)))
+            {
+                return "Exceptions";
+            }
+
+            if (type.Namespace?.Contains(".Events", StringComparison.Ordinal) == true || routeKey.EndsWith("Event", StringComparison.Ordinal))
+            {
+                return "Events";
+            }
+
+            if (routeKey.EndsWith("Options", StringComparison.Ordinal))
+            {
+                return "Options";
+            }
+
+            if (type.IsAssignableTo(typeof(IComponent)))
+            {
+                return "Elements";
+            }
+
+            if (type.IsInterface || (type.IsAbstract && type.IsSealed))
+            {
+                return "Helpers";
+            }
+
+            return "Data";
+        }
+
+        private static CompiledContract CompileContract(Type type, FrozenSet<string> publishedContractNames)
+        {
+            string routeKey = GetRouteKey(type);
+            string displayName = TypeNameHelper.GetTypeDisplay(type, false, true);
+
+            bool isHelper = false;
+            bool isContract = true;
+            bool? isComponentContract = null;
+            string kindName;
+
+            if (type.IsInterface || (type.IsAbstract && type.IsSealed))
+            {
+                isHelper = true;
+                isContract = false;
+                isComponentContract = false;
+                kindName = type.IsInterface ? "Interface" : "Helper";
+            }
+            else if (type.IsAssignableTo(typeof(IComponent)))
+            {
+                isContract = false;
+                isComponentContract = false;
+                kindName = "Component";
+            }
+            else if (type == typeof(ImageReceiver)
+                || type == typeof(CroppedCanvasReceiver)
+                || type == typeof(CropperState))
+            {
+                isContract = false;
+                isComponentContract = true;
+                kindName = "ComponentContract";
+            }
+            else
+            {
+                kindName = type.IsEnum ? "Enum" : "Contract";
+            }
+
+            (string? pageLinkHref, string? pageLinkDescription) = !isContract && !isHelper
+                ? GetPageLinkInfo(type)
+                : (null, null);
+
+            string rawTypeDoc = type.GetDocumentation() ?? string.Empty;
+            string processedTypeDoc = ProcessXmlDocumentation(rawTypeDoc, publishedContractNames);
+            string descriptionHtml = ExtractXmlSection(processedTypeDoc, "summary");
+
+            (CompiledProperty[] properties, CompiledEventCallback[] eventCallbacks) = BuildPropertiesAndEventCallbacks(
+                type,
+                isContract,
+                isComponentContract,
+                publishedContractNames);
+
+            bool showPropertiesDescription = properties.Any(p => !string.IsNullOrWhiteSpace(p.DescriptionHtml));
+
+            CompiledMethod[] methods = BuildMethods(type, isContract, publishedContractNames);
+
+            return new CompiledContract(
+                routeKey,
+                displayName,
+                kindName,
+                isContract,
+                isHelper,
+                pageLinkHref,
+                pageLinkDescription,
+                descriptionHtml,
+                properties,
+                showPropertiesDescription,
+                eventCallbacks,
+                methods);
+        }
+
+        private static (string? Href, string? Description) GetPageLinkInfo(Type type)
+        {
+            if (type == typeof(CropperComponent))
+            {
+                return ("examples/cropperusage", string.Empty);
+            }
+
+            if (type == typeof(CropperViewer) || type == typeof(CropperState))
+            {
+                return ("examples/preview", "See live CropperViewer preview examples.");
+            }
+
+            if (type == typeof(CroppedCanvasReceiver))
+            {
+                return ("examples/cropping#pull-based-canvas-receiver", "See 'Pull-Based Canvas Receiver' and 'Crop a polygon image' examples.");
+            }
+
+            if (type == typeof(ImageReceiver))
+            {
+                return ("examples/cropping#zero-copy-object-url-export", "See 'Zero-Copy Object URL Export', 'Replace image', or 'Rebuild cropper' non-blocking ImageReceiver examples.");
+            }
+
+            if (type.IsAssignableTo(typeof(IComponent)))
+            {
+                return ("demo", "Explore custom element options live in the interactive Studio Demo.");
+            }
+
+            return (null, null);
+        }
+
+        private static (CompiledProperty[] Properties, CompiledEventCallback[] EventCallbacks) BuildPropertiesAndEventCallbacks(
+            Type type,
+            bool isContract,
+            bool? isComponentContract,
+            FrozenSet<string> publishedContractNames)
+        {
+            List<CompiledProperty> properties = [];
+            List<CompiledEventCallback> eventCallbacks = [];
+
+            if (type.IsEnum)
+            {
+                CompiledTypeDisplay enumSelfDisplay = BuildTypeDisplay(type, type, publishedContractNames);
+                foreach (object enumValue in Enum.GetValues(type))
+                {
+                    string enumItemName = enumValue.ToString() ?? string.Empty;
+                    string rawDoc = ((Enum)enumValue).GetDocumentation() ?? string.Empty;
+                    string processedDoc = ProcessXmlDocumentation(rawDoc, publishedContractNames);
+                    string summaryHtml = ExtractXmlSection(processedDoc, "summary");
+                    string numericValue = Convert.ToInt32(enumValue).ToString();
+
+                    properties.Add(new CompiledProperty(
+                        enumItemName,
+                        enumSelfDisplay,
+                        numericValue,
+                        summaryHtml,
+                        IsTwoWay: false));
+                }
+
+                return (properties.ToArray(), []);
+            }
+
+            IEnumerable<PropertyInfo> propertyInfos = isContract || isComponentContract == true || type.IsInterface
+                ? type.GetPropertyInfos()
+                : type.GetPropertyInfosWithAttribute<ParameterAttribute>();
+
+            bool isOpenJsEventData = type == typeof(JSEventData<>);
+            object? sampleInstance = null;
+            bool sampleInstanceInitialized = false;
+            HashSet<string>? twoWayPropertyNames = null;
+
+            try
+            {
+                foreach (PropertyInfo info in propertyInfos.OrderBy(x => x.Name, StringComparer.Ordinal))
+                {
+                    string rawDoc = info.GetDocumentation() ?? string.Empty;
+                    string processedDoc = ProcessXmlDocumentation(rawDoc, publishedContractNames);
+                    string summaryHtml = ExtractXmlSection(processedDoc, "summary");
+
+                    if (IsEventCallback(info))
+                    {
+                        if (!isContract && (isComponentContract == true || info.IsDefined(typeof(ParameterAttribute), true)))
+                        {
+                            string formattedTypeHtml = FormatTypeWithLinks(info.PropertyType, publishedContractNames);
+                            eventCallbacks.Add(new CompiledEventCallback(
+                                info.Name,
+                                formattedTypeHtml,
+                                summaryHtml,
+                                IsTwoWay: info.Name.EndsWith("Changed", StringComparison.Ordinal)));
+                        }
+
+                        if (info.Name.EndsWith("Changed", StringComparison.Ordinal) &&
+                            info.PropertyType.Name.Contains("EventCallback", StringComparison.Ordinal) &&
+                            info.IsDefined(typeof(ParameterAttribute), true) &&
+                            !info.IsDefined(typeof(ObsoleteAttribute), true))
+                        {
+                            twoWayPropertyNames ??= new HashSet<string>(StringComparer.Ordinal);
+                            twoWayPropertyNames.Add(info.Name[..^"Changed".Length]);
+                        }
+                    }
+                    else
+                    {
+                        if (!sampleInstanceInitialized)
+                        {
+                            sampleInstance = CreateDefaultSampleInstance(type, isOpenJsEventData);
+                            sampleInstanceInitialized = true;
+                        }
+
+                        object? rawDefault = GetPropertyDefaultValue(info, sampleInstance, isOpenJsEventData);
+                        string defaultValue = rawDefault.PresentDefaultValue(info);
+                        CompiledTypeDisplay typeDisplay = BuildTypeDisplay(type, info.PropertyType, publishedContractNames);
+
+                        properties.Add(new CompiledProperty(
+                            info.Name,
+                            typeDisplay,
+                            defaultValue,
+                            summaryHtml,
+                            IsTwoWay: false));
+                    }
+                }
+            }
+            finally
+            {
+                if (sampleInstance is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
+
+            if (twoWayPropertyNames is not null)
+            {
+                for (int i = 0; i < properties.Count; i++)
+                {
+                    if (twoWayPropertyNames.Contains(properties[i].Name))
+                    {
+                        properties[i] = properties[i] with { IsTwoWay = true };
+                    }
+                }
+            }
+
+            return (properties.ToArray(), eventCallbacks.ToArray());
+        }
+
+        private static object? GetPropertyDefaultValue(PropertyInfo info, object? sampleInstance, bool isOpenJsEventData)
+        {
+            if (sampleInstance is null)
+            {
+                return null;
+            }
+
+            if (isOpenJsEventData)
+            {
+                PropertyInfo? closedProp = typeof(JSEventData<object>).GetProperty(info.Name);
+                return closedProp?.GetValue(sampleInstance);
+            }
+
+            return info.GetValue(sampleInstance);
+        }
+
+        private static object? CreateDefaultSampleInstance(Type type, bool isOpenJsEventData)
+        {
+            if (type.IsInterface || type.IsAbstract)
+            {
+                return null;
+            }
+
+            if (isOpenJsEventData)
+            {
+                return new JSEventData<object>();
+            }
+
+            if (type.IsAssignableTo(typeof(IComponent)))
+            {
+                return Activator.CreateInstance(type);
+            }
+
+            ConstructorInfo[] constructors = type.GetConstructors();
+            if (constructors.Length == 0 || constructors.Any(c => c.GetParameters().Length == 0))
+            {
+                return Activator.CreateInstance(type);
+            }
+
+            if (type == typeof(CroppedCanvas))
+            {
+                return new CroppedCanvas(default!);
+            }
+
+            if (type == typeof(CroppedCanvasReceiver))
+            {
+                return new CroppedCanvasReceiver(default!, default!);
+            }
+
+            if (type == typeof(ImageProcessingException))
+            {
+                return new ImageProcessingException(default!);
+            }
+
+            return null;
+        }
+
+        private static CompiledMethod[] BuildMethods(Type type, bool isContract, FrozenSet<string> publishedContractNames)
+        {
+            if (isContract)
+            {
+                return [];
+            }
+
+            List<CompiledMethod> methods = [];
+
+            foreach (MethodInfo info in type
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy | BindingFlags.Static)
+                .OrderBy(x => x.Name, StringComparer.Ordinal))
+            {
+                if (HiddenMethods.Contains(info.Name) ||
+                    info.Name.StartsWith("get_", StringComparison.Ordinal) ||
+                    info.Name.StartsWith("set_", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (info.GetBaseDefinition().DeclaringType == typeof(Enum))
+                {
+                    continue;
+                }
+
+                bool isJsInvokable = info.IsDefined(typeof(JSInvokableAttribute), true);
+                ObsoleteAttribute? obsoleteAttr = info.GetCustomAttribute<ObsoleteAttribute>(true);
+
+                string rawDoc = info.GetDocumentation() ?? string.Empty;
+                string formattedReturnSignature = FormatTypeWithLinks(info.ReturnType, publishedContractNames);
+                string processedDoc = ProcessXmlDocumentation(rawDoc, publishedContractNames, formattedReturnSignature);
+
+                CompiledParameter[] parameters = info.GetParameters()
+                    .Select(p =>
+                    {
+                        string paramTypeHtml = TypeNameHelper.GetTypeDisplay(
+                            p.ParameterType,
+                            false,
+                            true,
+                            name => FormatKnownLinkOrCode(name, publishedContractNames));
+                        string paramName = p.Name ?? string.Empty;
+                        string paramDescHtml = ExtractXmlSection(processedDoc, "param", paramName);
+                        return new CompiledParameter(paramTypeHtml, paramName, paramDescHtml);
+                    })
+                    .ToArray();
+
+                string returnDocHtml = ExtractXmlSection(processedDoc, "returns");
+                string returnHtml = !string.IsNullOrEmpty(returnDocHtml)
+                    ? returnDocHtml
+                    : WebUtility.HtmlEncode(TypeNameHelper.GetTypeDisplay(info.ReturnParameter.ParameterType, false, true));
+
+                string summaryHtml = ExtractXmlSection(processedDoc, "summary");
+
+                methods.Add(new CompiledMethod(
+                    info.GetSignature(),
+                    obsoleteAttr?.Message ?? string.Empty,
+                    isJsInvokable,
+                    parameters,
+                    returnHtml,
+                    summaryHtml));
+            }
+
+            return methods.ToArray();
+        }
+
+        private static bool IsEventCallback(PropertyInfo propertyInfo)
+        {
+            string fullName = propertyInfo.PropertyType.FullName ?? string.Empty;
+            string name = propertyInfo.PropertyType.Name;
+
+            return (name.Contains("EventCallback", StringComparison.Ordinal) && fullName.Contains(typeof(EventCallback).Namespace ?? string.Empty, StringComparison.Ordinal))
+                || (name.Contains("Action", StringComparison.Ordinal) && fullName.Contains(typeof(Action).Namespace ?? string.Empty, StringComparison.Ordinal))
+                || (name.Contains("Func", StringComparison.Ordinal) && fullName.Contains(typeof(Func<>).Namespace ?? string.Empty, StringComparison.Ordinal));
+        }
+
+        private static CompiledTypeDisplay BuildTypeDisplay(Type ownerType, Type propertyType, FrozenSet<string> publishedContractNames)
+        {
+            Type nonNullableType = Nullable.GetUnderlyingType(propertyType) ?? propertyType;
+            string displayText = TypeNameHelper.GetTypeDisplay(propertyType, false, true);
+
+            if (nonNullableType.IsEnum)
+            {
+                bool isSelfEnum = nonNullableType == ownerType;
+                string[] tooltipLines = isSelfEnum
+                    ? []
+                    : Enum.GetNames(nonNullableType).Select(name => $"{nonNullableType.Name}.{name}").ToArray();
+
+                string routeKey = GetRouteKey(nonNullableType);
+                string htmlLink = !isSelfEnum && publishedContractNames.Contains(routeKey)
+                    ? DocMethodInfoExtensions.FormatTypeLink($"api/{routeKey}", displayText)
+                    : string.Empty;
+
+                return new CompiledTypeDisplay(
+                    displayText,
+                    htmlLink,
+                    IsEnum: true,
+                    ShowEnumTooltip: !isSelfEnum,
+                    tooltipLines);
+            }
+
+            string nonEnumHtmlLink = BuildNonEnumTypeLink(propertyType, nonNullableType, displayText, publishedContractNames);
+
+            return new CompiledTypeDisplay(
+                displayText,
+                nonEnumHtmlLink,
+                IsEnum: false,
+                ShowEnumTooltip: false,
+                []);
+        }
+
+        private static string BuildNonEnumTypeLink(
+            Type propertyType,
+            Type nonNullableType,
+            string displayText,
+            FrozenSet<string> publishedContractNames)
+        {
+            if (!nonNullableType.IsGenericType)
+            {
+                string routeKey = GetRouteKey(nonNullableType);
+                if (publishedContractNames.Contains(routeKey))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink($"api/{routeKey}", displayText);
+                }
+
+                if (DocMethodInfoExtensions.TryGetExternalTypeLink(nonNullableType.Name, out string? externalHref) && externalHref is not null)
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink(externalHref, displayText);
+                }
+
+                return string.Empty;
+            }
+
+            if (HasAnyLinkedType(nonNullableType, publishedContractNames))
+            {
+                return TypeNameHelper.GetTypeDisplay(
+                    propertyType,
+                    false,
+                    true,
+                    name => FormatKnownLinkOrPlain(name, publishedContractNames));
+            }
+
+            return string.Empty;
+        }
+
+        private static bool HasAnyLinkedType(Type type, FrozenSet<string> publishedContractNames)
+        {
+            Type nonNullable = Nullable.GetUnderlyingType(type) ?? type;
+            string routeKey = GetRouteKey(nonNullable);
+
+            if (publishedContractNames.Contains(routeKey) || DocMethodInfoExtensions.TryGetExternalTypeLink(routeKey, out _))
+            {
+                return true;
+            }
+
+            if (nonNullable.IsGenericType)
+            {
+                foreach (Type arg in nonNullable.GetGenericArguments())
+                {
+                    if (HasAnyLinkedType(arg, publishedContractNames))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static string FormatTypeWithLinks(Type type, FrozenSet<string> publishedContractNames)
+        {
+            return TypeNameHelper.GetTypeDisplay(
+                type,
+                false,
+                true,
+                name => FormatKnownLinkOrCode(name, publishedContractNames));
+        }
+
+        private static string FormatKnownLinkOrCode(string name, FrozenSet<string> publishedContractNames)
+        {
+            if (name is "string" or "bool" or "int" or "long" or "float" or "double" or "decimal" or "void" or "object" or "byte[]")
+            {
+                return $"<code>{name}</code>";
+            }
+
+            return FormatKnownLinkOrPlain(name, publishedContractNames);
+        }
+
+        private static string FormatKnownLinkOrPlain(string name, FrozenSet<string> publishedContractNames)
+        {
+            string trimmed = name.Trim();
+            bool isNullable = trimmed.EndsWith('?');
+            string lookupName = isNullable ? trimmed[..^1] : trimmed;
+
+            if (DocMethodInfoExtensions.TryGetExternalTypeLink(lookupName, out string? externalHref) && externalHref is not null)
+            {
+                return DocMethodInfoExtensions.FormatTypeLink(externalHref, trimmed);
+            }
+
+            if (publishedContractNames.Contains(lookupName))
+            {
+                return DocMethodInfoExtensions.FormatTypeLink($"api/{lookupName}", trimmed);
+            }
+
+            return WebUtility.HtmlEncode(trimmed);
+        }
+
+        private static string ProcessXmlDocumentation(
+            string rawDoc,
+            FrozenSet<string> publishedContractNames,
+            string? formattedReturnSignature = null)
+        {
+            if (string.IsNullOrWhiteSpace(rawDoc))
+            {
+                return string.Empty;
+            }
+
+            string doc = rawDoc;
+            if (formattedReturnSignature is not null)
+            {
+                doc = ConvertSeeTagsForMethod(doc, formattedReturnSignature);
+            }
+
+            doc = WhitespaceRegex().Replace(doc, " ");
+            doc = ConvertCrefToHtml(doc, publishedContractNames);
+            doc = ConvertMarkdownLinksToHtml(doc);
+            doc = ConvertXmlCodeTagsToHtml(doc);
+            doc = ConvertInlineBackticksToCode(doc);
+
+            return doc.Trim();
+        }
+
+        private static string ExtractXmlSection(string documentation, string tagName, string parameterName = "")
+        {
+            if (string.IsNullOrEmpty(documentation))
+            {
+                return string.Empty;
+            }
+
+            string startTag = string.IsNullOrEmpty(parameterName)
+                ? $"<{tagName}>"
+                : $"<{tagName} name=\"{parameterName}\">";
+
+            int startIndex = documentation.IndexOf(startTag, StringComparison.Ordinal);
+            if (startIndex < 0)
+            {
+                return string.Empty;
+            }
+
+            int contentStart = startIndex + startTag.Length;
+            string endTag = $"</{tagName}>";
+            int endIndex = documentation.IndexOf(endTag, contentStart, StringComparison.Ordinal);
+            if (endIndex < 0)
+            {
+                return string.Empty;
+            }
+
+            return documentation.AsSpan(contentStart, endIndex - contentStart)
+                .Trim()
+                .ToString();
+        }
+
+        private static string ConvertMarkdownLinksToHtml(string text)
+        {
+            return HrefTagRegex().Replace(text, match =>
+            {
+                string href = match.Groups[2].Value.Trim();
+                string linkText = WebUtility.HtmlEncode(match.Groups[3].Value);
+
+                if (!href.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+                    !href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                    !href.StartsWith("api/", StringComparison.OrdinalIgnoreCase))
+                {
+                    return linkText;
+                }
+
+                string encodedHref = WebUtility.HtmlEncode(href);
+                return $"<a target=\"_blank\" rel=\"noopener noreferrer\" style=\"color: var(--mud-palette-primary);\" href=\"{encodedHref}\">{linkText}</a>";
+            });
+        }
+
+        private static string ConvertXmlCodeTagsToHtml(string text)
+        {
+            return XmlCodeTagRegex().Replace(text, "<code>$1</code>");
+        }
+
+        private static string ConvertInlineBackticksToCode(string text)
+        {
+            return InlineBacktickRegex().Replace(text, "<code>$1</code>");
+        }
+
+        private static string ConvertCrefToHtml(string text, FrozenSet<string> publishedContractNames)
+        {
+            string processed = ParamRefRegex().Replace(text, "<code>$1</code>");
+            processed = LangwordSeeRegex().Replace(processed, "<code>$1</code>");
+
+            return CrefTagRegex().Replace(processed, match =>
+            {
+                string cref = match.Groups[2].Value;
+                string shortName = cref.RemoveNamespace();
+
+                if (cref.StartsWith("M:", StringComparison.Ordinal) ||
+                    cref.StartsWith("P:", StringComparison.Ordinal) ||
+                    cref.StartsWith("F:", StringComparison.Ordinal))
+                {
+                    if (cref.Contains("Cropper.Blazor.Models.CropperComponentType.", StringComparison.Ordinal))
+                    {
+                        (string enumName, string enumItemName) = cref.RemoveNamespaceFromEnumValue();
+                        return DocMethodInfoExtensions.FormatTypeLink($"api/{enumName}", $"{enumName}.{enumItemName}");
+                    }
+
+                    string member = cref[2..];
+                    int parenIndex = member.IndexOf('(');
+                    if (parenIndex >= 0)
+                    {
+                        member = member[..parenIndex];
+                    }
+
+                    return $"<code>{member.RemoveNamespace()}</code>";
+                }
+
+                if (cref.EndsWith("Microsoft.AspNetCore.Components.Web.ErrorEventArgs", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web.erroreventargs", shortName);
+                }
+
+                if (cref.EndsWith("System.Threading.Tasks.Task", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task", shortName);
+                }
+
+                if (cref.EndsWith("System.IO.Stream", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.io.stream", shortName);
+                }
+
+                if (cref.EndsWith("System.IO.MemoryStream", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream", shortName);
+                }
+
+                if (cref.EndsWith("System.IDisposable", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.idisposable", shortName);
+                }
+
+                if (cref.EndsWith("Microsoft.JSInterop.JSDisconnectedException", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.jsdisconnectedexception", shortName);
+                }
+
+                if (cref.EndsWith("Microsoft.AspNetCore.Components.Web.EventHandlers", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web.eventhandlers", shortName);
+                }
+
+                if (cref.EndsWith("Microsoft.AspNetCore.Components.EventHandlerAttribute", StringComparison.Ordinal))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.eventhandlerattribute", shortName);
+                }
+
+                if (cref.StartsWith("T:System.", StringComparison.Ordinal) || cref.StartsWith("T:Microsoft.", StringComparison.Ordinal))
+                {
+                    string cleanName = shortName.Split('`')[0];
+                    if (DocMethodInfoExtensions.TryGetExternalTypeLink(cleanName, out string? externalHref) && externalHref is not null)
+                    {
+                        return DocMethodInfoExtensions.FormatTypeLink(externalHref, cleanName);
+                    }
+
+                    return $"<code>{cleanName}</code>";
+                }
+
+                string cleanRouteKey = shortName.Split('`')[0];
+                if (publishedContractNames.Contains(cleanRouteKey))
+                {
+                    return DocMethodInfoExtensions.FormatTypeLink($"api/{cleanRouteKey}", cleanRouteKey);
+                }
+
+                return $"<code>{cleanRouteKey}</code>";
+            });
+        }
+
+        private static string ConvertSeeTagsForMethod(string doc, string formattedReturnSignature)
+        {
+            return doc
+                .Replace("<br />", string.Empty, StringComparison.Ordinal)
+                .Replace("<see cref=\"T:Microsoft.JSInterop.IJSObjectReference\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference", "IJSObjectReference"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:Microsoft.AspNetCore.Components.ElementReference\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference", "ElementReference"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:Microsoft.AspNetCore.Components.Forms.IBrowserFile\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.forms.ibrowserfile", "IBrowserFile"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:Microsoft.JSInterop.DotNetObjectReference\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetobjectreference", "DotNetObjectReference"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:Microsoft.JSInterop.DotNetStreamReference\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetstreamreference", "DotNetStreamReference"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.Tasks.ValueTask\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask", "ValueTask"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.Tasks.ValueTask`1\" />", formattedReturnSignature, StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.Tasks.Task\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task", "Task"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.Tasks.Task`1\" />", formattedReturnSignature, StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Nullable`1\" />", formattedReturnSignature, StringComparison.Ordinal)
+                .Replace("<see cref=\"T:Cropper.Blazor.Events.JSEventData`1\" />", DocMethodInfoExtensions.FormatTypeLink("api/JSEventData", "JSEventData"), StringComparison.Ordinal)
+                .Replace("<see cref=\"T:System.Threading.CancellationToken\" />", DocMethodInfoExtensions.FormatTypeLink("https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken", "CancellationToken"), StringComparison.Ordinal);
+        }
+
+        private static string GenerateApiDocsCode(List<CompiledContract> contracts, List<NavigationEntry> navigationEntries)
+        {
+            StringBuilder sb = new(128 * 1024);
+            AppendHeader(sb);
+            sb.Append("#nullable enable\r\n\r\n");
+            sb.Append("using System.Collections.Generic;\r\n\r\n");
+            sb.Append("namespace Cropper.Blazor.Client.Models;\r\n\r\n");
+            sb.Append("public static class ApiDocsCatalog\r\n");
+            sb.Append("{\r\n");
+
+            // NavigationLinks
+            sb.Append("    public static readonly IReadOnlyList<DocsLink> NavigationLinks =\r\n");
+            sb.Append("    [\r\n");
+            foreach (NavigationEntry entry in navigationEntries)
+            {
+                if (entry.Group is null)
+                {
+                    sb.Append($"        new() {{ Title = {Quote(entry.RouteKey)}, Href = {Quote(entry.Href)} }},\r\n");
+                }
+                else
+                {
+                    sb.Append($"        new() {{ Group = {Quote(entry.Group)}, Title = {Quote(entry.RouteKey)}, Href = {Quote(entry.Href)} }},\r\n");
+                }
+            }
+            sb.Append("    ];\r\n\r\n");
+
+            // GetContract switch
+            sb.Append("    public static ApiContractDoc? GetContract(string? name)\r\n");
+            sb.Append("    {\r\n");
+            sb.Append("        if (string.IsNullOrWhiteSpace(name))\r\n");
+            sb.Append("        {\r\n");
+            sb.Append("            return CreateCropperComponent();\r\n");
+            sb.Append("        }\r\n\r\n");
+            sb.Append("        int anchorIndex = name.IndexOf('#');\r\n");
+            sb.Append("        if (anchorIndex >= 0)\r\n");
+            sb.Append("        {\r\n");
+            sb.Append("            name = name[..anchorIndex];\r\n");
+            sb.Append("        }\r\n\r\n");
+            sb.Append("        if (string.IsNullOrWhiteSpace(name))\r\n");
+            sb.Append("        {\r\n");
+            sb.Append("            return null;\r\n");
+            sb.Append("        }\r\n\r\n");
+            sb.Append("        return name.ToLowerInvariant() switch\r\n");
+            sb.Append("        {\r\n");
+            foreach (CompiledContract contract in contracts)
+            {
+                sb.Append($"            {Quote(contract.RouteKey.ToLowerInvariant())} => Create{contract.RouteKey}(),\r\n");
+            }
+            sb.Append("            _ => null\r\n");
+            sb.Append("        };\r\n");
+            sb.Append("    }\r\n");
+
+            // Individual factory methods so only visited contracts allocate
+            foreach (CompiledContract contract in contracts)
+            {
+                sb.Append("\r\n");
+                sb.Append($"    private static ApiContractDoc Create{contract.RouteKey}() => new(\r\n");
+                sb.Append($"        RouteKey: {Quote(contract.RouteKey)},\r\n");
+                sb.Append($"        DisplayName: {Quote(contract.DisplayName)},\r\n");
+                sb.Append($"        Kind: ApiContractKind.{contract.KindName},\r\n");
+                sb.Append($"        IsContract: {BoolLiteral(contract.IsContract)},\r\n");
+                sb.Append($"        IsHelper: {BoolLiteral(contract.IsHelper)},\r\n");
+                sb.Append($"        PageLinkHref: {NullableQuote(contract.PageLinkHref)},\r\n");
+                sb.Append($"        PageLinkDescription: {NullableQuote(contract.PageLinkDescription)},\r\n");
+                sb.Append($"        DescriptionHtml: {Quote(contract.DescriptionHtml)},\r\n");
+
+                // Properties
+                if (contract.Properties.Length == 0)
+                {
+                    sb.Append("        Properties: [],\r\n");
+                }
+                else
+                {
+                    sb.Append("        Properties:\r\n");
+                    sb.Append("        [\r\n");
+                    foreach (CompiledProperty prop in contract.Properties)
+                    {
+                        string tooltipLines = prop.Type.EnumTooltipLines.Length == 0
+                            ? "[]"
+                            : $"[{string.Join(", ", prop.Type.EnumTooltipLines.Select(Quote))}]";
+                        sb.Append($"            new({Quote(prop.Name)}, new({Quote(prop.Type.DisplayText)}, {Quote(prop.Type.HtmlLink)}, {BoolLiteral(prop.Type.IsEnum)}, {BoolLiteral(prop.Type.ShowEnumTooltip)}, {tooltipLines}), {Quote(prop.DefaultValue)}, {Quote(prop.DescriptionHtml)}, {BoolLiteral(prop.IsTwoWay)}),\r\n");
+                    }
+                    sb.Append("        ],\r\n");
+                }
+
+                sb.Append($"        ShowPropertiesDescription: {BoolLiteral(contract.ShowPropertiesDescription)},\r\n");
+
+                // EventCallbacks
+                if (contract.EventCallbacks.Length == 0)
+                {
+                    sb.Append("        EventCallbacks: [],\r\n");
+                }
+                else
+                {
+                    sb.Append("        EventCallbacks:\r\n");
+                    sb.Append("        [\r\n");
+                    foreach (CompiledEventCallback ev in contract.EventCallbacks)
+                    {
+                        sb.Append($"            new({Quote(ev.Name)}, {Quote(ev.FormattedTypeHtml)}, {Quote(ev.DescriptionHtml)}, {BoolLiteral(ev.IsTwoWay)}),\r\n");
+                    }
+                    sb.Append("        ],\r\n");
+                }
+
+                // Methods
+                if (contract.Methods.Length == 0)
+                {
+                    sb.Append("        Methods: []);\r\n");
+                }
+                else
+                {
+                    sb.Append("        Methods:\r\n");
+                    sb.Append("        [\r\n");
+                    foreach (CompiledMethod method in contract.Methods)
+                    {
+                        string parametersExpr = method.Parameters.Length == 0
+                            ? "[]"
+                            : $"[{string.Join(", ", method.Parameters.Select(p => $"new({Quote(p.TypeHtml)}, {Quote(p.Name)}, {Quote(p.DescriptionHtml)})"))}]";
+                        sb.Append($"            new({Quote(method.Signature)}, {Quote(method.WarningSignatureMessage)}, {BoolLiteral(method.IsJsInvokable)}, {parametersExpr}, {Quote(method.ReturnHtml)}, {Quote(method.DescriptionHtml)}),\r\n");
+                    }
+                    sb.Append("        ]);\r\n");
+                }
+            }
+
+            sb.Append("}\r\n");
+            return sb.ToString();
+        }
+
+        private static string GenerateSitemapCode(List<NavigationEntry> navigationEntries)
+        {
+            StringBuilder sb = new(4 * 1024);
+            AppendHeader(sb);
+            sb.Append("#nullable enable\r\n\r\n");
+            sb.Append("using Cropper.Blazor.Shared.Attributes;\r\n");
+            sb.Append("using Cropper.Blazor.Shared.Models;\r\n\r\n");
+            sb.Append("namespace Cropper.Blazor.Client.Pages;\r\n\r\n");
+
+            foreach (NavigationEntry entry in navigationEntries)
+            {
+                string priority = entry.RouteKey == nameof(CropperComponent) ? "0.8" : "0.7";
+                sb.Append($"[SitemapUrl(changeFreq: ChangeFreq.Daily, priority: {priority}, url: \"/api/{entry.RouteKey}\")]\r\n");
+            }
+
+            sb.Append("public partial class DataContract\r\n");
+            sb.Append("{\r\n");
+            sb.Append("}\r\n");
+            return sb.ToString();
+        }
+
+        private static void AppendHeader(StringBuilder sb)
+        {
+            sb.Append("//-----------------------------------------------------------------------\r\n");
+            sb.Append("// This file is autogenerated\r\n");
+            sb.Append("// Any changes to this file will be overwritten on build\r\n");
+            sb.Append("// <auto-generated />\r\n");
+            sb.Append("//-----------------------------------------------------------------------\r\n\r\n");
+        }
+
+        private static string BoolLiteral(bool value) => value ? "true" : "false";
+
+        private static string NullableQuote(string? value) => value is null ? "null" : Quote(value);
+
+        private static string Quote(string value)
+        {
+            StringBuilder sb = new(value.Length + 2);
+            sb.Append('"');
+            foreach (char ch in value)
+            {
+                switch (ch)
+                {
+                    case '\\':
+                        sb.Append("\\\\");
+                        break;
+                    case '"':
+                        sb.Append("\\\"");
+                        break;
+                    case '\r':
+                        sb.Append("\\r");
+                        break;
+                    case '\n':
+                        sb.Append("\\n");
+                        break;
+                    case '\t':
+                        sb.Append("\\t");
+                        break;
+                    default:
+                        sb.Append(ch);
+                        break;
+                }
+            }
+            sb.Append('"');
+            return sb.ToString();
+        }
+
+        private static void WriteIfChanged(string path, string content)
+        {
+            string existing = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+            if (!string.Equals(existing, content, StringComparison.Ordinal))
+            {
+                File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            }
+        }
+
+        [GeneratedRegex(@"\s+")]
+        private static partial Regex WhitespaceRegex();
+
+        [GeneratedRegex("<paramref name=\"([^\"]+)\"\\s*/>")]
+        private static partial Regex ParamRefRegex();
+
+        [GeneratedRegex("<see langword=\"([^\"]+)\"\\s*/>")]
+        private static partial Regex LangwordSeeRegex();
+
+        [GeneratedRegex("<(\\w+) cref=\"([^\"]+)\"\\s*/>")]
+        private static partial Regex CrefTagRegex();
+
+        [GeneratedRegex("<(\\w+) href=\"(.*?)\">(.*?)</\\1>")]
+        private static partial Regex HrefTagRegex();
+
+        [GeneratedRegex("<c>(.*?)</c>")]
+        private static partial Regex XmlCodeTagRegex();
+
+        [GeneratedRegex("`([^`]+)`")]
+        private static partial Regex InlineBacktickRegex();
+    }
+}

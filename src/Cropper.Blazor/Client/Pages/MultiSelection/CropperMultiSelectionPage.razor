@@ -1,0 +1,47 @@
+@page "/examples/multiselection"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.MultiSelection.Examples
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Multi-Selection - Cropper.Blazor"
+           Overview="Create, manage, style, preview, and export multiple simultaneous crop selections in Cropper.Blazor v2 with indexed CropperViewer cards and zero-copy background Object URLs."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Multi-Selection",
+                "Multiple selections",
+                nameof(CropperComponent.CreateSelectionAsync),
+                nameof(CropperComponent.RemoveSelectionByIndexAsync),
+                nameof(CropperComponent.SetSelectionShapeByIndexAsync),
+                nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync),
+                $"{nameof(CropperViewer)} {nameof(CropperViewer.SelectionIndex)}"
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Multi-Selection"
+                    SubTitle="Work with multiple simultaneous crop regions, live indexed CropperViewer previews, per-selection shapes, and zero-copy background exports." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="Interactive Multi-Selection">
+                <Description>
+                    Enable multiple selections via <CodeInline>@($"{nameof(SelectionElementOptions)}.{nameof(SelectionElementOptions.Multiple)} = true")</CodeInline> and cap the total count with
+                    <CodeInline>@($"{nameof(Options)}.{nameof(Options.SelectionMaximumCount)}")</CodeInline>. Programmatically add or remove regions using
+                    <CodeInline>@nameof(CropperComponent.CreateSelectionAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.RemoveSelectionByIndexAsync)</CodeInline>, style individual selections with
+                    <CodeInline>@nameof(CropperComponent.SetSelectionShapeByIndexAsync)</CodeInline>, bind live preview cards with
+                    <CodeInline>@($"<{nameof(CropperViewer)} {nameof(CropperViewer.SelectionIndex)}=\"index\" {nameof(CropperViewer.ActiveSelectionVersion)}=\"_selectionVersion\" />")</CodeInline>,
+                    and export every selection in one click using
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexAsync)</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(InteractiveMultiSelectionExample)">
+                <InteractiveMultiSelectionExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+

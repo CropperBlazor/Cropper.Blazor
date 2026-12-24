@@ -1,4 +1,4 @@
-﻿@page "/about"
+@page "/about"
 @layout LandingLayout
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Daily, priority: 0.7)]
 
@@ -6,7 +6,7 @@
 @using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="About - Cropper.Blazor"
-           Overview="About Cropper.Blazor."
+           Overview="About Cropper.Blazor and its Core Team."
            Keywords="@(
             new []
             {
@@ -18,26 +18,41 @@
                 "about Cropper.Blazor"
             })" />
 
-<MudContainer Class="mt-5 px-4">
-    <MudText Typo="Typo.h3" GutterBottom="true">About</MudText>
-    <MudText Typo="Typo.subtitle1">
-        <span style="color: var(--mud-palette-primary)"><b>Cropper.Blazor</b></span> is a community-driven initiative aimed at enhancing image cropping in Blazor applications. With a dedicated group of motivated contributors, it's an open invitation for all to join in and make this library even more impressive. Join us to make it even more awesome!
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-5 px-4">
+    <MudText Typo="Typo.h3" HtmlTag="h1" GutterBottom="true" Class="responsive-page-title">About</MudText>
+    <MudText Typo="Typo.subtitle1" Class="mud-text-secondary mb-4">
+        <strong class="mud-text-primary">Cropper.Blazor</strong> is a community-driven initiative aimed at enhancing image cropping in Blazor applications. With a dedicated group of motivated contributors, it's an open invitation for all to join in and make this library even better.
     </MudText>
 
-    <MudText Typo="Typo.h4" Class="mt-16" GutterBottom="true">
+    <div class="d-flex flex-wrap gap-2 mb-8">
+        <MudButton Color="Color.Primary" Variant="Variant.Outlined"
+                   StartIcon="@Icons.Custom.Brands.GitHub" Href="https://github.com/CropperBlazor/Cropper.Blazor" Target="_blank" Rel="noopener noreferrer">
+            GitHub Repository
+        </MudButton>
+        <MudButton Color="Color.Default" Variant="Variant.Outlined"
+                   StartIcon="@Icons.Material.Filled.BugReport" Href="https://github.com/CropperBlazor/Cropper.Blazor/issues" Target="_blank" Rel="noopener noreferrer">
+            Issues
+        </MudButton>
+        <MudButton Color="Color.Default" Variant="Variant.Outlined"
+                   StartIcon="@Icons.Material.Filled.NewReleases" Href="releases">
+            Releases
+        </MudButton>
+    </div>
+
+    <MudText Typo="Typo.h4" Class="mt-8 responsive-section-title" GutterBottom="true">
         Core Team
     </MudText>
-    <MudText Class="mb-8">
-        The Core Team takes the lead in guiding, developing, and steering the <span style="color: var(--mud-palette-primary)"><b>Cropper.Blazor</b></span> project's development.
+    <MudText Class="mud-text-secondary mb-6">
+        The Core Team guides, develops, and maintains the <strong class="mud-text-primary">Cropper.Blazor</strong> project.
     </MudText>
     <MudGrid Spacing="3">
         @foreach (var teamMember in TeamMembers)
         {
             <MudItem xs="12" md="6">
-                <MudCard Elevation="4">
+                <MudCard Outlined="true">
                     <MudCardHeader>
                         <CardHeaderAvatar>
-                            <MudAvatar Size="Size.Large" Class="mud-elevation-4">
+                            <MudAvatar Size="Size.Large" Class="mud-elevation-2">
                                 <MudImage UserAttributes="@AvatarInputAttributes" Src="@teamMember.Avatar" Alt="GitHub Avatar" />
                             </MudAvatar>
                         </CardHeaderAvatar>
@@ -46,7 +61,7 @@
                             <div class="d-flex flex-column">
                                 <MudText Typo="Typo.h6">@teamMember.Name</MudText>
 
-                                <MudText Typo="Typo.body1" Color="Color.Primary" Style="font-weight:500;">@teamMember.Role</MudText>
+                                <MudText Typo="Typo.body1" Color="Color.Primary" Class="fw-medium">@teamMember.Role</MudText>
                             </div>
                         </CardHeaderContent>
                         <CardHeaderActions>
@@ -57,9 +72,10 @@
                                         <MudIconButton Icon="@Icons.Custom.Brands.LinkedIn"
                                                        Href="@teamMember.LinkedIn"
                                                        Target="_blank"
-                                                       Rel="noopener"
+                                                       Rel="noopener noreferrer"
                                                        Color="Color.Primary"
-                                                       Edge="Edge.End" />
+                                                       Edge="Edge.End"
+                                                       aria-label="@($"{teamMember.Name} on LinkedIn")" />
                                     </MudTooltip>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(teamMember.Github))
@@ -67,15 +83,16 @@
                                     <MudTooltip Text="GitHub" Placement="Placement.Top">
                                         <MudIconButton Icon="@Icons.Custom.Brands.GitHub"
                                                        Href="@teamMember.Github"
-                                                       Color="Color.Surface"
+                                                       Color="Color.Inherit"
                                                        Target="_blank"
-                                                       Rel="noopener" />
+                                                       Rel="noopener noreferrer"
+                                                       aria-label="@($"{teamMember.Name} on GitHub")" />
                                     </MudTooltip>
                                 }
                             </MudHidden>
                         </CardHeaderActions>
                     </MudCardHeader>
-                    <MudCardContent Class="pt-0 pb-1">
+                    <MudCardContent Class="pt-0 pb-2">
                         <MudList T="string" Dense="true">
                             <MudListItem Icon="@Icons.Material.Filled.Place" Text="@teamMember.From" />
                             <MudListItem Icon="@Icons.Material.Filled.Translate" Text="@teamMember.Languages" />
@@ -83,7 +100,7 @@
                                 @if (!string.IsNullOrWhiteSpace(teamMember.Github))
                                 {
                                     <MudListItem Icon="@Icons.Custom.Brands.GitHub">
-                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })"
+                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })"
                                                  Target="_blank"
                                                  Class="text-with-dots"
                                                  Href="@teamMember.Github">
@@ -94,7 +111,7 @@
                                 @if (!string.IsNullOrWhiteSpace(teamMember.LinkedIn))
                                 {
                                     <MudListItem Icon="@Icons.Custom.Brands.LinkedIn">
-                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })"
+                                        <MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })"
                                                  Target="_blank"
                                                  Class="text-with-dots"
                                                  Href="@teamMember.LinkedIn">

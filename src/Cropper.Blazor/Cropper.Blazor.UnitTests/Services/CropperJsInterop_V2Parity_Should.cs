@@ -1,0 +1,512 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Cropper.Blazor.Components;
+using Cropper.Blazor.Constants;
+using Cropper.Blazor.Models;
+using FluentAssertions;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using Xunit;
+
+namespace Cropper.Blazor.UnitTests.Services
+{
+    public class CropperJsInterop_V2Parity_Should : CropperJsInteropTestBase
+    {
+        [Fact]
+        public async Task Verify_SetActionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetAction,
+                () => _cropperJsInterop.SetActionAsync(cropperComponentId, CropperAction.Rotate).AsTask(),
+                cropperComponentId,
+                "rotate");
+        }
+
+        [Fact]
+        public async Task Verify_ChangeShadeAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ChangeShade,
+                () => _cropperJsInterop.ChangeShadeAsync(cropperComponentId, 10m, 20m, 100m, 80m).AsTask(),
+                cropperComponentId,
+                10m,
+                20m,
+                100m,
+                80m);
+        }
+
+        [Fact]
+        public async Task Verify_ResetShadeAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ResetShade,
+                () => _cropperJsInterop.ResetShadeAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_RenderShadeAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.RenderShade,
+                () => _cropperJsInterop.RenderShadeAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_RenderSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.RenderSelection,
+                () => _cropperJsInterop.RenderSelectionAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_RotateAsync_With_Pivot()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Rotate,
+                () => _cropperJsInterop.RotateAsync(cropperComponentId, 45m, x: 100m, y: 200m).AsTask(),
+                cropperComponentId,
+                45m,
+                100m,
+                200m);
+        }
+
+        [Fact]
+        public async Task Verify_ZoomAsync_With_Pivot()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Zoom,
+                () => _cropperJsInterop.ZoomAsync(cropperComponentId, 0.25m, x: 50m, y: 60m).AsTask(),
+                cropperComponentId,
+                0.25m,
+                50m,
+                60m);
+        }
+
+        [Fact]
+        public async Task Verify_GetCanvasInBackgroundAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            GetCroppedCanvasOptions options = new() { Width = 320m, Height = 240m };
+            using CroppedCanvasReceiver receiver = new();
+            using DotNetObjectReference<CroppedCanvasReceiver> receiverRef = DotNetObjectReference.Create(receiver);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.GetCanvasInBackground,
+                () => _cropperJsInterop.GetCanvasInBackgroundAsync(cropperComponentId, options, receiverRef).AsTask(),
+                cropperComponentId,
+                options,
+                receiverRef);
+        }
+
+        [Fact]
+        public async Task Verify_CenterAsync_Typed_Overload()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Center,
+                () => _cropperJsInterop.CenterAsync(cropperComponentId, CropperImageFit.Cover).AsTask(),
+                cropperComponentId,
+                "cover");
+        }
+
+        [Fact]
+        public async Task Verify_SetZoomLimitsAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetZoomLimits,
+                () => _cropperJsInterop.SetZoomLimitsAsync(cropperComponentId, 0.5m, 3.0m).AsTask(),
+                cropperComponentId,
+                0.5m,
+                3.0m);
+        }
+
+        [Fact]
+        public async Task Verify_SkewAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Skew,
+                () => _cropperJsInterop.SkewAsync(cropperComponentId, 0.15m, 0.25m).AsTask(),
+                cropperComponentId,
+                0.15m,
+                0.25m);
+        }
+
+        [Fact]
+        public async Task Verify_TranslateAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Translate,
+                () => _cropperJsInterop.TranslateAsync(cropperComponentId, 12m, -8m).AsTask(),
+                cropperComponentId,
+                12m,
+                -8m);
+        }
+
+        [Fact]
+        public async Task Verify_TransformAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Transform,
+                () => _cropperJsInterop.TransformAsync(cropperComponentId, 1m, 0m, 0m, 1m, 10m, 20m).AsTask(),
+                cropperComponentId,
+                1m,
+                0m,
+                0m,
+                1m,
+                10m,
+                20m);
+        }
+
+        [Fact]
+        public async Task Verify_SetTransformAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            decimal[] matrix = { 1m, 0m, 0m, 1m, 5m, 6m };
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetTransform,
+                () => _cropperJsInterop.SetTransformAsync(cropperComponentId, matrix).AsTask(),
+                cropperComponentId,
+                matrix);
+        }
+
+        [Fact]
+        public async Task Verify_GetTransformAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            decimal[] expected = { 1m, 0m, 0m, 1m, 10m, 20m };
+
+            decimal[] actual = await SetupResultAndVerifyAsync(
+                CropperJsInteropMethods.GetTransform,
+                expected,
+                () => _cropperJsInterop.GetTransformAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+
+            actual.Should().Equal(expected);
+        }
+
+        [Fact]
+        public async Task Verify_ResetTransformAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ResetTransform,
+                () => _cropperJsInterop.ResetTransformAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_MoveSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.MoveSelection,
+                () => _cropperJsInterop.MoveSelectionAsync(cropperComponentId, 15m, -5m).AsTask(),
+                cropperComponentId,
+                15m,
+                -5m);
+        }
+
+        [Fact]
+        public async Task Verify_ResizeSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ResizeSelection,
+                () => _cropperJsInterop.ResizeSelectionAsync(cropperComponentId, CropperAction.ResizeNorthEast, 20m, -10m, 1.5m).AsTask(),
+                cropperComponentId,
+                "ne-resize",
+                20m,
+                -10m,
+                1.5m);
+        }
+
+        [Fact]
+        public async Task Verify_ZoomSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ZoomSelection,
+                () => _cropperJsInterop.ZoomSelectionAsync(cropperComponentId, 0.25m, 50m, 60m).AsTask(),
+                cropperComponentId,
+                0.25m,
+                50m,
+                60m);
+        }
+
+        [Fact]
+        public async Task Verify_SetSelectionShapeAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionShape,
+                () => _cropperJsInterop.SetSelectionShapeAsync(cropperComponentId, "circle").AsTask(),
+                cropperComponentId,
+                "circle");
+        }
+
+        [Fact]
+        public async Task Verify_InitializeViewerAsync_With_Options()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            ElementReference viewerElement = CreateElementRef();
+            ViewerElementOptions viewerOptions = new()
+            {
+                Resize = CropperViewerResize.Both,
+                ThemeColor = "#39f"
+            };
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.InitializeViewer,
+                () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, viewerOptions, selectionIndex: 0).AsTask(),
+                cropperComponentId,
+                viewerElement,
+                0,
+                viewerOptions);
+        }
+
+        [Fact]
+        public async Task Verify_InitializeViewerAsync_Without_Options()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            ElementReference viewerElement = CreateElementRef();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.InitializeViewer,
+                () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, selectionIndex: 1).AsTask(),
+                cropperComponentId,
+                viewerElement,
+                1);
+        }
+
+        [Fact]
+        public async Task Verify_SyncStandaloneViewerAsync()
+        {
+            ElementReference viewerElement = CreateElementRef();
+
+            bool actual = await SetupResultAndVerifyAsync(
+                CropperJsInteropMethods.SyncStandaloneViewer,
+                true,
+                () => _cropperJsInterop.SyncStandaloneViewerAsync(viewerElement).AsTask(),
+                viewerElement);
+
+            actual.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task Verify_GetSelectionsDataAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            IReadOnlyList<CropperSelectionData> expected = new[]
+            {
+                new CropperSelectionData { X = 10m, Y = 20m, Width = 100m, Height = 80m, Active = true }
+            };
+
+            IReadOnlyList<CropperSelectionData> actual = await SetupResultAndVerifyAsync(
+                CropperJsInteropMethods.GetSelectionsData,
+                expected,
+                () => _cropperJsInterop.GetSelectionsDataAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+
+            actual.Should().BeEquivalentTo(expected);
+        }
+
+        [Fact]
+        public async Task Verify_ResetSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ResetSelection,
+                () => _cropperJsInterop.ResetSelectionAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_CenterSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.CenterSelection,
+                () => _cropperJsInterop.CenterSelectionAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_ClearSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ClearSelection,
+                () => _cropperJsInterop.ClearSelectionAsync(cropperComponentId).AsTask(),
+                cropperComponentId);
+        }
+
+        [Fact]
+        public async Task Verify_MoveSelectionToAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.MoveSelectionTo,
+                () => _cropperJsInterop.MoveSelectionToAsync(cropperComponentId, 25m, 35m).AsTask(),
+                cropperComponentId,
+                25m,
+                35m);
+        }
+
+        [Fact]
+        public async Task Verify_ChangeSelectionByIndexAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ChangeSelectionByIndex,
+                () => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, 2, 10m, 20m, 120m, 90m, 1.33m).AsTask(),
+                cropperComponentId,
+                2,
+                10m,
+                20m,
+                120m,
+                90m,
+                1.33m);
+        }
+
+        [Fact]
+        public async Task Verify_ChangeSelectionAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ChangeSelection,
+                () => _cropperJsInterop.ChangeSelectionAsync(cropperComponentId, 10m, 20m, 120m, 90m, 1.33m).AsTask(),
+                cropperComponentId,
+                10m,
+                20m,
+                120m,
+                90m,
+                1.33m);
+        }
+
+        [Fact]
+        public async Task Verify_Optional_Nullable_Image_And_Selection_Command_Parameters()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Move,
+                () => _cropperJsInterop.MoveAsync(cropperComponentId, 10m).AsTask(),
+                cropperComponentId,
+                10m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.MoveTo,
+                () => _cropperJsInterop.MoveToAsync(cropperComponentId, 20m).AsTask(),
+                cropperComponentId,
+                20m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Scale,
+                () => _cropperJsInterop.ScaleAsync(cropperComponentId, 2m).AsTask(),
+                cropperComponentId,
+                2m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.MoveSelectionTo,
+                () => _cropperJsInterop.MoveSelectionToAsync(cropperComponentId, 25m).AsTask(),
+                cropperComponentId,
+                25m,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ChangeSelection,
+                () => _cropperJsInterop.ChangeSelectionAsync(cropperComponentId, 10m, 20m).AsTask(),
+                cropperComponentId,
+                10m,
+                20m,
+                null,
+                null,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.Center,
+                () => _cropperJsInterop.CenterAsync(cropperComponentId).AsTask(),
+                cropperComponentId,
+                null);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ChangeSelectionByIndex,
+                () => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, 2, 10m, 20m).AsTask(),
+                cropperComponentId,
+                2,
+                10m,
+                20m,
+                null,
+                null,
+                null);
+        }
+
+        [Fact]
+        public async Task Verify_UnobserveViewerResizeAsync()
+        {
+            ElementReference viewerElement = default;
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.UnobserveViewerResize,
+                () => _cropperJsInterop.UnobserveViewerResizeAsync(viewerElement).AsTask(),
+                viewerElement);
+        }
+
+        [Fact]
+        public async Task TryLoadModuleAsync_Should_Return_Immediately_After_DisposeAsync()
+        {
+            // arrange
+            await _cropperJsInterop.DisposeAsync();
+
+            // act
+            await _cropperJsInterop.TryLoadModuleAsync();
+
+            // assert
+            _testContext.JSInterop.Invocations.Should().BeEmpty();
+        }
+    }
+}
+

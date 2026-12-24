@@ -7,11 +7,12 @@ namespace Cropper.Blazor.Sitemap.Generator.Extensions
     {
         public static string GetDescription(this Enum value)
         {
-            FieldInfo field = value.GetType().GetField(value.ToString());
+            FieldInfo? field = value.GetType().GetField(value.ToString());
 
             DescriptionAttribute? attribute
-                    = Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute))
-                        as DescriptionAttribute;
+                    = field is not null
+                        ? Attribute.GetCustomAttribute(field, typeof(DescriptionAttribute)) as DescriptionAttribute
+                        : null;
 
             return attribute == null ? value.ToString() : attribute.Description;
         }

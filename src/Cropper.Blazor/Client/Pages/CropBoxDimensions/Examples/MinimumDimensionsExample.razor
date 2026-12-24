@@ -1,26 +1,25 @@
-﻿@using Cropper.Blazor.Models;
 @using Cropper.Blazor.Events;
 @using Cropper.Blazor.Events.CropEvent;
+@using Cropper.Blazor.Models;
 
-<MudPaper Class="img-container">
+<MudPaper Class="dimensions-example-cropper-container">
     <CropperComponent Class="big-img"
-                      @ref="cropperComponent"
+                      @ref="CropperComponentRef"
                       Src="images/Odesa.jpg"
-                      Options="cropperOptions" />
+                      Options="_cropperOptions" />
 </MudPaper>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef = null!;
 
     // Minimum relative sizes
-    private static decimal minCropBoxWidth = 300;
-    private static decimal minCropBoxHeight = 150;
+    private const decimal MinCropBoxWidth = 300;
+    private const decimal MinCropBoxHeight = 150;
 
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
-        MinCropBoxWidth = minCropBoxWidth,
-        MinCropBoxHeight = minCropBoxHeight,
-        ViewMode = ViewMode.Vm3
+        MinCropBoxWidth = MinCropBoxWidth,
+        MinCropBoxHeight = MinCropBoxHeight,
     };
 }
 
@@ -31,8 +30,14 @@
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .dimensions-example-cropper-container {
+        height: 400px;
+        overflow: hidden;
         width: 100%;
     }
+
+        .dimensions-example-cropper-container cropper-canvas {
+            height: 400px;
+            width: 100%;
+        }
 </style>

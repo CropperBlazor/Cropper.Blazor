@@ -1,0 +1,59 @@
+namespace Cropper.Blazor.Client.Models;
+
+public enum ApiContractKind
+{
+    Component,
+    ComponentContract,
+    Enum,
+    Interface,
+    Helper,
+    Contract
+}
+
+public sealed record ApiTypeDisplayDoc(
+    string DisplayText,
+    string HtmlLink,
+    bool IsEnum,
+    bool ShowEnumTooltip,
+    string[] EnumTooltipLines);
+
+public sealed record ApiPropertyDoc(
+    string Name,
+    ApiTypeDisplayDoc Type,
+    string DefaultValue,
+    string DescriptionHtml,
+    bool IsTwoWay);
+
+public sealed record ApiEventCallbackDoc(
+    string Name,
+    string FormattedTypeHtml,
+    string DescriptionHtml,
+    bool IsTwoWay);
+
+public sealed record ApiParameterDoc(
+    string TypeHtml,
+    string Name,
+    string DescriptionHtml);
+
+public sealed record ApiMethodDoc(
+    string Signature,
+    string WarningSignatureMessage,
+    bool IsJsInvokable,
+    ApiParameterDoc[] Parameters,
+    string ReturnHtml,
+    string DescriptionHtml);
+
+public sealed record ApiContractDoc(
+    string RouteKey,
+    string DisplayName,
+    ApiContractKind Kind,
+    bool IsContract,
+    bool IsHelper,
+    string? PageLinkHref,
+    string? PageLinkDescription,
+    string DescriptionHtml,
+    ApiPropertyDoc[] Properties,
+    bool ShowPropertiesDescription,
+    ApiEventCallbackDoc[] EventCallbacks,
+    ApiMethodDoc[] Methods);
+

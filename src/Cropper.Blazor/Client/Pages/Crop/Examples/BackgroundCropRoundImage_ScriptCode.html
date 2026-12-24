@@ -1,43 +1,66 @@
-﻿<div class="mud-codeblock">
+<div class="mud-codeblock">
 	<div class="html">
 		<pre>
 <span class="html-tag-delimiter">&lt;</span><span class="html-element-name">script</span><span class="html-tag-delimiter">&gt;</span>
-	window.getEllipseImageInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
-		setTimeout(() => {
-			const newCanvas = document.createElement('canvas')
-			const ctxCanvas = newCanvas.getContext('2d')
-			const widthCanvas = sourceCanvas.width
-			const heightCanvas = sourceCanvas.height
+	window.getEllipseImageObjectUrlInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) =&gt; {
+		setTimeout(() =&gt; {
+			try {
+				const newCanvas = document.createElement('canvas')
+				const ctxCanvas = newCanvas.getContext('2d')
+				if (!ctxCanvas) {
+					throw new Error('Failed to acquire 2D canvas rendering context.')
+				}
 
-			newCanvas.width = widthCanvas
-			newCanvas.height = heightCanvas
-			ctxCanvas.imageSmoothingEnabled = true
+				const widthCanvas = sourceCanvas.width
+				const heightCanvas = sourceCanvas.height
 
-			// Draw the source image
-			ctxCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
+				newCanvas.width = widthCanvas
+				newCanvas.height = heightCanvas
+				ctxCanvas.imageSmoothingEnabled = true
 
-			// Clip to ellipse
-			ctxCanvas.globalCompositeOperation = 'destination-in'
-			ctxCanvas.beginPath()
-			ctxCanvas.ellipse(
-				widthCanvas / 2,
-				heightCanvas / 2,
-				widthCanvas / 2,
-				heightCanvas / 2,
-				0,
-				0,
-				2 * Math.PI,
-				true
-			)
-			ctxCanvas.fill()
+				// Draw the source image
+				ctxCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
 
-			// Convert to blob and stream in chunks
-			newCanvas.toBlob(async (blob) => {
-				await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
-			}, 'image/png', 1)
+				// Clip to ellipse
+				ctxCanvas.globalCompositeOperation = 'destination-in'
+				ctxCanvas.beginPath()
+				ctxCanvas.ellipse(
+					widthCanvas / 2,
+					heightCanvas / 2,
+					widthCanvas / 2,
+					heightCanvas / 2,
+					0,
+					0,
+					2 * Math.PI,
+					true
+				)
+				ctxCanvas.fill()
+
+				// Encode to Blob and deliver only a zero-copy blob: Object URL in 1 round-trip
+				newCanvas.toBlob(async (blob) =&gt; {
+					try {
+						if (!(blob instanceof Blob)) {
+							throw new TypeError('Failed to create image Blob from canvas.')
+						}
+
+						const objectUrl = URL.createObjectURL(blob)
+						await window.cropperUrlImageHelper.sendTextToImageReceiver(
+							objectUrl,
+							dotNetImageReceiverRef,
+							maximumReceiveChunkSize
+						)
+					} catch (error) {
+						const message = error instanceof Error ? error.message : String(error)
+						await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)
+					}
+				}, 'image/png', 1)
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error)
+				void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)
+			}
 		}, 0)
 	}
-<span class="html-tag-delimiter">&lt;&#47;</span><span class="html-element-name">script</span> <span class="html-tag-delimiter">&gt;</span>
+<span class="html-tag-delimiter">&lt;&#47;</span><span class="html-element-name">script</span><span class="html-tag-delimiter">&gt;</span>
 </pre>
 	</div>
 </div>

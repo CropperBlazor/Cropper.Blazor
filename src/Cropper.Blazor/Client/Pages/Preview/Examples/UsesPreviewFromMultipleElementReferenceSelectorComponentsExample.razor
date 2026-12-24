@@ -1,30 +1,80 @@
 ﻿@using Cropper.Blazor.Components
 @using Cropper.Blazor.Models
 
-<div class="img-container">
-    <CropperComponent Class="cropper-example"
-                      Src="cropperblazor.png"
-                      Options="Options" />
+<div class="preview-multi-ref-layout">
+    <div class="preview-multi-ref-cropper-container">
+        <CropperComponent Class="preview-multi-ref-cropper"
+                          Src="cropperblazor.png"
+                          Options="Options" />
+    </div>
+    <div class="preview-multi-ref-strip">
+        <div @ref="FirstElementReference" class="preview-multi-ref-card preview-multi-ref-card-lg" data-testid="preview-example-multiple-element-reference"></div>
+        <div @ref="SecondElementReference" class="preview-multi-ref-card preview-multi-ref-card-sm" data-testid="preview-example-multiple-element-reference"></div>
+    </div>
 </div>
-<div @ref="FirstElementReference" class="img-example-preview"></div>
-<div @ref="SecondElementReference" class="img-example-preview"></div>
 
 <style>
-    .cropper-example {
+    .preview-multi-ref-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .preview-multi-ref-cropper-container {
+        height: 300px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .preview-multi-ref-cropper-container cropper-canvas {
+        height: 300px;
+        width: 100%;
+    }
+
+    .preview-multi-ref-cropper {
         max-height: 300px;
         width: 100%;
     }
 
-    .img-example-preview {
+    .preview-multi-ref-strip {
+        align-items: flex-start;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
         width: 100%;
-        height: 300px;
+    }
+
+    .preview-multi-ref-card {
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        height: auto;
+        max-width: 100%;
         overflow: hidden;
     }
 
-        .img-example-preview > ::deep img {
-            max-width: 100%;
-        }
+    .preview-multi-ref-card-lg {
+        min-height: 96px;
+        width: 220px;
+    }
 
+    .preview-multi-ref-card-sm {
+        min-height: 64px;
+        width: 140px;
+    }
+
+    .preview-multi-ref-card cropper-viewer {
+        display: block;
+        width: 100%;
+    }
 </style>
 
 @code {

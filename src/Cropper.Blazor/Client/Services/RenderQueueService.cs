@@ -51,7 +51,7 @@ namespace Cropper.Blazor.Client.Services
             }
         }
 
-        private async void RenderNext()
+        private async Task RenderNextAsync()
         {
             QueuedContent? componentToRender = null;
 
@@ -87,12 +87,12 @@ namespace Cropper.Blazor.Client.Services
 
         private void OnComponentRendered(QueuedContent component)
         {
-            RenderNext();
+            _ = RenderNextAsync();
         }
 
         private void OnComponentDisposed(QueuedContent component)
         {
-            RenderNext();
+            _ = RenderNextAsync();
         }
 
         public Task WaitUntilEmpty()

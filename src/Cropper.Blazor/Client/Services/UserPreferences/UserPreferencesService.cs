@@ -1,40 +1,71 @@
-﻿using Blazored.LocalStorage;
+﻿using System.Text.Json;
+using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Client.Services.UserPreferences;
 
 public interface IUserPreferencesService
 {
     /// <summary>
-    /// Saves UserPreferences in local storage
+    /// Saves UserPreferences in local storage.
     /// </summary>
-    /// <param name="userPreferences">The userPreferences to save in the local storage</param>
+    /// <param name="userPreferences">The userPreferences to save in local storage.</param>
     public Task SaveUserPreferences(UserPreferences userPreferences);
 
     /// <summary>
-    /// Loads UserPreferences in local storage
+    /// Loads UserPreferences from local storage.
     /// </summary>
-    /// <returns>UserPreferences object. Null when no settings were found.</returns>
-    public Task<UserPreferences> LoadUserPreferences();
+    /// <returns>UserPreferences object, or null when no settings were found.</returns>
+    public Task<UserPreferences?> LoadUserPreferences();
 }
 
-public class UserPreferencesService : IUserPreferencesService
+public class UserPreferencesService(IJSRuntime jsRuntime) : IUserPreferencesService
 {
-    private readonly ILocalStorageService _localStorage;
     private const string Key = "userPreferences";
-
-    public UserPreferencesService(ILocalStorageService localStorageService)
+    private static readonly JsonSerializerOptions SerializerOptions = new()
     {
-        _localStorage = localStorageService;
-    }
+        PropertyNameCaseInsensitive = true
+    };
 
     public async Task SaveUserPreferences(UserPreferences userPreferences)
     {
-        await _localStorage.SetItemAsync(Key, userPreferences);
+        try
+        {
+            string json = JsonSerializer.Serialize(userPreferences, SerializerOptions);
+            await jsRuntime.InvokeVoidAsync("localStorage.setItem", Key, json);
+        }
+        catch (JSException)
+        {
+            // Ignore storage access errors in restricted browsing contexts.
+        }
+        catch (InvalidOperationException)
+        {
+            // Ignore during static prerendering when JS interop is unavailable.
+        }
     }
 
-    public async Task<UserPreferences> LoadUserPreferences()
+    public async Task<UserPreferences?> LoadUserPreferences()
     {
-        return await _localStorage.GetItemAsync<UserPreferences>(Key);
+        try
+        {
+            string? json = await jsRuntime.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return null;
+            }
+
+            return JsonSerializer.Deserialize<UserPreferences>(json, SerializerOptions);
+        }
+        catch (JSException)
+        {
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 }
-
