@@ -131,7 +131,6 @@ namespace Cropper.Blazor.UnitTests.Components
                 .Add(i => i.ReferrerPolicy, "no-referrer")
                 .Add(i => i.Sizes, "100vw")
                 .Add(i => i.SrcSet, "a.jpg 1x, b.jpg 2x")
-                .Add(i => i.InitialCenterSize, "contain")
                 .Add(i => i.InitialFit, CropperImageFit.Cover)
                 .Add(i => i.MaxFit, CropperImageFit.Fill)
                 .Add(i => i.MinFit, CropperImageFit.ScaleDown)
@@ -189,7 +188,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             // assert
             image.MarkupMatches(
-                "<cropper-image src=\"photo.jpg\" alt=\"Photo\" crossorigin=\"anonymous\" decoding=\"async\" elementtiming=\"hero\" fetchpriority=\"high\" loading=\"lazy\" referrerpolicy=\"no-referrer\" sizes=\"100vw\" srcset=\"a.jpg 1x, b.jpg 2x\" initial-center-size=\"contain\" initial-fit=\"cover\" max-fit=\"fill\" max-inset=\"20px\" min-fit=\"scale-down\" min-inset=\"0\" rotatable scalable skewable=\"false\" translatable zoom-around-center></cropper-image>");
+                "<cropper-image src=\"photo.jpg\" alt=\"Photo\" crossorigin=\"anonymous\" decoding=\"async\" elementtiming=\"hero\" fetchpriority=\"high\" loading=\"lazy\" referrerpolicy=\"no-referrer\" sizes=\"100vw\" srcset=\"a.jpg 1x, b.jpg 2x\" initial-fit=\"cover\" max-fit=\"fill\" max-inset=\"20px\" min-fit=\"scale-down\" min-inset=\"0\" rotatable scalable skewable=\"false\" translatable zoom-around-center></cropper-image>");
             shade.MarkupMatches(
                 "<cropper-shade x=\"10\" y=\"20\" width=\"100\" height=\"80\" border-radius=\"50%\"></cropper-shade>");
             handle.MarkupMatches(

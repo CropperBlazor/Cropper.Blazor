@@ -137,10 +137,10 @@
                     Key parameters:
                     <MudList T="string">
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(GetCroppedCanvasOptions)}")">@nameof(GetCroppedCanvasOptions)</MudLink> (required)</CodeInline> — output dimensions, bounds, smoothing, and fill options;
+                            <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(GetCroppedCanvasOptions)}")">@nameof(GetCroppedCanvasOptions)</MudLink> (optional)</CodeInline> — output dimensions, bounds, smoothing, and fill options;
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
-                            <CodeInline>type</CodeInline> &amp; <CodeInline>number</CodeInline> (optional) — MIME format (default <CodeInline>image/png</CodeInline>) and lossy compression quality (<CodeInline>0</CodeInline>–<CodeInline>1</CodeInline>, default <CodeInline>1</CodeInline>);
+                            <CodeInline>type</CodeInline> &amp; <CodeInline>quality</CodeInline> (optional) — MIME format (default <CodeInline>image/png</CodeInline>) and lossy compression quality (<CodeInline>0</CodeInline>–<CodeInline>1</CodeInline>, default <CodeInline>1</CodeInline>);
                         </MudListItem>
                         <MudListItem Icon="@Icons.Material.Filled.Circle" IconSize="Size.Small" IconColor="Color.Primary">
                             <CodeInline>maximumReceiveChunkSize</CodeInline> (optional, default <CodeInline>null</CodeInline>) — SignalR/interop message budget in bytes (Base64-aware smart chunking with a 256 B envelope reserve). When <CodeInline>null</CodeInline>, Blazor WebAssembly uses native stream chunks and Blazor Server automatically applies a safe 30 KB (<CodeInline>30720</CodeInline> B) budget for the default 32 KB SignalR cap;
@@ -165,7 +165,7 @@
                     Pass a configured
                     <CodeInline><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(GetCroppedCanvasOptions)}")">@nameof(GetCroppedCanvasOptions)</MudLink></CodeInline>
                     instance alongside <CodeInline>type</CodeInline> (<CodeInline>image/png</CodeInline>, <CodeInline>image/jpeg</CodeInline>, <CodeInline>image/webp</CodeInline>)
-                    and <CodeInline>number</CodeInline> (<CodeInline>0.1</CodeInline>–<CodeInline>1.0</CodeInline>) to control compression, alpha fill, rounding, and output resolution.
+                    and <CodeInline>quality</CodeInline> (<CodeInline>0.1</CodeInline>–<CodeInline>1.0</CodeInline>) to control compression, alpha fill, rounding, and output resolution.
                     <br /><br />
                     <b>High-Resolution Natural Pixels by Default:</b> When <CodeInline>@nameof(GetCroppedCanvasOptions.Width)</CodeInline> and <CodeInline>@nameof(GetCroppedCanvasOptions.Height)</CodeInline> are omitted (<CodeInline>null</CodeInline>),
                     Cropper.Blazor v2 computes the output canvas from the source image's natural pixel resolution (never downsampling to CSS display pixels),

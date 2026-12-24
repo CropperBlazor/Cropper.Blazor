@@ -21,6 +21,7 @@ export const RESIZE_EPSILON_PX = 0.5;
 export const BACKGROUND_TASK_DELAY_MS = 0;
 export const DEFAULT_FILE_INDEX = 0;
 export const CENTER_DIVISOR = 2;
+export const FULL_CIRCLE_RADIANS = Math.PI * CENTER_DIVISOR;
 export const IDENTITY_SCALE = 1;
 export const MIN_PIXEL_DIMENSION = 1;
 export const DEFAULT_ROTATION_ANGLE = 0;
@@ -88,7 +89,6 @@ export const CROPPER_ATTRIBUTES = {
   SCALABLE: "scalable",
   SKEWABLE: "skewable",
   TRANSLATABLE: "translatable",
-  INITIAL_CENTER_SIZE: "initial-center-size",
   INITIAL_FIT: "initial-fit",
   MAX_FIT: "max-fit",
   MIN_FIT: "min-fit",
@@ -133,7 +133,6 @@ export const CROPPER_ATTRIBUTES = {
 } as const;
 
 export const CROPPER_VIEWER_RESIZE = {
-  BOTH: "both",
   HORIZONTAL: "horizontal",
   VERTICAL: "vertical",
   NONE: "none",
@@ -211,8 +210,17 @@ export const CROPPER_EVENT_METHODS = {
   START: "CropperIsStarted",
   MOVE: "CropperIsMoved",
   END: "CropperIsEnded",
-  CROP: "CropperIsCroped",
+  CROP: "CropperIsCropped",
   ZOOM: "CropperIsZoomed",
+} as const;
+
+export const CROPPER_ACTIVE_EVENT_KEYS = {
+  READY: "ready",
+  CROP_START: "cropStart",
+  CROP_MOVE: "cropMove",
+  CROP_END: "cropEnd",
+  CROP: "crop",
+  ZOOM: "zoom",
 } as const;
 
 export const INTEROP_ERROR_MESSAGES = {

@@ -25,7 +25,7 @@ namespace Cropper.Blazor.Base
         ///  </para>
         /// </remarks>
         /// <param name="jSEventData">The <see cref="JSEventData{CropEvent}"/>.</param>
-        void CropperIsCroped(JSEventData<CropEvent> jSEventData);
+        void CropperIsCropped(JSEventData<CropEvent> jSEventData);
 
         /// <summary>
         /// This event fires when the canvas (image wrapper) or the crop box stops changing.

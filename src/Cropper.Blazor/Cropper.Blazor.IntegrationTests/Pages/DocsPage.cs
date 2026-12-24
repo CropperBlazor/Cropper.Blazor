@@ -487,11 +487,11 @@ internal sealed class DocsPage : BasePageObject
                     "const domCanvases = document.querySelectorAll('cropper-canvas').length;" +
                     "const ok = arguments[0] === 0" +
                     "  ? (s.instances.size === 0 && s.eventHandlers.size === 0 && s.instanceOptions.size === 0" +
-                    "     && s.zoomLimits.size === 0 && s.zoomEventRatios.size === 0 && domCanvases === 0)" +
+                    "     && s.zoomLimits.size === 0 && s.zoomEventRatios.size === 0 && s.resizeCleanups.size === 0 && domCanvases === 0)" +
                     "  : (s.instances.size >= arguments[0] && s.eventHandlers.size >= s.instances.size);" +
                     "return ok ? 'OK' : JSON.stringify({" +
                     "  instances: s.instances.size, eventHandlers: s.eventHandlers.size, instanceOptions: s.instanceOptions.size," +
-                    "  zoomLimits: s.zoomLimits.size, zoomEventRatios: s.zoomEventRatios.size, domCanvases" +
+                    "  zoomLimits: s.zoomLimits.size, zoomEventRatios: s.zoomEventRatios.size, resizeCleanups: s.resizeCleanups.size, domCanvases" +
                     "});",
                     minExpectedInstances);
 
@@ -502,6 +502,40 @@ internal sealed class DocsPage : BasePageObject
         {
             Xunit.Assert.Fail($"Expected interop instance count {(minExpectedInstances == 0 ? "== 0" : $">= {minExpectedInstances}")}, but last state was: {lastSnapshot}");
         }
+    }
+
+    public void ClickSwitch(string testId)
+    {
+        Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
+            "return !!document.querySelector(`[data-testid='${arguments[0]}']`);",
+            testId));
+
+        Fixture.ExecuteScript<object>(
+            "const marker = document.querySelector(`[data-testid='${arguments[0]}']`);" +
+            "const root = marker.closest('.mud-switch') ?? marker;" +
+            "root.scrollIntoView({ block: 'center', inline: 'center' });" +
+            "const target = root.querySelector('input') ?? root.querySelector('button') ?? root;" +
+            "target.click();",
+            testId);
+    }
+
+    public decimal GetSelectionWidthBySelector(string selectionSelector)
+    {
+        object? raw = Fixture.ExecuteScript<object>(
+            "const sel = document.querySelector(arguments[0]); return sel ? Number(sel.width ?? 0) : 0;",
+            selectionSelector);
+
+        return Convert.ToDecimal(raw ?? 0, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public void WaitForSelectionWidthBySelectorLessThan(string selectionSelector, decimal threshold)
+    {
+        Fixture.Wait.Until(_ => GetSelectionWidthBySelector(selectionSelector) is > 0m and var w && w < threshold);
+    }
+
+    public void WaitForSelectionWidthBySelectorGreaterThan(string selectionSelector, decimal threshold)
+    {
+        Fixture.Wait.Until(_ => GetSelectionWidthBySelector(selectionSelector) > threshold);
     }
 }
 

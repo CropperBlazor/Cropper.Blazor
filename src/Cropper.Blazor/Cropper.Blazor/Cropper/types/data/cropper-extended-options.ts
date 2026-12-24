@@ -36,7 +36,6 @@ export namespace CropperBlazor.Data {
     elementtiming?: string | null;
     fetchPriority?: string | null;
     hidden?: boolean | null;
-    initialCenterSize?: string | null;
     initialFit?: CropperImageFit | null;
     loading?: string | null;
     maxFit?: CropperImageFit | null;
@@ -137,7 +136,17 @@ export namespace CropperBlazor.Data {
     themeColor?: string | null;
   };
 
+  export interface CropperActiveEvents {
+    ready?: boolean;
+    cropStart?: boolean;
+    cropMove?: boolean;
+    cropEnd?: boolean;
+    crop?: boolean;
+    zoom?: boolean;
+  }
+
   export type CropperExtendedOptions = CropperOptions & {
+    activeEvents?: CropperActiveEvents | null;
     correlationId?: string;
     aspectRatio?: number | null;
     autoCrop?: boolean | null;

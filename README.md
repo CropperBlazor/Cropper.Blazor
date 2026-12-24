@@ -56,7 +56,7 @@ Supported hosting models across `.NET 6.0` through `.NET 11.0`:
 - **Multi-Selection & Live `<CropperViewer>` Previews**: Create, style, resize, and export multiple independent selections with real-time synchronized `<CropperViewer>` elements — zero snapshot polling.
 - **Strongly-Typed Element Options & Two Composition Modes**: Configure Cropper.js v2 via option classes, nest declarative `*Element` children (including multiple `<CropperSelectionElement>` regions with nested `<CropperGridElement>` / `<CropperCrosshairElement>`) inside `<CropperComponent>`, or compose standalone custom-element wrappers (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, `<CropperShade>`, `<CropperViewer>`) with typed `@ref` commands and Blazor `EventCallback`s.
 - **Full Transform & Geometry Control**: Zoom, rotate, scale, skew, move, flip, aspect ratio locking, custom circle/polygon shapes (`border-radius` & `clip-path`), and multi-instance isolation via `CorrelationId`.
-- **Responsive Refitting (`Options.Responsive`, default `true`)**: Attaches a leak-free `ResizeObserver` to `<cropper-canvas>` (and `<cropper-viewer>`) so resizing the browser viewport or container proportionally rescales and recenters `<cropper-image>` and `<cropper-selection>` elements while preserving aspect ratio and clamping within bounds (opt out with `Responsive = false`), cleaning up automatically on `DestroyAsync()` / `DisposeAsync()`.
+- **Responsive Refitting (`Options.Responsive` & `<CropperCanvas Responsive>`, default `true`)**: Attaches a leak-free `ResizeObserver` to `<cropper-canvas>` (both managed `<CropperComponent>` and standalone `<CropperCanvas>`) and `<cropper-viewer>` so resizing the viewport or container proportionally rescales and recenters `<cropper-image>` and `<cropper-selection>` elements with ViewMode/aspect-ratio clamping and `requestAnimationFrame` coalescing (opt out with `Responsive = false`), disconnecting deterministically on `DestroyAsync()` / `DisposeAsync()`.
 - **Resilient Lifecycle & Blazor Server Cleanup**: `CropperComponent.DisposeAsync()` gracefully handles `JSDisconnectedException` and `TaskCanceledException` during SignalR circuit teardown.
 
 ## Installation
@@ -267,7 +267,7 @@ See a complete multi-version Blazor Server example in [`examples/Cropper.Blazor.
 <button @onclick="async () => await selectionRef!.CenterAsync()">Center Selection</button>
 <button @onclick="ExportObjectUrlAsync">Export Object URL</button>
 
-<CropperCanvas Background="true" style="height: 400px;">
+<CropperCanvas Background="true" Responsive="true" style="height: 400px;">
     <CropperImage @ref="imageRef"
                   Src="images/sample.jpg"
                   Rotatable="true"

@@ -30,7 +30,7 @@ When adding new functionality or changing public APIs:
 - **Phase 2 — Parallel Fail-Fast Fan-Out (After User Confirmation)**:
   - Once Phase 1 succeeds, run all confirmed suites **in parallel with fail-fast** (aborting remaining slow suites immediately when any job fails):
     - `Cropper.Blazor.Codecov` (`CODECOV_RUN_JS_TESTS=true`, `--no-build`)
-    - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `--no-build`)
+    - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `ExamplesDemoE2ETests`, `--no-build`)
     - `Cropper.Blazor.LintTests` 8 native parallel xUnit classes in `NativeLinterTests.cs` (`DotNetFormatLintTests`, `EditorConfigLintTests`, `EsLintAndTypeCheckTests`, `StylelintTests`, `HtmlHintTests`, `JscpdTests`, `JsonAndConflictsLintTests`, `GitHubWorkflowsLintTests`, `--no-build`)
   - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`).
 
@@ -72,8 +72,10 @@ Or run each required step individually (parallelizing independent fast checks):
    dotnet build Client/Cropper.Blazor.Client.csproj
    ```
 7. **Mandatory Pre-Ship Review Gate (6-Point Check)**:
-   - Before final verification on any non-trivial change, verify: (1) local `cropperjs` SDK `cropper.d.ts`/`cropper.esm.js` defaults/attributes/methods/events parity, (2) TS/C# lifecycle disposal, memory leaks & concurrency (`Interlocked.Exchange`, `Volatile.Read`, atomic `TrySetResult`, `[JSInvokable]` `IsDisposed`), (3) multi-platform Blazor host safety (`WASM`/`Server`/`Auto`/`MAUI`/`WPF`), (4) outside-in Demo/Examples/Standalone consumer trace, (5) security, `verify-nupkg.cjs`, `check-workflows.cjs`, and E2E `AssertNoLeakedInteropResources()`/`WithViewport(...)`, and (6) the separate `.md` audit below.
-8. **Separate Mandatory Step — Markdown (`.md`) Auto-Update, Add, Remove & Misunderstanding Audit**:
+   - Before final verification on any non-trivial change, verify: (1) local `cropperjs` SDK `cropper.d.ts`/`cropper.esm.js` defaults/attributes/methods/events parity, (2) TS/C# lifecycle disposal, memory leaks & concurrency (`Interlocked.Exchange`, `Volatile.Read`, atomic `TrySetResult`, `[JSInvokable]` `IsDisposed`), (3) multi-platform Blazor host safety (`WASM`/`Server`/`Auto`/`MAUI`/`WPF`), (4) outside-in Demo/Examples/Standalone consumer trace, (5) security, `verify-nupkg.cjs`, `check-workflows.cjs`, and E2E `AssertNoLeakedInteropResources()`/`WithViewport(...)`, and (6) the separate DRY/architecture and `.md` audits below.
+8. **Separate Mandatory Step — Post-Change DRY, Shared Constants/Helpers & Structural Architecture Audit**:
+   - Before finishing any feature or refactor, audit touched and surrounding files to reuse existing shared helpers/constants/test bases (`Constants/*`, `Cropper/constants/*`, `Cropper/helpers/*`, `Cropper.Blazor.Testing`), eliminate magic strings/numbers/symbols and duplicated logic, verify clean modular/pattern structure (Facade, Adapter, Remote Proxy, Template Method, Command Partitioning, Registry — avoiding over-engineering), and loop with fresh-context checks until 0 verified issues remain.
+9. **Separate Mandatory Step — Markdown (`.md`) Auto-Update, Add, Remove & Misunderstanding Audit**:
    - Before finishing any task, run a dedicated pass across all user-facing and internal `.md` files (`README.md`, `NuGet_README.md`, `docs/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, `.specify/memory/*.md`, `specs/README.md`, `.github/*.md`) to **update** changed APIs/defaults/versions, **add** missing docs/rules, **remove** retired/stale references, and **find & resolve misunderstandings** (uncompilable snippets, v1-vs-v2 behavioral drift, contradictory rules, or broken links/anchors/Mermaid diagrams).
 
 ---

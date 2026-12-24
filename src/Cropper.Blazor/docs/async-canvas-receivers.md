@@ -81,7 +81,7 @@ For small-to-medium images, `GetImageChunkStreamAsync()` returns a positioned `M
 using ImageReceiver receiver = await cropperComponent.GetCroppedCanvasDataInBackgroundAsync(
     new GetCroppedCanvasOptions { MaxWidth = 4096, MaxHeight = 4096 },
     type: "image/jpeg",
-    number: 0.92f,
+    quality: 0.92f,
     maximumReceiveChunkSize: null, // Auto 30 KB Base64 smart chunking on Blazor Server
     cancellationToken: cancellationToken);
 

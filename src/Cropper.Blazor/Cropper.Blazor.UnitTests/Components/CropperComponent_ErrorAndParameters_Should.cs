@@ -238,7 +238,7 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Theory]
-        [InlineData(nameof(CropperComponent.CropperIsCroped))]
+        [InlineData(nameof(CropperComponent.CropperIsCropped))]
         [InlineData(nameof(CropperComponent.CropperIsEnded))]
         [InlineData(nameof(CropperComponent.CropperIsMoved))]
         [InlineData(nameof(CropperComponent.CropperIsStarted))]
@@ -298,10 +298,20 @@ namespace Cropper.Blazor.UnitTests.Components
             expectedElement.GetAttribute("blazor:elementreference").Should().Be(elementReference!.Value.Id);
 
             expectedElement.TriggerEvent("onload", progressEventArgs);
+            options.ActiveEvents.Should().BeNull();
             _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
                 cropperComponentId,
                 elementReference!.Value,
-                options,
+                It.Is<Options>(o =>
+                    !ReferenceEquals(o, options)
+                    && o.CorrelationId == options.CorrelationId
+                    && o.ActiveEvents != null
+                    && !o.ActiveEvents.Ready
+                    && !o.ActiveEvents.CropStart
+                    && !o.ActiveEvents.CropMove
+                    && !o.ActiveEvents.CropEnd
+                    && !o.ActiveEvents.Crop
+                    && !o.ActiveEvents.Zoom),
                 It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
                 cancellationToken), Times.Once());
 
@@ -310,7 +320,7 @@ namespace Cropper.Blazor.UnitTests.Components
             await cropperComponent.InvokeAsync(() =>
             {
                 cropperComponent.Instance.IsReady(cropReadyEvent);
-                cropperComponent.Instance.CropperIsCroped(cropEvent);
+                cropperComponent.Instance.CropperIsCropped(cropEvent);
                 cropperComponent.Instance.CropperIsEnded(cropEndEvent);
                 cropperComponent.Instance.CropperIsMoved(cropMoveEvent);
                 cropperComponent.Instance.CropperIsStarted(cropStartEvent);
@@ -396,6 +406,48 @@ namespace Cropper.Blazor.UnitTests.Components
             inputed.Should().BeTrue();
         }
 
+        [Fact]
+        public async Task Should_Populate_ActiveEvents_For_Partial_Callback_Subscriptions_Without_Mutating_Options()
+        {
+            // arrange
+            Options callerOptions = new();
+            Options? capturedOptions = null;
+
+            _mockCropperJsInterop
+                .Setup(c => c.InitCropperAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<Options>(),
+                    It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
+                    It.IsAny<CancellationToken>()))
+                .Callback<Guid, ElementReference, Options, DotNetObjectReference<ICropperComponentBase>, CancellationToken>(
+                    (_, _, opts, _, _) => capturedOptions = opts)
+                .Returns(ValueTask.CompletedTask);
+
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper(builder =>
+            {
+                builder
+                    .Add(p => p.Options, callerOptions)
+                    .Add(p => p.OnReadyEvent, _ => { })
+                    .Add(p => p.OnCropEvent, _ => { });
+            });
+
+            // act
+            await cropperComponent.Instance.InitCropperAsync();
+
+            // assert
+            callerOptions.ActiveEvents.Should().BeNull();
+            capturedOptions.Should().NotBeNull();
+            capturedOptions.Should().NotBeSameAs(callerOptions);
+            capturedOptions!.ActiveEvents.Should().NotBeNull();
+            capturedOptions.ActiveEvents!.Ready.Should().BeTrue();
+            capturedOptions.ActiveEvents.CropStart.Should().BeFalse();
+            capturedOptions.ActiveEvents.CropMove.Should().BeFalse();
+            capturedOptions.ActiveEvents.CropEnd.Should().BeFalse();
+            capturedOptions.ActiveEvents.Crop.Should().BeTrue();
+            capturedOptions.ActiveEvents.Zoom.Should().BeFalse();
+        }
+
         private bool VerifyOptions(Options options) =>
             options.DragMode == DragMode.Crop
             && options.InitialAspectRatio == null
@@ -422,6 +474,13 @@ namespace Cropper.Blazor.UnitTests.Components
             && options.MinCanvasHeight == 0
             && options.MinCropBoxWidth == 0
             && options.MinCropBoxHeight == 0
-            && options.CorrelationId == "Cropper.Blazor";
+            && options.CorrelationId == "Cropper.Blazor"
+            && options.ActiveEvents != null
+            && !options.ActiveEvents.Ready
+            && !options.ActiveEvents.CropStart
+            && !options.ActiveEvents.CropMove
+            && !options.ActiveEvents.CropEnd
+            && !options.ActiveEvents.Crop
+            && !options.ActiveEvents.Zoom;
     }
 }

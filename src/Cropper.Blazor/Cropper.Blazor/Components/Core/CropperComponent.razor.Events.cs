@@ -100,8 +100,8 @@ namespace Cropper.Blazor.Components
         /// The <see cref="JSEventData{CropEvent}"/> containing data of the underlying
         /// JavaScript <c>crop</c> event.
         /// </param>
-        [JSInvokable(CropperComponentInvokableMethods.CropperIsCroped)]
-        public void CropperIsCroped(JSEventData<CropEvent> jSEventData)
+        [JSInvokable(CropperComponentInvokableMethods.CropperIsCropped)]
+        public void CropperIsCropped(JSEventData<CropEvent> jSEventData)
         {
             InvokeIfNotDisposed(OnCropEvent, jSEventData);
         }

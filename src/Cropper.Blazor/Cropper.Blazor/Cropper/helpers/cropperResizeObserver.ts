@@ -104,18 +104,23 @@ function rescaleImageToCanvas(
   const relY = halfImgHeight + transform[MATRIX_2D_INDEX.TRANSLATE_Y] - prevHeight / CENTER_DIVISOR;
   const nextE = nextWidth / CENTER_DIVISOR + relX * scaleRatio - halfImgWidth;
   const nextF = nextHeight / CENTER_DIVISOR + relY * scaleRatio - halfImgHeight;
-
-  image.$setTransform(
+  const nextTransform: [number, number, number, number, number, number] = [
     transform[MATRIX_2D_INDEX.SCALE_X] * scaleRatio,
     transform[MATRIX_2D_INDEX.SKEW_Y] * scaleRatio,
     transform[MATRIX_2D_INDEX.SKEW_X] * scaleRatio,
     transform[MATRIX_2D_INDEX.SCALE_Y] * scaleRatio,
     nextE,
     nextF,
-  );
+  ];
+
+  if (matricesEqual(transform, nextTransform)) {
+    return;
+  }
+
+  image.$setTransform(...nextTransform);
 
   if (matricesEqual(transform, image.$getTransform())) {
-    image.$center(image.initialCenterSize || image.initialFit);
+    image.$center(image.initialFit);
   }
 }
 

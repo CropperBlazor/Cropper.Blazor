@@ -50,7 +50,7 @@
                                 <td><CodeInline>&lt;cropper-canvas&gt;</CodeInline></td>
                                 <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperCanvas)}")">@nameof(CropperCanvas)</MudLink></td>
                                 <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperCanvasElement)}")">@nameof(CropperCanvasElement)</MudLink></td>
-                                <td>Root interactive stage handling pointer/wheel input, background grid, and theme color.</td>
+                                <td>Root interactive stage handling pointer/wheel input, background grid, theme color, and responsive container resizing (<CodeInline>@nameof(CropperCanvas.Responsive)</CodeInline>, default <CodeInline>true</CodeInline>).</td>
                             </tr>
                             <tr>
                                 <td><CodeInline>&lt;cropper-image&gt;</CodeInline></td>
@@ -141,6 +141,8 @@
                     <CodeInline>&lt;@nameof(CropperSelection)&gt;</CodeInline>, <CodeInline>&lt;@nameof(CropperGrid)&gt;</CodeInline>,
                     <CodeInline>&lt;@nameof(CropperCrosshair)&gt;</CodeInline>, and <CodeInline>&lt;@nameof(CropperViewer)&gt;</CodeInline>
                     directly in Razor without <CodeInline>&lt;@nameof(CropperComponent)&gt;</CodeInline>.
+                    <CodeInline>&lt;@nameof(CropperCanvas)&gt;</CodeInline> enables automatic responsive container rescaling via
+                    <CodeInline>@nameof(CropperCanvas.Responsive)</CodeInline> (default <CodeInline>true</CodeInline>) so child images and selections stay proportional when resized.
                     Capture <CodeInline>@@ref</CodeInline> references on <CodeInline>&lt;@nameof(CropperImage)&gt;</CodeInline> and
                     <CodeInline>&lt;@nameof(CropperSelection)&gt;</CodeInline> to invoke typed C# commands (<CodeInline>@nameof(CropperImage.RotateAsync)</CodeInline>,
                     <CodeInline>@nameof(CropperImage.ResetTransformAsync)</CodeInline>, <CodeInline>@nameof(CropperImage.CenterAsync)</CodeInline>, and zero-copy

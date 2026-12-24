@@ -140,7 +140,7 @@ namespace Cropper.Blazor.UnitTests.Components
                     .Add(e => e.Loading, "lazy")
                     .Add(e => e.Decoding, "async")
                     .Add(e => e.ElementTiming, "hero-img")
-                    .Add(e => e.InitialCenterSize, "contain")
+                    .Add(e => e.InitialFit, CropperImageFit.Contain)
                     .Add(e => e.FetchPriority, "high")
                     .Add(e => e.ReferrerPolicy, "no-referrer")
                     .Add(e => e.SrcSet, "a.jpg 1x")
@@ -177,7 +177,7 @@ namespace Cropper.Blazor.UnitTests.Components
                         && o.ImageOptions.Loading == "lazy"
                         && o.ImageOptions.Decoding == "async"
                         && o.ImageOptions.ElementTiming == "hero-img"
-                        && o.ImageOptions.InitialCenterSize == "contain"
+                        && o.ImageOptions.InitialFit == CropperImageFit.Contain
                         && o.ImageOptions.FetchPriority == "high"
                         && o.ImageOptions.ReferrerPolicy == "no-referrer"
                         && o.ImageOptions.SrcSet == "a.jpg 1x"

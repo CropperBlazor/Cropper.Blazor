@@ -218,7 +218,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             // act
             cropperComponent.Instance.IsReady(new JSEventData<CropReadyEvent>());
-            cropperComponent.Instance.CropperIsCroped(new JSEventData<CropEvent>());
+            cropperComponent.Instance.CropperIsCropped(new JSEventData<CropEvent>());
             cropperComponent.Instance.CropperIsStarted(new JSEventData<CropStartEvent>());
             cropperComponent.Instance.CropperIsMoved(new JSEventData<CropMoveEvent>());
             cropperComponent.Instance.CropperIsEnded(new JSEventData<CropEndEvent>());

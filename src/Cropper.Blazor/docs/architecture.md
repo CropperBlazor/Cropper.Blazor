@@ -16,7 +16,7 @@ flowchart TD
         Standalone["Components/Elements/<br/>CropperElementBase<br/>CropperCanvas, CropperImage, CropperSelection, CropperShade, CropperViewer, CropperHandle, CropperGrid, CropperCrosshair"]
         Receivers["Components/Receivers/<br/>CropperReceiverBase<br/>ImageReceiver (Channel&lt;byte[]&gt;), CroppedCanvasReceiver"]
         Services["Services/<br/>BaseJsInterop, ICropperJsInterop (7 partials), UrlImageInterop"]
-        Models["Models/ · Converters/ · Constants/<br/>Options/Elements, Data, Enums"]
+        Models["Models/ · Converters/ · Constants/<br/>Options/Elements, Data, Enums<br/>CropperInteropDefaults · CropperComponentInvokableMethods · ..."]
     end
 
     subgraph TS["TypeScript Interop Layer (Cropper.Blazor/Cropper/)"]
@@ -93,13 +93,13 @@ sequenceDiagram
     alt Zero-Copy Object URL (Recommended for UI Previews)
         Blazor->>JS: sendCroppedCanvasObjectUrlInBackground(id, options, receiver)
         JS->>DOM: selection.$toCanvas() -> canvas.toBlob() -> URL.createObjectURL()
-        JS->>Recv: CompleteImageTransferWithChunkAsync("blob:...") [1 RTT]
+        JS->>Recv: CompleteImageTransferWithChunk(utf8Bytes) [1 RTT]
         Recv-->>Blazor: GetObjectUrlAsync() -> "blob:..."
     else Binary Streaming (Server Upload / Processing)
         Blazor->>JS: sendImageInChunks(id, options, receiver, maxChunkSize)
         JS->>DOM: selection.$toCanvas() -> canvas.toBlob() -> blob.stream()
         loop For each smart-sized chunk (30 KB default on Blazor Server)
-            JS->>Recv: ReceiveImageChunkAsync(chunk)
+            JS->>Recv: ReceiveImageChunk(chunk)
             Recv-->>JS: true (continue) / false (canceled -> reader.cancel())
         end
         JS->>Recv: CompleteImageTransfer()
@@ -113,12 +113,12 @@ sequenceDiagram
 
 | Pattern | Where Implemented | What It Does & Why We Use It |
 | --- | --- | --- |
-| **Facade** | [cropperJsInterop.ts](../Cropper.Blazor/Cropper/cropperJsInterop.ts) (`CropperFacade`), [CropperJsInterop.cs](../Cropper.Blazor/Services/CropperJsInterop.cs), [CropperComponent.razor.cs](../Cropper.Blazor/Components/Core/CropperComponent.razor.cs) | Exposes one clean entry point over 19 TypeScript modules and 7 C# interop slices so callers never deal with internal plumbing, while keeping every module small and 100% unit-testable. |
+| **Facade** | [cropperJsInterop.ts](../Cropper.Blazor/Cropper/cropperJsInterop.ts) (`CropperFacade`), [CropperJsInterop.cs](../Cropper.Blazor/Services/CropperJsInterop.cs), [CropperComponent.razor.cs](../Cropper.Blazor/Components/Core/CropperComponent.razor.cs) | Exposes one clean entry point over modular TypeScript command/service/helper/constant slices (`cropperInteropConstants.ts`, `CropperComponentInvokableMethods.cs`, `CropperInteropDefaults.cs`) and 7 C# interop slices so callers never deal with internal plumbing, while keeping every module small and 100% unit-testable. |
 | **Adapter** | [BaseJsInterop.cs](../Cropper.Blazor/Services/BaseJsInterop.cs), [UrlImageInterop.cs](../Cropper.Blazor/Services/UrlImageInterop.cs), [cropperDomEventBridge.ts](../Cropper.Blazor/Cropper/services/cropperDomEventBridge.ts), [Converters/](../Cropper.Blazor/Converters/) | Translates between Blazor (`ValueTask`, `CancellationToken`, `EventCallback<T>`, strongly typed models) and Cropper.js v2 browser Web Components / `CustomEvent`s / 2D transform matrices. |
 | **Template Method** | [CropperReceiverBase.cs](../Cropper.Blazor/Components/Receivers/CropperReceiverBase.cs), [CropperElementBase.cs](../Cropper.Blazor/Components/Elements/CropperElementBase.cs), [CropperDeclarativeElementBase.cs](../Cropper.Blazor/Components/Declarative/CropperDeclarativeElementBase.cs), [BaseJsInterop.cs](../Cropper.Blazor/Services/BaseJsInterop.cs) | Centralizes shared lifecycle, idempotent disposal (`Interlocked.Exchange`), cancellation registration, module loading, and disconnect-safe teardown (`JSDisconnectedException` / `TaskCanceledException`) in abstract base classes. |
 | **Producer–Consumer (Async Receiver)** | [ImageReceiver.cs](../Cropper.Blazor/Components/Receivers/ImageReceiver.cs), [CroppedCanvasReceiver.cs](../Cropper.Blazor/Components/Receivers/CroppedCanvasReceiver.cs), [cropperBackgroundExports.ts](../Cropper.Blazor/Cropper/services/cropperBackgroundExports.ts) | Decouples browser canvas/blob generation from C# consumption via a bounded `Channel<byte[]>` / `TaskCompletionSource`, preventing UI freezes, LOH spikes, and SignalR 32 KB disconnects. |
 | **Composite & Builder** | [Components/Declarative/](../Cropper.Blazor/Components/Declarative/), [Components/Elements/](../Cropper.Blazor/Components/Elements/), [cropperTemplateBuilder.ts](../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder.ts) | Composes nested Cropper.js v2 elements (including multiple `<CropperSelectionElement>` regions with grids/crosshairs/handles) either declaratively into a template or directly as standalone custom elements. |
-| **Registry & Observer** | [cropperInstanceManager.ts](../Cropper.Blazor/Cropper/services/cropperInstanceManager.ts), [cropperViewerInteropCommands.ts](../Cropper.Blazor/Cropper/commands/cropperViewerInteropCommands.ts), [CropperState.cs](../Cropper.Blazor/Components/Core/CropperState.cs), [CropperViewer.razor.cs](../Cropper.Blazor/Components/Elements/CropperViewer.razor.cs) | Isolates multiple croppers via `Map<CropperId, ...>` and `WeakMap<Element, ...>` (with per-instance timer cleanup), attaches leak-free `ResizeObserver`s to `<cropper-canvas>` (`Options.Responsive`, default `true` — proportionally rescaling/recentering `<cropper-image>` and `<cropper-selection>` while preserving aspect ratio and clamping within bounds; opt out with `Responsive = false`) and `<cropper-viewer>` (automatically disconnected on `DestroyAsync()` / `DisposeAsync()`), and synchronizes `<CropperViewer>` live previews when cropper state changes. |
+| **Registry & Observer** | [cropperInstanceManager.ts](../Cropper.Blazor/Cropper/services/cropperInstanceManager.ts), [cropperResizeObserver.ts](../Cropper.Blazor/Cropper/helpers/cropperResizeObserver.ts), [cropperViewerInteropCommands.ts](../Cropper.Blazor/Cropper/commands/cropperViewerInteropCommands.ts), [CropperState.cs](../Cropper.Blazor/Components/Core/CropperState.cs), [CropperViewer.razor.cs](../Cropper.Blazor/Components/Elements/CropperViewer.razor.cs) | Isolates multiple croppers via `Map<CropperId, ...>` and `WeakMap<Element, ...>` (with per-instance timer cleanup), attaches leak-free `ResizeObserver`s to `<cropper-canvas>` (`Options.Responsive` and standalone `<CropperCanvas Responsive>`, default `true` — telescoping invertible resize scaling with ViewMode/aspect-ratio clamping and `requestAnimationFrame` coalescing; opt out with `Responsive = false`) and `<cropper-viewer>` (deterministically disconnected via `DestroyAsync()` / `UnobserveViewerResizeAsync` / `CanvasElementUnobserveResizeAsync` in `DisposeAsync()`), and synchronizes `<CropperViewer>` live previews when cropper state changes. |
 | **Interface Segregation (`partial interface` / Command Modules)** | `Services/ICropperJsInterop*.cs` (7 partials), `Cropper/commands/*.ts` (7 modules) | Splits a rich API into domain-focused slices (Canvas, Image, Selection, Shade, Viewer, Data, Element Events) without forcing consumers to inject multiple DI services. |
 
 ---

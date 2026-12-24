@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CropperViewerInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperViewerInteropCommands";
+import type { CropperInstanceParts } from "../../Cropper.Blazor/Cropper/cropperJsInterop.types";
 import { stubResizeObserver } from "../test-utils/mockBrowserApis";
 import {
   createMockCropperSelection,
@@ -31,13 +32,36 @@ describe("cropper viewer interop behavior", () => {
     );
 
     commands.initializeViewer("cropper-id", host);
-    const firstViewer = host.querySelector("cropper-viewer");
+    const firstViewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+    firstViewer.$selection = selection;
 
     commands.initializeViewer("cropper-id", host);
     const secondViewer = host.querySelector("cropper-viewer");
 
     expect(firstViewer).toBeTruthy();
     expect(secondViewer).toBe(firstViewer);
+    expect(host.querySelectorAll("cropper-viewer")).toHaveLength(1);
+    expect(secondViewer?.getAttribute("selection")).toBe("#selection-1");
+  });
+
+  it("remounts viewer when cropper-selection node is replaced with a new node sharing the same id", () => {
+    const host = document.createElement("div");
+    let selection = createSelection("selection-1");
+    const commands = new CropperViewerInteropCommands(
+      () => ({ selection }) as unknown as CropperInstanceParts,
+      new WeakMap(),
+    );
+
+    commands.initializeViewer("cropper-id", host);
+    const firstViewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+    firstViewer.$selection = selection;
+
+    selection = createSelection("selection-1");
+    commands.initializeViewer("cropper-id", host);
+    const secondViewer = host.querySelector("cropper-viewer");
+
+    expect(secondViewer).toBeTruthy();
+    expect(secondViewer).not.toBe(firstViewer);
     expect(host.querySelectorAll("cropper-viewer")).toHaveLength(1);
     expect(secondViewer?.getAttribute("selection")).toBe("#selection-1");
   });
@@ -202,6 +226,7 @@ describe("cropper viewer interop behavior", () => {
 
     commands.initializeViewer("cropper-id", host);
     const viewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+    viewer.$selection = selection;
     viewer.$render = vi.fn((renderedSelection) => {
       viewer.renderedSelection = renderedSelection;
     });
@@ -227,6 +252,7 @@ describe("cropper viewer interop behavior", () => {
     commands.initializeViewer("cropper-id", host, null, { resize: "both" });
     const viewer = host.querySelector("cropper-viewer") as MockCropperViewer;
     const renderSpy = vi.fn();
+    viewer.$selection = selection;
     viewer.$render = renderSpy;
     viewer.style.width = "168px";
     viewer.style.height = "168px";
@@ -254,6 +280,7 @@ describe("cropper viewer interop behavior", () => {
       hidden: true,
     });
     const viewer = host.querySelector("cropper-viewer") as MockCropperViewer;
+    viewer.$selection = selection;
 
     expect(viewer.getAttribute("resize")).toBe("both");
     expect(viewer.getAttribute("slottable")).toBe("true");

@@ -107,7 +107,6 @@ describe("cropperTemplateBuilder coverage", () => {
           scalable: false,
           skewable: false,
           translatable: false,
-          initialCenterSize: "contain",
           initialFit: "contain",
           maxFit: "cover",
           minFit: "contain",

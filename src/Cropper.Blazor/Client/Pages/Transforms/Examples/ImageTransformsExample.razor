@@ -440,7 +440,7 @@
         {
             FullCanvasUrl = await CropperComponentRef.GetCanvasObjectUrlAsync(
                 type: "image/png",
-                number: 1);
+                quality: 1);
 
             await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
             StatusMessage = "Exported full cropper canvas in background as a zero-copy Object URL.";

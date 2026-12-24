@@ -98,7 +98,7 @@ namespace Cropper.Blazor.Services
         /// <param name="canvasReference">JavaScript object reference to the source canvas element.</param>
         /// <param name="imageReceiverReference">Reference to image receiver.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="maximumReceiveChunkSize">The maximum size of each image chunk to receive, in bytes.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
@@ -106,7 +106,7 @@ namespace Cropper.Blazor.Services
             [NotNull] IJSObjectReference canvasReference,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
-            float number,
+            float quality,
             int? maximumReceiveChunkSize,
             CancellationToken cancellationToken = default);
 
@@ -117,7 +117,7 @@ namespace Cropper.Blazor.Services
         /// <param name="canvasReference">JavaScript object reference to the source canvas element.</param>
         /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
@@ -125,7 +125,7 @@ namespace Cropper.Blazor.Services
             [NotNull] IJSObjectReference canvasReference,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
-            float number,
+            float quality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -137,7 +137,7 @@ namespace Cropper.Blazor.Services
         /// <param name="getCroppedCanvasOptions">The config options.</param>
         /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
@@ -146,7 +146,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
-            float number,
+            float quality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -158,7 +158,7 @@ namespace Cropper.Blazor.Services
         /// <param name="getCroppedCanvasOptions">The config options.</param>
         /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
@@ -167,7 +167,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
-            float number,
+            float quality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -180,7 +180,7 @@ namespace Cropper.Blazor.Services
         /// <param name="getCroppedCanvasOptions">The config options.</param>
         /// <param name="imageReceiverReference">Reference to the image receiver receiving the UTF-8 Object URL.</param>
         /// <param name="type">A string indicating the image format (for example <c>image/png</c>, <c>image/jpeg</c>, or <c>image/webp</c>).</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality for lossy formats.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality for lossy formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous interop initiation.</returns>
@@ -190,7 +190,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
-            float number,
+            float quality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -201,7 +201,7 @@ namespace Cropper.Blazor.Services
         /// <param name="getCroppedCanvasOptions">The config options.</param>
         /// <param name="imageReceiverReference">Reference to image receiver.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp). A user agent will use its default quality value if this option is not specified, or if the number is outside the allowed range.
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp). A user agent will use its default quality value if this option is not specified, or if the quality is outside the allowed range.
         /// Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality.
         /// </param>
         /// <param name="maximumReceiveChunkSize">
@@ -217,7 +217,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type,
-            float number,
+            float quality,
             int? maximumReceiveChunkSize,
             CancellationToken cancellationToken = default);
 

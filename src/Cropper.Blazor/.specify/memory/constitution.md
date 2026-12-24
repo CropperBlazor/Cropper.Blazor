@@ -9,7 +9,7 @@
 
 1. **Cropper.js v2 Native Custom-Element Architecture**
    - Wrap Cropper.js v2 (`cropper-canvas`, `cropper-image`, `cropper-shade`, `cropper-handle`, `cropper-selection`, `cropper-grid`, `cropper-crosshair`, `cropper-viewer`) using the modular `Cropper.Blazor` interop architecture (`CropperFacade` + command classes + Blazor element wrappers).
-   - Keep core JS interop modular across focused command classes (`cropperCanvasInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperViewerInteropCommands.ts`).
+   - Keep core JS interop modular across focused command classes (`cropperCanvasInteropCommands.ts`, `cropperImageInteropCommands.ts`, `cropperSelectionInteropCommands.ts`, `cropperDataInteropCommands.ts`, `cropperViewerInteropCommands.ts`, `cropperElementInteropCommands.ts`, `cropperElementEventCommands.ts`).
    - Implement ViewMode / boundary-limiting behaviors in client-side examples using native Cropper.js custom element events (`cropper-image` / `cropper-selection`), not bloated core interop hacks.
    - Always propagate and verify event `correlationId` values so multiple `CropperComponent` instances never cross-talk.
 
@@ -21,7 +21,7 @@
    - Dispose `DotNetObjectReference` and `IJSObjectReference` / `CroppedCanvas` resources responsibly.
 
 3. **Clean Strongly-Typed Configuration API**
-   - Split large option objects into element-specific option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `GridElementOptions`, `CrosshairElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`).
+   - Split large option objects into element-specific option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `GridElementOptions`, `CrosshairElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`, `ViewerElementOptions`).
    - Prefer enum-backed APIs (`CropperAction`, `CropperImageFit`, `CropperViewerResize`, `DragMode`, `ImageSmoothingQuality`) over raw magic strings.
    - Keep XML documentation complete on all public C# APIs (`CS1591`, `CS1572`, `CS1573` are treated as errors on library builds).
    - Follow `.specify/memory/code-style.md` and `.specify/memory/architecture.md` across all layers.
@@ -74,7 +74,13 @@ Every feature or hybrid change MUST satisfy the following gates locally (**do NO
 6. **Library & Client Compilation**:
    - `dotnet build Cropper.Blazor/Cropper.Blazor.csproj` (XML docs clean, 0 errors).
    - `dotnet build Client/Cropper.Blazor.Client.csproj` (docs compiler snippets/docstrings + webcompiler assets + Blazor compilation pass).
-7. **Clean Generated Files Before Push**:
+7. **Rule Lifecycle Policy (Add / Update / Remove)**:
+   - Whenever auditing, refactoring, or shipping architectural/tooling changes, inspect `.editorconfig`, `eslint.config.cjs`, `.specify/memory/code-style.md`, and `AGENTS.md`: **Add** guardrails for real bugs, regressions, coverage misses, packaging leaks, or contract drift; **Update** rules immediately when architecture/APIs/workflows change; **Remove** retired legacy constraints cleanly.
+8. **Mandatory Separate Step — Post-Change DRY, Shared Constants/Helpers & Structural Architecture Audit**:
+   - Before completing any feature or refactor, audit touched and surrounding files to reuse existing shared helpers/constants/test bases (`Constants/*`, `Cropper/constants/*`, `Cropper/helpers/*`, `Cropper.Blazor.Testing`), eliminate magic strings/numbers/symbols and duplicated logic, verify clean modular/pattern structure (Facade, Adapter, Remote Proxy, Template Method, Command Partitioning, Registry — avoiding over-engineering), and loop with fresh-context checks until 0 verified issues remain.
+9. **Mandatory Separate Step — Markdown (`.md`) Auto-Update, Add, Remove & Misunderstanding Audit**:
+   - Run a dedicated pass across all user-facing (`README.md` ↔ `NuGet_README.md`, `docs/*.md`, `MigrationGuidePage.razor`, `Client/wwwroot/llms.txt`, `examples/**/*.md`) and internal (`.specify/memory/*.md`, `AGENTS.md`, `.agents/skills/**/*.md`, `specs/`) `.md` files to **update** changed APIs/defaults/versions, **add** missing docs/guardrails, **remove** retired references, and **resolve misunderstandings** (uncompilable snippets, v1-vs-v2 drift, contradictory wording, or broken links/anchors/Mermaid diagrams).
+10. **Clean Generated Files Before Push**:
    - Never commit auto-generated build, docs-compiler, webcompiler, webpack, or coverage artifacts. Run `.specify/scripts/powershell/clean-generated.ps1` before staging/pushing commits.
 
 ---

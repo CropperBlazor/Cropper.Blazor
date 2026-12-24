@@ -52,7 +52,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 await func
                     .Should()
                     .ThrowAsync<ArgumentException>()
-                    .WithMessage($"The given number should be between 0 and 1 for indicating the image quality, but found {numberImageQuality}. (Parameter 'number')");
+                    .WithMessage($"The given number should be between 0 and 1 for indicating the image quality, but found {numberImageQuality}. (Parameter 'quality')");
 
                 _mockCropperJsInterop.Verify(c => c.GetCanvasDataInBackgroundAsync(
                     It.IsAny<IJSObjectReference>(),
@@ -153,7 +153,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 await func
                     .Should()
                     .ThrowAsync<ArgumentException>()
-                    .WithMessage($"The given number should be between 0 and 1 for indicating the image quality, but found {numberImageQuality}. (Parameter 'number')");
+                    .WithMessage($"The given number should be between 0 and 1 for indicating the image quality, but found {numberImageQuality}. (Parameter 'quality')");
 
                 _mockCropperJsInterop.Verify(c => c.GetCroppedCanvasDataInBackgroundAsync(
                     It.IsAny<Guid>(),
@@ -386,12 +386,12 @@ namespace Cropper.Blazor.UnitTests.Components
 
                 // act & assert: validation
                 Func<Task> nullCanvasAct = async () => await cropperComponent.Instance.GetCanvasObjectUrlInBackgroundAsync(null!);
-                Func<Task> invalidQualityAct = async () => await cropperComponent.Instance.GetCroppedCanvasObjectUrlInBackgroundAsync(options, number: 1.5f);
-                Func<Task> invalidCanvasQualityAct = async () => await cropperComponent.Instance.GetCanvasObjectUrlInBackgroundAsync(existingCanvas, number: -0.1f);
+                Func<Task> invalidQualityAct = async () => await cropperComponent.Instance.GetCroppedCanvasObjectUrlInBackgroundAsync(options, quality: 1.5f);
+                Func<Task> invalidCanvasQualityAct = async () => await cropperComponent.Instance.GetCanvasObjectUrlInBackgroundAsync(existingCanvas, quality: -0.1f);
 
                 await nullCanvasAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("croppedCanvas");
-                await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
-                await invalidCanvasQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
+                await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("quality");
+                await invalidCanvasQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("quality");
             });
         }
 
@@ -474,13 +474,13 @@ namespace Cropper.Blazor.UnitTests.Components
                 Func<Task> negativeIndexAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(-1, options);
                 Func<Task> negativeCanvasIndexCallbackAct = async () => await cropperComponent.Instance.GetSelectionCanvasByIndexInBackgroundAsync(-1, options, (_, _) => Task.CompletedTask);
                 Func<Task> negativeCanvasIndexPullAct = async () => await cropperComponent.Instance.GetSelectionCanvasByIndexInBackgroundAsync(-1, options);
-                Func<Task> invalidQualityAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, number: 2f);
+                Func<Task> invalidQualityAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, quality: 2f);
                 Func<Task> invalidChunkAct = async () => await cropperComponent.Instance.GetSelectionCanvasObjectUrlInBackgroundAsync(options, maximumReceiveChunkSize: 0);
 
                 await negativeIndexAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await negativeCanvasIndexCallbackAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await negativeCanvasIndexPullAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
-                await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("number");
+                await invalidQualityAct.Should().ThrowAsync<ArgumentException>().WithParameterName("quality");
                 await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
             });
         }

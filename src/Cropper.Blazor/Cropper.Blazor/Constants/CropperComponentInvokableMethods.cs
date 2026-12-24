@@ -5,7 +5,7 @@ namespace Cropper.Blazor.Constants
     /// </summary>
     internal static class CropperComponentInvokableMethods
     {
-        public const string CropperIsCroped = "CropperIsCroped";
+        public const string CropperIsCropped = "CropperIsCropped";
         public const string CropperIsEnded = "CropperIsEnded";
         public const string CropperIsMoved = "CropperIsMoved";
         public const string CropperIsStarted = "CropperIsStarted";

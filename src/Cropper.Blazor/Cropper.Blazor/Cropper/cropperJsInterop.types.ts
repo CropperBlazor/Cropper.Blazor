@@ -1,5 +1,6 @@
 import type Cropper from "cropperjs";
 import type { CropperCanvas, CropperImage, CropperSelection, CropperViewer } from "cropperjs";
+import type { CropperBlazor as DataOptionsTypes } from "./types/data/cropper-extended-options";
 
 export type CropperId = string;
 
@@ -36,7 +37,7 @@ export type LegacySelectionData = LegacyCropBoxData & {
   y?: NullableNumber;
 };
 
-export type LegacyCroppedCanvasOptions = {
+export type CroppedCanvasExportOptions = {
   width?: NullableNumber;
   height?: NullableNumber;
   minWidth?: NullableNumber;
@@ -97,6 +98,7 @@ export type CropperSelectionData = {
 };
 
 export type LegacyCropperInstanceOptions = {
+  activeEvents?: DataOptionsTypes.Data.CropperActiveEvents | null;
   selectionMaximumCount?: NullableNumber;
   zoomOnTouch: boolean;
   zoomOnWheel: boolean;

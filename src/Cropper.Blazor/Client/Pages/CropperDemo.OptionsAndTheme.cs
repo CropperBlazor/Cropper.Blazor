@@ -534,6 +534,8 @@ namespace Cropper.Blazor.Client.Pages
             Options.Responsive = true;
             Options.Modal = true;
             Options.Disabled = false;
+            Options.ZoomOnTouch = true;
+            Options.ZoomOnWheel = true;
             Options.WheelZoomRatio = 0.1m;
             CanvasThemeColor = "#3399ff";
             Options.CanvasThemeColor = CanvasThemeColor;
@@ -566,6 +568,7 @@ namespace Cropper.Blazor.Client.Pages
             MinimumSelectionCount = 0;
             MaximumSelectionCount = 5;
             Options.SelectionMaximumCount = MaximumSelectionCount;
+            Options.AutoCrop = true;
             Options.AutoCropArea = 0.5m;
             Options.SelectionDynamic = false;
             Options.SelectionLinked = false;

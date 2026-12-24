@@ -424,6 +424,86 @@ namespace Cropper.Blazor.UnitTests.Components
             await viewer.Instance.DisposeAsync();
         }
 
+        [Fact]
+        public async Task Should_Unobserve_Viewer_Resize_When_Disposed_During_SyncStandaloneViewerAsync()
+        {
+            // arrange
+            TaskCompletionSource<bool> syncGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource postSyncUnobserveDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            int unobserveCount = 0;
+
+            _mockCropperJsInterop
+                .Setup(c => c.SyncStandaloneViewerAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Returns(() => new ValueTask<bool>(syncGate.Task));
+            _mockCropperJsInterop
+                .Setup(c => c.UnobserveViewerResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Callback(() =>
+                {
+                    if (Interlocked.Increment(ref unobserveCount) >= 2)
+                    {
+                        postSyncUnobserveDone.TrySetResult();
+                    }
+                })
+                .Returns(ValueTask.CompletedTask);
+
+            IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.Selection, "#race-selection"));
+
+            // act: dispose while SyncStandaloneViewerAsync is in-flight, then complete sync
+            await viewer.Instance.DisposeAsync();
+            syncGate.SetResult(true);
+            await postSyncUnobserveDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // assert: initial DisposeAsync unobserve + post-await disposal race unobserve
+            _mockCropperJsInterop.Verify(
+                c => c.UnobserveViewerResizeAsync(viewer.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+        }
+
+        [Fact]
+        public async Task Should_Unobserve_Viewer_Resize_When_Disposed_During_InitializeViewerAsync()
+        {
+            // arrange
+            CropperState state = new();
+            IRenderedComponent<CropperComponent> cropper = _testContext.GetIRenderedComponent<CropperComponent>();
+            TaskCompletionSource initGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource postInitUnobserveDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            int unobserveCount = 0;
+
+            _mockCropperJsInterop
+                .Setup(c => c.InitializeViewerAsync(
+                    cropper.Instance.CropperComponentId,
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<CancellationToken>(),
+                    null))
+                .Returns(() => new ValueTask(initGate.Task));
+            _mockCropperJsInterop
+                .Setup(c => c.UnobserveViewerResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Callback(() =>
+                {
+                    if (Interlocked.Increment(ref unobserveCount) >= 2)
+                    {
+                        postInitUnobserveDone.TrySetResult();
+                    }
+                })
+                .Returns(ValueTask.CompletedTask);
+
+            IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>(parameters => parameters
+                .Add(p => p.CropperState, state));
+
+            // act: trigger InitializeViewerAsync, dispose while in-flight, then complete initialize
+            Task notifyTask = state.NotifyCropperInitializedAsync(cropper.Instance).AsTask();
+            await viewer.Instance.DisposeAsync();
+            initGate.SetResult();
+            await notifyTask.WaitAsync(TimeSpan.FromSeconds(5));
+            await postInitUnobserveDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // assert: initial DisposeAsync unobserve + post-await disposal race unobserve
+            _mockCropperJsInterop.Verify(
+                c => c.UnobserveViewerResizeAsync(viewer.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+        }
+
         private sealed class TestableCropperViewer : CropperViewer
         {
             public TestableCropperViewer(CropperState state)

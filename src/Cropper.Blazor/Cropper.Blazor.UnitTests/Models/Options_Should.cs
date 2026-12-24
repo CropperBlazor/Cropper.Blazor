@@ -231,6 +231,37 @@ namespace Cropper.Blazor.UnitTests.Models
             serialized.Should().Contain("\"shadowRootMode\":\"closed\"");
         }
 
+        [Fact]
+        public void Verify_Serialize_And_Clone_ActiveEvents()
+        {
+            // arrange
+            _options.ActiveEvents = new CropperActiveEvents
+            {
+                Ready = true,
+                CropStart = false,
+                CropMove = true,
+                CropEnd = false,
+                Crop = true,
+                Zoom = false
+            };
+
+            // act
+            Options cloned = _options.Clone();
+            string serialized = JsonSerializer.Serialize(
+                cloned,
+                _internalJSRuntime.GetJsonSerializerOptions);
+
+            // assert
+            cloned.ActiveEvents.Should().NotBeNull();
+            cloned.ActiveEvents!.Ready.Should().BeTrue();
+            cloned.ActiveEvents.CropStart.Should().BeFalse();
+            cloned.ActiveEvents.CropMove.Should().BeTrue();
+            cloned.ActiveEvents.CropEnd.Should().BeFalse();
+            cloned.ActiveEvents.Crop.Should().BeTrue();
+            cloned.ActiveEvents.Zoom.Should().BeFalse();
+            serialized.Should().NotContain("\"activeEvents\"");
+        }
+
         public static IEnumerable<object[]> TestData_Setup_Options_Preview()
         {
             yield return WrapArgs(

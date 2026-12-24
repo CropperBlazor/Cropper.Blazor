@@ -1,7 +1,6 @@
 import type { CropperCanvas, CropperImage } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
-  CROPPER_DOM_EVENTS,
   DEGREE_UNIT,
   IDENTITY_SCALE,
   isBlobUrl,
@@ -11,6 +10,7 @@ import {
   applyRotationScaleTransform,
   extractTransformScales,
   fromCropperZoomScale,
+  getSyntheticSelectionChangeEvent,
   invokeWithOptionalPivot,
   invokeWithOptionalSecondArg,
   isPositiveFiniteNumber,
@@ -32,7 +32,6 @@ type DispatchZoomEvent = (
   oldRatio: number,
   ratio: number,
 ) => void;
-type GetSyntheticEvent = (type: string) => Event;
 
 export class CropperImageInteropCommands {
   constructor(
@@ -41,7 +40,6 @@ export class CropperImageInteropCommands {
     private readonly getImageZoomRatio: GetImageZoomRatio,
     private readonly clampZoomRatio: ClampZoomRatio,
     private readonly dispatchZoomEvent: DispatchZoomEvent,
-    private readonly getSyntheticEvent: GetSyntheticEvent,
   ) {}
 
   center(id: CropperId, size?: string | null) {
@@ -84,7 +82,7 @@ export class CropperImageInteropCommands {
       y,
     );
 
-    selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
+    selection.dispatchEvent(getSyntheticSelectionChangeEvent(selection));
 
     return result;
   }
@@ -107,7 +105,7 @@ export class CropperImageInteropCommands {
     const { image, selection } = this.getParts(id);
     const result = image.$scale(x, IDENTITY_SCALE);
 
-    selection.dispatchEvent(this.getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
+    selection.dispatchEvent(getSyntheticSelectionChangeEvent(selection));
 
     return result;
   }

@@ -92,6 +92,7 @@ export function applyCropperOptions(
   callbacks: CropperOptionsApplierCallbacks,
 ): void {
   callbacks.setInstanceOptions(id, {
+    activeEvents: options.activeEvents,
     selectionMaximumCount: options.selectionMaximumCount,
     zoomOnTouch: options.zoomOnTouch ?? true,
     zoomOnWheel: options.zoomOnWheel ?? true,
@@ -172,7 +173,6 @@ function applyImageOptions(
     CROPPER_DEFAULTS.IMAGE_INITIAL_FIT,
   );
   applyOptionalElementOptions(image, {
-    initialCenterSize: opts.initialCenterSize,
     maxFit: pickOption(opts.maxFit, options.imageMaxFit),
     minFit: pickOption(opts.minFit, options.imageMinFit),
     maxInset: pickOption(opts.maxInset, options.imageMaxInset),

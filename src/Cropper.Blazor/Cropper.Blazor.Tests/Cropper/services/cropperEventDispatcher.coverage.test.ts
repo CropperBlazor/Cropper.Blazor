@@ -39,7 +39,7 @@ describe("CropperEventDispatcher coverage", () => {
     dispatcher.onCrop(dotNet, new Event("change"), undefined);
 
     expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsMoved", expect.any(Object));
-    expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsCroped", expect.any(Object));
+    expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsCropped", expect.any(Object));
   });
 
   it("coalesces bursts per animation frame, deduplicates crop data, and cancels pending dispatches", () => {
@@ -56,7 +56,7 @@ describe("CropperEventDispatcher coverage", () => {
       raf.flushAll(0);
       expect(dotNet.invokeMethodAsync).toHaveBeenCalledWith("CropperIsMoved", expect.any(Object));
       expect(
-        dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCroped")
+        dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCropped")
           .length,
       ).toBe(1);
 

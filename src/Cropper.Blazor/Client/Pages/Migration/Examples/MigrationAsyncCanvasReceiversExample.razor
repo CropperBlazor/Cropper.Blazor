@@ -14,14 +14,14 @@
         string previewBlobUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(
             getCroppedCanvasOptions,
             type: "image/png",
-            number: 1f);
+            quality: 1f);
 
         // Or export an indexed selection directly as a zero-copy Object URL in a single hop:
         string selectionBlobUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexAsync(
             selectionIndex: 0,
             getCroppedCanvasOptions,
             type: "image/webp",
-            number: 0.9f);
+            quality: 0.9f);
 
         // Release previous blob: URL off the UI thread (zero-interop no-op for null/non-blob URLs)
         await UrlImageInterop.RevokeObjectUrlAsync(previousBlobUrl);
@@ -35,13 +35,13 @@
         string canvasBlobUrl = await CropperComponentRef.GetCanvasObjectUrlAsync(
             croppedCanvas,
             type: "image/webp",
-            number: 0.9f);
+            quality: 0.9f);
 
         // 3. Bounded-backpressure binary streaming (auto-applies 30 KB smart chunking on Blazor Server)
         using ImageReceiver bytesReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
             getCroppedCanvasOptions,
             type: "image/png",
-            number: 1f,
+            quality: 1f,
             maximumReceiveChunkSize: null);
         using MemoryStream pngStream = await bytesReceiver.GetImageChunkStreamAsync();
         byte[] pngBytes = pngStream.ToArray();
@@ -50,7 +50,7 @@
         using ImageReceiver uploadReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
             getCroppedCanvasOptions,
             type: "image/webp",
-            number: 0.9f);
+            quality: 0.9f);
         await using Stream destinationStream = new MemoryStream();
         await uploadReceiver.CopyToAsync(destinationStream);
 

@@ -12,7 +12,7 @@ import type {
   CropperInstanceParts,
   LegacyCanvasData,
   LegacyCropBoxData,
-  LegacyCroppedCanvasOptions,
+  CroppedCanvasExportOptions,
   LegacyCropperData,
   LegacySelectionData,
   NullableNumber,
@@ -27,7 +27,7 @@ type EnsureVisibleSelection = (selection: CropperInstanceParts["selection"]) => 
 type RoundNumericProperties = <T extends Record<string, unknown>>(data: T) => T;
 type GetRotationInDegrees = (transform: number[]) => number;
 type GetSelectionCanvasOptions = (
-  options?: LegacyCroppedCanvasOptions,
+  options?: CroppedCanvasExportOptions,
   source?: CropperCanvasDimensionSource,
 ) => {
   width?: number;
@@ -80,13 +80,13 @@ export class CropperDataInteropCommands {
     };
   }
 
-  getCanvas(id: CropperId, options?: LegacyCroppedCanvasOptions): Promise<HTMLCanvasElement> {
+  getCanvas(id: CropperId, options?: CroppedCanvasExportOptions): Promise<HTMLCanvasElement> {
     const { canvas } = this.getParts(id);
 
     return canvas.$toCanvas(getCanvasToCanvasOptions(canvas, options));
   }
 
-  getCroppedCanvas(id: CropperId, options: LegacyCroppedCanvasOptions): Promise<HTMLCanvasElement> {
+  getCroppedCanvas(id: CropperId, options: CroppedCanvasExportOptions): Promise<HTMLCanvasElement> {
     const { image, selection } = this.getParts(id);
 
     this.ensureVisibleSelection(selection);

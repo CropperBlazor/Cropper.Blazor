@@ -78,12 +78,6 @@ namespace Cropper.Blazor.Components
         public string? SrcSet { get; set; }
 
         /// <summary>
-        /// Set the legacy initial center sizing mode (<c>initial-center-size</c>). Prefer <see cref="InitialFit"/>.
-        /// </summary>
-        [Parameter]
-        public string? InitialCenterSize { get; set; }
-
-        /// <summary>
         /// Set how the image is initially fitted inside the canvas.
         /// </summary>
         [Parameter]

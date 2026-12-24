@@ -22,7 +22,7 @@
 
 @* Way B: Standalone custom elements with @ref commands & typed EventCallbacks *@
 <button type="button" @onclick="RotateAndExportAsync">Rotate +45° &amp; Export Object URL</button>
-<CropperCanvas Background="true">
+<CropperCanvas Background="true" Responsive="true">
     <CropperImage @ref="ImageRef"
                   Src="images/Mushrooms.jpg"
                   Rotatable="true"

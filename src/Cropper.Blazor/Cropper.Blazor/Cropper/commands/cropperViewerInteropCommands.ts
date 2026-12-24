@@ -269,6 +269,7 @@ export class CropperViewerInteropCommands {
       !viewer ||
       viewer.parentElement !== element ||
       viewer.getAttribute(CROPPER_ATTRIBUTES.SELECTION) !== selectionSelector ||
+      (viewer as unknown as CropperViewerInternal).$selection !== selection ||
       shadowRootModeChanged
     ) {
       this.disconnectViewerResizeObserver(viewer);
@@ -284,10 +285,6 @@ export class CropperViewerInteropCommands {
     viewer.setAttribute(CROPPER_ATTRIBUTES.SELECTION, selectionSelector);
     this.applyViewerOptions(viewer, resolvedOptions);
     const viewerInternal = viewer as unknown as CropperViewerInternal;
-
-    if (viewerInternal.$selection !== selection) {
-      viewerInternal.$selection = selection;
-    }
 
     CropperViewerInteropCommands.clearStaleResizeInlineStyles(viewer);
     viewerInternal.$render(selection);

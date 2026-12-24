@@ -277,27 +277,20 @@ namespace Cropper.Blazor.Components
             ResizeHandleElementOptions = options;
         }
 
-        private bool HasDeclarativeElementOptions =>
-            CanvasElementOptions is not null
-            || ImageElementOptions is not null
-            || ShadeElementOptions is not null
-            || HandleElementOptions is not null
-            || _selectionElements.Count > 0
-            || GridElementOptions is not null
-            || CrosshairElementOptions is not null
-            || MoveHandleElementOptions is not null
-            || ResizeHandleElementOptions is not null;
-
         private Options GetEffectiveOptions()
         {
             Options baseOptions = Options ?? new Options();
-
-            if (!HasDeclarativeElementOptions)
-            {
-                return baseOptions;
-            }
-
             Options effectiveOptions = baseOptions.Clone();
+
+            effectiveOptions.ActiveEvents = new CropperActiveEvents
+            {
+                Ready = OnReadyEvent is not null,
+                CropStart = OnCropStartEvent is not null,
+                CropMove = OnCropMoveEvent is not null,
+                CropEnd = OnCropEndEvent is not null,
+                Crop = OnCropEvent is not null,
+                Zoom = OnZoomEvent is not null
+            };
 
             if (CanvasElementOptions is not null)
             {

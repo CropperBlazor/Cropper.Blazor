@@ -80,7 +80,7 @@ flowchart TD
   - `CropperState`: shared state bridge connecting `CropperComponent` to one or more `CropperViewer` instances.
   - `CropperViewer`: renders `<cropper-viewer>` synced to active or indexed selection without taking snapshot data URLs.
 - **Constants (`Cropper.Blazor/Constants/`)**:
-  - Internal static constant classes (`CropperDomEvents`, `CropperInteropDefaults`, `CropperJsInteropMethods`, `CropperReceiverInvokableMethods`, `CropperErrorMessages`) eliminate magic strings and numbers across C# interop services and receivers.
+  - Internal static constant classes (`CropperDomEvents`, `CropperInteropDefaults`, `CropperJsInteropMethods`, `CropperComponentInvokableMethods`, `CropperReceiverInvokableMethods`, `CropperErrorMessages`) eliminate magic strings and numbers across C# interop services and receivers.
 - **Converters (`Cropper.Blazor/Converters/`)**:
   - Internal JSON converters (`ActionEventJsonConverter`, `EnumMemberJsonConverter<TEnum>`) under `namespace Cropper.Blazor.Converters;`.
 - **Models (`Cropper.Blazor/Models/`)**:

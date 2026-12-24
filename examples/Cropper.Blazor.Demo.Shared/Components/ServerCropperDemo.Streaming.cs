@@ -84,7 +84,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 using ImageReceiver imageReceiver = await CropperComponentRef!.GetCroppedCanvasDataInBackgroundAsync(
                     getCroppedCanvasOptions,
                     type: CropMimeType,
-                    number: 1f,
+                    quality: 1f,
                     maximumReceiveChunkSize: maximumReceiveChunkSize,
                     cancellationToken: cancellationToken);
 
@@ -158,7 +158,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
                     using ImageReceiver receiver = await CropperComponentRef!.GetCroppedCanvasDataInBackgroundAsync(
                         CreateExportOptions(),
                         type: CropMimeType,
-                        number: 1f,
+                        quality: 1f,
                         maximumReceiveChunkSize: maximumReceiveChunkSize,
                         cancellationToken: cancellationToken);
 

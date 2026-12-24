@@ -36,6 +36,7 @@ export class CropperInstanceManager {
     image: HTMLImageElement | HTMLCanvasElement,
     optionsImage: DataOptionsTypes.Data.CropperExtendedOptions,
     imageObject?: CropperComponentRef,
+    activeEvents?: DataOptionsTypes.Data.CropperActiveEvents | null,
   ): void {
     if (!image) {
       throw new Error(INTEROP_ERROR_MESSAGES.NULL_IMAGE_PARAMETER);
@@ -43,6 +44,10 @@ export class CropperInstanceManager {
 
     if (!optionsImage) {
       throw new Error(INTEROP_ERROR_MESSAGES.NULL_OPTIONS_PARAMETER);
+    }
+
+    if (activeEvents !== undefined) {
+      optionsImage.activeEvents = activeEvents;
     }
 
     optionsImage.correlationId = optionsImage.correlationId ?? id;

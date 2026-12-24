@@ -32,7 +32,6 @@ describe("CropperImageInteropCommands coverage", () => {
       () => 1,
       (_id, ratio) => ratio,
       vi.fn(),
-      () => new Event("change"),
     );
 
     // Default revokePreviousBlobUrl = false preserves previous blob URL
@@ -62,17 +61,19 @@ describe("CropperImageInteropCommands coverage", () => {
         ({
           canvas: {},
           image: { $rotate: rotateSpy, $zoom: zoomSpy },
-          selection: { dispatchEvent },
+          selection: { x: 12, y: 24, width: 160, height: 90, dispatchEvent },
         }) as any,
       vi.fn(),
       () => 1,
       (_id, ratio) => ratio,
       dispatchZoomEvent,
-      () => new Event("change"),
     );
 
     commands.rotate("id", 45);
     expect(rotateSpy).toHaveBeenLastCalledWith("45deg");
+    const rotateChangeEvent = dispatchEvent.mock.calls[0]?.[0] as CustomEvent;
+    expect(rotateChangeEvent.type).toBe("change");
+    expect(rotateChangeEvent.detail).toEqual({ x: 12, y: 24, width: 160, height: 90 });
 
     const centerSpy = vi.fn();
     const centerCommands = new CropperImageInteropCommands(
@@ -81,7 +82,6 @@ describe("CropperImageInteropCommands coverage", () => {
       () => 1,
       (_id, ratio) => ratio,
       vi.fn(),
-      () => new Event("change"),
     );
     centerCommands.center("id");
     expect(centerSpy).toHaveBeenLastCalledWith();
@@ -124,17 +124,19 @@ describe("CropperImageInteropCommands coverage", () => {
         ({
           canvas: {},
           image: { $scale: scaleSpy, $zoom: zoomSpy },
-          selection: { dispatchEvent },
+          selection: { x: 15, y: 25, width: 200, height: 100, dispatchEvent },
         }) as any,
       setZoomLimitsValue,
       () => 1,
       (_id, ratio) => ratio,
       dispatchZoomEvent,
-      () => new Event("change"),
     );
 
     commands.scaleX("id", -1);
     expect(scaleSpy).toHaveBeenLastCalledWith(-1, 1);
+    const scaleXChangeEvent = dispatchEvent.mock.calls[0]?.[0] as CustomEvent;
+    expect(scaleXChangeEvent.type).toBe("change");
+    expect(scaleXChangeEvent.detail).toEqual({ x: 15, y: 25, width: 200, height: 100 });
 
     commands.scaleY("id", -1);
     expect(scaleSpy).toHaveBeenLastCalledWith(1, -1);
@@ -199,7 +201,6 @@ describe("CropperImageInteropCommands coverage", () => {
       () => 2,
       (_id, ratio) => ratio,
       vi.fn(),
-      () => new Event("change"),
     );
 
     commands.rotateTo("id", 90);

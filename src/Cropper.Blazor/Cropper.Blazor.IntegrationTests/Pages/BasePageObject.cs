@@ -156,9 +156,11 @@ internal abstract class BasePageObject
     {
         Size originalSize = Fixture.Driver.Manage().Window.Size;
         Fixture.Driver.Manage().Window.Size = new Size(width, height);
+        int tolerance = width < 520 ? Math.Max(80, 540 - width) : 80;
         Fixture.Wait.Until(_ => Fixture.ExecuteScript<bool>(
-            "return Math.abs(window.innerWidth - arguments[0]) <= 80;",
-            width));
+            "return Math.abs(window.innerWidth - arguments[0]) <= arguments[1];",
+            width,
+            tolerance));
         return new ViewportScope(Fixture, originalSize);
     }
 

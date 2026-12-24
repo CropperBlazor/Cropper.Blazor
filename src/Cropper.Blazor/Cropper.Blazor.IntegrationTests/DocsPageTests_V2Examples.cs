@@ -119,6 +119,56 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
     }
 
     [Fact]
+    public void ElementsPage_StandaloneCanvasResponsive_RescalesOnViewportResizeAndTogglesCleanly()
+    {
+        _page.RunWithDiagnostics(nameof(ElementsPage_StandaloneCanvasResponsive_RescalesOnViewportResizeAndTogglesCleanly), () =>
+        {
+            const string standaloneSelectionSelector = "#standalone-selection";
+
+            // arrange
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/elements");
+            _page.WaitForCanvasInContainerReady("elements-standalone-canvas", MinDesktopCanvasWidth, requireSelection: true);
+
+            decimal initialWidth = _page.GetSelectionWidthBySelector(standaloneSelectionSelector);
+            Assert.True(initialWidth > 0m, "Initial standalone selection width must be positive.");
+
+            // act & assert 1: shrinking viewport rescales standalone <cropper-selection> when Responsive="true"
+            using (_page.WithViewport(480, 850))
+            {
+                _page.WaitForSelectionWidthBySelectorLessThan(standaloneSelectionSelector, initialWidth);
+            }
+
+            // act & assert 2: restoring desktop viewport scales standalone selection back up
+            _page.WaitForSelectionWidthBySelectorGreaterThan(standaloneSelectionSelector, initialWidth * 0.8m);
+
+            // act & assert 3: toggling Responsive OFF stops rescaling on viewport resize
+            _page.ClickSwitch("elements-standalone-responsive-switch");
+            decimal widthWithResponsiveOff = _page.GetSelectionWidthBySelector(standaloneSelectionSelector);
+
+            using (_page.WithViewport(480, 850))
+            {
+                decimal widthAfterShrinkWithResponsiveOff = _page.GetSelectionWidthBySelector(standaloneSelectionSelector);
+                Assert.True(
+                    Math.Abs(widthAfterShrinkWithResponsiveOff - widthWithResponsiveOff) <= 1m,
+                    "Standalone selection width must remain unchanged on resize when CropperCanvas.Responsive is false.");
+            }
+
+            // act & assert 4: toggling Responsive back ON resumes rescaling cleanly
+            _page.ClickSwitch("elements-standalone-responsive-switch");
+            decimal widthAfterReEnabled = _page.GetSelectionWidthBySelector(standaloneSelectionSelector);
+
+            using (_page.WithViewport(480, 850))
+            {
+                _page.WaitForSelectionWidthBySelectorLessThan(standaloneSelectionSelector, widthAfterReEnabled);
+            }
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
     public void MultiSelectionPage_AddsRemovesExportsAndPreviewsMultipleSelections()
     {
         _page.RunWithDiagnostics(nameof(MultiSelectionPage_AddsRemovesExportsAndPreviewsMultipleSelections), () =>

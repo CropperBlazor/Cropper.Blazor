@@ -111,6 +111,7 @@ module.exports = defineConfig([
             },
         },
         rules: {
+            '@typescript-eslint/no-deprecated': 'error',
             '@typescript-eslint/no-floating-promises': 'error',
             '@typescript-eslint/no-misused-promises': 'error',
             '@typescript-eslint/require-await': 'error',

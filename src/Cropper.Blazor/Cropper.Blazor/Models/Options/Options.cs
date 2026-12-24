@@ -838,6 +838,9 @@ namespace Cropper.Blazor.Models
         [JsonPropertyName("correlationId")]
         public string? CorrelationId { get; set; } = CropperInteropDefaults.DefaultCorrelationId;
 
+        [JsonIgnore]
+        internal CropperActiveEvents? ActiveEvents { get; set; }
+
         internal Options Clone()
         {
             Options clone = (Options)MemberwiseClone();

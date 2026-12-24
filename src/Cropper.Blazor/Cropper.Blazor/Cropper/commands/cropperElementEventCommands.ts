@@ -1,6 +1,10 @@
 import type { CropperElement } from "cropperjs";
 import type { SanitizedOriginalEvent } from "../cropperJsInterop.types";
-import { CROPPER_DOM_EVENTS, INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
+import {
+  CROPPER_DOM_EVENTS,
+  INTEROP_ERROR_MESSAGES,
+  JS_TYPES,
+} from "../constants/cropperInteropConstants";
 import {
   getSanitizedOriginalEvent,
   serializeBaseEvent,
@@ -34,6 +38,19 @@ interface SerializedElementEvent extends SerializedBaseEvent {
   detail: Record<string, unknown>;
   type: string;
 }
+
+interface ElementEventSubscription {
+  listener: EventListener;
+  pendingRafId: number | null;
+  pendingPayload: SerializedElementEvent | null;
+}
+
+const COALESCED_ELEMENT_EVENTS: ReadonlySet<string> = new Set([
+  CROPPER_DOM_EVENTS.ACTION_MOVE,
+  CROPPER_DOM_EVENTS.ACTION,
+  CROPPER_DOM_EVENTS.CHANGE,
+  CROPPER_DOM_EVENTS.TRANSFORM,
+]);
 
 export function requireElement<T extends Element>(element: T | null | undefined): T {
   if (!element) {
@@ -102,7 +119,7 @@ function serializeElementEvent(event: Event): SerializedElementEvent {
 }
 
 export class CropperElementEventCommands {
-  private readonly elementListeners = new WeakMap<Element, Map<string, EventListener>>();
+  private readonly elementListeners = new WeakMap<Element, Map<string, ElementEventSubscription>>();
 
   addStyles(element: CropperElement | null, styles: string): void {
     requireElement(element).$addStyles(styles);
@@ -122,22 +139,44 @@ export class CropperElementEventCommands {
     let listeners = this.elementListeners.get(target);
 
     if (!listeners) {
-      listeners = new Map<string, EventListener>();
+      listeners = new Map<string, ElementEventSubscription>();
       this.elementListeners.set(target, listeners);
     }
 
     const existing = listeners.get(eventType);
 
     if (existing) {
-      target.removeEventListener(eventType, existing);
+      CropperElementEventCommands.cancelPendingFrame(existing);
+      target.removeEventListener(eventType, existing.listener);
     }
 
-    const listener: EventListener = (event: Event) => {
-      safeInvokeDotNetAsync(dotNetRef, methodName, serializeElementEvent(event));
+    const shouldCoalesce = COALESCED_ELEMENT_EVENTS.has(eventType);
+    const subscription: ElementEventSubscription = {
+      listener: (event: Event) => {
+        const payload = serializeElementEvent(event);
+
+        if (!shouldCoalesce || typeof requestAnimationFrame !== JS_TYPES.FUNCTION) {
+          safeInvokeDotNetAsync(dotNetRef, methodName, payload);
+          return;
+        }
+
+        subscription.pendingPayload = payload;
+
+        if (subscription.pendingRafId === null) {
+          subscription.pendingRafId = requestAnimationFrame(() => {
+            const latestPayload = subscription.pendingPayload as SerializedElementEvent;
+            subscription.pendingRafId = null;
+            subscription.pendingPayload = null;
+            safeInvokeDotNetAsync(dotNetRef, methodName, latestPayload);
+          });
+        }
+      },
+      pendingRafId: null,
+      pendingPayload: null,
     };
 
-    target.addEventListener(eventType, listener);
-    listeners.set(eventType, listener);
+    target.addEventListener(eventType, subscription.listener);
+    listeners.set(eventType, subscription);
   }
 
   unsubscribeEvent(element: Element | null, eventType?: string | null): void {
@@ -152,10 +191,11 @@ export class CropperElementEventCommands {
     }
 
     if (eventType) {
-      const listener = listeners.get(eventType);
+      const subscription = listeners.get(eventType);
 
-      if (listener) {
-        element.removeEventListener(eventType, listener);
+      if (subscription) {
+        CropperElementEventCommands.cancelPendingFrame(subscription);
+        element.removeEventListener(eventType, subscription.listener);
         listeners.delete(eventType);
       }
 
@@ -166,11 +206,21 @@ export class CropperElementEventCommands {
       return;
     }
 
-    for (const [type, listener] of listeners.entries()) {
-      element.removeEventListener(type, listener);
+    for (const [type, subscription] of listeners.entries()) {
+      CropperElementEventCommands.cancelPendingFrame(subscription);
+      element.removeEventListener(type, subscription.listener);
     }
 
     listeners.clear();
     this.elementListeners.delete(element);
+  }
+
+  private static cancelPendingFrame(subscription: ElementEventSubscription): void {
+    if (subscription.pendingRafId !== null) {
+      cancelAnimationFrame(subscription.pendingRafId);
+      subscription.pendingRafId = null;
+    }
+
+    subscription.pendingPayload = null;
   }
 }

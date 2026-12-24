@@ -42,7 +42,7 @@ import {
   getJSEventData,
   getJSEventDataDetail,
   getRotationInDegrees,
-  getSyntheticEvent,
+  getSyntheticSelectionChangeEvent,
   roundNumericProperties,
 } from "./helpers/cropperEventHelpers";
 import { getCanvasAction } from "./helpers/cropperTemplateBuilder";
@@ -58,7 +58,7 @@ import type {
   CropperSelectionShape,
   CropperViewerOptions,
   LegacyCanvasData,
-  LegacyCroppedCanvasOptions,
+  CroppedCanvasExportOptions,
   LegacyCropBoxData,
   LegacyCropperData,
   LegacyCropperInstanceOptions,
@@ -124,7 +124,6 @@ export class CropperFacade {
     (image) => CropperFacade.getImageZoomRatio(image),
     (id, ratio) => this.clampZoomRatio(id, ratio),
     (id, canvas, oldRatio, ratio) => this.dispatchZoomEvent(id, canvas, oldRatio, ratio),
-    (type) => getSyntheticEvent(type),
   );
   private readonly selectionCommands = new CropperSelectionInteropCommands(
     (id) => this.instanceManager.getCropperParts(id),
@@ -159,7 +158,7 @@ export class CropperFacade {
 
     selection.$clear();
 
-    selection.dispatchEvent(getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
+    selection.dispatchEvent(getSyntheticSelectionChangeEvent(selection));
   }
 
   crop(id: CropperId) {
@@ -167,7 +166,7 @@ export class CropperFacade {
 
     CropperFacade.ensureVisibleSelection(selection);
 
-    selection.dispatchEvent(getSyntheticEvent(CROPPER_DOM_EVENTS.CHANGE));
+    selection.dispatchEvent(getSyntheticSelectionChangeEvent(selection));
   }
 
   destroy(id: CropperId) {
@@ -196,7 +195,7 @@ export class CropperFacade {
 
   getCanvasInBackground(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.backgroundExports.getCanvasInBackground(id, options, dotNetCanvasReceiverRef);
@@ -204,7 +203,7 @@ export class CropperFacade {
 
   getCroppedCanvasInBackground(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.backgroundExports.getCroppedCanvasInBackground(id, options, dotNetCanvasReceiverRef);
@@ -247,7 +246,7 @@ export class CropperFacade {
     image.maxFit = maxFit;
     image.minInset = minInset;
     image.maxInset = maxInset;
-    image.$center(image.initialCenterSize || image.initialFit);
+    image.$center(image.initialFit);
     selection.$reset();
   }
 
@@ -376,7 +375,7 @@ export class CropperFacade {
 
   getSelectionCanvasInBackground(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.backgroundExports.getSelectionCanvasInBackground(id, options, dotNetCanvasReceiverRef);
@@ -385,7 +384,7 @@ export class CropperFacade {
   getSelectionCanvasByIndexInBackground(
     id: CropperId,
     index: number,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.backgroundExports.getSelectionCanvasByIndexInBackground(
@@ -561,7 +560,7 @@ export class CropperFacade {
 
   canvasElementToCanvasInBackground(
     element: CropperCanvas | null,
-    options: LegacyCroppedCanvasOptions | null | undefined,
+    options: CroppedCanvasExportOptions | null | undefined,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.elementCommands.canvasToCanvasInBackground(element, options, dotNetCanvasReceiverRef);
@@ -569,7 +568,7 @@ export class CropperFacade {
 
   canvasElementToObjectUrlInBackground(
     element: CropperCanvas | null,
-    options: LegacyCroppedCanvasOptions | null | undefined,
+    options: CroppedCanvasExportOptions | null | undefined,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -711,7 +710,7 @@ export class CropperFacade {
 
   selectionElementToCanvasInBackground(
     element: CropperSelection | null,
-    options: LegacyCroppedCanvasOptions | null | undefined,
+    options: CroppedCanvasExportOptions | null | undefined,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.elementCommands.selectionToCanvasInBackground(element, options, dotNetCanvasReceiverRef);
@@ -719,7 +718,7 @@ export class CropperFacade {
 
   selectionElementToObjectUrlInBackground(
     element: CropperSelection | null,
-    options: LegacyCroppedCanvasOptions | null | undefined,
+    options: CroppedCanvasExportOptions | null | undefined,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -868,8 +867,9 @@ export class CropperFacade {
     image: HTMLImageElement | HTMLCanvasElement,
     optionsImage: DataOptionsTypes.Data.CropperExtendedOptions,
     imageObject?: DotNetTypes.Global.DotNetObjectReference<CropperComponentBaseTypes.Components.ICropperComponentBase>,
+    activeEvents?: DataOptionsTypes.Data.CropperActiveEvents | null,
   ) {
-    this.instanceManager.initCropper(id, image, optionsImage, imageObject);
+    this.instanceManager.initCropper(id, image, optionsImage, imageObject, activeEvents);
   }
 
   // --------------------------
@@ -906,7 +906,7 @@ export class CropperFacade {
 
   sendImageInChunks(
     cropperComponentId: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -940,7 +940,7 @@ export class CropperFacade {
 
   sendCroppedCanvasObjectUrlInBackground(
     cropperComponentId: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -958,7 +958,7 @@ export class CropperFacade {
 
   sendSelectionCanvasObjectUrlInBackground(
     cropperComponentId: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -977,7 +977,7 @@ export class CropperFacade {
   sendSelectionCanvasObjectUrlByIndexInBackground(
     cropperComponentId: CropperId,
     index: number,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -1032,8 +1032,6 @@ export class CropperFacade {
     selection.$reset();
   }
 }
-
-export { CropperFacade as CropperDecorator };
 
 window.cropper = new CropperFacade();
 window.cropperUrlImageHelper = new UrlImageHelper.Helpers.CropperUrlImageHelper();

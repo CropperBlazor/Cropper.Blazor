@@ -59,10 +59,20 @@ namespace Cropper.Blazor.UnitTests.Components
             {
                 await cropperComponent.Instance.InitCropperAsync();
 
+                options.ActiveEvents.Should().BeNull();
                 _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
                     cropperComponentId,
                     elementReference!.Value,
-                    options,
+                    It.Is<Options>(o =>
+                        !ReferenceEquals(o, options)
+                        && o.CorrelationId == options.CorrelationId
+                        && o.ActiveEvents != null
+                        && !o.ActiveEvents.Ready
+                        && !o.ActiveEvents.CropStart
+                        && !o.ActiveEvents.CropMove
+                        && !o.ActiveEvents.CropEnd
+                        && !o.ActiveEvents.Crop
+                        && !o.ActiveEvents.Zoom),
                     It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
                     cancellationToken), Times.Once());
 

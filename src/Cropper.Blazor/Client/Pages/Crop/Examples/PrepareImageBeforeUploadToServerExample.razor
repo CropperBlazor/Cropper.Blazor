@@ -293,7 +293,7 @@
             using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
                 options,
                 type: SelectedMimeType,
-                number: 0.92f);
+                quality: 0.92f);
 
             using MemoryStream payloadStream = new MemoryStream();
             long rawLength = await imageReceiver.CopyToAsync(payloadStream);

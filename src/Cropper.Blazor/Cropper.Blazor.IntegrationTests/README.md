@@ -37,6 +37,15 @@ dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.cspr
 
 If `CROPPER_BLAZOR_TEST_BASE_URL` is not set, `SeleniumTestFixture` starts `Server/Cropper.Blazor.Server.csproj` automatically on a dynamically allocated free `localhost` TCP port.
 
+## Responsive resize & mobile layout E2E tests
+
+Run the targeted responsive resize refit test (verifying `Options.Responsive` `ResizeObserver` scaling of `<cropper-image>`, `<cropper-selection>`, and `<cropper-viewer>` across viewport resizes) or mobile/tablet responsive layout checks:
+
+```powershell
+dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj --filter FullyQualifiedName~Demo_ScreenResize_RescalesImageSelectionAndViewer_AndSelectionMoveWorksInCropMode
+dotnet test Cropper.Blazor.IntegrationTests\Cropper.Blazor.IntegrationTests.csproj --filter FullyQualifiedName~Demo_MobileAndTabletResponsive
+```
+
 ## Failure artifacts
 
 On failure, diagnostics are written under:

@@ -11,6 +11,7 @@ import {
   DEGREES_IN_HALF_CIRCLE,
   DOM_PROPERTY_NAMES,
   EVENT_PHASE_NONE,
+  FULL_CIRCLE_RADIANS,
   IDENTITY_SCALE,
   JS_TYPES,
   MATRIX_2D_INDEX,
@@ -19,7 +20,7 @@ import {
 } from "../constants/cropperInteropConstants";
 import type { CropperBlazor as DataEventTypes } from "../types/data/cropper-event-data";
 import type {
-  LegacyCroppedCanvasOptions,
+  CroppedCanvasExportOptions,
   NullableNumber,
   SanitizedOriginalEvent,
 } from "../cropperJsInterop.types";
@@ -196,7 +197,7 @@ function clampProportionalBounds(
   width: number,
   height: number,
   aspectRatio: number,
-  options: LegacyCroppedCanvasOptions,
+  options: CroppedCanvasExportOptions,
 ): { width: number; height: number } {
   let nextWidth = width;
   let nextHeight = height;
@@ -227,7 +228,7 @@ function clampProportionalBounds(
 }
 
 function resolveCanvasDimensions(
-  options: LegacyCroppedCanvasOptions,
+  options: CroppedCanvasExportOptions,
   source?: CropperCanvasDimensionSource,
 ): { width?: number; height?: number } {
   const hasExplicitSize =
@@ -271,7 +272,7 @@ function resolveCanvasDimensions(
 }
 
 export function getCropperSelectionCanvasOptions(
-  options?: LegacyCroppedCanvasOptions | null,
+  options?: CroppedCanvasExportOptions | null,
   source?: CropperCanvasDimensionSource,
 ) {
   const safeOptions = options ?? {};
@@ -291,7 +292,7 @@ export function getCropperSelectionCanvasOptions(
           halfHeight,
           DEFAULT_ROTATION_ANGLE,
           RADIAN_START,
-          Math.PI * CENTER_DIVISOR,
+          FULL_CIRCLE_RADIANS,
         );
         context.clip();
       }
@@ -317,6 +318,19 @@ export function getSyntheticEvent(type: string): Event {
     bubbles: true,
     cancelable: true,
     detail: { action: ACTION_NONE },
+  });
+}
+
+export function getSyntheticSelectionChangeEvent(selection: CropperSelection): CustomEvent {
+  return new CustomEvent(CROPPER_DOM_EVENTS.CHANGE, {
+    bubbles: true,
+    cancelable: true,
+    detail: {
+      x: selection.x,
+      y: selection.y,
+      width: selection.width,
+      height: selection.height,
+    },
   });
 }
 
@@ -460,7 +474,7 @@ export function getSyntheticJSEventData(
   };
 }
 
-function hasCanvasDimensionBounds(options?: LegacyCroppedCanvasOptions | null): boolean {
+function hasCanvasDimensionBounds(options?: CroppedCanvasExportOptions | null): boolean {
   if (!options || isPositiveFiniteNumber(options.width) || isPositiveFiniteNumber(options.height)) {
     return false;
   }
@@ -475,7 +489,7 @@ function hasCanvasDimensionBounds(options?: LegacyCroppedCanvasOptions | null): 
 
 export function getCanvasToCanvasOptions(
   canvas: CropperCanvas,
-  options?: LegacyCroppedCanvasOptions | null,
+  options?: CroppedCanvasExportOptions | null,
 ): Record<string, unknown> {
   if (hasCanvasDimensionBounds(options)) {
     const bounds = canvas.getBoundingClientRect();

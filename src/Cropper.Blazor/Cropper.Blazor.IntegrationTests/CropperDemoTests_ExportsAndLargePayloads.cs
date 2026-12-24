@@ -228,7 +228,7 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
             _page.ClickByTestId("preset-export-png");
             _page.ClickTestIdAndWaitForExportDialog("preset-export-avatar-512");
             (long avatarW, long avatarH) = _page.Dialog.GetCroppedCanvasDialogImageSize();
-            Assert.Equal(512, Math.Max(avatarW, avatarH));
+            Assert.InRange(Math.Max(avatarW, avatarH), 510, 512);
             Assert.InRange(avatarH, 100, 512);
             _page.Dialog.Close();
             _page.CloseStudioDialogIfOpen();

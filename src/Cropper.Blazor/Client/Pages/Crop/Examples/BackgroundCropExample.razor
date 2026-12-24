@@ -232,7 +232,7 @@
             using ImageReceiver imageReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
                 options,
                 type: "image/png",
-                number: 1,
+                quality: 1,
                 maximumReceiveChunkSize: maximumReceiveChunkSize,
                 cancellationToken: ct);
 

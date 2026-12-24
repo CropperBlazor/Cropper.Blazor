@@ -138,17 +138,17 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="croppedCanvas">The <see cref="CroppedCanvas"/> received asynchronously from JavaScript.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="maximumReceiveChunkSize">The maximum size of each image chunk to receive, in bytes.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="croppedCanvas"/> is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> representing the asynchronous operation to stream canvas image data.</returns>
         public ValueTask<ImageReceiver> GetCanvasDataInBackgroundAsync(
             CroppedCanvas croppedCanvas,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             int? maximumReceiveChunkSize = null,
             CancellationToken cancellationToken = default)
         {
@@ -157,14 +157,14 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentNullException(nameof(croppedCanvas));
             }
 
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.GetCanvasDataInBackgroundAsync(
                     croppedCanvas.JSRuntimeObjectRef,
                     receiverReference,
                     type,
-                    number,
+                    quality,
                     maximumReceiveChunkSize,
                     cancellationToken),
                 cancellationToken);
@@ -176,7 +176,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to get a cropped canvas. Defaults to a new <see cref="GetCroppedCanvasOptions"/> when <see langword="null"/>.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp).
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression (such as image/jpeg or image/webp).
         /// Different browsers have different image encoder compression, usually it is 92 or 80 percent of the full image quality. The default value is 1 with maximum image quality.
         /// </param>
         /// <param name="maximumReceiveChunkSize">
@@ -186,17 +186,17 @@ namespace Cropper.Blazor.Components
         /// This helps control memory usage and ensures compatibility with interop limits.
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <exception cref="ArgumentException">Thrown when the <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when the <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> representing the asynchronous operation to retrieve cropped canvas data.</returns>
         public ValueTask<ImageReceiver> GetCroppedCanvasDataInBackgroundAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             int? maximumReceiveChunkSize = null,
             CancellationToken cancellationToken = default)
         {
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.GetCroppedCanvasDataInBackgroundAsync(
@@ -204,7 +204,7 @@ namespace Cropper.Blazor.Components
                     getCroppedCanvasOptions ?? new GetCroppedCanvasOptions(),
                     receiverReference,
                     type,
-                    number,
+                    quality,
                     maximumReceiveChunkSize,
                     cancellationToken),
                 cancellationToken);
@@ -265,17 +265,17 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="croppedCanvas">The <see cref="CroppedCanvas"/> received asynchronously from JavaScript.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="croppedCanvas"/> is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public ValueTask<ImageReceiver> GetCanvasObjectUrlInBackgroundAsync(
             CroppedCanvas croppedCanvas,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
@@ -284,14 +284,14 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentNullException(nameof(croppedCanvas));
             }
 
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.GetCanvasObjectUrlInBackgroundAsync(
                     croppedCanvas.JSRuntimeObjectRef,
                     receiverReference,
                     type,
-                    number,
+                    quality,
                     cancellationToken,
                     maximumReceiveChunkSize),
                 cancellationToken);
@@ -305,20 +305,20 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to get a cropped canvas. Defaults to a new <see cref="GetCroppedCanvasOptions"/> when <see langword="null"/>.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public ValueTask<ImageReceiver> GetCroppedCanvasObjectUrlInBackgroundAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.GetCroppedCanvasObjectUrlInBackgroundAsync(
@@ -326,7 +326,7 @@ namespace Cropper.Blazor.Components
                     getCroppedCanvasOptions ?? new GetCroppedCanvasOptions(),
                     receiverReference,
                     type,
-                    number,
+                    quality,
                     cancellationToken,
                     maximumReceiveChunkSize),
                 cancellationToken);
@@ -339,20 +339,20 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a selection canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public ValueTask<ImageReceiver> GetSelectionCanvasObjectUrlInBackgroundAsync(
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.GetSelectionCanvasObjectUrlInBackgroundAsync(
@@ -360,7 +360,7 @@ namespace Cropper.Blazor.Components
                     getCroppedCanvasOptions,
                     receiverReference,
                     type,
-                    number,
+                    quality,
                     cancellationToken,
                     maximumReceiveChunkSize),
                 cancellationToken);
@@ -374,23 +374,23 @@ namespace Cropper.Blazor.Components
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a selection canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative or <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL.</returns>
         public ValueTask<ImageReceiver> GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
             int selectionIndex,
             GetCroppedCanvasOptions getCroppedCanvasOptions,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
             ValidateSelectionIndex(selectionIndex);
 
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(
@@ -399,7 +399,7 @@ namespace Cropper.Blazor.Components
                     getCroppedCanvasOptions,
                     receiverReference,
                     type,
-                    number,
+                    quality,
                     cancellationToken,
                     maximumReceiveChunkSize),
                 cancellationToken);
@@ -459,23 +459,23 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to configure the output canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetCroppedCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
             using ImageReceiver receiver = await GetCroppedCanvasObjectUrlInBackgroundAsync(
                 getCroppedCanvasOptions,
                 type,
-                number,
+                quality,
                 cancellationToken,
                 maximumReceiveChunkSize);
 
@@ -489,23 +489,23 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to configure the output canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetSelectionCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
             using ImageReceiver receiver = await GetSelectionCanvasObjectUrlInBackgroundAsync(
                 getCroppedCanvasOptions ?? new GetCroppedCanvasOptions(),
                 type,
-                number,
+                quality,
                 cancellationToken,
                 maximumReceiveChunkSize);
 
@@ -520,17 +520,17 @@ namespace Cropper.Blazor.Components
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to configure the output canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative or <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetSelectionCanvasObjectUrlByIndexAsync(
             int selectionIndex,
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
@@ -538,7 +538,7 @@ namespace Cropper.Blazor.Components
                 selectionIndex,
                 getCroppedCanvasOptions ?? new GetCroppedCanvasOptions(),
                 type,
-                number,
+                quality,
                 cancellationToken,
                 maximumReceiveChunkSize);
 
@@ -552,20 +552,20 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to configure the output canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
-            ImageReceiver.ValidateExportParameters(number, maximumReceiveChunkSize);
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
 
             using CroppedCanvasReceiver canvasReceiver = await GetCanvasInBackgroundAsync(
                 getCroppedCanvasOptions,
@@ -575,7 +575,7 @@ namespace Cropper.Blazor.Components
             return await GetCanvasObjectUrlAsync(
                 croppedCanvas,
                 type,
-                number,
+                quality,
                 cancellationToken,
                 maximumReceiveChunkSize);
         }
@@ -587,24 +587,24 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="croppedCanvas">The <see cref="CroppedCanvas"/> received asynchronously from JavaScript.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="croppedCanvas"/> is null.</exception>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetCanvasObjectUrlAsync(
             CroppedCanvas croppedCanvas,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
             using ImageReceiver receiver = await GetCanvasObjectUrlInBackgroundAsync(
                 croppedCanvas,
                 type,
-                number,
+                quality,
                 cancellationToken,
                 maximumReceiveChunkSize);
 
@@ -618,23 +618,23 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to configure the output canvas.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
-        /// <param name="number">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
+        /// <param name="quality">A number between 0 and 1 indicating the image quality to be used when creating images using file formats that support lossy compression.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering image chunks to <see cref="ImageReceiver"/>.</param>
-        /// <exception cref="ArgumentException">Thrown when <paramref name="number"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{TResult}"/> containing the encoded cropped image bytes.</returns>
         public async ValueTask<byte[]> GetCroppedCanvasBytesAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
             using ImageReceiver receiver = await GetCroppedCanvasDataInBackgroundAsync(
                 getCroppedCanvasOptions,
                 type,
-                number,
+                quality,
                 maximumReceiveChunkSize,
                 cancellationToken);
             using MemoryStream memoryStream = new();

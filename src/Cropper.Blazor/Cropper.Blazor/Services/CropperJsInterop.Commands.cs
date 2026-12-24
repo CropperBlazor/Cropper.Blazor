@@ -29,6 +29,18 @@ namespace Cropper.Blazor.Services
             [NotNull] DotNetObjectReference<ICropperComponentBase> cropperComponentBase,
             CancellationToken cancellationToken = default)
         {
+            if (options.ActiveEvents is not null)
+            {
+                return InvokeModuleVoidAsync(
+                    CropperJsInteropMethods.InitCropper,
+                    cancellationToken,
+                    cropperComponentId,
+                    image,
+                    options,
+                    cropperComponentBase,
+                    options.ActiveEvents);
+            }
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.InitCropper,
                 cancellationToken,

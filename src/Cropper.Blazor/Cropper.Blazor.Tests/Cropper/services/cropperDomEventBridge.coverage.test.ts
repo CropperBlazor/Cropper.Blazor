@@ -502,4 +502,66 @@ describe("CropperDomEventBridge coverage", () => {
 
     bridge.unregisterEvents("id");
   });
+
+  it("gates .NET event dispatches via activeEvents while keeping behavior listeners active", async () => {
+    const { bridge, canvas, image, selection, eventDispatcher } = createBridgeHarness({
+      imageZoomRatio: 1,
+      clampZoomRatio: (_id, ratio) => Math.min(ratio, 1.5),
+      instanceOptions: {
+        zoomOnWheel: true,
+        zoomOnTouch: true,
+        activeEvents: {
+          ready: false,
+          cropStart: false,
+          cropMove: false,
+          cropEnd: false,
+          crop: false,
+          zoom: false,
+        },
+      },
+    });
+    const dotNet = createMockCropperComponentReceiver();
+
+    bridge.registerEvents("id", dotNet, "corr-id");
+    await Promise.resolve();
+
+    // All .NET dispatches are gated off
+    canvas.dispatchEvent(new CustomEvent("actionstart", { detail: { action: "move" } }));
+    canvas.dispatchEvent(new CustomEvent("actionmove", { detail: { action: "move" } }));
+    canvas.dispatchEvent(new CustomEvent("actionend", { detail: { action: "move" } }));
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        cancelable: true,
+        detail: { action: "move", startX: 10, startY: 10, endX: 60, endY: 70 },
+      }),
+    );
+    canvas.dispatchEvent(new CustomEvent("change", { detail: { x: 1, y: 2, width: 3, height: 4 } }));
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        cancelable: true,
+        detail: { action: "scale", scale: 0.2 },
+      }),
+    );
+
+    // Clamped zoom still enforces behavior (preventDefault + image.$zoom) without calling onZoom
+    const clampedZoom = new CustomEvent("action", {
+      cancelable: true,
+      detail: { action: "scale", scale: 1.5 },
+    });
+    canvas.dispatchEvent(clampedZoom);
+
+    expect(clampedZoom.defaultPrevented).toBe(true);
+    expect(image.$zoom).toHaveBeenCalledWith(0.5, expect.any(Number), expect.any(Number));
+    expect(selection.$change).toHaveBeenCalled();
+
+    expect(eventDispatcher.onReady).not.toHaveBeenCalled();
+    expect(eventDispatcher.dispatchCropNow).not.toHaveBeenCalled();
+    expect(eventDispatcher.onCropStart).not.toHaveBeenCalled();
+    expect(eventDispatcher.onCropMove).not.toHaveBeenCalled();
+    expect(eventDispatcher.onCropEnd).not.toHaveBeenCalled();
+    expect(eventDispatcher.onCrop).not.toHaveBeenCalled();
+    expect(eventDispatcher.onZoom).not.toHaveBeenCalled();
+
+    bridge.unregisterEvents("id");
+  });
 });

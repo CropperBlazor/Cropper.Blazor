@@ -195,11 +195,6 @@ internal sealed class DemoPage : BasePageObject
             "const img = document.querySelector('cropper-image'); return img?.getAttribute('src') ?? img?.src ?? '';");
     }
 
-    public void SetViewportSize(int width, int height)
-    {
-        Fixture.Driver.Manage().Window.Size = new System.Drawing.Size(width, height);
-    }
-
     public bool HasNoHorizontalOverflow()
     {
         return Fixture.ExecuteScript<bool>(

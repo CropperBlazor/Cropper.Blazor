@@ -324,6 +324,11 @@ namespace Cropper.Blazor.Services
             int? maximumReceiveChunkSize = null,
             bool revokePreviousBlobUrl = false)
         {
+            if (fileIndex < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fileIndex), CropperErrorMessages.InvalidFileIndex);
+            }
+
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
             if (revokePreviousBlobUrl)

@@ -294,10 +294,20 @@ namespace Cropper.Blazor.UnitTests.Components
             countCallsOnLoadImageHandler.Should().Be(0);
             expectedElement.TriggerEvent("onload", progressEventArgs);
             countCallsOnLoadImageHandler.Should().Be(1);
+            options.ActiveEvents.Should().BeNull();
             _mockCropperJsInterop.Verify(c => c.InitCropperAsync(
                 cropperComponentId,
                 elementReference!.Value,
-                options,
+                It.Is<Options>(o =>
+                    !ReferenceEquals(o, options)
+                    && o.CorrelationId == options.CorrelationId
+                    && o.ActiveEvents != null
+                    && o.ActiveEvents.Ready
+                    && o.ActiveEvents.CropStart
+                    && o.ActiveEvents.CropMove
+                    && o.ActiveEvents.CropEnd
+                    && o.ActiveEvents.Crop
+                    && o.ActiveEvents.Zoom),
                 It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
                 cancellationToken), Times.Once());
 
@@ -313,7 +323,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 await cropperComponent.Instance.CropAsync();
                 _mockCropperJsInterop.Verify(c => c.CropAsync(cropperComponentId, cancellationToken), Times.Once());
 
-                cropperComponent.Instance.CropperIsCroped(cropEvent);
+                cropperComponent.Instance.CropperIsCropped(cropEvent);
                 countCallsOnCropEventHandler.Should().Be(1);
 
                 cropperComponent.Instance.CropperIsEnded(cropEndEvent);

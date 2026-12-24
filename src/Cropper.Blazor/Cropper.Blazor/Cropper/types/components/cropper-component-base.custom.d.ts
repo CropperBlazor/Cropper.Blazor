@@ -14,7 +14,7 @@
     CropperIsEnded(eventData: unknown): void;
 
     /** Called on crop event */
-    CropperIsCroped(eventData: unknown): void;
+    CropperIsCropped(eventData: unknown): void;
 
     /** Called on zoom event */
     CropperIsZoomed(eventData: unknown): void;

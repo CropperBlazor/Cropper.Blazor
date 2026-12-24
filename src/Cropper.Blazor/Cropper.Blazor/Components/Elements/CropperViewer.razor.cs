@@ -109,6 +109,11 @@ namespace Cropper.Blazor.Components
                         synced = await cropperJsInterop.SyncStandaloneViewerAsync(ElementReference);
                     });
 
+                    if (await TryUnobserveIfDisposedAsync(cropperJsInterop))
+                    {
+                        return;
+                    }
+
                     if (synced)
                     {
                         HasSyncedStandaloneViewer = true;
@@ -139,16 +144,19 @@ namespace Cropper.Blazor.Components
                 SubscribedCropperState = null;
             }
 
+            bool shouldUnobserve = IsElementRendered;
+            IsElementRendered = false;
+
+            await base.DisposeAsync();
+
             ICropperJsInterop? cropperJsInterop = CropperJsInterop;
 
-            if (IsElementRendered && cropperJsInterop is not null)
+            if (shouldUnobserve && cropperJsInterop is not null)
             {
-                IsElementRendered = false;
                 await SafeJsInterop.TryIgnoreDisconnectAsync(
                     () => cropperJsInterop.UnobserveViewerResizeAsync(ElementReference));
             }
 
-            await base.DisposeAsync();
             GC.SuppressFinalize(this);
         }
 
@@ -235,6 +243,11 @@ namespace Cropper.Blazor.Components
                 initialized = true;
             });
 
+            if (await TryUnobserveIfDisposedAsync(cropperJsInterop))
+            {
+                return;
+            }
+
             if (initialized)
             {
                 InitializedCropperComponentId = cropperComponent.CropperComponentId;
@@ -248,6 +261,18 @@ namespace Cropper.Blazor.Components
                 InitializedShadowRootMode = ShadowRootMode;
                 HasAppliedViewerOptions = HasViewerOptions;
             }
+        }
+
+        private async ValueTask<bool> TryUnobserveIfDisposedAsync(ICropperJsInterop cropperJsInterop)
+        {
+            if (!IsDisposed)
+            {
+                return false;
+            }
+
+            await SafeJsInterop.TryIgnoreDisconnectAsync(
+                () => cropperJsInterop.UnobserveViewerResizeAsync(ElementReference));
+            return true;
         }
     }
 }

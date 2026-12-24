@@ -74,10 +74,12 @@ describe("CropperInstanceManager coverage", () => {
     const { state, applyOptions, registerEvents, unregisterEvents, manager } = createHarness();
     const dotNet = createMockCropperComponentReceiver();
 
-    // Attached HTMLImageElement with default template and default correlationId
+    // Attached HTMLImageElement with default template, default correlationId, and explicit activeEvents
     const options: any = {};
-    manager.initCropper("img-id", createAttachedImageElement(), options, dotNet);
+    const activeEvents = { ready: true, crop: false };
+    manager.initCropper("img-id", createAttachedImageElement(), options, dotNet, activeEvents);
     expect(options.correlationId).toBe("img-id");
+    expect(options.activeEvents).toBe(activeEvents);
     expect(state.instances.has("img-id")).toBe(true);
     expect(applyOptions).toHaveBeenCalledWith("img-id", options);
     expect(registerEvents).toHaveBeenCalledWith("img-id", dotNet, "img-id");

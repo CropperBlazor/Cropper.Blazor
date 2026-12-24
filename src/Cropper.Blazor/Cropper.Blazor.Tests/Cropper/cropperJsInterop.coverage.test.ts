@@ -91,7 +91,7 @@ describe("cropperJsInterop coverage", () => {
             scalable: false,
             skewable: false,
             translatable: false,
-            initialCenterSize: "cover",
+            initialFit: "cover",
             alt: "Nested",
           },
           shadeOptions: { hidden: false, themeColor: "black" },
@@ -133,7 +133,7 @@ describe("cropperJsInterop coverage", () => {
         scalable: false,
         skewable: false,
         movable: false,
-        imageInitialCenterSize: "cover",
+        imageInitialFit: "cover",
         imageAlt: "Alt",
         shadeHidden: false,
         shadeThemeColor: "#000000",
@@ -275,8 +275,14 @@ describe("cropperJsInterop coverage", () => {
 
       expect(cropper.center("id", "cover")).toBe(instance.image);
       cropper.changeSelection("id", 1, 2, 10, 20);
+      const changeEvents: CustomEvent[] = [];
+      const captureChange = (event: Event) => changeEvents.push(event as CustomEvent);
+      instance.selection.addEventListener("change", captureChange);
       cropper.clear("id");
+      expect(changeEvents[0]?.detail).toEqual({ x: 1, y: 2, width: 0, height: 0 });
       cropper.crop("id");
+      expect(changeEvents[1]?.detail).toEqual({ x: 1, y: 2, width: 160, height: 90 });
+      instance.selection.removeEventListener("change", captureChange);
       cropper.disable("id");
       cropper.enable("id");
       expect(cropper.getCanvasData("id").width).toBe(300);
@@ -908,7 +914,7 @@ describe("cropperJsInterop coverage", () => {
       );
 
       expect(firstDotNet.invokeMethodAsync).toHaveBeenCalledWith(
-        "CropperIsCroped",
+        "CropperIsCropped",
         expect.objectContaining({ correlationId: "first-id" }),
       );
       expect(secondDotNet.invokeMethodAsync).toHaveBeenCalledWith(
@@ -920,7 +926,7 @@ describe("cropperJsInterop coverage", () => {
         expect.anything(),
       );
       expect(secondDotNet.invokeMethodAsync).not.toHaveBeenCalledWith(
-        "CropperIsCroped",
+        "CropperIsCropped",
         expect.anything(),
       );
     });
@@ -950,7 +956,7 @@ describe("cropperJsInterop coverage", () => {
         instance.canvas.dispatchEvent(new CustomEvent("action", { detail: { action: "move" } }));
         instance.canvas.dispatchEvent(new CustomEvent("change"));
         expect(
-          dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCroped")
+          dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCropped")
             .length,
         ).toBe(1);
 
@@ -962,7 +968,7 @@ describe("cropperJsInterop coverage", () => {
             .length,
         ).toBe(2);
         expect(
-          dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCroped")
+          dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCropped")
             .length,
         ).toBe(2);
 
@@ -1094,10 +1100,13 @@ describe("cropperJsInterop coverage", () => {
       createdViewer.$render = vi.fn();
       createdViewer.$selection = null;
       cropper.initializeViewer("cov-branches", indexedViewerHost, 0);
-      expect(createdViewer.$render).toHaveBeenCalledTimes(1);
-      createdViewer.$selection = covInstance.selection;
+      const remountedViewer = indexedViewerHost.firstElementChild as MockCropperViewer;
+      expect(remountedViewer).not.toBe(createdViewer);
+      expect(createdViewer.$render).not.toHaveBeenCalled();
+      remountedViewer.$render = vi.fn();
+      remountedViewer.$selection = covInstance.selection;
       cropper.initializeViewer("cov-branches", indexedViewerHost, 0);
-      expect(createdViewer.$render).toHaveBeenCalledTimes(2);
+      expect(remountedViewer.$render).toHaveBeenCalledTimes(1);
 
       cropper.initializeViewer("cov-branches", indexedViewerHost, 99);
       expect(indexedViewerHost.children.length).toBe(0);
@@ -1225,6 +1234,7 @@ describe("cropperJsInterop coverage", () => {
       expect(firstViewer.hasAttribute("hidden")).toBe(true);
       expect(firstViewer.getAttribute("shadow-root-mode")).toBe("open");
 
+      firstViewer.$selection = instance.selection;
       firstViewer.$render = vi.fn();
       cropper.initializeViewer("v231", null, 0, "v231-viewer", {
         hidden: false,
@@ -1241,6 +1251,7 @@ describe("cropperJsInterop coverage", () => {
       expect(recreatedViewer.getAttribute("shadow-root-mode")).toBe("closed");
 
       // Clearing viewer attributes removes them cleanly
+      recreatedViewer.$selection = instance.selection;
       recreatedViewer.$render = vi.fn();
       cropper.initializeViewer("v231", viewerHost, 0, {
         resize: null,
@@ -1283,7 +1294,7 @@ describe("cropperJsInterop coverage", () => {
           ...options,
           imageOptions: {
             elementtiming: "hero-cropper",
-            initialCenterSize: "cover",
+            initialFit: "cover",
           },
           selectionsOptions: [
             { x: 10, y: 10, width: 50, height: 50, gridOptions: { rows: 5 } },
@@ -1313,7 +1324,7 @@ describe("cropperJsInterop coverage", () => {
         },
       );
       expect((instance.image as any).elementtiming).toBe("hero-cropper");
-      expect((instance.image as any).initialCenterSize).toBe("cover");
+      expect((instance.image as any).initialFit).toBe("cover");
       expect(instance.selection.x).toBe(10);
       expect(domSelection.x).toBe(120);
 

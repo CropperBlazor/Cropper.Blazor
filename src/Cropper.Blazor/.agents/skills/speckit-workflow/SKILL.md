@@ -43,3 +43,14 @@ Promote a Hybrid delta into Feature-per-Feature automatically if scope expands t
   ```powershell
   .\.specify\scripts\powershell\clean-generated.ps1
   ```
+
+---
+
+## Mandatory Post-Change & Governance Steps
+
+1. **Rule Lifecycle Policy (Add / Update / Remove)**:
+   - On any meaningful architectural, tooling, or bug-fix change, inspect `.editorconfig`, `eslint.config.cjs`, `.specify/memory/code-style.md`, and `AGENTS.md`: **Add** guardrails for newly discovered bugs/regressions/contract drift, **Update** rules immediately when patterns/layouts change, and **Remove** retired legacy constraints cleanly.
+2. **Mandatory Separate Step — Post-Change DRY, Shared Constants/Helpers & Structural Architecture Audit**:
+   - Before completing any feature or refactor, audit touched and surrounding files to reuse existing shared helpers/constants/test bases (`Constants/*`, `Cropper/constants/*`, `Cropper/helpers/*`, `Cropper.Blazor.Testing`), eliminate magic strings/numbers/symbols and duplicated logic, verify clean modular/pattern structure (Facade, Adapter, Remote Proxy, Template Method, Command Partitioning, Registry — avoiding over-engineering), and loop with fresh-context checks until 0 verified issues remain.
+3. **Mandatory Separate Step — Markdown (`.md`) Auto-Update, Add, Remove & Misunderstanding Audit**:
+   - Run a dedicated pass across all user-facing (`README.md` ↔ `NuGet_README.md`, `docs/*.md`, `MigrationGuidePage.razor`, `Client/wwwroot/llms.txt`, `examples/**/*.md`) and internal (`AGENTS.md`, `.agents/skills/**/*.md`, `.specify/memory/*.md`, `specs/`) `.md` files to update changed APIs/defaults/versions, add missing docs/guardrails, remove obsolete references, and resolve uncompilable snippets, v1-vs-v2 ambiguities, or broken links/anchors/Mermaid diagrams.

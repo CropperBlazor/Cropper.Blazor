@@ -8,6 +8,7 @@ import {
 } from "../constants/cropperInteropConstants";
 import {
   getElementOffset,
+  getSyntheticSelectionChangeEvent,
   invokeWithOptionalSecondArg,
   type CropperCanvasDimensionSource,
 } from "../helpers/cropperEventHelpers";
@@ -16,7 +17,7 @@ import type {
   CropperInstanceParts,
   CropperSelectionData,
   CropperSelectionShape,
-  LegacyCroppedCanvasOptions,
+  CroppedCanvasExportOptions,
   LegacySelectionData,
   NullableNumber,
 } from "../cropperJsInterop.types";
@@ -29,7 +30,7 @@ type GetLimitedSelection = (
 type EnsureVisibleSelection = (selection: CropperSelection) => void;
 type GetSelections = (id: CropperId) => CropperSelection[];
 type GetSelectionCanvasOptions = (
-  options?: LegacyCroppedCanvasOptions,
+  options?: CroppedCanvasExportOptions,
   source?: CropperCanvasDimensionSource,
 ) => {
   width?: number;
@@ -232,13 +233,7 @@ export class CropperSelectionInteropCommands {
     if (selections.length === 1) {
       selection.$clear();
       shade?.$change?.(0, 0, 0, 0);
-      selection.dispatchEvent(
-        new CustomEvent(CROPPER_DOM_EVENTS.CHANGE, {
-          bubbles: true,
-          cancelable: true,
-          detail: { x: 0, y: 0, width: 0, height: 0 },
-        }),
-      );
+      selection.dispatchEvent(getSyntheticSelectionChangeEvent(selection));
       return;
     }
 
@@ -259,18 +254,7 @@ export class CropperSelectionInteropCommands {
         currentSelection.active = currentSelection === nextActive;
       });
       shade?.$change?.(nextActive.x, nextActive.y, nextActive.width, nextActive.height);
-      nextActive.dispatchEvent(
-        new CustomEvent(CROPPER_DOM_EVENTS.CHANGE, {
-          bubbles: true,
-          cancelable: true,
-          detail: {
-            x: nextActive.x,
-            y: nextActive.y,
-            width: nextActive.width,
-            height: nextActive.height,
-          },
-        }),
-      );
+      nextActive.dispatchEvent(getSyntheticSelectionChangeEvent(nextActive));
     }
   }
 
@@ -306,7 +290,7 @@ export class CropperSelectionInteropCommands {
 
   selectionToCanvas(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
   ): Promise<HTMLCanvasElement> {
     const { image, selection } = this.getParts(id);
 
@@ -318,7 +302,7 @@ export class CropperSelectionInteropCommands {
   async selectionToCanvasByIndex(
     id: CropperId,
     index: number,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
   ) {
     const selection = this.getSelections(id)[index];
 

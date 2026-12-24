@@ -356,6 +356,19 @@ internal sealed class ServerCropperPage
         {
         }
 
+        string cropperState = string.Empty;
+        try
+        {
+            cropperState = (string?)((IJavaScriptExecutor)_driver).ExecuteScript(
+                "const s = window.cropper?.state;" +
+                "const canvases = document.querySelectorAll('cropper-canvas').length;" +
+                "if (!s) return 'no-window-cropper, canvases=' + canvases;" +
+                "return JSON.stringify({ canvases, instances: s.instances.size, opts: Array.from(s.instanceOptions.entries()) });") ?? "<null>";
+        }
+        catch (WebDriverException)
+        {
+        }
+
         string consoleLogs = string.Empty;
         try
         {
@@ -367,7 +380,7 @@ internal sealed class ServerCropperPage
         {
         }
 
-        return $"{message}{Environment.NewLine}URL: {_driver.Url}{Environment.NewLine}StatusAttrs: {statusAttrs}{Environment.NewLine}BrowserLogs:{Environment.NewLine}{consoleLogs}";
+        return $"{message}{Environment.NewLine}URL: {_driver.Url}{Environment.NewLine}StatusAttrs: {statusAttrs}{Environment.NewLine}CropperState: {cropperState}{Environment.NewLine}BrowserLogs:{Environment.NewLine}{consoleLogs}";
     }
 }
 

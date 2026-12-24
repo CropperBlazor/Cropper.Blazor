@@ -200,7 +200,6 @@ function buildImageAttributes(options: DataOptionsTypes.Data.CropperExtendedOpti
   const opts = options.imageOptions;
   return joinAttributes([
     ...buildImageTransformAttributes(options),
-    stringAttribute(CROPPER_ATTRIBUTES.INITIAL_CENTER_SIZE, opts?.initialCenterSize),
     stringAttribute(CROPPER_ATTRIBUTES.INITIAL_FIT, opts?.initialFit ?? options.imageInitialFit),
     stringAttribute(CROPPER_ATTRIBUTES.MAX_FIT, opts?.maxFit ?? options.imageMaxFit),
     stringAttribute(CROPPER_ATTRIBUTES.MIN_FIT, opts?.minFit ?? options.imageMinFit),

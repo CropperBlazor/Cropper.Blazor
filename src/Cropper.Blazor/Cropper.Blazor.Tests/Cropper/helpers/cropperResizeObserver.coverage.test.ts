@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   observeCanvasElementResize,
   rescaleCropperElementsToCanvas,
+  type ResizableCropperTargets,
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperResizeObserver";
 import { stubAnimationFrame, stubResizeObserver } from "../../test-utils/mockBrowserApis";
 import { patchCanvas, patchImage, patchSelection } from "../../test-utils/mockCropperJs";
@@ -94,6 +95,31 @@ describe("cropperResizeObserver coverage", () => {
       400,
     );
     expect(selection.$change).toHaveBeenCalled();
+  });
+
+  it("preserves user transform and skips $setTransform and $center on a no-op axis resize", () => {
+    const canvas = patchCanvas(document.createElement("cropper-canvas"));
+    const image = patchImage(document.createElement("cropper-image"));
+
+    Object.defineProperty(image, "offsetWidth", { configurable: true, value: 1600 });
+    Object.defineProperty(image, "offsetHeight", { configurable: true, value: 800 });
+
+    const userTransform = [0.7, 0.2, -0.2, 0.7, -310, -140];
+    image.$getTransform.mockReturnValue([...userTransform]);
+    image.$setTransform.mockClear();
+    image.$center.mockClear();
+
+    rescaleCropperElementsToCanvas(
+      { canvas, image, selections: [] } as unknown as ResizableCropperTargets,
+      800,
+      400,
+      800,
+      400,
+    );
+
+    expect(image.$setTransform).not.toHaveBeenCalled();
+    expect(image.$center).not.toHaveBeenCalled();
+    expect(image.$getTransform()).toEqual(userTransform);
   });
 
   it("returns undefined when ResizeObserver is unavailable and ignores mismatched canvas targets", () => {

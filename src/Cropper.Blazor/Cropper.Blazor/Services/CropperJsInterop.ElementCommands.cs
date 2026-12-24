@@ -123,7 +123,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions? options,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
@@ -136,7 +136,7 @@ namespace Cropper.Blazor.Services
                 options,
                 imageReceiverReference,
                 type,
-                number,
+                quality,
                 effectiveMaximumReceiveChunkSize);
         }
 
@@ -483,7 +483,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions? options,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
@@ -496,7 +496,7 @@ namespace Cropper.Blazor.Services
                 options,
                 imageReceiverReference,
                 type,
-                number,
+                quality,
                 effectiveMaximumReceiveChunkSize);
         }
 

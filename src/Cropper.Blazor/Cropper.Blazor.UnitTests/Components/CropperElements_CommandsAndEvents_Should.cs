@@ -92,8 +92,8 @@ namespace Cropper.Blazor.UnitTests.Components
             IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>();
 
             // act
-            Func<Task> negativeQuality = async () => await canvas.Instance.GetCanvasObjectUrlAsync(number: -0.1f);
-            Func<Task> highQuality = async () => await canvas.Instance.GetCanvasObjectUrlAsync(number: 1.5f);
+            Func<Task> negativeQuality = async () => await canvas.Instance.GetCanvasObjectUrlAsync(quality: -0.1f);
+            Func<Task> highQuality = async () => await canvas.Instance.GetCanvasObjectUrlAsync(quality: 1.5f);
             Func<Task> invalidChunk = async () => await selection.Instance.GetCanvasObjectUrlAsync(maximumReceiveChunkSize: 0);
 
             // assert
@@ -196,6 +196,58 @@ namespace Cropper.Blazor.UnitTests.Components
             unobserveDone.Task.IsCompletedSuccessfully.Should().BeTrue();
             _mockInterop.Verify(
                 i => i.CanvasElementUnobserveResizeAsync(raceCanvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Once());
+        }
+
+        [Fact]
+        public async Task Unobserve_Resize_When_Responsive_Toggled_False_During_Observe_And_Ignore_Disconnect()
+        {
+            // arrange: Responsive toggled true -> false while CanvasElementObserveResizeAsync is in-flight
+            TaskCompletionSource observeGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource unobserveDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            _mockInterop
+                .Setup(i => i.CanvasElementObserveResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Returns(() => new ValueTask(observeGate.Task));
+            _mockInterop
+                .Setup(i => i.CanvasElementUnobserveResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .Callback(() => unobserveDone.TrySetResult())
+                .Returns(ValueTask.CompletedTask);
+
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+
+            // act: flip Responsive to false before observe finishes, then complete observe and dispose
+            canvas.ReRender(p => p.Add(c => c.Responsive, false));
+            observeGate.SetResult();
+            await unobserveDone.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await canvas.Instance.DisposeAsync();
+
+            // assert: unobserved exactly once (post-observe rollback only; IsObservingResize did not get stuck true)
+            _mockInterop.Verify(
+                i => i.CanvasElementUnobserveResizeAsync(canvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Once());
+
+            // arrange: disconnect during observe leaves observed=false without calling unobserve and retries on re-render
+            _mockInterop
+                .SetupSequence(i => i.CanvasElementObserveResizeAsync(It.IsAny<ElementReference>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new JSDisconnectedException("Circuit disconnected"))
+                .Returns(ValueTask.CompletedTask);
+
+            IRenderedComponent<CropperCanvas> disconnectedCanvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+
+            // assert: no unobserve when observe disconnected; next re-render retries observe
+            _mockInterop.Verify(
+                i => i.CanvasElementUnobserveResizeAsync(disconnectedCanvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Never());
+
+            disconnectedCanvas.ReRender(p => p.Add(c => c.Class, "retry-observe"));
+            _mockInterop.Verify(
+                i => i.CanvasElementObserveResizeAsync(disconnectedCanvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
+                Times.Exactly(2));
+
+            await disconnectedCanvas.Instance.DisposeAsync();
+            _mockInterop.Verify(
+                i => i.CanvasElementUnobserveResizeAsync(disconnectedCanvas.Instance.ElementReference, It.IsAny<CancellationToken>()),
                 Times.Once());
         }
 

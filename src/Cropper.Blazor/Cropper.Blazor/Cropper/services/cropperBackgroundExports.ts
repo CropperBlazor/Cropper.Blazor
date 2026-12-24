@@ -4,7 +4,7 @@ import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global
 import { CropperBlazor as UrlImageHelper } from "../helpers/cropper-url-image-helper";
 import type { CropperDataInteropCommands } from "../commands/cropperDataInteropCommands";
 import type { CropperSelectionInteropCommands } from "../commands/cropperSelectionInteropCommands";
-import type { CropperId, LegacyCroppedCanvasOptions } from "../cropperJsInterop.types";
+import type { CropperId, CroppedCanvasExportOptions } from "../cropperJsInterop.types";
 import {
   CANVAS_RECEIVER_METHODS,
   DEFAULT_FILE_INDEX,
@@ -43,7 +43,7 @@ export class CropperBackgroundExports {
 
   getCanvasInBackground(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.scheduleCanvasReferenceExport(
@@ -54,7 +54,7 @@ export class CropperBackgroundExports {
 
   getCroppedCanvasInBackground(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.scheduleCanvasReferenceExport(
@@ -65,7 +65,7 @@ export class CropperBackgroundExports {
 
   getSelectionCanvasInBackground(
     id: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.scheduleCanvasReferenceExport(
@@ -77,7 +77,7 @@ export class CropperBackgroundExports {
   getSelectionCanvasByIndexInBackground(
     id: CropperId,
     index: number,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.scheduleCanvasReferenceExport(
@@ -139,7 +139,7 @@ export class CropperBackgroundExports {
 
   sendImageInChunks(
     cropperComponentId: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -182,7 +182,7 @@ export class CropperBackgroundExports {
 
   sendCroppedCanvasObjectUrlInBackground(
     cropperComponentId: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -199,7 +199,7 @@ export class CropperBackgroundExports {
 
   sendSelectionCanvasObjectUrlInBackground(
     cropperComponentId: CropperId,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -217,7 +217,7 @@ export class CropperBackgroundExports {
   sendSelectionCanvasObjectUrlByIndexInBackground(
     cropperComponentId: CropperId,
     index: number,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
     encoderOptions?: number,
@@ -258,7 +258,7 @@ export class CropperBackgroundExports {
   private async resolveSelectionCanvasByIndex(
     id: CropperId,
     index: number,
-    options: LegacyCroppedCanvasOptions,
+    options: CroppedCanvasExportOptions,
   ): Promise<HTMLCanvasElement> {
     const canvas = await this.selectionCommands.selectionToCanvasByIndex(id, index, options);
 

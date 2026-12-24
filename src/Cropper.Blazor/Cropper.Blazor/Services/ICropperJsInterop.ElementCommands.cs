@@ -116,7 +116,7 @@ namespace Cropper.Blazor.Services
         /// <param name="options">Optional output canvas configuration.</param>
         /// <param name="imageReceiverReference">Reference to the image receiver.</param>
         /// <param name="type">MIME type of the encoded image.</param>
-        /// <param name="number">Quality factor between 0 and 1 for lossy image formats.</param>
+        /// <param name="quality">Quality factor between 0 and 1 for lossy image formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
@@ -125,7 +125,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions? options,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 
@@ -450,7 +450,7 @@ namespace Cropper.Blazor.Services
         /// <param name="options">Optional output canvas configuration.</param>
         /// <param name="imageReceiverReference">Reference to the image receiver.</param>
         /// <param name="type">MIME type of the encoded image.</param>
-        /// <param name="number">Quality factor between 0 and 1 for lossy image formats.</param>
+        /// <param name="quality">Quality factor between 0 and 1 for lossy image formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
@@ -459,7 +459,7 @@ namespace Cropper.Blazor.Services
             GetCroppedCanvasOptions? options,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
             string type = CropperInteropDefaults.DefaultImageMimeType,
-            float number = CropperInteropDefaults.DefaultImageQuality,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null);
 

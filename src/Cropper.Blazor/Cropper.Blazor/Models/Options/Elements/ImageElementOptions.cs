@@ -36,13 +36,6 @@ namespace Cropper.Blazor.Models
         public bool? Translatable { get; set; }
 
         /// <summary>
-        /// Set the legacy initial center sizing mode (<c>initial-center-size</c>). Prefer <see cref="InitialFit"/>.
-        /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        [JsonPropertyName("initialCenterSize")]
-        public string? InitialCenterSize { get; set; }
-
-        /// <summary>
         /// Set how the image is initially fitted inside the canvas.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
