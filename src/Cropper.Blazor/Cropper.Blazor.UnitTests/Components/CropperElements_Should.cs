@@ -304,6 +304,57 @@ namespace Cropper.Blazor.UnitTests.Components
             }
         }
 
+        [Fact]
+        public void Reset_Nullable_Numeric_Attributes_Emits_CropperJs_Defaults_On_Canvas_And_Grid()
+        {
+            // arrange & act: initial render omits unset numeric attributes
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+            IRenderedComponent<CropperGrid> grid = _testContext.GetIRenderedComponent<CropperGrid>();
+
+            // assert: clean initial markup
+            canvas.MarkupMatches("<cropper-canvas></cropper-canvas>");
+            grid.MarkupMatches("<cropper-grid></cropper-grid>");
+
+            // act: set explicit numeric values, then clear back to null
+            canvas.ReRender(p => p.Add(c => c.ScaleStep, 0.25m));
+            canvas.MarkupMatches("<cropper-canvas scale-step=\"0.25\"></cropper-canvas>");
+            canvas.ReRender(p => p.Add(c => c.ScaleStep, (decimal?)null));
+
+            grid.ReRender(p => p.Add(g => g.Columns, 5m).Add(g => g.Rows, 4m));
+            grid.MarkupMatches("<cropper-grid columns=\"5\" rows=\"4\"></cropper-grid>");
+            grid.ReRender(p => p.Add(g => g.Columns, (decimal?)null).Add(g => g.Rows, (decimal?)null));
+
+            // assert: clearing emits Cropper.js defaults instead of removing attributes (which coerces Number(null) -> 0)
+            canvas.MarkupMatches("<cropper-canvas scale-step=\"0.1\"></cropper-canvas>");
+            grid.MarkupMatches("<cropper-grid columns=\"3\" rows=\"3\"></cropper-grid>");
+        }
+
+        [Fact]
+        public void Reset_Nullable_Enum_Attributes_Emits_CropperJs_Defaults_On_Image_And_Viewer()
+        {
+            // arrange & act: initial render omits unset enum attributes
+            IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>();
+            IRenderedComponent<CropperViewer> viewer = _testContext.GetIRenderedComponent<CropperViewer>(p => p
+                .Add(v => v.Selection, "#main-selection"));
+
+            // assert: clean initial markup
+            image.MarkupMatches("<cropper-image></cropper-image>");
+            viewer.MarkupMatches("<cropper-viewer selection=\"#main-selection\"></cropper-viewer>");
+
+            // act: set explicit enum values, then clear back to null
+            image.ReRender(p => p.Add(i => i.InitialFit, CropperImageFit.Cover));
+            image.MarkupMatches("<cropper-image initial-fit=\"cover\"></cropper-image>");
+            image.ReRender(p => p.Add(i => i.InitialFit, (CropperImageFit?)null));
+
+            viewer.ReRender(p => p.Add(v => v.Resize, CropperViewerResize.Horizontal));
+            viewer.MarkupMatches("<cropper-viewer selection=\"#main-selection\" resize=\"horizontal\"></cropper-viewer>");
+            viewer.ReRender(p => p.Add(v => v.Resize, (CropperViewerResize?)null));
+
+            // assert: clearing emits Cropper.js defaults instead of removing attributes (which sets property to null)
+            image.MarkupMatches("<cropper-image initial-fit=\"contain\"></cropper-image>");
+            viewer.MarkupMatches("<cropper-viewer selection=\"#main-selection\" resize=\"vertical\"></cropper-viewer>");
+        }
+
         public void Dispose()
         {
             _testContext.DisposeTestContext();

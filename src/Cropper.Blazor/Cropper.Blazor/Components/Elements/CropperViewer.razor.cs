@@ -29,6 +29,7 @@ namespace Cropper.Blazor.Components
         private bool HasSyncedStandaloneViewer;
         private string? SyncedStandaloneSelection;
         private CropperViewerResize? SyncedStandaloneResize;
+        private bool HasRenderedResize;
 
         /// <summary>
         /// Provides shared synchronization state between the cropper component and this viewer.
@@ -62,7 +63,8 @@ namespace Cropper.Blazor.Components
 
         private bool IsStandalone => CropperState is null;
 
-        private string? ResizeAttribute => FormatEnumAttribute(Resize);
+        private string? ResizeAttribute =>
+            FormatResettableEnumAttribute(Resize, ref HasRenderedResize, CropperViewerResize.Vertical);
 
         private object? SlottableAttribute => FormatBooleanAttribute(Slottable);
 

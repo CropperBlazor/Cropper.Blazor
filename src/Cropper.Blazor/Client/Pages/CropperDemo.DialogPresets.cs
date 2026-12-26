@@ -72,6 +72,8 @@ namespace Cropper.Blazor.Client.Pages
             Options.ImageHidden = false;
             Options.ImageInitialFit = CropperImageFit.Cover;
             Options.ImageMinFit = CropperImageFit.Cover;
+            Options.ImageMaxFit = null;
+            Options.ImageMinInset = null;
             Options.ImageMaxInset = "0";
             ReinitializeCropper();
         }
@@ -88,7 +90,7 @@ namespace Cropper.Blazor.Client.Pages
         private void ApplyImageInsetSafePreset()
         {
             Options.ImageMinInset = "20px";
-            Options.ImageMaxInset = "20px";
+            Options.ImageMaxInset = null;
             ReinitializeCropper();
         }
 
@@ -122,6 +124,7 @@ namespace Cropper.Blazor.Client.Pages
         private void ApplySelectionCircleAvatarPreset()
         {
             Options.AspectRatio = 1m;
+            CurrentAspectRatio = 1m;
             IsFreeAspectRatioEnabled = false;
             Options.AutoCropArea = 0.7m;
             Options.Outlined = true;
@@ -257,15 +260,16 @@ namespace Cropper.Blazor.Client.Pages
 
         private async Task ApplyMultiSelectionSinglePresetAsync()
         {
+            _selectionLimits.Clear();
             Options.SelectionMultiple = false;
             Options.SelectionOptions = null;
-            ReinitializeCropper();
-            await Task.Delay(150);
+            await ReinitializeCropperAsync();
             await RefreshSelectionItemsAsync();
         }
 
         private async Task ApplyMultiSelectionClearAllPresetAsync()
         {
+            _selectionLimits.Clear();
             MinimumSelectionCount = 0;
             if (CropperComponent is null)
             {

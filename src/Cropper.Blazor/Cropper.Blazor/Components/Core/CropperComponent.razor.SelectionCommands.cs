@@ -94,6 +94,10 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Zoom the active cropper selection by a relative scale factor.
         /// </summary>
+        /// <remarks>
+        /// Requires <see cref="Options.Zoomable"/> (or <see cref="SelectionElementOptions.Zoomable"/>) to be <see langword="true"/> on the target selection;
+        /// otherwise Cropper.js v2 ignores programmatic <c>$zoom</c> calls.
+        /// </remarks>
         /// <param name="scale">The relative zoom factor.</param>
         /// <param name="x">The optional zoom center x-axis coordinate.</param>
         /// <param name="y">The optional zoom center y-axis coordinate.</param>
@@ -106,6 +110,69 @@ namespace Cropper.Blazor.Components
             CancellationToken cancellationToken = default)
         {
             return CropperJsInterop!.ZoomSelectionAsync(CropperComponentId, scale, x, y, cancellationToken);
+        }
+
+        /// <summary>
+        /// Zoom a Cropper.js v2 selection by zero-based selection index.
+        /// </summary>
+        /// <remarks>
+        /// Requires <see cref="CropperSelectionData.Zoomable"/> to be <see langword="true"/> on the target selection
+        /// (for example via <see cref="SetSelectionZoomableByIndexAsync"/>); otherwise Cropper.js v2 ignores programmatic <c>$zoom</c> calls.
+        /// </remarks>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="scale">The relative zoom factor.</param>
+        /// <param name="x">The optional zoom center x-axis coordinate.</param>
+        /// <param name="y">The optional zoom center y-axis coordinate.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask ZoomSelectionByIndexAsync(
+            int selectionIndex,
+            decimal scale,
+            decimal? x = null,
+            decimal? y = null,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateSelectionIndex(selectionIndex);
+
+            return CropperJsInterop!.ZoomSelectionByIndexAsync(CropperComponentId, selectionIndex, scale, x, y, cancellationToken);
+        }
+
+        /// <summary>
+        /// Set the aspect ratio of a specific Cropper.js v2 selection by zero-based selection index.
+        /// Pass <c>0</c> or a non-positive value to switch that selection to free aspect ratio.
+        /// </summary>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="aspectRatio">The target aspect ratio, or <c>0</c> for free aspect ratio.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask SetSelectionAspectRatioByIndexAsync(
+            int selectionIndex,
+            decimal aspectRatio,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateSelectionIndex(selectionIndex);
+
+            return CropperJsInterop!.SetSelectionAspectRatioByIndexAsync(CropperComponentId, selectionIndex, aspectRatio, cancellationToken);
+        }
+
+        /// <summary>
+        /// Enable or disable independent selection zooming on a specific Cropper.js v2 selection by zero-based selection index.
+        /// </summary>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="zoomable">Whether the selection can be zoomed independently.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask SetSelectionZoomableByIndexAsync(
+            int selectionIndex,
+            bool zoomable,
+            CancellationToken cancellationToken = default)
+        {
+            ValidateSelectionIndex(selectionIndex);
+
+            return CropperJsInterop!.SetSelectionZoomableByIndexAsync(CropperComponentId, selectionIndex, zoomable, cancellationToken);
         }
 
         /// <summary>

@@ -1,6 +1,6 @@
 ﻿<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
-        <ErrorBoundary @ref="_errorBoundary">
+        <ErrorBoundary @ref="ErrorBoundaryRef">
             <ChildContent>
                 <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
                 <FocusOnNavigate RouteData="@routeData" Selector=".button-gradient" />
@@ -42,10 +42,10 @@
 </Router>
 
 @code {
-    private ErrorBoundary? _errorBoundary;
+    private ErrorBoundary? ErrorBoundaryRef;
 
     private void Recover()
     {
-        _errorBoundary?.Recover();
+        ErrorBoundaryRef?.Recover();
     }
 }

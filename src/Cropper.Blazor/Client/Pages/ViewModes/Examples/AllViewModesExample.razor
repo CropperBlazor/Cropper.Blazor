@@ -1,5 +1,4 @@
-﻿@using Cropper.Blazor.Client.Enums
-@using Cropper.Blazor.Events
+﻿@using Cropper.Blazor.Events
 @using Cropper.Blazor.Events.CropReadyEvent
 @using Cropper.Blazor.Models
 @implements IAsyncDisposable
@@ -14,38 +13,46 @@
 
 <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
     <MudTooltip Text="View Mode 0" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(ViewMode == CropperViewMode.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM0
         </MudButton>
     </MudTooltip>
     <MudTooltip Text="View Mode 1" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(ViewMode == CropperViewMode.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM1
         </MudButton>
     </MudTooltip>
     <MudTooltip Text="View Mode 2" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(ViewMode == CropperViewMode.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM2
         </MudButton>
     </MudTooltip>
     <MudTooltip Text="View Mode 3" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(CropperViewMode.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(ViewMode == CropperViewMode.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM3
         </MudButton>
     </MudTooltip>
 </MudButtonGroup>
 
 @code {
+    private enum ViewModeOption
+    {
+        Vm0 = 0,
+        Vm1 = 1,
+        Vm2 = 2,
+        Vm3 = 3
+    }
+
     private ElementReference CropperContainer;
-    private CropperViewMode ViewMode = CropperViewMode.Vm3;
+    private ViewModeOption ViewMode = ViewModeOption.Vm3;
 
     private readonly Options _cropperOptions = new Options();
 
-    public async Task SetViewModeAsync(CropperViewMode value)
+    private async Task SetViewModeAsync(ViewModeOption value)
     {
         ViewMode = value;
         await ApplyViewModeAsync();

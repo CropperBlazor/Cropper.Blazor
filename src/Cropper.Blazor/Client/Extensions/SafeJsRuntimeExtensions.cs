@@ -39,6 +39,26 @@ namespace Cropper.Blazor.Client.Extensions
                 return false;
             }
         }
+
+        public static async Task TryRunAsync(Func<Task> action)
+        {
+            try
+            {
+                await action();
+            }
+            catch (JSException)
+            {
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
     }
 }
 

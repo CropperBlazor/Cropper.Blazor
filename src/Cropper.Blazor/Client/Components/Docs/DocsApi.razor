@@ -1,4 +1,4 @@
-﻿@using Cropper.Blazor.Client.Models
+@using Cropper.Blazor.Client.Models
 
 <DocsPage @ref="DocsPage" @key="Contract?.RouteKey">
     <DocsPageHeader Title="Cropper Component API" TitleTypo="@Typo.h4" />
@@ -100,6 +100,7 @@
                                         <div>
                                             @(new MarkupString(context.DescriptionHtml))
                                         </div>
+                                        @RenderMemberDetails(context.RemarksHtml, context.Exceptions)
                                     </MudTd>
                                 }
                             </RowTemplate>
@@ -191,7 +192,10 @@
                                         <div>@(new MarkupString(context.ReturnHtml))</div>
                                     </MudTd>
                                     <MudTd Class="docs-content-api-cell docs-content-api-desc-sm-max-width" DataLabel="Description">
-                                        <div class="docs-api-mobile-description">@(new MarkupString(context.DescriptionHtml))</div>
+                                        <div class="docs-api-mobile-description">
+                                            <div>@(new MarkupString(context.DescriptionHtml))</div>
+                                            @RenderMemberDetails(context.RemarksHtml, context.Exceptions)
+                                        </div>
                                     </MudTd>
                                 </MudHidden>
                                 <MudHidden Invert="true" Breakpoint="Breakpoint.MdAndUp">
@@ -229,7 +233,10 @@
                                     <MudTd Class="docs-content-api-cell docs-content-return-api-max-width" DataLabel="Return">
                                         <div>@(new MarkupString(context.ReturnHtml))</div>
                                     </MudTd>
-                                    <MudTd Class="docs-content-api-cell docs-content-description-api-max-width" DataLabel="Description">@(new MarkupString(context.DescriptionHtml))</MudTd>
+                                    <MudTd Class="docs-content-api-cell docs-content-description-api-max-width" DataLabel="Description">
+                                        <div>@(new MarkupString(context.DescriptionHtml))</div>
+                                        @RenderMemberDetails(context.RemarksHtml, context.Exceptions)
+                                    </MudTd>
                                 </MudHidden>
                             </RowTemplate>
                             <PagerContent>
@@ -253,3 +260,58 @@
         }
     </DocsPageContent>
 </DocsPage>
+
+@code {
+    private static RenderFragment RenderMemberDetails(string remarksHtml, IReadOnlyList<ApiExceptionDoc> exceptions)
+    {
+        if (string.IsNullOrWhiteSpace(remarksHtml) && exceptions.Count == 0)
+        {
+            return static _ => { };
+        }
+
+        return @<div>
+            @if (!string.IsNullOrWhiteSpace(remarksHtml))
+            {
+                <div class="mt-2 mud-text-secondary">
+                    <strong>Remarks:</strong> @(new MarkupString(remarksHtml))
+                </div>
+            }
+            @if (exceptions.Count > 0)
+            {
+                <div class="mt-2 d-flex flex-column gap-1">
+                    <strong>Exceptions:</strong>
+                    @foreach (ApiExceptionDoc exception in exceptions)
+                    {
+                        <div class="d-flex flex-wrap align-center gap-1">
+                            <MudChip T="string"
+                                     Variant="Variant.Outlined"
+                                     Color="Color.Error"
+                                     Size="Size.Small"
+                                     Class="ma-0">
+                                @if (!string.IsNullOrWhiteSpace(exception.Href))
+                                {
+                                    <MudLink UserAttributes="@ExternalLinkAttributes"
+                                             Target="_blank"
+                                             Href="@exception.Href"
+                                             Color="Color.Error"
+                                             Typo="Typo.caption"
+                                             Underline="Underline.Hover">
+                                        @exception.TypeName
+                                    </MudLink>
+                                }
+                                else
+                                {
+                                    @exception.TypeName
+                                }
+                            </MudChip>
+                            @if (!string.IsNullOrWhiteSpace(exception.DescriptionHtml))
+                            {
+                                <span>@(new MarkupString(exception.DescriptionHtml))</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>;
+    }
+}

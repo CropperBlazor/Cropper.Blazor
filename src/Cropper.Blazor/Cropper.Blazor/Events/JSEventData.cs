@@ -5,6 +5,7 @@ namespace Cropper.Blazor.Events
     /// <summary>
     /// Provides the metadata of a Crop JavaScript Event Data.
     /// </summary>
+    /// <typeparam name="Event">The type of the event detail payload.</typeparam>
     public class JSEventData<Event>
     {
         /// <summary>
@@ -20,7 +21,7 @@ namespace Cropper.Blazor.Events
         public Event? Detail { get; set; }
 
         /// <summary>
-        /// Data structure that defines the data contained in an event.
+        /// The name of the DOM or cropper event type (for example, <c>crop</c>, <c>zoom</c>, or <c>ready</c>).
         /// </summary>
         [JsonPropertyName("type")]
         public string Type { get; set; } = null!;

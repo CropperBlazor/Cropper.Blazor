@@ -7,7 +7,7 @@
                       ErrorLoadImageClass="error-image"
                       CropperComponentType="CropperComponentType.Canvas"
                       InputAttributes="@InputAttributes"
-                      Options="CropperOptions" />
+                      Options="_cropperOptions" />
 </div>
 
 @if (!IsErrorLoadImage)
@@ -57,22 +57,14 @@
 @code {
     [Inject] private IJSRuntime? JSRuntime { get; set; }
 
+    private readonly Options _cropperOptions = new();
     private CropperComponent? CropperComponentRef = null!;
-    private Options CropperOptions = new();
     private bool IsErrorLoadImage { get; set; } = false;
 
     public Dictionary<string, object> InputAttributes { get; set; } = new Dictionary<string, object>
     {
         { "id", "canvas-cropper" }
     };
-
-    protected override void OnInitialized()
-    {
-        CropperOptions = new Options
-        {
-
-        };
-    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

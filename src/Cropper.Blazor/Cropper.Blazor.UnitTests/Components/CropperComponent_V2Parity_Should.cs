@@ -332,7 +332,7 @@ namespace Cropper.Blazor.UnitTests.Components
             Guid cropperId = GetCropperId(cropperComponent);
             IReadOnlyList<CropperSelectionData> expectedSelections = new[]
             {
-                new CropperSelectionData { X = 1m, Y = 2m, Width = 50m, Height = 60m, Active = true }
+                new CropperSelectionData { X = 1m, Y = 2m, Width = 50m, Height = 60m, Active = true, Zoomable = true }
             };
 
             _mockCropperJsInterop
@@ -348,6 +348,10 @@ namespace Cropper.Blazor.UnitTests.Components
             await instance.ChangeSelectionAsync(5m, 10m, 100m, 80m, 1.25m);
             await instance.ChangeSelectionAsync(6m, 12m);
             await instance.ChangeSelectionByIndexAsync(1, 7m, 14m);
+            await instance.ZoomSelectionByIndexAsync(1, 0.25m, 50m, 60m);
+            await instance.ZoomSelectionByIndexAsync(1, 0.1m);
+            await instance.SetSelectionAspectRatioByIndexAsync(1, 1.5m);
+            await instance.SetSelectionZoomableByIndexAsync(1, true);
             await instance.MoveAsync(8m);
             await instance.MoveToAsync(9m);
             await instance.ScaleAsync(2m);
@@ -357,6 +361,7 @@ namespace Cropper.Blazor.UnitTests.Components
 
             // assert
             actualSelections.Should().BeEquivalentTo(expectedSelections);
+            actualSelections[0].Zoomable.Should().BeTrue();
             _mockCropperJsInterop.Verify(c => c.ResetSelectionAsync(cropperId, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.CenterSelectionAsync(cropperId, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ClearSelectionAsync(cropperId, default), Times.Once());
@@ -365,6 +370,10 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockCropperJsInterop.Verify(c => c.ChangeSelectionAsync(cropperId, 5m, 10m, 100m, 80m, 1.25m, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ChangeSelectionAsync(cropperId, 6m, 12m, null, null, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ChangeSelectionByIndexAsync(cropperId, 1, 7m, 14m, null, null, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ZoomSelectionByIndexAsync(cropperId, 1, 0.25m, 50m, 60m, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.ZoomSelectionByIndexAsync(cropperId, 1, 0.1m, null, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.SetSelectionAspectRatioByIndexAsync(cropperId, 1, 1.5m, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.SetSelectionZoomableByIndexAsync(cropperId, 1, true, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.MoveAsync(cropperId, 8m, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.MoveToAsync(cropperId, 9m, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ScaleAsync(cropperId, 2m, null, default), Times.Once());

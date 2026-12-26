@@ -110,10 +110,13 @@ window.getEllipseImageObjectUrlInBackground = (sourceCanvas, dotNetImageReceiver
 
                     const objectUrl = URL.createObjectURL(blob);
                     try {
-                        await window.cropperUrlImageHelper.sendTextToImageReceiver(
+                        const accepted = await window.cropperUrlImageHelper.sendTextToImageReceiver(
                             objectUrl,
                             dotNetImageReceiverRef,
                             maximumReceiveChunkSize);
+                        if (!accepted) {
+                            URL.revokeObjectURL(objectUrl);
+                        }
                     } catch (sendError) {
                         URL.revokeObjectURL(objectUrl);
                         throw sendError;
@@ -167,10 +170,13 @@ window.getPolygonImageObjectUrlInBackground = (sourceCanvas, path, dotNetImageRe
 
                     const objectUrl = URL.createObjectURL(blob);
                     try {
-                        await window.cropperUrlImageHelper.sendTextToImageReceiver(
+                        const accepted = await window.cropperUrlImageHelper.sendTextToImageReceiver(
                             objectUrl,
                             dotNetImageReceiverRef,
                             maximumReceiveChunkSize);
+                        if (!accepted) {
+                            URL.revokeObjectURL(objectUrl);
+                        }
                     } catch (sendError) {
                         URL.revokeObjectURL(objectUrl);
                         throw sendError;
@@ -193,6 +199,8 @@ window.fillCanvasWithRandomColors = (canvas) => {
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
     const width = canvas.width;
     const height = canvas.height;
     const imageData = ctx.createImageData(width, height);
@@ -311,7 +319,7 @@ window.cropperViewMode = (() => {
         if (stateByContainer.get(container) === state) {
           applyImageConstraints(container, state, previousMode, image);
         }
-      });
+      }).catch(() => undefined);
       return;
     }
 
@@ -365,12 +373,15 @@ window.cropperViewMode = (() => {
         width: selection.width,
         height: selection.height
       };
-      const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect);
+      const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect, selection.aspectRatio);
       if (!clamped) return;
 
       state.limitingSelection = true;
-      selection.$change(clamped.x, clamped.y, clamped.width, clamped.height);
-      state.limitingSelection = false;
+      try {
+        selection.$change(clamped.x, clamped.y, clamped.width, clamped.height);
+      } finally {
+        state.limitingSelection = false;
+      }
     });
   }
 
@@ -453,13 +464,16 @@ window.cropperViewMode = (() => {
       width,
       height
     };
-    const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect);
+    const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect, selection.aspectRatio);
     if (!clamped) return;
 
     event.preventDefault();
     state.limitingSelection = true;
-    selection.$change(clamped.x, clamped.y, clamped.width, clamped.height);
-    state.limitingSelection = false;
+    try {
+      selection.$change(clamped.x, clamped.y, clamped.width, clamped.height);
+    } finally {
+      state.limitingSelection = false;
+    }
   }
 
   function limitAfterImageTransform(container, state, event) {
@@ -471,9 +485,28 @@ window.cropperViewMode = (() => {
     scheduleClampAllSelections(container, state);
   }
 
-  function limitRectToBounds(rect, bounds, canvasRect) {
-    const width = Math.min(rect.width, bounds.width);
-    const height = Math.min(rect.height, bounds.height);
+  function limitRectToBounds(rect, bounds, canvasRect, aspectRatio) {
+    let width = Math.min(rect.width, bounds.width);
+    let height = Math.min(rect.height, bounds.height);
+
+    if (Number.isFinite(aspectRatio) && aspectRatio > 0 && width > 0 && height > 0) {
+      if (width / height > aspectRatio) {
+        width = height * aspectRatio;
+      } else {
+        height = width / aspectRatio;
+      }
+
+      if (width > bounds.width) {
+        width = bounds.width;
+        height = width / aspectRatio;
+      }
+
+      if (height > bounds.height) {
+        height = bounds.height;
+        width = height * aspectRatio;
+      }
+    }
+
     const left = Math.min(Math.max(rect.left, bounds.left), bounds.right - width);
     const top = Math.min(Math.max(rect.top, bounds.top), bounds.bottom - height);
 

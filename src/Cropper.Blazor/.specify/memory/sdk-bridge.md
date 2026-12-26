@@ -29,10 +29,12 @@ Because Cropper.js v2 encapsulates all core component styles inside **Shadow DOM
 2. When `<CropperComponent>` mounts (`OnAfterRenderAsync(firstRender)`), it calls `ICropperJsInterop.TryLoadModuleAsync()`, which lazily imports `cropperJsInterop.min.js` once via `IJSRuntime.InvokeAsync<IJSObjectReference>("import", path)`.
 
 ### Phase B: Instance Creation (`initCropper`)
-1. When the rendered `<img>` fires `onload` (or manually for `CropperComponentType.Canvas`), `CropperComponent` calls:
-   `ICropperJsInterop.InitCropperAsync(CropperComponentId, ElementReference, Options, DotNetObjectReference<ICropperComponentBase>)`
-2. `CropperFacade.initCropper(id, element, options, dotNetRef)` in `cropperJsInterop.ts`:
-   - Instantiates `createCropper(element, cropperOptions)` from the official SDK, generating the Shadow-DOM-backed Web Components tree:
+1. When the rendered `<img>` fires `onload` (or manually for `CropperComponentType.Canvas`), `CropperComponent` calls `GetEffectiveOptions()` — cloning `Options` via `baseOptions.Clone()` (zero parameter mutation) and populating `[JsonIgnore] internal CropperActiveEvents? ActiveEvents` from non-null event delegates (`OnReadyEvent`, `OnCropStartEvent`, `OnCropMoveEvent`, `OnCropEndEvent`, `OnCropEvent`, `OnZoomEvent`) — and passes it to:
+   `ICropperJsInterop.InitCropperAsync(CropperComponentId, ElementReference, effectiveOptions, DotNetObjectReference<ICropperComponentBase>)`
+   - `CropperJsInterop.InitCropperAsync` forwards `options.ActiveEvents` as an optional 5th argument to JS `initCropper(...)` when non-null. `ActiveEvents` is `[JsonIgnore]` (never `[JsonInclude]`) because `.NET 6` / `.NET 7` `System.Text.Json` throws `InvalidOperationException` on `[JsonInclude]` `internal` properties inside `JSRuntime`.
+2. `CropperFacade.initCropper(id, image, optionsImage, imageObject?, activeEvents?)` in `cropperJsInterop.ts` delegates to `CropperInstanceManager.initCropper(...)`:
+   - Assigns `optionsImage.activeEvents = activeEvents` when `activeEvents !== undefined` (maintaining 100% backward compatibility when omitted).
+   - Instantiates `createCropper(image, cropperOptions)` from the official SDK, generating the Shadow-DOM-backed Web Components tree:
      ```html
      <cropper-canvas>
        <cropper-image>
@@ -60,15 +62,16 @@ Because Cropper.js v2 encapsulates all core component styles inside **Shadow DOM
 `CropperFacade` delegates all runtime operations to single-responsibility command and service modules:
 1. **`CropperCanvasInteropCommands`** (`cropperCanvasInteropCommands.ts`): `setDragMode`, `enable`, `disable`, canvas action handle (`ACTION_SELECT` default allows zero selections).
 2. **`CropperDataInteropCommands`** (`cropperDataInteropCommands.ts`): `getData`, `setData`, `getContainerData`, `getImageData`, `getCanvasData`, `setCanvasData`, `getCropBoxData`, `setCropBoxData`, internal `getCroppedCanvas` (invoked only by async background receivers).
-3. **`CropperElementEventCommands`** (`cropperElementEventCommands.ts`): lazy `WeakMap`-tracked DOM event attachment/detachment for standalone custom elements (`subscribeEvent`, `unsubscribeEvent`).
+3. **`CropperElementEventCommands`** (`cropperElementEventCommands.ts`): lazy `WeakMap`-tracked DOM event attachment/detachment for standalone custom elements (`subscribeEvent`, `unsubscribeEvent`). Coalesces high-frequency `actionmove`, `action`, `change`, and `transform` events per `(element, eventType)` via `requestAnimationFrame` (keeping `actionstart`/`actionend` immediate) and cancels pending frames (`cancelAnimationFrame`) on `unsubscribeEvent` or re-subscribe.
 4. **`CropperElementInteropCommands`** (`cropperElementInteropCommands.ts`): direct element command invocation (`$rotate`, `$zoom`, `$transform`, `$move`, `$resize`, `$center`, `$reset`, `$clear`, `$render`, `$toCanvas`, plus `canvasElementObserveResize` / `canvasElementUnobserveResize` powering standalone `<CropperCanvas Responsive="true">`) for standalone custom elements.
 5. **`CropperImageInteropCommands`** (`cropperImageInteropCommands.ts`): `move`, `moveTo`, `rotate`, `rotateTo`, `scale`, `scaleX`, `scaleY`, `zoom`, `zoomTo`, `center(id, size?: string | null)` (omitted/`null` centers without resizing; `"contain"` / `"cover"` fits), `setZoomLimits`.
 6. **`CropperSelectionInteropCommands`** (`cropperSelectionInteropCommands.ts`): `changeSelection`, `changeSelectionByIndex`, `centerSelection`, `resetSelection`, `clearSelection`, `moveSelectionTo`, `createSelection`, `removeSelectionByIndex`, `setSelectionShape`, `setSelectionShapeByIndex`, `getSelectionCount`, `getSelectionsData`, `selectionToCanvas`, `selectionToCanvasByIndex`.
 7. **`CropperViewerInteropCommands`** (`cropperViewerInteropCommands.ts`): attaches, updates, and detaches `<cropper-viewer>` elements bound to either the active selection or an indexed selection (`selection="#<id>"`) and manages deterministic viewer `ResizeObserver` cleanup via `unobserveViewerResize` (invoked from `CropperViewer.DisposeAsync()`), avoiding snapshot data URLs completely.
 
-### Phase D: Event Bridge & `correlationId` Isolation
-- Cropper.js v2 emits DOM `CustomEvent`s (`actionstart`, `actionmove`, `actionend`, `action`, `change`, `transform`).
-- `CropperFacade` serializes sanitized event details (avoiding circular DOM references) together with `correlationId` and invokes `[JSInvokable]` callbacks on `ICropperComponentBase` (centralized in `Constants/CropperComponentInvokableMethods.cs`: `IsReady`, `CropperIsStarted`, `CropperIsMoved`, `CropperIsEnded`, `CropperIsCropped`, `CropperIsZoomed`).
+### Phase D: Event Bridge, Active-Event Gating, rAF Coalescing & `correlationId` Isolation
+- Cropper.js v2 emits DOM `CustomEvent`s (`actionstart`, `actionmove`, `actionend`, `action`, `change`, `transform`), and `CropperFacade.clear(id)` / `crop(id)` dispatch synthetic `change` events via `getSyntheticSelectionChangeEvent(selection)` (`helpers/cropperEventHelpers.ts`).
+- `CropperDomEventBridge` keeps all DOM behavior listeners (zoom limits, `zoomOnWheel`/`zoomOnTouch`, ViewModes, `selectionMaximumCount`, canvas `select` handle preservation) active at all times, while gating `.NET` callback dispatches through `isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.*)` (`ready`, `cropStart`, `cropMove`, `cropEnd`, `crop`, `zoom`) so unsubscribed events incur zero JS→.NET round-trips.
+- `CropperEventDispatcher` serializes sanitized event details (avoiding circular DOM references) together with `correlationId`, coalesces high-frequency `onCropMove` and `onCrop` callbacks via `requestAnimationFrame` (`dispatchThrottled` + `onCrop` signature deduplication), and invokes `[JSInvokable]` callbacks on `ICropperComponentBase` via `safeInvokeDotNetAsync` (centralized in `Constants/CropperComponentInvokableMethods.cs`: `IsReady`, `CropperIsStarted`, `CropperIsMoved`, `CropperIsEnded`, `CropperIsCropped`, `CropperIsZoomed`).
 - Because every instance holds its own `Guid` key and `correlationId`, multiple `<CropperComponent>` instances on one page never cross-talk.
 
 ### Phase E: Non-Blocking Async Export Pipeline
@@ -86,5 +89,6 @@ Because Cropper.js v2 encapsulates all core component styles inside **Shadow DOM
 - `UrlImageInterop.RevokeObjectUrlAsync(url)` releases browser blob memory (`URL.revokeObjectURL(url)`) when replacing or disposing a previous Object URL.
 
 ### Phase G: Disposal
-- `CropperComponent.DisposeAsync()` invokes `cropper.destroy(id)` (unregisters DOM listeners, disconnects canvas `ResizeObserver` via `resizeCleanups`, calls SDK `instance.destroy()`, deletes state entries), clears `CropperState.CropperComponent`, and disposes `DotNetObjectReference<ICropperComponentBase>`. Standalone `<CropperCanvas>` and `<CropperViewer>` components deterministically disconnect their `ResizeObserver`s via `CanvasElementUnobserveResizeAsync` and `UnobserveViewerResizeAsync` inside `DisposeAsync()`.
+- `CropperComponent.DisposeAsync()` uses atomic `Interlocked.Exchange` on `DisposedState`, clears `CropperState.CropperComponent`, invokes `cropper.destroy(id)` inside `SafeJsInterop.TryIgnoreDisconnectAsync` (unregisters DOM listeners with matching `capture` flags, cancels pending rAF dispatches via `cancelPendingDispatches(id)`, disconnects canvas `ResizeObserver` + cancels its rAF via `resizeCleanups`, calls SDK `instance.destroy()`, and deletes all 6 runtime state maps even if `instance` is absent), and disposes `DotNetObjectReference<ICropperComponentBase>`.
+- Standalone `<CropperCanvas>` (`CanvasElementUnobserveResizeAsync` + post-`await` `IsDisposed || !Responsive` rollback), `<CropperElementBase>` (`UnsubscribeElementEventsAsync` canceling pending rAFs + post-`await` `IsDisposed` rollback), and `<CropperViewer>` (`DisposeAsync()` awaiting `base.DisposeAsync()` before `UnobserveViewerResizeAsync` + post-`await` `TryUnobserveIfDisposedAsync`) deterministically clean all `WeakMap`-tracked listeners and `ResizeObserver`s.
 

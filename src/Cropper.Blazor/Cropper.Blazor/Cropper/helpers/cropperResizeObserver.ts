@@ -8,6 +8,12 @@ import {
   RESIZE_EPSILON_PX,
 } from "../constants/cropperInteropConstants";
 import { getAdjustedSizes, isPositiveFiniteNumber } from "./cropperEventHelpers";
+import type { ZoomLimits } from "../cropperJsInterop.types";
+
+export interface ImageFitZoomBounds {
+  minFitRatio?: number;
+  maxFitRatio?: number;
+}
 
 export interface ResizableCropperTargets {
   canvas: CropperCanvas;
@@ -26,7 +32,7 @@ type SelectionWithInitial = {
   $initialSelection?: SelectionRect | null;
 };
 
-function getCanvasFitScale(
+export function getCanvasFitScale(
   canvasWidth: number,
   canvasHeight: number,
   imgWidth: number,
@@ -36,6 +42,115 @@ function getCanvasFitScale(
   return useCover
     ? Math.max(canvasWidth / imgWidth, canvasHeight / imgHeight)
     : Math.min(canvasWidth / imgWidth, canvasHeight / imgHeight);
+}
+
+function resolveFitScale(
+  fit: string | undefined,
+  canvasWidth: number,
+  canvasHeight: number,
+  imgWidth: number,
+  imgHeight: number,
+  isMinFit: boolean,
+): number | undefined {
+  if (fit !== OBJECT_FIT_CONTAIN && fit !== OBJECT_FIT_COVER && fit !== OBJECT_FIT_FILL) {
+    return undefined;
+  }
+
+  const useCover = fit === OBJECT_FIT_COVER || (isMinFit && fit === OBJECT_FIT_FILL);
+
+  return getCanvasFitScale(canvasWidth, canvasHeight, imgWidth, imgHeight, useCover);
+}
+
+export function getImageFitZoomBounds(
+  canvas: CropperCanvas,
+  image: CropperImage,
+): ImageFitZoomBounds {
+  if (!image.minFit && !image.maxFit) {
+    return {};
+  }
+
+  const imgWidth = image.offsetWidth || image.$image.naturalWidth;
+  const imgHeight = image.offsetHeight || image.$image.naturalHeight;
+  const canvasRect = canvas.getBoundingClientRect();
+
+  if (imgWidth <= 0 || imgHeight <= 0 || canvasRect.width <= 0 || canvasRect.height <= 0) {
+    return {};
+  }
+
+  return {
+    minFitRatio: resolveFitScale(
+      image.minFit,
+      canvasRect.width,
+      canvasRect.height,
+      imgWidth,
+      imgHeight,
+      true,
+    ),
+    maxFitRatio: resolveFitScale(
+      image.maxFit,
+      canvasRect.width,
+      canvasRect.height,
+      imgWidth,
+      imgHeight,
+      false,
+    ),
+  };
+}
+
+function normalizeZoomLimits(limits?: ZoomLimits): {
+  minRatio?: number;
+  maxRatio?: number;
+} {
+  const minRatio = limits?.minRatio ?? undefined;
+  const maxRatio = limits?.maxRatio ?? undefined;
+
+  if (minRatio !== undefined && maxRatio !== undefined && minRatio > maxRatio) {
+    return { minRatio: maxRatio, maxRatio: minRatio };
+  }
+
+  return { minRatio, maxRatio };
+}
+
+function combineBound(
+  first: number | undefined,
+  second: number | undefined,
+  combine: (a: number, b: number) => number,
+): number | undefined {
+  if (first !== undefined && second !== undefined) {
+    return combine(first, second);
+  }
+
+  return first ?? second;
+}
+
+export function clampZoomRatioWithBounds(
+  ratio: number,
+  limits?: ZoomLimits,
+  fitBounds?: ImageFitZoomBounds,
+): number {
+  const { minRatio, maxRatio } = normalizeZoomLimits(limits);
+  const minFitRatio = fitBounds?.minFitRatio;
+  const maxFitRatio = fitBounds?.maxFitRatio;
+  const effectiveMin = combineBound(minRatio, minFitRatio, Math.max);
+  const effectiveMax = combineBound(maxRatio, maxFitRatio, Math.min);
+
+  if (effectiveMin !== undefined && effectiveMax !== undefined && effectiveMin > effectiveMax) {
+    return minFitRatio !== undefined && maxRatio !== undefined && minFitRatio > maxRatio
+      ? minFitRatio
+      : effectiveMax;
+  }
+
+  let clamped = ratio;
+
+  if (effectiveMin !== undefined) {
+    clamped = Math.max(clamped, effectiveMin);
+  }
+
+  if (effectiveMax !== undefined) {
+    clamped = Math.min(clamped, effectiveMax);
+  }
+
+  return clamped;
 }
 
 function rescaleAxisOrigin(

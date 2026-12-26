@@ -1,4 +1,4 @@
-﻿@using Cropper.Blazor.Components
+@using Cropper.Blazor.Components
 @using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Extensions
 @using Cropper.Blazor.Models
@@ -15,7 +15,7 @@
                 class="crop-btn"
                 data-testid="basic-crop-btn"
                 disabled="@IsExporting"
-                @onclick="GetCroppedCanvasDataInBackgroundAsync">
+                @onclick="GetCroppedImageDataUrlAsync">
             @(IsExporting ? "Encoding data URL..." : "Get cropped image (data URL)")
         </button>
     </div>
@@ -127,7 +127,7 @@
     private string? StatusMessage;
     private bool IsExporting;
 
-    public async Task GetCroppedCanvasDataInBackgroundAsync()
+    public async Task GetCroppedImageDataUrlAsync()
     {
         if (CropperComponentRef is null)
         {

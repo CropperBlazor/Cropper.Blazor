@@ -89,6 +89,7 @@ export type CropperSelectionShape = "default" | "close" | "pentagon" | "circle" 
 export type CropperSelectionData = {
   index: number;
   active: boolean;
+  zoomable: boolean;
   x: number;
   y: number;
   width: number;

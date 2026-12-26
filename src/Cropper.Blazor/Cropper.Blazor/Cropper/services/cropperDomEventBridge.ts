@@ -389,6 +389,7 @@ export class CropperDomEventBridge {
     event.preventDefault();
     event.stopImmediatePropagation();
     CropperDomEventBridge.zoomImageAtEventPivot(image, zoomScale, event.detail?.relatedEvent);
+    event.detail.ratio = this.deps.getImageZoomRatio(image);
     this.dispatchZoomIfActive(id, imageObject, event, correlationId);
   }
 

@@ -17,12 +17,22 @@ public sealed record ApiTypeDisplayDoc(
     bool ShowEnumTooltip,
     string[] EnumTooltipLines);
 
+public sealed record ApiExceptionDoc(
+    string TypeName,
+    string? Href,
+    string DescriptionHtml);
+
 public sealed record ApiPropertyDoc(
     string Name,
     ApiTypeDisplayDoc Type,
     string DefaultValue,
     string DescriptionHtml,
-    bool IsTwoWay);
+    bool IsTwoWay,
+    string RemarksHtml = "",
+    IReadOnlyList<ApiExceptionDoc>? Exceptions = null)
+{
+    public IReadOnlyList<ApiExceptionDoc> Exceptions { get; init; } = Exceptions ?? [];
+}
 
 public sealed record ApiEventCallbackDoc(
     string Name,
@@ -41,7 +51,12 @@ public sealed record ApiMethodDoc(
     bool IsJsInvokable,
     ApiParameterDoc[] Parameters,
     string ReturnHtml,
-    string DescriptionHtml);
+    string DescriptionHtml,
+    string RemarksHtml = "",
+    IReadOnlyList<ApiExceptionDoc>? Exceptions = null)
+{
+    public IReadOnlyList<ApiExceptionDoc> Exceptions { get; init; } = Exceptions ?? [];
+}
 
 public sealed record ApiContractDoc(
     string RouteKey,

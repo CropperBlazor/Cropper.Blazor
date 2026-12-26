@@ -99,7 +99,9 @@ public sealed class ApiPageRoutes : IEnumerable<object[]>
         "CropperImageTransformEvent",
         "CropperSelectionChangeEvent",
         "ImageProcessingException",
+        "ICropperJsInterop",
         "IUrlImageInterop",
+        "IBaseJsInterop",
         "DataUrlDecoder",
         "EnumExtensions",
         "ServiceCollectionExtensions"

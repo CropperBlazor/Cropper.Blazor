@@ -23,7 +23,7 @@
 3. **Clean Strongly-Typed Configuration API**
    - Split large option objects into element-specific option classes (`CanvasElementOptions`, `ImageElementOptions`, `SelectionElementOptions`, `GridElementOptions`, `CrosshairElementOptions`, `ShadeElementOptions`, `HandleElementOptions`, `ResizeHandleElementOptions`, `ViewerElementOptions`).
    - Prefer enum-backed APIs (`CropperAction`, `CropperImageFit`, `CropperViewerResize`, `DragMode`, `ImageSmoothingQuality`) over raw magic strings.
-   - Keep XML documentation complete on all public C# APIs (`CS1591`, `CS1572`, `CS1573` are treated as errors on library builds).
+   - **XML Documentation & Signature Parity**: Enforce zero missing and zero mixed/stale XML docs across `Cropper.Blazor` (`CS1591`, `CS1571`–`CS1574`, `CS1580`–`CS1590` are build errors across `net6.0`–`net11.0`). Update `<summary>`, `<typeparam>`, `<param>`, `<paramref>`, `<returns>`/`<value>`, `<remarks>`, and `<exception cref="...">` immediately on any signature/default/validation/exception change (never mix copy-pasted overload or v1 text), keep interface (`ICropperJsInterop*`, `IUrlImageInterop`, `IBaseJsInterop`, `ICropperComponentBase`) and implementation signatures/nullability identical (no redundant `[NotNull]` on value types like `Guid`), and use `/// <inheritdoc />` on 1-to-1 interface implementations.
    - Follow `.specify/memory/code-style.md` and `.specify/memory/architecture.md` across all layers.
 
 4. **Single Local Library Client Docs & Structured Demo UX**

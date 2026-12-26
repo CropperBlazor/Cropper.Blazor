@@ -437,9 +437,7 @@ public sealed class DocsPageTests_ApiPart1 : IClassFixture<SeleniumTestFixture>
 
     [Theory]
     [InlineData("/api/CropperJsInterop")]
-    [InlineData("/api/ICropperJsInterop")]
     [InlineData("/api/BaseJsInterop")]
-    [InlineData("/api/IBaseJsInterop")]
     [InlineData("/api/UrlImageInterop")]
     public void ApiPage_ExcludesInternalCropperJsInteropServices(string route)
     {

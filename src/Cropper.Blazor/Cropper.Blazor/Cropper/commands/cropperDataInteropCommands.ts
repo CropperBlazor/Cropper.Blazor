@@ -1,12 +1,14 @@
 import { IDENTITY_SCALE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
 import {
   applyRotationScaleTransform,
+  applySelectionAspectRatio,
   extractTransformScales,
   getCanvasToCanvasOptions,
   isFiniteNumber,
   isPositiveFiniteNumber,
   type CropperCanvasDimensionSource,
 } from "../helpers/cropperEventHelpers";
+import { getCropperSelections } from "./cropperViewerInteropCommands";
 import type {
   CropperId,
   CropperInstanceParts,
@@ -134,18 +136,22 @@ export class CropperDataInteropCommands {
   }
 
   setAspectRatio(id: CropperId, ratio: number) {
-    const { selection } = this.getParts(id);
-    const normalizedRatio = isPositiveFiniteNumber(ratio) ? ratio : Number.NaN;
+    const { instance } = this.getParts(id);
 
-    selection.aspectRatio = normalizedRatio;
-    selection.$change(
-      selection.x,
-      selection.y,
-      selection.width,
-      selection.height,
-      normalizedRatio,
-      true,
-    );
+    for (const currentSelection of getCropperSelections(instance)) {
+      const normalizedRatio = applySelectionAspectRatio(currentSelection, ratio);
+
+      if (!currentSelection.hidden && currentSelection.width > 0 && currentSelection.height > 0) {
+        currentSelection.$change(
+          currentSelection.x,
+          currentSelection.y,
+          currentSelection.width,
+          currentSelection.height,
+          normalizedRatio,
+          true,
+        );
+      }
+    }
   }
 
   setCanvasData(id: CropperId, data: LegacyCanvasData | null | undefined) {
@@ -187,15 +193,12 @@ export class CropperDataInteropCommands {
     }
 
     const { selection } = this.getParts(id);
-    const hasWidth = isFiniteNumber(data.width);
-    const hasHeight = isFiniteNumber(data.height);
     const nextSelection = this.getLimitedSelection(id, {
       x: CropperDataInteropCommands.finiteOrFallback(data.left, selection.x),
       y: CropperDataInteropCommands.finiteOrFallback(data.top, selection.y),
       width: CropperDataInteropCommands.finiteOrFallback(data.width, selection.width),
       height: CropperDataInteropCommands.finiteOrFallback(data.height, selection.height),
     });
-    const aspectRatio = hasWidth || hasHeight ? NaN : selection.aspectRatio;
 
     if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);
@@ -206,7 +209,7 @@ export class CropperDataInteropCommands {
       nextSelection.y,
       nextSelection.width,
       nextSelection.height,
-      aspectRatio,
+      selection.aspectRatio,
       true,
     );
   }

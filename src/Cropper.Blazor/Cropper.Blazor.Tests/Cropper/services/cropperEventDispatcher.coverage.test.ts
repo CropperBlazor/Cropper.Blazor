@@ -101,6 +101,18 @@ describe("CropperEventDispatcher coverage", () => {
     expect(stopSpy).toHaveBeenCalled();
     expect(zoomMock).toHaveBeenCalled();
 
+    // Clamped zoom when imageRatio is already at clampedRatio cancels event without redundant $zoom
+    zoomMock.mockClear();
+    state.currentImageRatio = 1.2;
+    state.clampedRatio = 1.2;
+    const alreadyClampedEvent = new CustomEvent("action", {
+      cancelable: true,
+      detail: { ratio: 2.0, originalEvent: new Event("wheel") },
+    });
+    dispatcher.onZoom(dotNet, alreadyClampedEvent, "c1");
+    expect(alreadyClampedEvent.defaultPrevented).toBe(true);
+    expect(zoomMock).not.toHaveBeenCalled();
+
     // imageRatio drift without clamping
     zoomMock.mockClear();
     state.clampedRatio = null;

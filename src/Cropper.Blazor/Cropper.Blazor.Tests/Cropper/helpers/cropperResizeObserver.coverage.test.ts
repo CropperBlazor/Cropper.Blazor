@@ -1,11 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  clampZoomRatioWithBounds,
+  getCanvasFitScale,
+  getImageFitZoomBounds,
   observeCanvasElementResize,
   rescaleCropperElementsToCanvas,
   type ResizableCropperTargets,
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperResizeObserver";
 import { stubAnimationFrame, stubResizeObserver } from "../../test-utils/mockBrowserApis";
-import { patchCanvas, patchImage, patchSelection } from "../../test-utils/mockCropperJs";
+import {
+  assignElementRect,
+  patchCanvas,
+  patchImage,
+  patchSelection,
+} from "../../test-utils/mockCropperJs";
 
 describe("cropperResizeObserver coverage", () => {
   beforeEach(() => {
@@ -148,5 +156,106 @@ describe("cropperResizeObserver coverage", () => {
       resizeObserver.restore();
       raf.restore();
     }
+  });
+
+  it("computes fit zoom bounds for contain/cover/fill and handles missing or zero dimensions", () => {
+    const canvas = patchCanvas(document.createElement("cropper-canvas"));
+    const image = patchImage(document.createElement("cropper-image"));
+
+    // Neither minFit nor maxFit set -> empty bounds
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({});
+
+    // Zero canvas dimensions -> empty bounds
+    image.minFit = "cover";
+    assignElementRect(canvas, { width: 0, height: 200 });
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({});
+
+    // Zero image dimensions -> empty bounds
+    assignElementRect(canvas, { width: 300, height: 200 });
+    Object.defineProperty(image, "offsetWidth", { configurable: true, value: 0 });
+    Object.defineProperty(image, "offsetHeight", { configurable: true, value: 0 });
+    image.$image.naturalWidth = 0;
+    image.$image.naturalHeight = 0;
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({});
+
+    // Natural dimensions fallback (640x320 inside 300x200): contain = 300/640 = 0.46875, cover = 200/320 = 0.625
+    image.$image.naturalWidth = 640;
+    image.$image.naturalHeight = 320;
+    image.minFit = "cover";
+    image.maxFit = "contain";
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
+      minFitRatio: 0.625,
+      maxFitRatio: 0.46875,
+    });
+
+    // offsetWidth/offsetHeight take precedence; minFit="fill" uses cover, maxFit="fill" uses contain
+    Object.defineProperty(image, "offsetWidth", { configurable: true, value: 600 });
+    Object.defineProperty(image, "offsetHeight", { configurable: true, value: 400 });
+    image.minFit = "fill";
+    image.maxFit = "fill";
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
+      minFitRatio: getCanvasFitScale(300, 200, 600, 400, true),
+      maxFitRatio: getCanvasFitScale(300, 200, 600, 400, false),
+    });
+
+    // minFit="contain" and maxFit="cover"
+    image.minFit = "contain";
+    image.maxFit = "cover";
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
+      minFitRatio: 0.5,
+      maxFitRatio: 0.5,
+    });
+
+    // Unsupported fit values (e.g. "none") resolve to undefined
+    image.minFit = "none";
+    image.maxFit = "";
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
+      minFitRatio: undefined,
+      maxFitRatio: undefined,
+    });
+
+    // Only maxFit set exercises the !minFit && maxFit path
+    image.minFit = "";
+    image.maxFit = "contain";
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
+      minFitRatio: undefined,
+      maxFitRatio: 0.5,
+    });
+  });
+
+  it("clamps zoom ratios with user limits and fit bounds without deadlocking on conflicts", () => {
+    // No limits or fit bounds -> returns input ratio unchanged
+    expect(clampZoomRatioWithBounds(1.25)).toBe(1.25);
+
+    // Inverted user limits are normalized before clamping
+    expect(clampZoomRatioWithBounds(0.2, { minRatio: 2, maxRatio: 0.5 })).toBe(0.5);
+    expect(clampZoomRatioWithBounds(3.0, { minRatio: 2, maxRatio: 0.5 })).toBe(2);
+
+    // Non-conflicting intersection: max(minRatio, minFitRatio) and min(maxRatio, maxFitRatio)
+    expect(
+      clampZoomRatioWithBounds(0.4, { minRatio: 0.5, maxRatio: 2.0 }, { minFitRatio: 0.8 }),
+    ).toBe(0.8);
+    expect(
+      clampZoomRatioWithBounds(1.8, { minRatio: 0.5, maxRatio: 2.0 }, { maxFitRatio: 1.5 }),
+    ).toBe(1.5);
+    expect(
+      clampZoomRatioWithBounds(1.0, { minRatio: 0.5, maxRatio: 2.0 }, { minFitRatio: 0.8, maxFitRatio: 1.5 }),
+    ).toBe(1.0);
+
+    // Conflict: minFit="cover" (0.8) > user maxRatio (0.2) -> lands on feasible minFitRatio (0.8)
+    expect(
+      clampZoomRatioWithBounds(0.5, { maxRatio: 0.2 }, { minFitRatio: 0.8 }),
+    ).toBe(0.8);
+    expect(
+      clampZoomRatioWithBounds(1.2, { minRatio: 0.1, maxRatio: 0.2 }, { minFitRatio: 0.8 }),
+    ).toBe(0.8);
+
+    // Conflict: maxFit="contain" (0.5) < user minRatio (2.0) -> lands on feasible maxFitRatio (0.5)
+    expect(
+      clampZoomRatioWithBounds(1.0, { minRatio: 2.0 }, { maxFitRatio: 0.5 }),
+    ).toBe(0.5);
+    expect(
+      clampZoomRatioWithBounds(1.0, { minRatio: 2.0 }, { minFitRatio: 0.3, maxFitRatio: 0.5 }),
+    ).toBe(0.5);
   });
 });

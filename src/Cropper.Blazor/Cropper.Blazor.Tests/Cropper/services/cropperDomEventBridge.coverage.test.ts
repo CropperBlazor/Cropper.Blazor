@@ -179,11 +179,17 @@ describe("CropperDomEventBridge coverage", () => {
     expect(fallbackScaleEvent.detail.ratio).toBe(1);
 
     // Zoom-out clamped below minRatio uses toCropperZoomScale / fromCropperZoomScale
+    // and reports actual resulting image zoom ratio after zoomImageAtEventPivot
     image.$zoom.mockClear();
     state.imageZoomRatio = 1;
     const zoomOutHarness = createBridgeHarness({
       imageZoomRatio: 1,
       clampZoomRatio: (_id, ratio) => Math.max(ratio, 0.5),
+    });
+    zoomOutHarness.image.$zoom.mockImplementation((scale: number) => {
+      const factor = scale < 0 ? 1 / (1 - scale) : 1 + scale;
+      zoomOutHarness.state.imageZoomRatio *= factor;
+      return zoomOutHarness.image;
     });
     zoomOutHarness.bridge.registerEvents("zoom-out", dotNet, "corr-out");
     const zoomOutEvent = new CustomEvent<{ action: string; scale?: number; ratio?: number }>(
@@ -202,6 +208,20 @@ describe("CropperDomEventBridge coverage", () => {
       expect.any(Number),
       expect.any(Number),
     );
+
+    // When native $zoom rejects the transform (e.g., minFit/minInset), detail.ratio reflects actual unchanged ratio
+    zoomOutHarness.state.imageZoomRatio = 1;
+    zoomOutHarness.image.$zoom.mockImplementationOnce(() => zoomOutHarness.image);
+    const rejectedZoomEvent = new CustomEvent<{ action: string; scale?: number; ratio?: number }>(
+      "action",
+      {
+        cancelable: true,
+        detail: { action: "scale", scale: -3 },
+      },
+    );
+    zoomOutHarness.canvas.dispatchEvent(rejectedZoomEvent);
+    expect(rejectedZoomEvent.defaultPrevented).toBe(true);
+    expect(rejectedZoomEvent.detail.ratio).toBe(1);
     zoomOutHarness.bridge.unregisterEvents("zoom-out");
 
     bridge.unregisterEvents("id");

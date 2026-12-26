@@ -7,6 +7,7 @@ import {
   CROPPER_SELECTORS,
 } from "../constants/cropperInteropConstants";
 import {
+  applySelectionAspectRatio,
   getElementOffset,
   getSyntheticSelectionChangeEvent,
   invokeWithOptionalSecondArg,
@@ -114,6 +115,55 @@ export class CropperSelectionInteropCommands {
     return selection.$zoom(scale, x ?? undefined, y ?? undefined);
   }
 
+  zoomSelectionByIndex(
+    id: CropperId,
+    index: number,
+    scale: number,
+    x?: NullableNumber,
+    y?: NullableNumber,
+  ) {
+    const selection = this.getSelections(id)[index];
+
+    if (!selection) {
+      return undefined;
+    }
+
+    this.ensureVisibleSelection(selection);
+
+    return selection.$zoom(scale, x ?? undefined, y ?? undefined);
+  }
+
+  setSelectionAspectRatioByIndex(id: CropperId, index: number, aspectRatio: number) {
+    const selection = this.getSelections(id)[index];
+
+    if (!selection) {
+      return;
+    }
+
+    const normalizedRatio = applySelectionAspectRatio(selection, aspectRatio);
+
+    if (!selection.hidden && selection.width > 0 && selection.height > 0) {
+      selection.$change(
+        selection.x,
+        selection.y,
+        selection.width,
+        selection.height,
+        normalizedRatio,
+        true,
+      );
+    }
+  }
+
+  setSelectionZoomableByIndex(id: CropperId, index: number, zoomable: boolean) {
+    const selection = this.getSelections(id)[index];
+
+    if (!selection) {
+      return;
+    }
+
+    selection.zoomable = zoomable;
+  }
+
   changeSelection(
     id: CropperId,
     x: number,
@@ -177,6 +227,10 @@ export class CropperSelectionInteropCommands {
       width: resolvedWidth ?? selection.width,
       height: resolvedHeight ?? selection.height,
     });
+    const resolvedAspectRatio =
+      aspectRatio !== undefined && aspectRatio !== null
+        ? applySelectionAspectRatio(selection, aspectRatio)
+        : selection.aspectRatio;
 
     if (nextSelection.width > 0 && nextSelection.height > 0) {
       this.ensureVisibleSelection(selection);
@@ -187,7 +241,7 @@ export class CropperSelectionInteropCommands {
       nextSelection.y,
       resolvedWidth !== undefined ? nextSelection.width : undefined,
       resolvedHeight !== undefined ? nextSelection.height : undefined,
-      aspectRatio ?? selection.aspectRatio,
+      resolvedAspectRatio,
       true,
     );
   }
@@ -197,7 +251,7 @@ export class CropperSelectionInteropCommands {
     const offset = getElementOffset(canvas);
     const selections = this.getSelections(id);
 
-    selections.forEach((selection) => this.ensureVisibleSelection(selection));
+    this.ensureVisibleSelections(selections);
 
     canvas.dispatchEvent(
       new CustomEvent(CROPPER_DOM_EVENTS.ACTION, {
@@ -213,7 +267,15 @@ export class CropperSelectionInteropCommands {
       }),
     );
 
-    this.getSelections(id).forEach((selection) => this.ensureVisibleSelection(selection));
+    this.ensureVisibleSelections(this.getSelections(id));
+  }
+
+  private ensureVisibleSelections(selections: CropperSelection[]) {
+    selections.forEach((selection) => {
+      if (!selection.hidden) {
+        this.ensureVisibleSelection(selection);
+      }
+    });
   }
 
   removeSelectionByIndex(id: CropperId, index: number) {
@@ -279,6 +341,7 @@ export class CropperSelectionInteropCommands {
     return this.getSelections(id).map((selection, index) => ({
       index,
       active: selection.active,
+      zoomable: Boolean(selection.zoomable),
       x: selection.x,
       y: selection.y,
       width: selection.width,

@@ -121,6 +121,7 @@ namespace Cropper.Blazor.Models
         /// <br/>
         /// If the preview does not display correctly, set the overflow: hidden style to the preview container.
         /// </remarks>
+        /// <exception cref="ArgumentException">Thrown when assigned an unsupported type, an empty or whitespace selector string, a default <see cref="ElementReference"/>, or an empty collection or collection containing a default <see cref="ElementReference"/>.</exception>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("preview")]
         public object? Preview
@@ -289,10 +290,10 @@ namespace Cropper.Blazor.Models
         /// </summary>
         /// <remarks>
         ///  <para>
-        ///   Only available when the <b><i>aspectRatio</i></b> option is set to <b><i>NaN</i></b>.
+        ///   Only applies when <see cref="AspectRatio"/> is <see langword="null"/>.
         ///  </para>
         ///  <para>
-        ///   Default: NaN
+        ///   Default: <see langword="null"/>
         ///  </para>
         /// </remarks>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -335,7 +336,6 @@ namespace Cropper.Blazor.Models
         /// The minimum width of the crop box.
         /// <br/>
         /// This size is relative to the page, not the image.
-        /// Default: 0
         /// </summary>
         /// <remarks>
         /// Default: 0

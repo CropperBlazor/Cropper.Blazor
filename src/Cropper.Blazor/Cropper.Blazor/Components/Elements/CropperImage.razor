@@ -1,4 +1,5 @@
 @namespace Cropper.Blazor.Components
+@using Cropper.Blazor.Models
 @inherits CropperElementBase
 
 <cropper-image @ref="ElementReference"
@@ -17,7 +18,7 @@
                referrerpolicy="@ReferrerPolicy"
                sizes="@Sizes"
                srcset="@SrcSet"
-               initial-fit="@FormatEnumAttribute(InitialFit)"
+               initial-fit="@FormatResettableEnumAttribute(InitialFit, ref HasRenderedInitialFit, CropperImageFit.Contain)"
                max-fit="@FormatEnumAttribute(MaxFit)"
                max-inset="@MaxInset"
                min-fit="@FormatEnumAttribute(MinFit)"

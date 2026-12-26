@@ -74,10 +74,13 @@ namespace Cropper.Blazor.Constants
         public const string MoveSelectionTo = "cropper.moveSelectionTo";
         public const string ResizeSelection = "cropper.resizeSelection";
         public const string ZoomSelection = "cropper.zoomSelection";
+        public const string ZoomSelectionByIndex = "cropper.zoomSelectionByIndex";
         public const string ChangeSelection = "cropper.changeSelection";
         public const string CreateSelection = "cropper.createSelection";
         public const string RemoveSelectionByIndex = "cropper.removeSelectionByIndex";
         public const string ChangeSelectionByIndex = "cropper.changeSelectionByIndex";
+        public const string SetSelectionAspectRatioByIndex = "cropper.setSelectionAspectRatioByIndex";
+        public const string SetSelectionZoomableByIndex = "cropper.setSelectionZoomableByIndex";
         public const string SetSelectionShape = "cropper.setSelectionShape";
         public const string SetSelectionShapeByIndex = "cropper.setSelectionShapeByIndex";
         public const string GetSelectionCount = "cropper.getSelectionCount";

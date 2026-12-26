@@ -144,6 +144,21 @@ export function isPositiveFiniteNumber(value: NullableNumber | undefined): value
   return isFiniteNumber(value) && value > 0;
 }
 
+export function applySelectionAspectRatio(
+  selection: CropperSelection,
+  aspectRatio: number,
+): number {
+  const normalizedRatio = isPositiveFiniteNumber(aspectRatio) ? aspectRatio : Number.NaN;
+
+  selection.aspectRatio = normalizedRatio;
+
+  if (Number.isNaN(normalizedRatio)) {
+    selection.initialAspectRatio = Number.NaN;
+  }
+
+  return normalizedRatio;
+}
+
 export function fromCropperZoomScale(scale: number): number {
   return scale < 0 ? 1 / (1 - scale) : 1 + scale;
 }

@@ -1,17 +1,12 @@
-@using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.CropEvent;
 @using Cropper.Blazor.Models;
 
 <MudPaper Class="dimensions-example-cropper-container">
     <CropperComponent Class="big-img"
-                      @ref="CropperComponentRef"
                       Src="images/Odesa.jpg"
                       Options="_cropperOptions" />
 </MudPaper>
 
 @code {
-    private CropperComponent? CropperComponentRef = null!;
-
     // Minimum relative sizes
     private const decimal MinCropBoxWidth = 300;
     private const decimal MinCropBoxHeight = 150;

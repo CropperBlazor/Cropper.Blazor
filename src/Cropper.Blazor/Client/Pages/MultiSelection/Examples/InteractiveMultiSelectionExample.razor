@@ -83,6 +83,18 @@
                                    ActiveSelectionVersion="SelectionVersion"
                                    Class="ms-viewer" />
                 </div>
+                <div class="ms-card-actions">
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-aspect-1-1-{selectionIndex}")"
+                            @onclick="@(() => SetSelectionAspectAsync(selectionIndex, 1m))">1:1</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-aspect-16-9-{selectionIndex}")"
+                            @onclick="@(() => SetSelectionAspectAsync(selectionIndex, 16m / 9m))">16:9</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-aspect-free-{selectionIndex}")"
+                            @onclick="@(() => SetSelectionAspectAsync(selectionIndex, 0m))">Free</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-zoom-in-{selectionIndex}")"
+                            @onclick="@(() => ZoomSelectionAsync(selectionIndex, 0.1m))">Zoom +</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-zoom-out-{selectionIndex}")"
+                            @onclick="@(() => ZoomSelectionAsync(selectionIndex, -0.1m))">Zoom -</button>
+                </div>
             </div>
         }
     </div>
@@ -247,7 +259,19 @@
         color: var(--mud-palette-text-primary);
     }
 
+    .ms-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .ms-card-actions .ms-btn {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+
     .ms-viewer-frame {
+        align-items: center;
         background-color: var(--mud-palette-background-gray);
         background-image:
             linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
@@ -258,7 +282,11 @@
         background-size: 16px 16px;
         border: 1px solid var(--mud-palette-lines-default);
         border-radius: 4px;
+        display: flex;
+        height: 150px;
+        justify-content: center;
         overflow: hidden;
+        padding: 6px;
         width: 100%;
     }
 
@@ -271,14 +299,6 @@
         object-fit: contain;
         overflow: hidden;
         width: 100%;
-    }
-
-    .ms-viewer-frame {
-        align-items: center;
-        display: flex;
-        height: 150px;
-        justify-content: center;
-        padding: 6px;
     }
 
     .ms-viewer {
@@ -307,6 +327,7 @@
             InitialCoverage = 0.4m,
             Movable = true,
             Resizable = true,
+            Zoomable = true,
             Outlined = true
         },
         SelectionMaximumCount = MaxSelections
@@ -401,6 +422,32 @@
         StatusMessage = IsFirstRounded
             ? "Applied rounded (50%) shape to selection #0."
             : "Reset selection #0 back to rectangle (0).";
+    }
+
+    private async Task SetSelectionAspectAsync(int index, decimal aspectRatio)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.SetSelectionAspectRatioByIndexAsync(index, aspectRatio);
+        SelectionVersion++;
+        StatusMessage = aspectRatio > 0m
+            ? $"Set selection #{index} aspect ratio to {aspectRatio:0.##}."
+            : $"Switched selection #{index} to free aspect ratio.";
+    }
+
+    private async Task ZoomSelectionAsync(int index, decimal scale)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.ZoomSelectionByIndexAsync(index, scale);
+        SelectionVersion++;
+        StatusMessage = $"Zoomed selection #{index} by {scale:+0.##;-0.##}.";
     }
 
     private async Task ExportAllSelectionsAsync()

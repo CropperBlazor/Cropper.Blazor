@@ -30,51 +30,51 @@
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net11.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net10.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net10.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net9.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net9.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net8.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net8.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net7.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net7.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net6.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net6.0|AnyCPU'">
-		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1572;CS1573</WarningsAsErrors>
+		<WarningsAsErrors>$(WarningsAsErrors);NU1605;CS1591;CS1571;CS1572;CS1573;CS1574;CS1580;CS1581;CS1584;CS1587;CS1590</WarningsAsErrors>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -302,11 +302,15 @@ namespace Cropper.Blazor.UnitTests.Components
                     true), Times.Once());
 
                 // act & assert: Argument validation
+                Mock<IBrowserFile> unusedFile = new();
                 Func<Task> nullFileAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync((IBrowserFile)null!);
+                Func<Task> invalidChunkAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync(unusedFile.Object, maximumReceiveChunkSize: 0);
                 Func<Task> nullStreamAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync((Stream)null!);
                 Func<Task> negativeIndexAct = async () => await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(inputElement, fileIndex: -1);
 
                 await nullFileAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("imageFile");
+                await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+                unusedFile.Verify(f => f.OpenReadStream(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never());
                 await nullStreamAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("imageStream");
                 await negativeIndexAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("fileIndex");
             });
@@ -497,11 +501,17 @@ namespace Cropper.Blazor.UnitTests.Components
                 Func<Task> changeAct = async () => await cropperComponent.Instance.ChangeSelectionByIndexAsync(-1, 0m, 0m, 10m, 10m);
                 Func<Task> removeAct = async () => await cropperComponent.Instance.RemoveSelectionByIndexAsync(-1);
                 Func<Task> setShapeAct = async () => await cropperComponent.Instance.SetSelectionShapeByIndexAsync(-1, "circle");
+                Func<Task> zoomAct = async () => await cropperComponent.Instance.ZoomSelectionByIndexAsync(-1, 0.1m);
+                Func<Task> setAspectRatioAct = async () => await cropperComponent.Instance.SetSelectionAspectRatioByIndexAsync(-1, 1.5m);
+                Func<Task> setZoomableAct = async () => await cropperComponent.Instance.SetSelectionZoomableByIndexAsync(-1, true);
 
                 // assert
                 await changeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await removeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await setShapeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await zoomAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await setAspectRatioAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await setZoomableAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
 
                 _mockCropperJsInterop.Verify(
                     c => c.ChangeSelectionByIndexAsync(
@@ -519,6 +529,29 @@ namespace Cropper.Blazor.UnitTests.Components
                     Times.Never());
                 _mockCropperJsInterop.Verify(
                     c => c.SetSelectionShapeByIndexAsync(It.IsAny<Guid>(), It.IsAny<int>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                    Times.Never());
+                _mockCropperJsInterop.Verify(
+                    c => c.ZoomSelectionByIndexAsync(
+                        It.IsAny<Guid>(),
+                        It.IsAny<int>(),
+                        It.IsAny<decimal>(),
+                        It.IsAny<decimal?>(),
+                        It.IsAny<decimal?>(),
+                        It.IsAny<CancellationToken>()),
+                    Times.Never());
+                _mockCropperJsInterop.Verify(
+                    c => c.SetSelectionAspectRatioByIndexAsync(
+                        It.IsAny<Guid>(),
+                        It.IsAny<int>(),
+                        It.IsAny<decimal>(),
+                        It.IsAny<CancellationToken>()),
+                    Times.Never());
+                _mockCropperJsInterop.Verify(
+                    c => c.SetSelectionZoomableByIndexAsync(
+                        It.IsAny<Guid>(),
+                        It.IsAny<int>(),
+                        It.IsAny<bool>(),
+                        It.IsAny<CancellationToken>()),
                     Times.Never());
             });
         }

@@ -303,6 +303,7 @@ export class CropperViewerInteropCommands {
       viewer,
       CROPPER_ATTRIBUTES.RESIZE,
       options.resize,
+      CROPPER_VIEWER_RESIZE.VERTICAL,
     );
     CropperViewerInteropCommands.syncBooleanStringAttribute(
       viewer,
@@ -330,9 +331,14 @@ export class CropperViewerInteropCommands {
     viewer: CropperViewer,
     name: string,
     value: string | null | undefined,
+    fallbackValue?: string,
   ): void {
     if (value) {
       viewer.setAttribute(name, value);
+    } else if (fallbackValue) {
+      if (viewer.hasAttribute(name)) {
+        viewer.setAttribute(name, fallbackValue);
+      }
     } else {
       viewer.removeAttribute(name);
     }

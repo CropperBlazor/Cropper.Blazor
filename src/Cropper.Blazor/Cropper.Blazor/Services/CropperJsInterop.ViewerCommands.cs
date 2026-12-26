@@ -10,16 +10,9 @@ namespace Cropper.Blazor.Services
 {
     public partial class CropperJsInterop
     {
-        /// <summary>
-        /// Initializes a viewer for an existing cropper component.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="viewerElement">Reference to the viewer host element.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask InitializeViewerAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             [NotNull] ElementReference viewerElement,
             CancellationToken cancellationToken = default,
             int? selectionIndex = null)
@@ -32,17 +25,9 @@ namespace Cropper.Blazor.Services
                 selectionIndex);
         }
 
-        /// <summary>
-        /// Initializes a viewer for an existing cropper component with custom <c>&lt;cropper-viewer&gt;</c> options.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="viewerElement">Reference to the viewer host element.</param>
-        /// <param name="viewerOptions">Optional attributes to apply to the underlying <c>&lt;cropper-viewer&gt;</c> element.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask InitializeViewerAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             [NotNull] ElementReference viewerElement,
             ViewerElementOptions? viewerOptions,
             CancellationToken cancellationToken = default,
@@ -57,12 +42,7 @@ namespace Cropper.Blazor.Services
                 viewerOptions);
         }
 
-        /// <summary>
-        /// Synchronizes a standalone <c>&lt;cropper-viewer&gt;</c> custom element with its target <c>selection</c> selector and current attributes.
-        /// </summary>
-        /// <param name="viewerElement">Reference to the standalone <c>&lt;cropper-viewer&gt;</c> element.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask{TResult}"/> returning <see langword="true"/> when the target selection was found and synchronized; otherwise <see langword="false"/>.</returns>
+        /// <inheritdoc />
         public ValueTask<bool> SyncStandaloneViewerAsync(
             [NotNull] ElementReference viewerElement,
             CancellationToken cancellationToken = default)

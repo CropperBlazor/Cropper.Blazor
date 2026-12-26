@@ -13,17 +13,9 @@ namespace Cropper.Blazor.Services
 {
     public partial class CropperJsInterop
     {
-        /// <summary>
-        /// Initializes cropper.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="image">Reference to img html-DOM</param>
-        /// <param name="options">Cropper options</param>
-        /// <param name="cropperComponentBase">Reference to base cropper component. Default equal to 'this' object.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask InitCropperAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             [NotNull] ElementReference image,
             [NotNull] Options options,
             [NotNull] DotNetObjectReference<ICropperComponentBase> cropperComponentBase,
@@ -50,14 +42,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentBase);
         }
 
-        /// <summary>
-        /// Clear the crop box.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask ClearAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -66,14 +53,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Show the crop box manually.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask CropAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -82,14 +64,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Destroy the cropper and remove the instance from the image.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask DestroyAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -98,14 +75,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Disable (freeze) the cropper.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask DisableAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -114,14 +86,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Enable (unfreeze) the cropper.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask EnableAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -130,14 +97,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Reset the image and crop box to their initial states.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask ResetAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -146,15 +108,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Change the aspect ratio of the crop box.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="aspectRatio">The new aspect ratio.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask SetAspectRatioAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             decimal aspectRatio,
             CancellationToken cancellationToken = default)
         {
@@ -165,15 +121,9 @@ namespace Cropper.Blazor.Services
                 aspectRatio);
         }
 
-        /// <summary>
-        /// Set the canvas position and size with new data.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="setCanvasDataOptions">The new canvas data.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask SetCanvasDataAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             SetCanvasDataOptions setCanvasDataOptions,
             CancellationToken cancellationToken = default)
         {
@@ -184,15 +134,9 @@ namespace Cropper.Blazor.Services
                 setCanvasDataOptions);
         }
 
-        /// <summary>
-        /// Set the crop box position and size with new data.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cropBoxDataOptions">The new crop box data.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask SetCropBoxDataAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             SetCropBoxDataOptions cropBoxDataOptions,
             CancellationToken cancellationToken = default)
         {
@@ -203,15 +147,9 @@ namespace Cropper.Blazor.Services
                 cropBoxDataOptions);
         }
 
-        /// <summary>
-        /// Set the cropped area position and size with new data.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="setDataOptions">The new data.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask SetDataAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             SetDataOptions setDataOptions,
             CancellationToken cancellationToken = default)
         {
@@ -222,15 +160,9 @@ namespace Cropper.Blazor.Services
                 setDataOptions);
         }
 
-        /// <summary>
-        /// Change the active action on the Cropper.js v2 canvas element.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="action">The new <see cref="CropperAction"/>.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask SetActionAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CropperAction action,
             CancellationToken cancellationToken = default)
         {
@@ -241,15 +173,9 @@ namespace Cropper.Blazor.Services
                 action.ToEnumString());
         }
 
-        /// <summary>
-        /// Change the drag mode.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="dragMode">The new drag mode.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask SetDragModeAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             DragMode dragMode,
             CancellationToken cancellationToken = default)
         {
@@ -260,18 +186,9 @@ namespace Cropper.Blazor.Services
                 dragMode.ToEnumString());
         }
 
-        /// <summary>
-        /// Change the position and/or size of the Cropper.js v2 shade element.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="x">The x-axis coordinate.</param>
-        /// <param name="y">The y-axis coordinate.</param>
-        /// <param name="width">The optional shade width.</param>
-        /// <param name="height">The optional shade height.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask ChangeShadeAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             decimal x,
             decimal y,
             decimal? width = null,
@@ -288,14 +205,9 @@ namespace Cropper.Blazor.Services
                 height);
         }
 
-        /// <summary>
-        /// Reset the Cropper.js v2 shade element to its initial position and size.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask ResetShadeAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(
@@ -304,14 +216,9 @@ namespace Cropper.Blazor.Services
                 cropperComponentId);
         }
 
-        /// <summary>
-        /// Refresh the position and size of the Cropper.js v2 shade element.
-        /// </summary>
-        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
-        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
-        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public ValueTask RenderShadeAsync(
-            [NotNull] Guid cropperComponentId,
+            Guid cropperComponentId,
             CancellationToken cancellationToken = default)
         {
             return InvokeModuleVoidAsync(

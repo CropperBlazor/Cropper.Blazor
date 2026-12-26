@@ -3,7 +3,7 @@
 namespace Cropper.Blazor.Models
 {
     /// <summary>
-    /// Contains cropper options.
+    /// Contains cropper data.
     /// </summary>
     public class CropperData
     {

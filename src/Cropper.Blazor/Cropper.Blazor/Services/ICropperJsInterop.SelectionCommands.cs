@@ -111,6 +111,53 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Zoom a cropper selection by zero-based selection index.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="scale">The relative zoom factor.</param>
+        /// <param name="x">The optional zoom center x-axis coordinate.</param>
+        /// <param name="y">The optional zoom center y-axis coordinate.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask ZoomSelectionByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            decimal scale,
+            decimal? x = null,
+            decimal? y = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Set the aspect ratio of a specific cropper selection by zero-based selection index.
+        /// Pass <c>0</c> or a non-positive value to switch that selection to free aspect ratio.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="aspectRatio">The target aspect ratio, or <c>0</c> for free aspect ratio.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetSelectionAspectRatioByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            decimal aspectRatio,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Enable or disable independent selection zooming on a specific cropper selection by zero-based selection index.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="zoomable">Whether the selection can be zoomed independently.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetSelectionZoomableByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            bool zoomable,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Change the cropper selection position and size.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>

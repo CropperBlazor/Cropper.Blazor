@@ -23,12 +23,12 @@
     </MudCardHeader>
     <MudCardContent Class="mud-height-full pt-3 d-flex flex-column gap-3">
         <div class="aspect-ratio-grid">
-            <MudNumericField @bind-Value="MinAspectRatio" Label="Min aspect ratio" data-testid="aspect-min-ratio"
+            <MudNumericField T="decimal?" Value="MinAspectRatio" ValueChanged="SetMinAspectRatioAsync" Label="Min aspect ratio" data-testid="aspect-min-ratio"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Disabled="!IsFreeAspectRatioEnabled"
                              Min="0" Max="MaxAspectRatio">
             </MudNumericField>
-            <MudNumericField @bind-Value="MaxAspectRatio" Label="Max aspect ratio" data-testid="aspect-max-ratio"
+            <MudNumericField T="decimal?" Value="MaxAspectRatio" ValueChanged="SetMaxAspectRatioAsync" Label="Max aspect ratio" data-testid="aspect-max-ratio"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Disabled="!IsFreeAspectRatioEnabled"
                              Min="MinAspectRatio ?? 0">

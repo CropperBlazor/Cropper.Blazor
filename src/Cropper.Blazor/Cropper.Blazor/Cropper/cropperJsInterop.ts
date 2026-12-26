@@ -37,7 +37,6 @@ import {
   MATRIX_2D_INDEX,
 } from "./constants/cropperInteropConstants";
 import {
-  clamp,
   getCropperSelectionCanvasOptions,
   getJSEventData,
   getJSEventDataDetail,
@@ -45,6 +44,7 @@ import {
   getSyntheticSelectionChangeEvent,
   roundNumericProperties,
 } from "./helpers/cropperEventHelpers";
+import { clampZoomRatioWithBounds, getImageFitZoomBounds } from "./helpers/cropperResizeObserver";
 import { getCanvasAction } from "./helpers/cropperTemplateBuilder";
 import { CropperBackgroundExports } from "./services/cropperBackgroundExports";
 import { CropperDomEventBridge, getSyntheticMouseEvent } from "./services/cropperDomEventBridge";
@@ -521,6 +521,24 @@ export class CropperFacade {
     this.selectionCommands.setSelectionShape(id, shape);
   }
 
+  zoomSelectionByIndex(
+    id: CropperId,
+    index: number,
+    scale: number,
+    x?: NullableNumber,
+    y?: NullableNumber,
+  ) {
+    return this.selectionCommands.zoomSelectionByIndex(id, index, scale, x, y);
+  }
+
+  setSelectionAspectRatioByIndex(id: CropperId, index: number, aspectRatio: number) {
+    this.selectionCommands.setSelectionAspectRatioByIndex(id, index, aspectRatio);
+  }
+
+  setSelectionZoomableByIndex(id: CropperId, index: number, zoomable: boolean) {
+    this.selectionCommands.setSelectionZoomableByIndex(id, index, zoomable);
+  }
+
   // --------------------------
   // Standalone element commands & events
   // --------------------------
@@ -758,11 +776,10 @@ export class CropperFacade {
 
   private clampZoomRatio(id: CropperId, ratio: number) {
     const limits = this.state.zoomLimits.get(id);
+    const parts = this.instanceManager.tryGetCropperParts(id);
+    const fitBounds = parts ? getImageFitZoomBounds(parts.canvas, parts.image) : undefined;
 
-    return (
-      clamp(ratio, limits?.minRatio, limits?.maxRatio) ??
-      /* istanbul ignore next -- clamp only returns undefined when the caller passes undefined; zoom callers always pass a number. */ ratio
-    );
+    return clampZoomRatioWithBounds(ratio, limits, fitBounds);
   }
 
   private dispatchZoomEvent(id: CropperId, canvas: CropperCanvas, oldRatio: number, ratio: number) {

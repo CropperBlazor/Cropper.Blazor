@@ -1,8 +1,10 @@
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Constants;
+using Cropper.Blazor.Exceptions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -25,6 +27,8 @@ namespace Cropper.Blazor.Services
         /// <param name="maxAllowedSize">The maximum number of bytes that can be supplied by the stream. Defaults to 500 KB.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="imageFile"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
         ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
             IBrowserFile imageFile,
@@ -40,6 +44,8 @@ namespace Cropper.Blazor.Services
         /// <param name="leaveOpen">If <c>false</c>, disposes <paramref name="imageStream"/> once JavaScript finishes reading it.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="imageStream"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
         ValueTask<ImageReceiver> GetImageUsingStreamingInBackgroundAsync(
             Stream imageStream,
@@ -56,6 +62,7 @@ namespace Cropper.Blazor.Services
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="fileIndex"/> is negative or <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the created UTF-8 Object URL chunks.</returns>
         ValueTask<ImageReceiver> GetImageFromInputElementInBackgroundAsync(
             ElementReference inputFileElement,
@@ -72,6 +79,8 @@ namespace Cropper.Blazor.Services
         /// <param name="fileIndex">The zero-based index of the selected file in <c>input.files</c>. Defaults to <c>0</c>.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="fileIndex"/> is negative or <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when creating or receiving the browser Object URL fails.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         ValueTask<string> GetImageObjectUrlFromInputElementAsync(
             ElementReference inputFileElement,
@@ -86,6 +95,7 @@ namespace Cropper.Blazor.Services
         /// <param name="inputElement">The <see cref="ElementReference"/> pointing to the HTML file input element (e.g. <c>InputFile.Element</c>).</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering file chunks to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
         /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the streamed file byte chunks.</returns>
         ValueTask<ImageReceiver> ReadInputFileInChunksInBackgroundAsync(
             ElementReference inputElement,
@@ -95,7 +105,7 @@ namespace Cropper.Blazor.Services
         /// <summary>
         /// Releases a previously created browser Object URL (<c>blob:</c>) in a non-blocking, zero-copy manner.
         /// Performs a zero-interop fast-path no-op when <paramref name="url"/> is null, empty, or does not start with <c>blob:</c>,
-        /// and safely ignores <see cref="Microsoft.JSInterop.JSDisconnectedException"/> during Blazor Server disposal.
+        /// and safely ignores circuit teardown exceptions during Blazor Server disposal.
         /// </summary>
         /// <param name="url">A string representing an object URL.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
@@ -106,8 +116,9 @@ namespace Cropper.Blazor.Services
 
         /// <summary>
         /// Reads the <c>src</c> attribute directly from a browser DOM element (such as <c>&lt;img&gt;</c> or <c>&lt;cropper-image&gt;</c>)
-        /// and revokes it in JavaScript without transferring the URL string across the .NET/JavaScript boundary.
-        /// Safely ignores <see cref="Microsoft.JSInterop.JSDisconnectedException"/> during Blazor Server disposal.
+        /// and revokes it in JavaScript only when it starts with <c>blob:</c>, without transferring the URL string across the .NET/JavaScript boundary.
+        /// Performs a zero-interop fast-path no-op when <paramref name="element"/> is uninitialized (empty <see cref="ElementReference.Id"/>)
+        /// and safely ignores circuit teardown exceptions during Blazor Server disposal.
         /// </summary>
         /// <param name="element">The <see cref="ElementReference"/> pointing to the DOM element whose <c>blob:</c> <c>src</c> should be revoked.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>

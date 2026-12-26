@@ -276,7 +276,7 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
 
             if (nullableType != null)
             {
-                return (nullableType.Name + "?").RemoveNamespace();
+                return nullableType.TypeName(isShowGenericPart, genericArgumentFormatter) + "?";
             }
 
             if (!(type.IsGenericType && type.Name.Contains('`')))
@@ -364,26 +364,28 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
 
         public static string CreateLink(this string name)
         {
-            if (name is "string" or "bool" or "int" or "long" or "float" or "double" or "decimal" or "void" or "object" or "byte[]")
+            string trimmed = name.Trim();
+            bool isNullable = trimmed.EndsWith('?');
+            string routeName = isNullable ? trimmed[..^1] : trimmed;
+
+            if (routeName is "string" or "bool" or "int" or "long" or "float" or "double" or "decimal" or "void" or "object" or "byte[]"
+                or "short" or "ushort" or "uint" or "ulong" or "byte" or "sbyte" or "char" or "nint" or "nuint")
             {
-                return $"<code>{name}</code>";
+                return $"<code>{WebUtility.HtmlEncode(trimmed)}</code>";
             }
 
-            if (ExternalTypeLinks.TryGetValue(name, out string? externalHref))
+            if (ExternalTypeLinks.TryGetValue(routeName, out string? externalHref))
             {
-                return FormatTypeLink(externalHref, name);
+                return FormatTypeLink(externalHref, trimmed);
             }
 
-            if (name.IndexOf('<') < 0)
+            if (trimmed.IndexOf('<') < 0)
             {
-                string trimmed = name.Trim();
-                bool isNullable = trimmed.EndsWith('?');
-                string routeName = isNullable ? trimmed[..^1] : trimmed;
                 return FormatTypeLink($"api/{routeName}", trimmed);
             }
 
             // Split the input string by angle brackets '<' and '>'
-            string[] parts = name.Split('<', '>');
+            string[] parts = trimmed.Split('<', '>');
 
             // Get the first word inside the angle brackets
             if (parts.Length > 1)
@@ -399,7 +401,7 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
                 return stringBuilder.ToString();
             }
 
-            return FormatTypeLink($"api/{name}", name);
+            return FormatTypeLink($"api/{trimmed}", trimmed);
         }
 
         public static string FormatTypeLink(string href, string displayText)

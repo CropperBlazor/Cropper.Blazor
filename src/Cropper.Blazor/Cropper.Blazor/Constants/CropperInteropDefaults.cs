@@ -88,6 +88,16 @@ namespace Cropper.Blazor.Constants
         public static readonly decimal DefaultWheelZoomRatio = 0.1m;
 
         /// <summary>
+        /// Default row count for Cropper.js v2 <c>&lt;cropper-grid&gt;</c> elements.
+        /// </summary>
+        public static readonly decimal DefaultGridRows = 3m;
+
+        /// <summary>
+        /// Default column count for Cropper.js v2 <c>&lt;cropper-grid&gt;</c> elements.
+        /// </summary>
+        public static readonly decimal DefaultGridColumns = 3m;
+
+        /// <summary>
         /// Default correlation identifier included with cropper JavaScript events.
         /// </summary>
         public const string DefaultCorrelationId = "Cropper.Blazor";

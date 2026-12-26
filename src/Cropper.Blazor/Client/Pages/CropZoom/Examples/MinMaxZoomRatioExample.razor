@@ -18,11 +18,11 @@
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="MinZoomRatio" Label="Min zoom ratio"
+            <MudNumericField Class="mb-2" T="decimal?" Value="MinZoomRatio" ValueChanged="OnMinZoomRatioChangedAsync" Label="Min zoom ratio"
                              UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "min-zoom-ratio-input" })"
                              Min="0" Max="MaxZoomRatio" Variant="Variant.Text" Step=".1M">
             </MudNumericField>
-            <MudNumericField Class="mb-2" @bind-Value="MaxZoomRatio" Label="Max zoom ratio"
+            <MudNumericField Class="mb-2" T="decimal?" Value="MaxZoomRatio" ValueChanged="OnMaxZoomRatioChangedAsync" Label="Max zoom ratio"
                              UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "max-zoom-ratio-input" })"
                              Min="MinZoomRatio ?? 0" Variant="Variant.Text" Step=".1M">
             </MudNumericField>
@@ -44,26 +44,32 @@
         AspectRatio = 1m,
     };
 
-    private decimal? MinZoomRatioValue = null;
-    private decimal? MaxZoomRatioValue = null;
+    private decimal? MinZoomRatio;
+    private decimal? MaxZoomRatio;
 
-    private decimal? MinZoomRatio
+    private async Task OnMinZoomRatioChangedAsync(decimal? value)
     {
-        get => MinZoomRatioValue;
-        set
-        {
-            MinZoomRatioValue = value;
-            InvokeAsync(ApplyZoomRulesForCropperAsync);
-        }
+        (MinZoomRatio, MaxZoomRatio) = NormalizeRange(value, MaxZoomRatio);
+        await ApplyZoomRulesForCropperAsync();
     }
-    private decimal? MaxZoomRatio
+
+    private async Task OnMaxZoomRatioChangedAsync(decimal? value)
     {
-        get => MaxZoomRatioValue;
-        set
+        (MinZoomRatio, MaxZoomRatio) = NormalizeRange(MinZoomRatio, value);
+        await ApplyZoomRulesForCropperAsync();
+    }
+
+    private static (decimal? Min, decimal? Max) NormalizeRange(decimal? min, decimal? max)
+    {
+        decimal? normalizedMin = min is > 0m ? min : null;
+        decimal? normalizedMax = max is > 0m ? max : null;
+
+        if (normalizedMin.HasValue && normalizedMax.HasValue && normalizedMin.Value > normalizedMax.Value)
         {
-            MaxZoomRatioValue = value;
-            InvokeAsync(ApplyZoomRulesForCropperAsync);
+            (normalizedMin, normalizedMax) = (normalizedMax, normalizedMin);
         }
+
+        return (normalizedMin, normalizedMax);
     }
 
     private decimal? OldRatio { get; set; }
@@ -105,26 +111,26 @@
             return;
         }
 
-        ImageData currentImageData = await CropperComponentRef.GetImageDataAsync();
-        ContainerData containerData = await CropperComponentRef.GetContainerDataAsync();
-
-        if (currentImageData.NaturalWidth > 0)
-        {
-            decimal currentZoomRatio = currentImageData.Width / currentImageData.NaturalWidth;
-
-            if ((MinZoomRatio is not null) && (MinZoomRatio > currentZoomRatio))
-            {
-                await CropperComponentRef.ZoomToAsync((decimal)MinZoomRatio, containerData.Width / 2, containerData.Height / 2);
-            }
-            else if ((MaxZoomRatio is not null) && (currentZoomRatio > MaxZoomRatio))
-            {
-                await CropperComponentRef.ZoomToAsync((decimal)MaxZoomRatio, containerData.Width / 2, containerData.Height / 2);
-            }
-        }
-
         try
         {
             await CropperComponentRef.SetZoomLimitsAsync(MinZoomRatio, MaxZoomRatio);
+
+            ImageData currentImageData = await CropperComponentRef.GetImageDataAsync();
+            ContainerData containerData = await CropperComponentRef.GetContainerDataAsync();
+
+            if (currentImageData.NaturalWidth > 0m)
+            {
+                decimal currentZoomRatio = currentImageData.Width / currentImageData.NaturalWidth;
+
+                if (MinZoomRatio is not null && MinZoomRatio > currentZoomRatio)
+                {
+                    await CropperComponentRef.ZoomToAsync(MinZoomRatio.Value, containerData.Width / 2, containerData.Height / 2);
+                }
+                else if (MaxZoomRatio is not null && currentZoomRatio > MaxZoomRatio)
+                {
+                    await CropperComponentRef.ZoomToAsync(MaxZoomRatio.Value, containerData.Width / 2, containerData.Height / 2);
+                }
+            }
         }
         catch (JSException)
         {
@@ -133,6 +139,9 @@
         {
         }
         catch (TaskCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
         {
         }
     }

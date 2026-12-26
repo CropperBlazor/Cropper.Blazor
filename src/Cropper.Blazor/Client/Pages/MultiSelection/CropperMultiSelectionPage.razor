@@ -14,6 +14,9 @@
                 "Multiple selections",
                 nameof(CropperComponent.CreateSelectionAsync),
                 nameof(CropperComponent.RemoveSelectionByIndexAsync),
+                nameof(CropperComponent.SetSelectionAspectRatioByIndexAsync),
+                nameof(CropperComponent.SetSelectionZoomableByIndexAsync),
+                nameof(CropperComponent.ZoomSelectionByIndexAsync),
                 nameof(CropperComponent.SetSelectionShapeByIndexAsync),
                 nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync),
                 $"{nameof(CropperViewer)} {nameof(CropperViewer.SelectionIndex)}"
@@ -21,7 +24,7 @@
 
 <DocsPage>
     <DocsPageHeader Title="Multi-Selection"
-                    SubTitle="Work with multiple simultaneous crop regions, live indexed CropperViewer previews, per-selection shapes, and zero-copy background exports." />
+                    SubTitle="Work with multiple simultaneous crop regions, per-selection aspect ratios and zoom controls, live indexed CropperViewer previews, custom shapes, and zero-copy background exports." />
 
     <DocsPageContent>
 
@@ -30,11 +33,15 @@
                 <Description>
                     Enable multiple selections via <CodeInline>@($"{nameof(SelectionElementOptions)}.{nameof(SelectionElementOptions.Multiple)} = true")</CodeInline> and cap the total count with
                     <CodeInline>@($"{nameof(Options)}.{nameof(Options.SelectionMaximumCount)}")</CodeInline>. Programmatically add or remove regions using
-                    <CodeInline>@nameof(CropperComponent.CreateSelectionAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.RemoveSelectionByIndexAsync)</CodeInline>, style individual selections with
-                    <CodeInline>@nameof(CropperComponent.SetSelectionShapeByIndexAsync)</CodeInline>, bind live preview cards with
+                    <CodeInline>@nameof(CropperComponent.CreateSelectionAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.RemoveSelectionByIndexAsync)</CodeInline>,
+                    configure individual selections independently with <CodeInline>@nameof(CropperComponent.SetSelectionAspectRatioByIndexAsync)</CodeInline> (pass <CodeInline>0</CodeInline> for Free),
+                    <CodeInline>@nameof(CropperComponent.SetSelectionZoomableByIndexAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.ZoomSelectionByIndexAsync)</CodeInline>
+                    (requires <CodeInline>@($"{nameof(SelectionElementOptions)}.{nameof(SelectionElementOptions.Zoomable)} = true")</CodeInline> on the target selection),
+                    style individual selections with <CodeInline>@nameof(CropperComponent.SetSelectionShapeByIndexAsync)</CodeInline>, bind live preview cards with
                     <CodeInline>@($"<{nameof(CropperViewer)} {nameof(CropperViewer.SelectionIndex)}=\"index\" {nameof(CropperViewer.ActiveSelectionVersion)}=\"_selectionVersion\" />")</CodeInline>,
                     and export every selection in one click using
                     <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexAsync)</CodeInline>.
+                    In Demo Studio, per-selection overrides take precedence over global toolbar settings until reset.
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(InteractiveMultiSelectionExample)">

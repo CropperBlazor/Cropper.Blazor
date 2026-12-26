@@ -103,7 +103,7 @@ window.cropperViewMode = (() =&gt; {
 				if (stateByContainer.get(container) === state) {
 					applyImageConstraints(container, state, previousMode, image)
 				}
-			})
+			}).catch(() =&gt; undefined)
 			return
 		}
 
@@ -157,12 +157,15 @@ window.cropperViewMode = (() =&gt; {
 				width: selection.width,
 				height: selection.height
 			}
-			const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect)
+			const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect, selection.aspectRatio)
 			if (!clamped) return
 
 			state.limitingSelection = true
-			selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
-			state.limitingSelection = false
+			try {
+				selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
+			} finally {
+				state.limitingSelection = false
+			}
 		})
 	}
 
@@ -245,13 +248,16 @@ window.cropperViewMode = (() =&gt; {
 			width,
 			height
 		}
-		const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect)
+		const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect, selection.aspectRatio)
 		if (!clamped) return
 
 		event.preventDefault()
 		state.limitingSelection = true
-		selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
-		state.limitingSelection = false
+		try {
+			selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
+		} finally {
+			state.limitingSelection = false
+		}
 	}
 
 	function limitAfterImageTransform (container, state, event) {
@@ -263,9 +269,28 @@ window.cropperViewMode = (() =&gt; {
 		scheduleClampAllSelections(container, state)
 	}
 
-	function limitRectToBounds (rect, bounds, canvasRect) {
-		const width = Math.min(rect.width, bounds.width)
-		const height = Math.min(rect.height, bounds.height)
+	function limitRectToBounds (rect, bounds, canvasRect, aspectRatio) {
+		let width = Math.min(rect.width, bounds.width)
+		let height = Math.min(rect.height, bounds.height)
+
+		if (Number.isFinite(aspectRatio) &amp;&amp; aspectRatio &gt; 0 &amp;&amp; width &gt; 0 &amp;&amp; height &gt; 0) {
+			if (width / height &gt; aspectRatio) {
+				width = height * aspectRatio
+			} else {
+				height = width / aspectRatio
+			}
+
+			if (width &gt; bounds.width) {
+				width = bounds.width
+				height = width / aspectRatio
+			}
+
+			if (height &gt; bounds.height) {
+				height = bounds.height
+				width = height * aspectRatio
+			}
+		}
+
 		const left = Math.min(Math.max(rect.left, bounds.left), bounds.right - width)
 		const top = Math.min(Math.max(rect.top, bounds.top), bounds.bottom - height)
 

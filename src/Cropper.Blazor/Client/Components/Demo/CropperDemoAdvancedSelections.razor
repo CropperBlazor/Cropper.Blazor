@@ -24,6 +24,12 @@
         <MudButton Color="Color.Info" Variant="Variant.Outlined" OnClick="RefreshSelectionItems" data-testid="refresh-selection-list">
             Refresh list
         </MudButton>
+        @if (HasAnySelectionOverrides)
+        {
+            <MudButton Color="Color.Warning" Variant="Variant.Outlined" OnClick="ResetAllSelectionOverrides" data-testid="reset-all-selection-overrides">
+                Reset overrides
+            </MudButton>
+        }
     </div>
 
     <div class="selection-card-list" data-testid="selection-card-list">
@@ -39,8 +45,25 @@
 
             <MudPaper @key="selection.Index" Class="pa-2 selection-card" Outlined="true" data-testid="selection-card">
                 <div class="selection-card-header">
-                    <MudText Typo="Typo.subtitle2">Selection #@(selection.Index + 1)</MudText>
                     <div class="d-flex align-center gap-1">
+                        <MudText Typo="Typo.subtitle2">Selection #@(selection.Index + 1)</MudText>
+                        @if (limits.HasAnyOverride)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined" data-testid="selection-card-custom-badge">Custom</MudChip>
+                        }
+                    </div>
+                    <div class="d-flex align-center gap-1">
+                        @if (limits.HasAnyOverride)
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Text"
+                                       Color="Color.Warning"
+                                       Disabled="@(!IsEnabled)"
+                                       OnClick="@(() => ResetSelectionOverrides.InvokeAsync(selection.Index))"
+                                       data-testid="selection-card-reset-override">
+                                Reset
+                            </MudButton>
+                        }
                         <MudTooltip Text="Export this selection asynchronously via CroppedCanvasReceiver & ImageReceiver">
                             <MudButton Size="Size.Small"
                                        Variant="Variant.Filled"
@@ -73,6 +96,18 @@
                         <MudStack Row="true" Spacing="1" Class="flex-wrap">
                             <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(!IsEnabled)" OnClick="@(() => ResizeSelection.InvokeAsync((selection.Index, 96, 72)))" data-testid="selection-card-size-small">96&times;72</MudButton>
                             <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(!IsEnabled)" OnClick="@(() => ResizeSelection.InvokeAsync((selection.Index, 160, 90)))" data-testid="selection-card-size-wide">160&times;90</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(!IsEnabled || !selection.Zoomable)" OnClick="@(() => ZoomSelection.InvokeAsync((selection.Index, 0.1m)))" data-testid="selection-card-zoom-in">Zoom +</MudButton>
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(!IsEnabled || !selection.Zoomable)" OnClick="@(() => ZoomSelection.InvokeAsync((selection.Index, -0.1m)))" data-testid="selection-card-zoom-out">Zoom -</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(selection.Zoomable ? Variant.Filled : Variant.Outlined)" Color="Color.Info" Disabled="@(!IsEnabled)" OnClick="@(() => SetSelectionZoomable.InvokeAsync((selection.Index, !selection.Zoomable)))" data-testid="selection-card-zoomable-toggle">
+                                @(selection.Zoomable ? "Zoomable: On" : "Zoomable: Off")
+                            </MudButton>
+                        </MudStack>
+                        <MudStack Row="true" Spacing="1" Class="flex-wrap">
+                            <MudButton Size="Size.Small" Variant="@(limits.AspectRatioOverride is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Disabled="@(!IsEnabled)" OnClick="@(() => SetSelectionAspectRatio.InvokeAsync((selection.Index, null)))" data-testid="selection-card-aspect-global">Global</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(limits.AspectRatioOverride == 1m ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Disabled="@(!IsEnabled)" OnClick="@(() => SetSelectionAspectRatio.InvokeAsync((selection.Index, 1m)))" data-testid="selection-card-aspect-1-1">1:1</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(limits.AspectRatioOverride == 16m / 9m ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Disabled="@(!IsEnabled)" OnClick="@(() => SetSelectionAspectRatio.InvokeAsync((selection.Index, 16m / 9m)))" data-testid="selection-card-aspect-16-9">16:9</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(limits.AspectRatioOverride == 4m / 3m ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Disabled="@(!IsEnabled)" OnClick="@(() => SetSelectionAspectRatio.InvokeAsync((selection.Index, 4m / 3m)))" data-testid="selection-card-aspect-4-3">4:3</MudButton>
+                            <MudButton Size="Size.Small" Variant="@(limits.AspectRatioOverride == 0m ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Disabled="@(!IsEnabled)" OnClick="@(() => SetSelectionAspectRatio.InvokeAsync((selection.Index, 0m)))" data-testid="selection-card-aspect-free">Free</MudButton>
                         </MudStack>
                         <MudStack Row="true" Spacing="1" Class="flex-wrap">
                             <MudButton Size="Size.Small" Variant="Variant.Text" OnClick="@(() => SetSelectionFigure.InvokeAsync((selection.Index, "default")))">Rect</MudButton>
@@ -83,10 +118,12 @@
                             <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Error" Disabled="@(!IsEnabled)" OnClick="@(() => RemoveSelection.InvokeAsync(selection.Index))">Remove</MudButton>
                         </MudStack>
                         <div class="selection-dimension-grid">
-                            <MudNumericField T="decimal?" Label="Min width" Min="0" Disabled="@(!IsEnabled)" Value="limits.MinimumWidth" ValueChanged="@(value => SetSelectionMinimumWidth.InvokeAsync((selection.Index, value)))" data-testid="selection-card-min-width" />
-                            <MudNumericField T="decimal?" Label="Max width" Min="0" Disabled="@(!IsEnabled)" Value="limits.MaximumWidth" ValueChanged="@(value => SetSelectionMaximumWidth.InvokeAsync((selection.Index, value)))" data-testid="selection-card-max-width" />
-                            <MudNumericField T="decimal?" Label="Min ratio" Min="0" Disabled="@(!IsEnabled)" Value="limits.MinimumAspectRatio" ValueChanged="@(value => SetSelectionMinimumAspectRatio.InvokeAsync((selection.Index, value)))" data-testid="selection-card-min-aspect-ratio" />
-                            <MudNumericField T="decimal?" Label="Max ratio" Min="0" Disabled="@(!IsEnabled)" Value="limits.MaximumAspectRatio" ValueChanged="@(value => SetSelectionMaximumAspectRatio.InvokeAsync((selection.Index, value)))" data-testid="selection-card-max-aspect-ratio" />
+                            <MudNumericField T="decimal?" Label="Min width" Min="0" Max="limits.MaximumWidth" Disabled="@(!IsEnabled)" Value="limits.MinimumWidth" ValueChanged="@(value => SetSelectionMinimumWidth.InvokeAsync((selection.Index, value)))" data-testid="selection-card-min-width" />
+                            <MudNumericField T="decimal?" Label="Max width" Min="limits.MinimumWidth ?? 0" Disabled="@(!IsEnabled)" Value="limits.MaximumWidth" ValueChanged="@(value => SetSelectionMaximumWidth.InvokeAsync((selection.Index, value)))" data-testid="selection-card-max-width" />
+                            <MudNumericField T="decimal?" Label="Min height" Min="0" Max="limits.MaximumHeight" Disabled="@(!IsEnabled)" Value="limits.MinimumHeight" ValueChanged="@(value => SetSelectionMinimumHeight.InvokeAsync((selection.Index, value)))" data-testid="selection-card-min-height" />
+                            <MudNumericField T="decimal?" Label="Max height" Min="limits.MinimumHeight ?? 0" Disabled="@(!IsEnabled)" Value="limits.MaximumHeight" ValueChanged="@(value => SetSelectionMaximumHeight.InvokeAsync((selection.Index, value)))" data-testid="selection-card-max-height" />
+                            <MudNumericField T="decimal?" Label="Min ratio" Min="0" Max="limits.MaximumAspectRatio" Disabled="@(!IsEnabled)" Value="limits.MinimumAspectRatio" ValueChanged="@(value => SetSelectionMinimumAspectRatio.InvokeAsync((selection.Index, value)))" data-testid="selection-card-min-aspect-ratio" />
+                            <MudNumericField T="decimal?" Label="Max ratio" Min="limits.MinimumAspectRatio ?? 0" Disabled="@(!IsEnabled)" Value="limits.MaximumAspectRatio" ValueChanged="@(value => SetSelectionMaximumAspectRatio.InvokeAsync((selection.Index, value)))" data-testid="selection-card-max-aspect-ratio" />
                         </div>
                     </div>
                 </div>

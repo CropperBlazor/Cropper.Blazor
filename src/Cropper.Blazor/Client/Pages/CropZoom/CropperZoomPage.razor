@@ -46,17 +46,13 @@
         </DocsPageSection>
 
         <DocsPageSection>
-            <SectionHeader Title="Zoomable">
+            <SectionHeader Title="Zoomable &amp; Scalable">
                 <Description>
-                    You can use <CodeInline>@nameof(Options.Zoomable)</CodeInline> boolean field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline> property to enable/disable to zoom the image.
+                    In Cropper.js v2, <CodeInline>@nameof(Options.Scalable)</CodeInline> (default <CodeInline>true</CodeInline>, maps to <CodeInline>&lt;cropper-image scalable&gt;</CodeInline>) enables or disables <b>zooming/scaling the image</b>, while <CodeInline>@nameof(Options.Zoomable)</CodeInline> (default <CodeInline>false</CodeInline>, maps to <CodeInline>&lt;cropper-selection zoomable&gt;</CodeInline>) enables or disables <b>zooming the selection</b> in place.
                     <br><br>
-                    You can use <CodeInline>@nameof(Options.ZoomOnTouch)</CodeInline> boolean field in the
-                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline> property to enable/disable to
-                    zoom the image by <b>dragging touch</b>.
-                    <br><br>
-                    Boolean field <CodeInline>@nameof(Options.ZoomOnWheel)</CodeInline> used to enable/disable
-                    zoom the image by <b>mouse wheeling</b>.
+                    Use <CodeInline>@nameof(Options.ZoomOnTouch)</CodeInline> and <CodeInline>@nameof(Options.ZoomOnWheel)</CodeInline> on
+                    <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline>
+                    to enable or disable zooming by <b>touch pinch</b> and <b>mouse wheel</b>.
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(ZoomableExample)">

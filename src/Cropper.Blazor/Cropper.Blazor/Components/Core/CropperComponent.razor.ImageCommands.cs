@@ -126,9 +126,9 @@ namespace Cropper.Blazor.Components
         /// Scale the abscissa of the image.
         /// </summary>
         /// <param name="scaleX">
-        /// The scaling factor applies to the abscissa of the image.
+        /// The multiplicative scaling factor to apply to the abscissa of the image.
         /// <br/>
-        /// When equal to 1 (default value) it does nothing.
+        /// A value of <c>1</c> leaves the horizontal scale unchanged, while <c>-1</c> flips the image horizontally.
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
@@ -141,9 +141,9 @@ namespace Cropper.Blazor.Components
         /// Scale the ordinate of the image.
         /// </summary>
         /// <param name="scaleY">
-        /// The scaling factor to apply on the ordinate of the image.
+        /// The multiplicative scaling factor to apply to the ordinate of the image.
         /// <br/>
-        /// When equal to 1 (default value) it does nothing.
+        /// A value of <c>1</c> leaves the vertical scale unchanged, while <c>-1</c> flips the image vertically.
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
@@ -156,14 +156,14 @@ namespace Cropper.Blazor.Components
         /// Scale the image.
         /// </summary>
         /// <param name="scaleX">
-        /// The scaling factor applies to the abscissa of the image.
+        /// The multiplicative scaling factor to apply to the abscissa of the image.
         /// <br/>
-        /// When equal to 1 (default value) it does nothing.
+        /// A value of <c>1</c> leaves the horizontal scale unchanged, while <c>-1</c> flips the image horizontally.
         /// </param>
         /// <param name="scaleY">
-        /// The scaling factor to apply on the ordinate of the image.
+        /// The multiplicative scaling factor to apply to the ordinate of the image.
         /// <br/>
-        /// If not present, its default value is <paramref name="scaleX"/>.
+        /// If not present, defaults to <paramref name="scaleX"/>. A value of <c>1</c> leaves the vertical scale unchanged, while <c>-1</c> flips the image vertically.
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>

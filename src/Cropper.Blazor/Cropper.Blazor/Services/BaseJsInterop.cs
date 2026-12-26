@@ -48,14 +48,7 @@ namespace Cropper.Blazor.Services
             _cropperJsInteropOptions = cropperJsInteropOptions;
         }
 
-        /// <summary>
-        /// Try load JavaScript object into .NET when module empty.
-        /// Concurrent calls share a single in-flight import task and retry cleanly if a previous attempt failed.
-        /// </summary>
-        /// <param name="cancellationToken">
-        /// The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.
-        /// </param>
-        /// <returns>A <see cref="Task"/> representing any asynchronous operation.</returns>
+        /// <inheritdoc />
         public async Task TryLoadModuleAsync(CancellationToken cancellationToken = default)
         {
             if (Module is not null || Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
@@ -169,13 +162,7 @@ namespace Cropper.Blazor.Services
         /// </summary>
         protected const int DefaultBlazorServerMaximumReceiveChunkSize = CropperInteropDefaults.DefaultBlazorServerMaximumReceiveChunkSize;
 
-        /// <summary>
-        /// Determines whether the application is running in a Blazor Server environment
-        /// by checking if the JavaScript runtime type is RemoteJSRuntime.
-        /// </summary>
-        /// <returns>
-        /// True if running on Blazor Server; otherwise, false.
-        /// </returns>
+        /// <inheritdoc />
         public bool IsBlazorServer =>
             string.Equals(_jsRuntime.GetType().Name, CropperInteropDefaults.RemoteJsRuntimeTypeName, StringComparison.OrdinalIgnoreCase);
 

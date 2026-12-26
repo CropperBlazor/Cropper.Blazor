@@ -296,7 +296,7 @@ describe("cropper viewer interop behavior", () => {
 
     // Passing empty options object (undefined properties from C# WhenWritingNull) clears attributes
     commands.initializeViewer("cropper-id", host, null, {});
-    expect(viewer.hasAttribute("resize")).toBe(false);
+    expect(viewer.getAttribute("resize")).toBe("vertical");
     expect(viewer.hasAttribute("slottable")).toBe(false);
     expect(viewer.hasAttribute("theme-color")).toBe(false);
     expect(viewer.hasAttribute("hidden")).toBe(false);

@@ -48,8 +48,10 @@ export interface MockCropperSelection extends HTMLElement {
   left?: number;
   top?: number;
   aspectRatio: number;
+  initialAspectRatio?: number;
   active?: boolean;
   dynamic?: boolean;
+  zoomable?: boolean;
   borderRadius?: string;
   linked?: boolean;
   minInset?: string;

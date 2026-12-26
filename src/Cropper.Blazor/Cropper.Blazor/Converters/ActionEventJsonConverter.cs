@@ -18,6 +18,7 @@ namespace Cropper.Blazor.Converters
         private const string MoveAction = "move";
         private const string ScaleAction = "scale";
         private const string ZoomAction = "zoom";
+        private const string RotateAction = "rotate";
         private const string EastResizeAction = "e-resize";
         private const string EastAction = "e";
         private const string SouthResizeAction = "s-resize";
@@ -76,6 +77,7 @@ namespace Cropper.Blazor.Converters
                 ActionEvent.Crop => SelectAction,
                 ActionEvent.Move => MoveAction,
                 ActionEvent.Zoom => ScaleAction,
+                ActionEvent.Rotate => RotateAction,
                 ActionEvent.E => EastResizeAction,
                 ActionEvent.S => SouthResizeAction,
                 ActionEvent.W => WestResizeAction,
@@ -101,6 +103,7 @@ namespace Cropper.Blazor.Converters
                 [MoveAction] = ActionEvent.Move,
                 [ScaleAction] = ActionEvent.Zoom,
                 [ZoomAction] = ActionEvent.Zoom,
+                [RotateAction] = ActionEvent.Rotate,
                 [EastResizeAction] = ActionEvent.E,
                 [EastAction] = ActionEvent.E,
                 [SouthResizeAction] = ActionEvent.S,

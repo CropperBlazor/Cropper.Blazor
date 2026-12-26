@@ -1,7 +1,7 @@
 ﻿namespace Cropper.Blazor.Models
 {
     /// <summary>
-    /// Contains image options.
+    /// Contains image data.
     /// </summary>
     public class ImageData
     {

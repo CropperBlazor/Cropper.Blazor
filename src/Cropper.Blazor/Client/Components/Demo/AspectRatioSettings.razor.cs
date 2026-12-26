@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using Cropper.Blazor.Client.Services;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Client.Components.Demo
 {
@@ -11,34 +13,20 @@ namespace Cropper.Blazor.Client.Components.Demo
         private decimal? MinAspectRatioValue;
         private bool IsEnableAspectRatioSettings;
 
-        public decimal? MaxAspectRatio
-        {
-            get => MaxAspectRatioValue;
-            set
-            {
-                MaxAspectRatioValue = value is <= 0 ? 0.01m : value;
-                if (MaxAspectRatioValue is not null && MinAspectRatioValue is not null && MaxAspectRatioValue < MinAspectRatioValue)
-                {
-                    MinAspectRatioValue = MaxAspectRatioValue;
-                }
+        public decimal? MaxAspectRatio => MaxAspectRatioValue;
 
-                InvokeAsync(ApplyAspectRatioRulesForCropperAsync);
-            }
+        public decimal? MinAspectRatio => MinAspectRatioValue;
+
+        private Task SetMinAspectRatioAsync(decimal? value)
+        {
+            (MinAspectRatioValue, MaxAspectRatioValue) = SelectionConstraintSolver.NormalizeRange(value, MaxAspectRatioValue);
+            return ApplyAspectRatioRulesForCropperAsync();
         }
 
-        public decimal? MinAspectRatio
+        private Task SetMaxAspectRatioAsync(decimal? value)
         {
-            get => MinAspectRatioValue;
-            set
-            {
-                MinAspectRatioValue = value is <= 0 ? 0.01m : value;
-                if (MinAspectRatioValue is not null && MaxAspectRatioValue is not null && MinAspectRatioValue > MaxAspectRatioValue)
-                {
-                    MaxAspectRatioValue = MinAspectRatioValue;
-                }
-
-                InvokeAsync(ApplyAspectRatioRulesForCropperAsync);
-            }
+            (MinAspectRatioValue, MaxAspectRatioValue) = SelectionConstraintSolver.NormalizeRange(MinAspectRatioValue, value);
+            return ApplyAspectRatioRulesForCropperAsync();
         }
 
         [Parameter]
@@ -73,48 +61,77 @@ namespace Cropper.Blazor.Client.Components.Demo
                 return;
             }
 
-            if (MinAspectRatioValue is not null || MaxAspectRatioValue is not null)
+            if (MinAspectRatioValue is null && MaxAspectRatioValue is null)
+            {
+                return;
+            }
+
+            try
             {
                 CropBoxData cropBoxData = await CropperComponent.GetCropBoxDataAsync();
 
-                if (cropBoxData.Height > 0)
+                if (cropBoxData.Width <= 0m || cropBoxData.Height <= 0m)
                 {
-                    decimal aspectRatio = cropBoxData.Width / cropBoxData.Height;
-
-                    decimal lowerAspectRatio = MinAspectRatioValue ?? 0M;
-                    decimal upperAspectRatio = MaxAspectRatioValue ?? decimal.MaxValue;
-
-                    if (aspectRatio < lowerAspectRatio || aspectRatio > upperAspectRatio)
-                    {
-                        ContainerData containerData = await CropperComponent.GetContainerDataAsync();
-                        decimal targetAspectRatio = aspectRatio < lowerAspectRatio
-                            ? lowerAspectRatio
-                            : upperAspectRatio;
-                        decimal newCropBoxWidth = cropBoxData.Height * targetAspectRatio;
-                        decimal left = Math.Max(0, (containerData.Width - newCropBoxWidth) / 2);
-
-                        await CropperComponent.SetCropBoxDataAsync(new SetCropBoxDataOptions
-                        {
-                            Left = left,
-                            Width = newCropBoxWidth,
-                        });
-
-                        cropBoxData = await CropperComponent.GetCropBoxDataAsync();
-                        if (cropBoxData.Height > 0)
-                        {
-                            aspectRatio = cropBoxData.Width / cropBoxData.Height;
-                        }
-                    }
-
-                    SetUpAspectRatio(aspectRatio);
+                    return;
                 }
+
+                ContainerData containerData = await CropperComponent.GetContainerDataAsync();
+                (decimal resolvedWidth, decimal resolvedHeight) = SelectionConstraintSolver.ResolveDimensions(
+                    cropBoxData.Width,
+                    cropBoxData.Height,
+                    minWidth: null,
+                    maxWidth: null,
+                    minHeight: null,
+                    maxHeight: null,
+                    fixedAspectRatio: null,
+                    minAspectRatio: MinAspectRatioValue,
+                    maxAspectRatio: MaxAspectRatioValue,
+                    availableWidth: containerData.Width > 0m ? containerData.Width : null,
+                    availableHeight: containerData.Height > 0m ? containerData.Height : null);
+
+                if (Math.Abs(resolvedWidth - cropBoxData.Width) > SelectionConstraintSolver.FineDimensionTolerance
+                    || Math.Abs(resolvedHeight - cropBoxData.Height) > SelectionConstraintSolver.FineDimensionTolerance)
+                {
+                    decimal left = containerData.Width > 0m
+                        ? Math.Clamp(cropBoxData.Left, 0m, Math.Max(0m, containerData.Width - resolvedWidth))
+                        : Math.Max(0m, cropBoxData.Left);
+                    decimal top = containerData.Height > 0m
+                        ? Math.Clamp(cropBoxData.Top, 0m, Math.Max(0m, containerData.Height - resolvedHeight))
+                        : Math.Max(0m, cropBoxData.Top);
+
+                    await CropperComponent.SetCropBoxDataAsync(new SetCropBoxDataOptions
+                    {
+                        Left = left,
+                        Top = top,
+                        Width = resolvedWidth,
+                        Height = resolvedHeight
+                    });
+
+                    cropBoxData = await CropperComponent.GetCropBoxDataAsync();
+                }
+
+                if (cropBoxData.Height > 0m)
+                {
+                    SetUpAspectRatio(cropBoxData.Width / cropBoxData.Height);
+                }
+            }
+            catch (JSException)
+            {
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
             }
         }
 
         public async Task ApplyRangeAsync(decimal? min, decimal? max)
         {
-            MinAspectRatioValue = min is <= 0 ? 0.01m : min;
-            MaxAspectRatioValue = max is <= 0 ? 0.01m : max;
+            (MinAspectRatioValue, MaxAspectRatioValue) = SelectionConstraintSolver.NormalizeRange(min, max);
             await ApplyAspectRatioRulesForCropperAsync();
             StateHasChanged();
         }

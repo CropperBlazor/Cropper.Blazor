@@ -93,78 +93,42 @@ namespace Cropper.Blazor.Components
             OnErrorLoadImageEvent?.Invoke(errorEventArgs);
         }
 
-        /// <summary>
-        /// This event fires when the canvas (image wrapper) or the crop box changes.
-        /// </summary>
-        /// <param name="jSEventData">
-        /// The <see cref="JSEventData{CropEvent}"/> containing data of the underlying
-        /// JavaScript <c>crop</c> event.
-        /// </param>
+        /// <inheritdoc />
         [JSInvokable(CropperComponentInvokableMethods.CropperIsCropped)]
         public void CropperIsCropped(JSEventData<CropEvent> jSEventData)
         {
             InvokeIfNotDisposed(OnCropEvent, jSEventData);
         }
 
-        /// <summary>
-        /// This event fires when the canvas (image wrapper) or the crop box stops changing.
-        /// </summary>
-        /// <param name="jSEventData">
-        /// The <see cref="JSEventData{CropEndEvent}"/> containing data of the underlying
-        /// JavaScript <c>cropend</c> event.
-        /// </param>
+        /// <inheritdoc />
         [JSInvokable(CropperComponentInvokableMethods.CropperIsEnded)]
         public void CropperIsEnded(JSEventData<CropEndEvent> jSEventData)
         {
             InvokeIfNotDisposed(OnCropEndEvent, jSEventData);
         }
 
-        /// <summary>
-        /// This event fires when the canvas (image wrapper) or the crop box is changing.
-        /// </summary>
-        /// <param name="jSEventData">
-        /// The <see cref="JSEventData{CropMoveEvent}"/> containing data of the underlying
-        /// JavaScript <c>cropmove</c> event.
-        /// </param>
+        /// <inheritdoc />
         [JSInvokable(CropperComponentInvokableMethods.CropperIsMoved)]
         public void CropperIsMoved(JSEventData<CropMoveEvent> jSEventData)
         {
             InvokeIfNotDisposed(OnCropMoveEvent, jSEventData);
         }
 
-        /// <summary>
-        /// This event fires when the canvas (image wrapper) or the crop box starts to change.
-        /// </summary>
-        /// <param name="jSEventData">
-        /// The <see cref="JSEventData{CropStartEvent}"/> containing data of the underlying
-        /// JavaScript <c>cropstart</c> event.
-        /// </param>
+        /// <inheritdoc />
         [JSInvokable(CropperComponentInvokableMethods.CropperIsStarted)]
         public void CropperIsStarted(JSEventData<CropStartEvent> jSEventData)
         {
             InvokeIfNotDisposed(OnCropStartEvent, jSEventData);
         }
 
-        /// <summary>
-        /// This event fires when a cropper instance starts to zoom in or zoom out its canvas (image wrapper).
-        /// </summary>
-        /// <param name="jSEventData">
-        /// The <see cref="JSEventData{ZoomEvent}"/> containing data of the underlying
-        /// JavaScript <c>zoom</c> event.
-        /// </param>
+        /// <inheritdoc />
         [JSInvokable(CropperComponentInvokableMethods.CropperIsZoomed)]
         public void CropperIsZoomed(JSEventData<ZoomEvent> jSEventData)
         {
             InvokeIfNotDisposed(OnZoomEvent, jSEventData);
         }
 
-        /// <summary>
-        /// This event fires when the target image has been loaded and the cropper instance is ready for operating.
-        /// </summary>
-        /// <param name="jSEventData">
-        /// The <see cref="JSEventData{CropReadyEvent}"/> containing the data of the
-        /// underlying JavaScript <c>ready</c> event.
-        /// </param>
+        /// <inheritdoc />
         [JSInvokable(CropperComponentInvokableMethods.IsReady)]
         public void IsReady(JSEventData<CropReadyEvent> jSEventData)
         {

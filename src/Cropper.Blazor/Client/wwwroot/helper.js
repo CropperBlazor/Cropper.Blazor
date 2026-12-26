@@ -3,9 +3,9 @@ function reportHelperImageError (dotNetImageReceiverRef, error) {
   return dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() => undefined)
 }
 
-function createEllipseCanvas (sourceCanvas) {
-  const newCanvas = document.createElement('canvas')
-  const ctxCanvas = newCanvas.getContext('2d')
+function createMaskedCanvas (sourceCanvas, applyMask) {
+  const maskedCanvas = document.createElement('canvas')
+  const ctxCanvas = maskedCanvas.getContext('2d')
   if (!ctxCanvas) {
     throw new Error('Failed to acquire 2D canvas rendering context.')
   }
@@ -13,72 +13,63 @@ function createEllipseCanvas (sourceCanvas) {
   const widthCanvas = sourceCanvas.width
   const heightCanvas = sourceCanvas.height
 
-  newCanvas.width = widthCanvas
-  newCanvas.height = heightCanvas
+  maskedCanvas.width = widthCanvas
+  maskedCanvas.height = heightCanvas
   ctxCanvas.imageSmoothingEnabled = true
 
   // Draw the source image
   ctxCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
 
-  // Clip to ellipse
+  // Clip to mask
   ctxCanvas.globalCompositeOperation = 'destination-in'
-  ctxCanvas.beginPath()
-  ctxCanvas.ellipse(
-    widthCanvas / 2,
-    heightCanvas / 2,
-    widthCanvas / 2,
-    heightCanvas / 2,
-    0,
-    0,
-    2 * Math.PI,
-    true
-  )
-  ctxCanvas.fill()
+  applyMask(ctxCanvas, widthCanvas, heightCanvas)
 
-  return newCanvas
+  return maskedCanvas
+}
+
+function createEllipseCanvas (sourceCanvas) {
+  return createMaskedCanvas(sourceCanvas, (ctxCanvas, widthCanvas, heightCanvas) => {
+    ctxCanvas.beginPath()
+    ctxCanvas.ellipse(
+      widthCanvas / 2,
+      heightCanvas / 2,
+      widthCanvas / 2,
+      heightCanvas / 2,
+      0,
+      0,
+      2 * Math.PI,
+      true
+    )
+    ctxCanvas.fill()
+  })
 }
 
 function createPolygonCanvas (sourceCanvas, path) {
-  const createdCanvas = document.createElement('canvas')
-  const contextCanvas = createdCanvas.getContext('2d')
-  if (!contextCanvas) {
-    throw new Error('Failed to acquire 2D canvas rendering context.')
-  }
-
-  const widthCanvas = sourceCanvas.width
-  const heightCanvas = sourceCanvas.height
-
-  createdCanvas.width = widthCanvas
-  createdCanvas.height = heightCanvas
-  contextCanvas.imageSmoothingEnabled = true
-  contextCanvas.drawImage(sourceCanvas, 0, 0, widthCanvas, heightCanvas)
-  contextCanvas.globalCompositeOperation = 'destination-in'
-  fillPolygonPath(contextCanvas, path, widthCanvas, heightCanvas)
-
-  return createdCanvas
+  return createMaskedCanvas(sourceCanvas, (ctxCanvas, widthCanvas, heightCanvas) => {
+    fillPolygonPath(ctxCanvas, path, widthCanvas, heightCanvas)
+  })
 }
 
-function streamCanvasResult (canvas, dotNetImageReceiverRef, maximumReceiveChunkSize, asObjectUrl) {
+function streamCanvasResult (canvas, dotNetImageReceiverRef, maximumReceiveChunkSize) {
   canvas.toBlob(async (blob) => {
     try {
       if (!(blob instanceof Blob)) {
         throw new TypeError('Failed to create image Blob from canvas.')
       }
 
-      if (asObjectUrl) {
-        const objectUrl = URL.createObjectURL(blob)
-        try {
-          await window.cropperUrlImageHelper.sendTextToImageReceiver(
-            objectUrl,
-            dotNetImageReceiverRef,
-            maximumReceiveChunkSize
-          )
-        } catch (sendError) {
+      const objectUrl = URL.createObjectURL(blob)
+      try {
+        const accepted = await window.cropperUrlImageHelper.sendTextToImageReceiver(
+          objectUrl,
+          dotNetImageReceiverRef,
+          maximumReceiveChunkSize
+        )
+        if (!accepted) {
           URL.revokeObjectURL(objectUrl)
-          throw sendError
         }
-      } else {
-        await window.cropper.readBlobInChunks(blob, dotNetImageReceiverRef, maximumReceiveChunkSize)
+      } catch (sendError) {
+        URL.revokeObjectURL(objectUrl)
+        throw sendError
       }
     } catch (error) {
       await reportHelperImageError(dotNetImageReceiverRef, error)
@@ -86,33 +77,11 @@ function streamCanvasResult (canvas, dotNetImageReceiverRef, maximumReceiveChunk
   }, 'image/png', 1)
 }
 
-window.getEllipseImageInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
-  setTimeout(() => {
-    try {
-      const newCanvas = createEllipseCanvas(sourceCanvas)
-      streamCanvasResult(newCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, false)
-    } catch (error) {
-      void reportHelperImageError(dotNetImageReceiverRef, error)
-    }
-  }, 0)
-}
-
 window.getEllipseImageObjectUrlInBackground = (sourceCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
   setTimeout(() => {
     try {
       const newCanvas = createEllipseCanvas(sourceCanvas)
-      streamCanvasResult(newCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, true)
-    } catch (error) {
-      void reportHelperImageError(dotNetImageReceiverRef, error)
-    }
-  }, 0)
-}
-
-window.getPolygonImageInBackground = (sourceCanvas, path, dotNetImageReceiverRef, maximumReceiveChunkSize) => {
-  setTimeout(() => {
-    try {
-      const createdCanvas = createPolygonCanvas(sourceCanvas, path)
-      streamCanvasResult(createdCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, false)
+      streamCanvasResult(newCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize)
     } catch (error) {
       void reportHelperImageError(dotNetImageReceiverRef, error)
     }
@@ -123,7 +92,7 @@ window.getPolygonImageObjectUrlInBackground = (sourceCanvas, path, dotNetImageRe
   setTimeout(() => {
     try {
       const createdCanvas = createPolygonCanvas(sourceCanvas, path)
-      streamCanvasResult(createdCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize, true)
+      streamCanvasResult(createdCanvas, dotNetImageReceiverRef, maximumReceiveChunkSize)
     } catch (error) {
       void reportHelperImageError(dotNetImageReceiverRef, error)
     }
@@ -131,6 +100,10 @@ window.getPolygonImageObjectUrlInBackground = (sourceCanvas, path, dotNetImageRe
 }
 
 function fillPolygonPath (context, path, width, height) {
+  if (!Array.isArray(path) || path.length < 4) {
+    return
+  }
+
   context.beginPath()
   context.moveTo(path[0] * width / 100, path[1] * height / 100)
 
@@ -146,6 +119,9 @@ window.fillCanvasWithRandomColors = (canvas) => {
   if (!canvas) return
 
   const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    return
+  }
   const width = canvas.width
   const height = canvas.height
   const imageData = ctx.createImageData(width, height)
@@ -262,7 +238,7 @@ window.cropperViewMode = (() => {
         if (stateByContainer.get(container) === state) {
           applyImageConstraints(container, state, previousMode, image)
         }
-      })
+      }).catch(() => undefined)
       return
     }
 
@@ -323,12 +299,15 @@ window.cropperViewMode = (() => {
         width: selection.width,
         height: selection.height
       }
-      const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect)
+      const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect, selection.aspectRatio)
       if (!clamped) return
 
       state.limitingSelection = true
-      selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
-      state.limitingSelection = false
+      try {
+        selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
+      } finally {
+        state.limitingSelection = false
+      }
     })
   }
 
@@ -412,13 +391,16 @@ window.cropperViewMode = (() => {
       width,
       height
     }
-    const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect)
+    const clamped = limitRectToBounds(proposed, info.bounds, info.canvasRect, selection.aspectRatio)
     if (!clamped) return
 
     event.preventDefault()
     state.limitingSelection = true
-    selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
-    state.limitingSelection = false
+    try {
+      selection.$change(clamped.x, clamped.y, clamped.width, clamped.height)
+    } finally {
+      state.limitingSelection = false
+    }
   }
 
   function limitAfterImageTransform (container, state, event) {
@@ -430,9 +412,28 @@ window.cropperViewMode = (() => {
     scheduleClampAllSelections(container, state)
   }
 
-  function limitRectToBounds (rect, bounds, canvasRect) {
-    const width = Math.min(rect.width, bounds.width)
-    const height = Math.min(rect.height, bounds.height)
+  function limitRectToBounds (rect, bounds, canvasRect, aspectRatio) {
+    let width = Math.min(rect.width, bounds.width)
+    let height = Math.min(rect.height, bounds.height)
+
+    if (Number.isFinite(aspectRatio) && aspectRatio > 0 && width > 0 && height > 0) {
+      if (width / height > aspectRatio) {
+        width = height * aspectRatio
+      } else {
+        height = width / aspectRatio
+      }
+
+      if (width > bounds.width) {
+        width = bounds.width
+        height = width / aspectRatio
+      }
+
+      if (height > bounds.height) {
+        height = bounds.height
+        width = height * aspectRatio
+      }
+    }
+
     const left = Math.min(Math.max(rect.left, bounds.left), bounds.right - width)
     const top = Math.min(Math.max(rect.top, bounds.top), bounds.bottom - height)
 

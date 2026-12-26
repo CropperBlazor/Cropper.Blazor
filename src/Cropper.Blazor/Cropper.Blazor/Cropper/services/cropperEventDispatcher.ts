@@ -296,8 +296,9 @@ export class CropperEventDispatcher {
     if (id && Math.abs(requestedRatio - ratio) > ZOOM_RATIO_EPSILON) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      image.$zoom(toCropperZoomScale(ratio / imageRatio));
-    } else if (Math.abs(imageRatio - ratio) > ZOOM_RATIO_EPSILON) {
+    }
+
+    if (Math.abs(imageRatio - ratio) > ZOOM_RATIO_EPSILON) {
       image.$zoom(toCropperZoomScale(ratio / imageRatio));
     }
   }

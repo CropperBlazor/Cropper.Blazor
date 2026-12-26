@@ -23,6 +23,9 @@ namespace Cropper.Blazor.Client.Compiler
 {
     public sealed partial class ApiDocsCompiler
     {
+        private const BindingFlags DeclaredPublicMembersFlags =
+            BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly;
+
         private static readonly FrozenSet<string> HiddenMethods = FrozenSet.ToFrozenSet(
         [
             "ToString",
@@ -36,9 +39,7 @@ namespace Cropper.Blazor.Client.Compiler
         private static readonly FrozenSet<Type> ExcludedInternalServices = FrozenSet.ToFrozenSet(
         [
             typeof(CropperJsInterop),
-            typeof(ICropperJsInterop),
             typeof(BaseJsInterop),
-            typeof(IBaseJsInterop),
             typeof(UrlImageInterop)
         ]);
 
@@ -123,8 +124,11 @@ namespace Cropper.Blazor.Client.Compiler
             ("CropperSelectionChangeEvent", "Events"),
             // Exceptions
             ("ImageProcessingException", "Exceptions"),
+            // Services
+            (nameof(ICropperJsInterop), "Services"),
+            (nameof(IUrlImageInterop), "Services"),
+            (nameof(IBaseJsInterop), "Services"),
             // Helpers
-            ("IUrlImageInterop", "Helpers"),
             ("DataUrlDecoder", "Helpers"),
             ("EnumExtensions", "Helpers"),
             ("ServiceCollectionExtensions", "Helpers")
@@ -138,6 +142,7 @@ namespace Cropper.Blazor.Client.Compiler
             "Options",
             "Events",
             "Exceptions",
+            "Services",
             "Helpers"
         ];
 
@@ -148,12 +153,19 @@ namespace Cropper.Blazor.Client.Compiler
             bool ShowEnumTooltip,
             string[] EnumTooltipLines);
 
+        private sealed record CompiledException(
+            string TypeName,
+            string? Href,
+            string DescriptionHtml);
+
         private sealed record CompiledProperty(
             string Name,
             CompiledTypeDisplay Type,
             string DefaultValue,
             string DescriptionHtml,
-            bool IsTwoWay);
+            bool IsTwoWay,
+            string RemarksHtml,
+            CompiledException[] Exceptions);
 
         private sealed record CompiledEventCallback(
             string Name,
@@ -172,7 +184,9 @@ namespace Cropper.Blazor.Client.Compiler
             bool IsJsInvokable,
             CompiledParameter[] Parameters,
             string ReturnHtml,
-            string DescriptionHtml);
+            string DescriptionHtml,
+            string RemarksHtml,
+            CompiledException[] Exceptions);
 
         private sealed record CompiledContract(
             string RouteKey,
@@ -341,7 +355,12 @@ namespace Cropper.Blazor.Client.Compiler
                 return "Elements";
             }
 
-            if (type.IsInterface || (type.IsAbstract && type.IsSealed))
+            if (type.IsInterface)
+            {
+                return "Services";
+            }
+
+            if (type.IsAbstract && type.IsSealed)
             {
                 return "Helpers";
             }
@@ -399,7 +418,10 @@ namespace Cropper.Blazor.Client.Compiler
                 isComponentContract,
                 publishedContractNames);
 
-            bool showPropertiesDescription = properties.Any(p => !string.IsNullOrWhiteSpace(p.DescriptionHtml));
+            bool showPropertiesDescription = properties.Any(p =>
+                !string.IsNullOrWhiteSpace(p.DescriptionHtml) ||
+                !string.IsNullOrWhiteSpace(p.RemarksHtml) ||
+                p.Exceptions.Length > 0);
 
             CompiledMethod[] methods = BuildMethods(type, isContract, publishedContractNames);
 
@@ -442,7 +464,7 @@ namespace Cropper.Blazor.Client.Compiler
 
             if (type.IsAssignableTo(typeof(IComponent)))
             {
-                return ("demo", "Explore custom element options live in the interactive Studio Demo.");
+                return ("examples/elements", "Explore declarative & standalone Cropper.js v2 custom elements.");
             }
 
             return (null, null);
@@ -466,6 +488,7 @@ namespace Cropper.Blazor.Client.Compiler
                     string rawDoc = ((Enum)enumValue).GetDocumentation() ?? string.Empty;
                     string processedDoc = ProcessXmlDocumentation(rawDoc, publishedContractNames);
                     string summaryHtml = ExtractXmlSection(processedDoc, "summary");
+                    string remarksHtml = ExtractXmlSection(processedDoc, "remarks");
                     string numericValue = Convert.ToInt32(enumValue).ToString();
 
                     properties.Add(new CompiledProperty(
@@ -473,15 +496,15 @@ namespace Cropper.Blazor.Client.Compiler
                         enumSelfDisplay,
                         numericValue,
                         summaryHtml,
-                        IsTwoWay: false));
+                        IsTwoWay: false,
+                        remarksHtml,
+                        []));
                 }
 
                 return (properties.ToArray(), []);
             }
 
-            IEnumerable<PropertyInfo> propertyInfos = isContract || isComponentContract == true || type.IsInterface
-                ? type.GetPropertyInfos()
-                : type.GetPropertyInfosWithAttribute<ParameterAttribute>();
+            IEnumerable<PropertyInfo> propertyInfos = GetCandidateProperties(type, isContract, isComponentContract);
 
             bool isOpenJsEventData = type == typeof(JSEventData<>);
             object? sampleInstance = null;
@@ -495,6 +518,8 @@ namespace Cropper.Blazor.Client.Compiler
                     string rawDoc = info.GetDocumentation() ?? string.Empty;
                     string processedDoc = ProcessXmlDocumentation(rawDoc, publishedContractNames);
                     string summaryHtml = ExtractXmlSection(processedDoc, "summary");
+                    string remarksHtml = ExtractXmlSection(processedDoc, "remarks");
+                    CompiledException[] exceptions = ExtractXmlExceptions(processedDoc, publishedContractNames);
 
                     if (IsEventCallback(info))
                     {
@@ -534,7 +559,9 @@ namespace Cropper.Blazor.Client.Compiler
                             typeDisplay,
                             defaultValue,
                             summaryHtml,
-                            IsTwoWay: false));
+                            IsTwoWay: false,
+                            remarksHtml,
+                            exceptions));
                     }
                 }
             }
@@ -617,27 +644,130 @@ namespace Cropper.Blazor.Client.Compiler
             return null;
         }
 
+        private static IEnumerable<PropertyInfo> GetCandidateProperties(
+            Type type,
+            bool isContract,
+            bool? isComponentContract)
+        {
+            if (type.IsInterface)
+            {
+                return CollectInterfaceProperties(type);
+            }
+
+            IEnumerable<PropertyInfo> properties = isContract || isComponentContract == true
+                ? type.GetPropertyInfos()
+                : type.GetPropertyInfosWithAttribute<ParameterAttribute>();
+
+            if (type.IsSubclassOf(typeof(Exception)))
+            {
+                return properties.Where(p => p.DeclaringType != typeof(Exception));
+            }
+
+            return properties;
+        }
+
+        private static List<PropertyInfo> CollectInterfaceProperties(Type interfaceType)
+        {
+            List<PropertyInfo> results = [];
+            HashSet<string> seen = new(StringComparer.Ordinal);
+
+            foreach (Type current in GetInterfaceHierarchy(interfaceType))
+            {
+                foreach (PropertyInfo property in current.GetProperties(DeclaredPublicMembersFlags))
+                {
+                    string identityKey = BuildPropertyIdentityKey(property);
+                    if (seen.Add(identityKey))
+                    {
+                        results.Add(property);
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        private static List<MethodInfo> CollectInterfaceMethods(Type interfaceType)
+        {
+            List<MethodInfo> results = [];
+            HashSet<string> seen = new(StringComparer.Ordinal);
+
+            foreach (Type current in GetInterfaceHierarchy(interfaceType))
+            {
+                foreach (MethodInfo method in current.GetMethods(DeclaredPublicMembersFlags))
+                {
+                    string identityKey = BuildMethodIdentityKey(method);
+                    if (seen.Add(identityKey))
+                    {
+                        results.Add(method);
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        private static IEnumerable<Type> GetInterfaceHierarchy(Type interfaceType)
+        {
+            yield return interfaceType;
+
+            foreach (Type inherited in interfaceType.GetInterfaces())
+            {
+                yield return inherited;
+            }
+        }
+
+        private static string BuildPropertyIdentityKey(PropertyInfo property)
+        {
+            ParameterInfo[] indexParams = property.GetIndexParameters();
+            if (indexParams.Length == 0)
+            {
+                return property.Name;
+            }
+
+            return $"{property.Name}[{string.Join(",", indexParams.Select(p => p.ParameterType.FullName ?? p.ParameterType.Name))}]";
+        }
+
+        private static string BuildMethodIdentityKey(MethodInfo method)
+        {
+            ParameterInfo[] parameters = method.GetParameters();
+            string paramTypes = string.Join(",", parameters.Select(p => p.ParameterType.FullName ?? p.ParameterType.Name));
+            return $"{method.Name}`{method.GetGenericArguments().Length}({paramTypes})";
+        }
+
         private static CompiledMethod[] BuildMethods(Type type, bool isContract, FrozenSet<string> publishedContractNames)
         {
-            if (isContract)
+            if (type.IsEnum)
             {
                 return [];
             }
 
+            IEnumerable<MethodInfo> candidateMethods = type.IsInterface
+                ? CollectInterfaceMethods(type)
+                : type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy | BindingFlags.Static);
+
             List<CompiledMethod> methods = [];
 
-            foreach (MethodInfo info in type
-                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy | BindingFlags.Static)
-                .OrderBy(x => x.Name, StringComparer.Ordinal))
+            foreach (MethodInfo info in candidateMethods.OrderBy(x => x.Name, StringComparer.Ordinal))
             {
                 if (HiddenMethods.Contains(info.Name) ||
                     info.Name.StartsWith("get_", StringComparison.Ordinal) ||
-                    info.Name.StartsWith("set_", StringComparison.Ordinal))
+                    info.Name.StartsWith("set_", StringComparison.Ordinal) ||
+                    info.Name.StartsWith("add_", StringComparison.Ordinal) ||
+                    info.Name.StartsWith("remove_", StringComparison.Ordinal))
                 {
                     continue;
                 }
 
                 if (info.GetBaseDefinition().DeclaringType == typeof(Enum))
+                {
+                    continue;
+                }
+
+                if (isContract &&
+                    (info.IsSpecialName ||
+                     info.DeclaringType == typeof(object) ||
+                     info.DeclaringType == typeof(ValueType) ||
+                     info.DeclaringType == typeof(Exception)))
                 {
                     continue;
                 }
@@ -669,6 +799,8 @@ namespace Cropper.Blazor.Client.Compiler
                     : WebUtility.HtmlEncode(TypeNameHelper.GetTypeDisplay(info.ReturnParameter.ParameterType, false, true));
 
                 string summaryHtml = ExtractXmlSection(processedDoc, "summary");
+                string remarksHtml = ExtractXmlSection(processedDoc, "remarks");
+                CompiledException[] exceptions = ExtractXmlExceptions(processedDoc, publishedContractNames);
 
                 methods.Add(new CompiledMethod(
                     info.GetSignature(),
@@ -676,7 +808,9 @@ namespace Cropper.Blazor.Client.Compiler
                     isJsInvokable,
                     parameters,
                     returnHtml,
-                    summaryHtml));
+                    summaryHtml,
+                    remarksHtml,
+                    exceptions));
             }
 
             return methods.ToArray();
@@ -843,9 +977,51 @@ namespace Cropper.Blazor.Client.Compiler
             doc = ConvertCrefToHtml(doc, publishedContractNames);
             doc = ConvertMarkdownLinksToHtml(doc);
             doc = ConvertXmlCodeTagsToHtml(doc);
+            doc = ConvertXmlParagraphTagsToHtml(doc);
             doc = ConvertInlineBackticksToCode(doc);
 
             return doc.Trim();
+        }
+
+        private static CompiledException[] ExtractXmlExceptions(string documentation, FrozenSet<string> publishedContractNames)
+        {
+            if (string.IsNullOrEmpty(documentation) || !documentation.Contains("<exception", StringComparison.Ordinal))
+            {
+                return [];
+            }
+
+            List<CompiledException> exceptions = [];
+            foreach (Match match in ExceptionElementRegex().Matches(documentation))
+            {
+                string rawCref = match.Groups[1].Value.Trim();
+                string descriptionHtml = match.Groups[2].Value.Trim();
+
+                string cleanCref = rawCref.StartsWith("T:", StringComparison.Ordinal)
+                    ? rawCref[2..]
+                    : rawCref;
+                string typeName = cleanCref.RemoveNamespace().Split('`')[0];
+
+                string? href = null;
+                if (publishedContractNames.Contains(typeName))
+                {
+                    href = $"api/{typeName}";
+                }
+                else if (DocMethodInfoExtensions.TryGetExternalTypeLink(typeName, out string? externalHref))
+                {
+                    href = externalHref;
+                }
+
+                exceptions.Add(new CompiledException(typeName, href, descriptionHtml));
+            }
+
+            return exceptions.ToArray();
+        }
+
+        private static string ConvertXmlParagraphTagsToHtml(string text)
+        {
+            return text
+                .Replace("<para>", "<p>", StringComparison.Ordinal)
+                .Replace("</para>", "</p>", StringComparison.Ordinal);
         }
 
         private static string ExtractXmlSection(string documentation, string tagName, string parameterName = "")
@@ -1096,7 +1272,8 @@ namespace Cropper.Blazor.Client.Compiler
                         string tooltipLines = prop.Type.EnumTooltipLines.Length == 0
                             ? "[]"
                             : $"[{string.Join(", ", prop.Type.EnumTooltipLines.Select(Quote))}]";
-                        sb.Append($"            new({Quote(prop.Name)}, new({Quote(prop.Type.DisplayText)}, {Quote(prop.Type.HtmlLink)}, {BoolLiteral(prop.Type.IsEnum)}, {BoolLiteral(prop.Type.ShowEnumTooltip)}, {tooltipLines}), {Quote(prop.DefaultValue)}, {Quote(prop.DescriptionHtml)}, {BoolLiteral(prop.IsTwoWay)}),\r\n");
+                        string trailingDetails = FormatTrailingMemberDetails(prop.RemarksHtml, prop.Exceptions);
+                        sb.Append($"            new({Quote(prop.Name)}, new({Quote(prop.Type.DisplayText)}, {Quote(prop.Type.HtmlLink)}, {BoolLiteral(prop.Type.IsEnum)}, {BoolLiteral(prop.Type.ShowEnumTooltip)}, {tooltipLines}), {Quote(prop.DefaultValue)}, {Quote(prop.DescriptionHtml)}, {BoolLiteral(prop.IsTwoWay)}{trailingDetails}),\r\n");
                     }
                     sb.Append("        ],\r\n");
                 }
@@ -1133,7 +1310,8 @@ namespace Cropper.Blazor.Client.Compiler
                         string parametersExpr = method.Parameters.Length == 0
                             ? "[]"
                             : $"[{string.Join(", ", method.Parameters.Select(p => $"new({Quote(p.TypeHtml)}, {Quote(p.Name)}, {Quote(p.DescriptionHtml)})"))}]";
-                        sb.Append($"            new({Quote(method.Signature)}, {Quote(method.WarningSignatureMessage)}, {BoolLiteral(method.IsJsInvokable)}, {parametersExpr}, {Quote(method.ReturnHtml)}, {Quote(method.DescriptionHtml)}),\r\n");
+                        string trailingDetails = FormatTrailingMemberDetails(method.RemarksHtml, method.Exceptions);
+                        sb.Append($"            new({Quote(method.Signature)}, {Quote(method.WarningSignatureMessage)}, {BoolLiteral(method.IsJsInvokable)}, {parametersExpr}, {Quote(method.ReturnHtml)}, {Quote(method.DescriptionHtml)}{trailingDetails}),\r\n");
                     }
                     sb.Append("        ]);\r\n");
                 }
@@ -1171,6 +1349,22 @@ namespace Cropper.Blazor.Client.Compiler
             sb.Append("// Any changes to this file will be overwritten on build\r\n");
             sb.Append("// <auto-generated />\r\n");
             sb.Append("//-----------------------------------------------------------------------\r\n\r\n");
+        }
+
+        private static string FormatTrailingMemberDetails(string remarksHtml, CompiledException[] exceptions)
+        {
+            if (string.IsNullOrEmpty(remarksHtml) && exceptions.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            if (exceptions.Length == 0)
+            {
+                return $", {Quote(remarksHtml)}";
+            }
+
+            string exceptionsExpr = $"[{string.Join(", ", exceptions.Select(e => $"new({Quote(e.TypeName)}, {NullableQuote(e.Href)}, {Quote(e.DescriptionHtml)})"))}]";
+            return $", {Quote(remarksHtml)}, {exceptionsExpr}";
         }
 
         private static string BoolLiteral(bool value) => value ? "true" : "false";
@@ -1238,5 +1432,8 @@ namespace Cropper.Blazor.Client.Compiler
 
         [GeneratedRegex("`([^`]+)`")]
         private static partial Regex InlineBacktickRegex();
+
+        [GeneratedRegex(@"<exception\s+cref=""([^""]+)""\s*>(.*?)</exception>", RegexOptions.Singleline)]
+        private static partial Regex ExceptionElementRegex();
     }
 }

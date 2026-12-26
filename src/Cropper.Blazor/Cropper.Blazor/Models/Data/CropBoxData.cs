@@ -1,7 +1,7 @@
 ﻿namespace Cropper.Blazor.Models
 {
     /// <summary>
-    /// Contains cropper box options.
+    /// Contains cropper box data.
     /// </summary>
     public class CropBoxData
     {

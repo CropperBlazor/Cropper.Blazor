@@ -38,19 +38,27 @@
 						}
 
 						const objectUrl = URL.createObjectURL(blob)
-						await window.cropperUrlImageHelper.sendTextToImageReceiver(
-							objectUrl,
-							dotNetImageReceiverRef,
-							maximumReceiveChunkSize
-						)
+						try {
+							const accepted = await window.cropperUrlImageHelper.sendTextToImageReceiver(
+								objectUrl,
+								dotNetImageReceiverRef,
+								maximumReceiveChunkSize
+							)
+							if (!accepted) {
+								URL.revokeObjectURL(objectUrl)
+							}
+						} catch (sendError) {
+							URL.revokeObjectURL(objectUrl)
+							throw sendError
+						}
 					} catch (error) {
 						const message = error instanceof Error ? error.message : String(error)
-						await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)
+						await dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() =&gt; undefined)
 					}
 				}, 'image/png', 1)
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error)
-				void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message)
+				void dotNetImageReceiverRef.invokeMethodAsync('HandleImageProcessingError', message).catch(() =&gt; undefined)
 			}
 		}, 0)
 	}

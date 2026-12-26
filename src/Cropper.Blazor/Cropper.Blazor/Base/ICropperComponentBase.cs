@@ -18,10 +18,11 @@ namespace Cropper.Blazor.Base
         /// </summary>
         /// <remarks>
         ///  <para>
-        ///   When the autoCrop option is set to the true, a crop event will be triggered before the ready event.
+        ///   In Cropper.js v2, the <c>ready</c> event fires first when <c>image.$ready()</c> resolves,
+        ///   and the <c>crop</c> event fires after <c>ready</c>.
         ///  </para>
         ///  <para>
-        ///   When the data option is set, another crop event will be triggered before the ready event
+        ///   Any initial <c>data</c> option is applied prior to event registration and does not trigger an extra <c>crop</c> event before <c>ready</c>.
         ///  </para>
         /// </remarks>
         /// <param name="jSEventData">The <see cref="JSEventData{CropEvent}"/>.</param>

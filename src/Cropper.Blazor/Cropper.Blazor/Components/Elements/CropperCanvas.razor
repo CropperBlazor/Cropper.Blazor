@@ -1,4 +1,5 @@
 @namespace Cropper.Blazor.Components
+@using Cropper.Blazor.Constants
 @inherits CropperElementBase
 
 <cropper-canvas @ref="ElementReference"
@@ -9,7 +10,7 @@
                 theme-color="@ThemeColor"
                 background="@FormatBooleanAttribute(Background)"
                 disabled="@FormatBooleanAttribute(Disabled)"
-                scale-step="@FormatDecimalAttribute(ScaleStep)"
+                scale-step="@FormatResettableDecimalAttribute(ScaleStep, ref HasRenderedScaleStep, CropperInteropDefaults.DefaultWheelZoomRatio)"
                 @attributes="Attributes">
     @ChildContent
 </cropper-canvas>

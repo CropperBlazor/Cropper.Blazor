@@ -37,7 +37,7 @@
                     <MudDivider />
                     <MudMenuItem Icon="@Icons.Material.Filled.Crop" OnClick="ExportActiveSelectionShapeAwareInBackgroundAsync">Export Active Selection (BG)</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.Crop" OnClick="GetSelectionCanvasDataUrlAsync">Export Selection Canvas (BG)</MudMenuItem>
-                    <MudMenuItem Icon="@Icons.Material.Filled.Image" OnClick="@(() => GetCroppedCanvasDataURL(CreateCroppedCanvasOptions(16096, 16096)))">Export Cropped Canvas (URL Stream)</MudMenuItem>
+                    <MudMenuItem Icon="@Icons.Material.Filled.Image" OnClick="@(() => GetCroppedCanvasDataURL(CreateCroppedCanvasOptions(16096, 16096)))">Export Cropped Canvas (Chunked Data URL)</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.Memory" OnClick="@(() => GetCroppedCanvasInBackgroundAsync(CreateCroppedCanvasOptions(4096, 4096)))">Export Canvas Element (BG)</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.Stream" OnClick="@(() => GetImageChunkStreamAsync(CreateCroppedCanvasOptions(4096, 4096)))">Export Chunked Stream (BG)</MudMenuItem>
                     <MudMenuItem Icon="@Icons.Material.Filled.PhotoSizeSelectLarge" OnClick="@(() => GetCroppedCanvasDataURL(CreatePresetCroppedCanvasOptions(320, 180)))">Export Preset 320&times;180</MudMenuItem>
@@ -378,7 +378,7 @@
                             </MudButton>
                             <MudButton Color="Color.Info" Variant="Variant.Filled" Size="Size.Small" StartIcon="@Icons.Material.Filled.Crop"
                                        OnClick="GetSelectionCanvasDataUrlAsync" data-testid="export-selection-canvas">
-                                Selection to Canvas
+                                Export Selection (Object URL)
                             </MudButton>
                             <MudButton Color="Color.Secondary" Variant="Variant.Filled" Size="Size.Small"
                                        OnClick="GetCroppedCanvasDataByPolygonFilterInBackground">
@@ -465,8 +465,16 @@
                                                    ExportSelectionInBackground="ExportSelectionByIndexInBackgroundAsync"
                                                    SetSelectionMinimumWidth="SetSelectionMinimumWidthAsync"
                                                    SetSelectionMaximumWidth="SetSelectionMaximumWidthAsync"
+                                                   SetSelectionMinimumHeight="SetSelectionMinimumHeightAsync"
+                                                   SetSelectionMaximumHeight="SetSelectionMaximumHeightAsync"
                                                    SetSelectionMinimumAspectRatio="SetSelectionMinimumAspectRatioAsync"
                                                    SetSelectionMaximumAspectRatio="SetSelectionMaximumAspectRatioAsync"
+                                                   SetSelectionAspectRatio="SetSelectionAspectRatioOverrideAsync"
+                                                   ZoomSelection="ZoomSelectionCardAsync"
+                                                   SetSelectionZoomable="SetSelectionZoomableOverrideAsync"
+                                                   ResetSelectionOverrides="ResetSelectionOverridesAsync"
+                                                   ResetAllSelectionOverrides="ResetAllSelectionOverridesAsync"
+                                                   HasAnySelectionOverrides="HasAnySelectionOverrides"
                                                    GetSelectionLimits="GetSelectionLimits" />
                     }
                 </div>
@@ -481,7 +489,7 @@
                     </div>
 
                     <CascadingValue Value="@ResetCropperSelection" IsFixed="true" Name="ResetCropperAction">
-                        <CascadingValue Value="@Options.AspectRatio" Name="AspectRatio">
+                        <CascadingValue Value="@CurrentAspectRatio" Name="AspectRatio">
                             <CascadingValue Value="@IsFreeAspectRatioEnabled" Name="IsFreeAspectRatioEnabled">
                                 <CascadingValue Value="@CropperComponent" Name="CropperComponent">
                                     <GetSetCropperData EnableFreeAspectRatio="@(() => SetAspectRatio(0m))"

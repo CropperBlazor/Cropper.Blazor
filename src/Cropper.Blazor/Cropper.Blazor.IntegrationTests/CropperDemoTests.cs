@@ -5,12 +5,10 @@ namespace Cropper.Blazor.IntegrationTests;
 
 public sealed class CropperDemoTests : IClassFixture<SeleniumTestFixture>
 {
-    private readonly SeleniumTestFixture _fixture;
     private readonly DemoPage _page;
 
     public CropperDemoTests(SeleniumTestFixture fixture)
     {
-        _fixture = fixture;
         _page = new DemoPage(fixture);
     }
 

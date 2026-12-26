@@ -87,7 +87,7 @@ Confirm zero regressions:
 - **Zero `[Obsolete]` endpoints** left in `Cropper.Blazor/`.
 - **Zero legacy v1 `.cropper-crop-box .cropper-face` styles** or `cropper.min.css` references in `Client/`.
 - **Single local project library**: `Client/Cropper.Blazor.Client.csproj` references only `../Cropper.Blazor/Cropper.Blazor.csproj`.
-- **XML Docs**: Zero `CS1591`, `CS1572`, `CS1573` errors on `Cropper.Blazor.csproj`.
+- **XML Documentation & Signature Parity**: Zero missing or mixed/stale XML docs on `Cropper.Blazor.csproj` (`CS1591`, `CS1571`–`CS1574`, `CS1580`–`CS1590` enforced as errors across `net6.0`–`net11.0`); confirm `<summary>`, `<typeparam>`, `<param>`, `<paramref>`, `<returns>`/`<value>`, `<remarks>`, and `<exception cref="...">` match current signatures/defaults/validations/exceptions (no stale v1 or copy-pasted overload text), interface (`ICropperJsInterop*`, `IUrlImageInterop`, `IBaseJsInterop`, `ICropperComponentBase`) and implementation signatures/nullability match 100% (no redundant `[NotNull]` on value types like `Guid`), and 1-to-1 interface implementations use `/// <inheritdoc />`.
 
 ---
 

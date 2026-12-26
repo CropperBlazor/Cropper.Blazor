@@ -1,5 +1,7 @@
 @using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropEndEvent
 @using Cropper.Blazor.Events.CropMoveEvent
+@using Cropper.Blazor.Events.CropStartEvent
 @using Cropper.Blazor.Models
 
 <MudGrid>
@@ -7,7 +9,8 @@
         <MudPaper Class="pa-2">
             <div class="min-max-aspect-ratio-container">
                 <CropperComponent Class="big-img" @ref="CropperComponentRef" Src="images/Odesa.jpg"
-                                  Options="_cropperOptions" OnCropMoveEvent="OnCropMoveEvent" />
+                                  Options="_cropperOptions" OnCropStartEvent="OnCropStartEvent"
+                                  OnCropEndEvent="OnCropEndEvent" OnCropMoveEvent="OnCropMoveEvent" />
             </div>
         </MudPaper>
     </MudItem>
@@ -32,6 +35,8 @@
 
 @code {
     private CropperComponent? CropperComponentRef = null!;
+    private bool IsAdjustingCropBox;
+    private bool IsUserInteracting;
 
     // Minimum and maximum aspect ratio settings
     private static decimal? MinAspectRatio = 1;
@@ -45,47 +50,110 @@
         AspectRatio = 0,
     };
 
+    public void OnCropStartEvent(JSEventData<CropStartEvent> cropStartJSEvent)
+    {
+        IsUserInteracting = true;
+    }
+
+    public void OnCropEndEvent(JSEventData<CropEndEvent> cropEndJSEvent)
+    {
+        IsUserInteracting = false;
+
+        if (!IsAdjustingCropBox)
+        {
+            _ = InvokeAsync(HandleCropMoveAsync);
+        }
+    }
+
     public void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveJSEvent)
     {
+        if (IsUserInteracting || IsAdjustingCropBox)
+        {
+            return;
+        }
+
         _ = InvokeAsync(HandleCropMoveAsync);
     }
 
     private async Task HandleCropMoveAsync()
     {
-        if (CropperComponentRef is null)
+        if (IsAdjustingCropBox || CropperComponentRef is null)
         {
             return;
         }
 
+        IsAdjustingCropBox = true;
         try
         {
             CropBoxData cropBoxData = await CropperComponentRef.GetCropBoxDataAsync();
 
-            if (cropBoxData.Height != 0)
+            if (cropBoxData.Width > 0m && cropBoxData.Height > 0m)
             {
-                CurrentAspectRatio = cropBoxData.Width / cropBoxData.Height;
-
-                if (MinAspectRatio is not null || MaxAspectRatio is not null)
+                ContainerData containerData = await CropperComponentRef.GetContainerDataAsync();
+                decimal? minRatio = MinAspectRatio is > 0m ? MinAspectRatio : null;
+                decimal? maxRatio = MaxAspectRatio is > 0m ? MaxAspectRatio : null;
+                if (minRatio.HasValue && maxRatio.HasValue && minRatio.Value > maxRatio.Value)
                 {
-                    if (CurrentAspectRatio < MinAspectRatio)
+                    (minRatio, maxRatio) = (maxRatio, minRatio);
+                }
+
+                decimal currentRatio = cropBoxData.Width / cropBoxData.Height;
+                decimal targetRatio = currentRatio;
+                if (minRatio.HasValue && targetRatio < minRatio.Value)
+                {
+                    targetRatio = minRatio.Value;
+                }
+                else if (maxRatio.HasValue && targetRatio > maxRatio.Value)
+                {
+                    targetRatio = maxRatio.Value;
+                }
+
+                decimal resolvedWidth = cropBoxData.Width;
+                decimal resolvedHeight = cropBoxData.Height;
+                if (targetRatio != currentRatio)
+                {
+                    resolvedWidth = resolvedHeight * targetRatio;
+                    if (containerData.Width > 0m && resolvedWidth > containerData.Width)
                     {
-                        await CropperComponentRef.SetCropBoxDataAsync(new SetCropBoxDataOptions
-                        {
-                            Width = cropBoxData.Height * MinAspectRatio
-                        });
+                        resolvedWidth = containerData.Width;
+                        resolvedHeight = resolvedWidth / targetRatio;
                     }
-                    else if (CurrentAspectRatio > MaxAspectRatio)
+
+                    if (containerData.Height > 0m && resolvedHeight > containerData.Height)
                     {
-                        await CropperComponentRef.SetCropBoxDataAsync(new SetCropBoxDataOptions
-                        {
-                            Width = cropBoxData.Height * MaxAspectRatio
-                        });
+                        resolvedHeight = containerData.Height;
+                        resolvedWidth = resolvedHeight * targetRatio;
                     }
+                }
+
+                if (Math.Abs(resolvedWidth - cropBoxData.Width) > 1.5m
+                    || Math.Abs(resolvedHeight - cropBoxData.Height) > 1.5m)
+                {
+                    decimal left = containerData.Width > 0m
+                        ? Math.Clamp(cropBoxData.Left, 0m, Math.Max(0m, containerData.Width - resolvedWidth))
+                        : Math.Max(0m, cropBoxData.Left);
+                    decimal top = containerData.Height > 0m
+                        ? Math.Clamp(cropBoxData.Top, 0m, Math.Max(0m, containerData.Height - resolvedHeight))
+                        : Math.Max(0m, cropBoxData.Top);
+
+                    await CropperComponentRef.SetCropBoxDataAsync(new SetCropBoxDataOptions
+                    {
+                        Left = left,
+                        Top = top,
+                        Width = resolvedWidth,
+                        Height = resolvedHeight
+                    });
+
+                    CurrentAspectRatio = resolvedHeight > 0m ? resolvedWidth / resolvedHeight : 0m;
+                }
+                else
+                {
+                    CurrentAspectRatio = cropBoxData.Width / cropBoxData.Height;
                 }
             }
             else
             {
-                CurrentAspectRatio = 0;
+                CurrentAspectRatio = 0m;
             }
 
             StateHasChanged();
@@ -101,6 +169,10 @@
         }
         catch (ObjectDisposedException)
         {
+        }
+        finally
+        {
+            IsAdjustingCropBox = false;
         }
     }
 }

@@ -1,7 +1,7 @@
 ﻿namespace Cropper.Blazor.Models
 {
     /// <summary>
-    /// Contains cropper canvas options.
+    /// Contains cropper canvas data.
     /// </summary>
     public class CanvasData
     {

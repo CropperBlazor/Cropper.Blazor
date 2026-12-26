@@ -91,10 +91,34 @@ public partial class CropperDemoAdvancedSelections
     public EventCallback<(int SelectionIndex, decimal? Value)> SetSelectionMaximumWidth { get; set; }
 
     [Parameter]
+    public EventCallback<(int SelectionIndex, decimal? Value)> SetSelectionMinimumHeight { get; set; }
+
+    [Parameter]
+    public EventCallback<(int SelectionIndex, decimal? Value)> SetSelectionMaximumHeight { get; set; }
+
+    [Parameter]
     public EventCallback<(int SelectionIndex, decimal? Value)> SetSelectionMinimumAspectRatio { get; set; }
 
     [Parameter]
     public EventCallback<(int SelectionIndex, decimal? Value)> SetSelectionMaximumAspectRatio { get; set; }
+
+    [Parameter]
+    public EventCallback<(int SelectionIndex, decimal? AspectRatio)> SetSelectionAspectRatio { get; set; }
+
+    [Parameter]
+    public EventCallback<(int SelectionIndex, decimal Scale)> ZoomSelection { get; set; }
+
+    [Parameter]
+    public EventCallback<(int SelectionIndex, bool Zoomable)> SetSelectionZoomable { get; set; }
+
+    [Parameter]
+    public EventCallback<int> ResetSelectionOverrides { get; set; }
+
+    [Parameter]
+    public EventCallback ResetAllSelectionOverrides { get; set; }
+
+    [Parameter]
+    public bool HasAnySelectionOverrides { get; set; }
 
     [Parameter]
     public Func<int, CropperDemoSelectionLimitSettings> GetSelectionLimits { get; set; } = _ => new CropperDemoSelectionLimitSettings();

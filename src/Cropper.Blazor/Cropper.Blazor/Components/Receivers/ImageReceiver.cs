@@ -88,6 +88,15 @@ namespace Cropper.Blazor.Components
                     nameof(quality));
             }
 
+            ValidateMaximumReceiveChunkSize(maximumReceiveChunkSize);
+        }
+
+        /// <summary>
+        /// Validates an optional maximum receive chunk size parameter.
+        /// </summary>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
+        internal static void ValidateMaximumReceiveChunkSize(int? maximumReceiveChunkSize)
+        {
             if (maximumReceiveChunkSize is <= 0)
             {
                 throw new ArgumentOutOfRangeException(

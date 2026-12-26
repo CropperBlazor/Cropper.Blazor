@@ -329,6 +329,7 @@ describe("cropperJsInterop coverage", () => {
         {
           index: 0,
           active: undefined,
+          zoomable: false,
           x: 2,
           y: 3,
           width: 11,
@@ -337,6 +338,24 @@ describe("cropperJsInterop coverage", () => {
           shape: "circle",
         },
       ]);
+
+      expect(cropper.zoomSelectionByIndex("id", 0, 0.25, 10, 20)).toBe(instance.selection);
+      expect(instance.selection.$zoom).toHaveBeenLastCalledWith(0.25, 10, 20);
+      expect(cropper.zoomSelectionByIndex("id", 0, 0.1, null, null)).toBe(instance.selection);
+      expect(instance.selection.$zoom).toHaveBeenLastCalledWith(0.1, undefined, undefined);
+      expect(cropper.zoomSelectionByIndex("id", 2, 0.1)).toBeUndefined();
+
+      cropper.setSelectionAspectRatioByIndex("id", 0, 16 / 9);
+      expect(instance.selection.aspectRatio).toBeCloseTo(16 / 9);
+      cropper.setSelectionAspectRatioByIndex("id", 0, 0);
+      expect(Number.isNaN(instance.selection.aspectRatio)).toBe(true);
+      cropper.setSelectionAspectRatioByIndex("id", 2, 1);
+
+      cropper.setSelectionZoomableByIndex("id", 0, true);
+      expect(cropper.getSelectionsData("id")[0]?.zoomable).toBe(true);
+      cropper.setSelectionZoomableByIndex("id", 0, false);
+      expect(cropper.getSelectionsData("id")[0]?.zoomable).toBe(false);
+      cropper.setSelectionZoomableByIndex("id", 2, true);
 
       cropper.setSelectionShape("id", "default");
       expect(instance.selection.hasAttribute("data-cropper-face")).toBe(false);
@@ -1524,5 +1543,69 @@ describe("cropperJsInterop coverage", () => {
       standaloneImage.$ready = vi.fn().mockResolvedValue(standaloneImage);
       await cropper.imageElementReady(standaloneImage);
       expect(standaloneImage.$ready).toHaveBeenCalledTimes(1);
+    });
+
+    it("updates all selections in setAspectRatio and applies fit-aware zoom limits in CropperFacade", async () => {
+      const cropper = await createDecorator();
+      cropper.initCropper("multi-ar", createAttachedImageElement(), {
+        selectionsOptions: [
+          { x: 10, y: 10, width: 100, height: 100, active: true, multiple: true },
+          { x: 120, y: 10, width: 80, height: 80, active: false, multiple: true },
+        ],
+      } as any);
+
+      const instance = latestInstance();
+      const selections = instance.getCropperSelections!();
+      patchSelection(selections[1]!);
+      selections[1]!.x = 120;
+      selections[1]!.y = 10;
+      selections[1]!.width = 80;
+      selections[1]!.height = 80;
+      selections[1]!.initialAspectRatio = 1;
+
+      const hiddenSelection = patchSelection(document.createElement("cropper-selection"));
+      hiddenSelection.hidden = true;
+      hiddenSelection.width = 0;
+      hiddenSelection.height = 0;
+      hiddenSelection.initialAspectRatio = 1;
+      instance.canvas.appendChild(hiddenSelection);
+
+      // Positive ratio updates every selection and calls $change only on visible non-zero selections
+      selections[0]!.$change.mockClear();
+      selections[1]!.$change.mockClear();
+      hiddenSelection.$change.mockClear();
+      cropper.setAspectRatio("multi-ar", 16 / 9);
+      expect(selections[0]!.aspectRatio).toBeCloseTo(16 / 9);
+      expect(selections[1]!.aspectRatio).toBeCloseTo(16 / 9);
+      expect(hiddenSelection.aspectRatio).toBeCloseTo(16 / 9);
+      expect(selections[0]!.$change).toHaveBeenCalledTimes(1);
+      expect(selections[1]!.$change).toHaveBeenCalledTimes(1);
+      expect(hiddenSelection.$change).not.toHaveBeenCalled();
+
+      // Clearing ratio (0 -> NaN) clears aspectRatio and initialAspectRatio across all selections
+      cropper.setAspectRatio("multi-ar", 0);
+      expect(Number.isNaN(selections[0]!.aspectRatio)).toBe(true);
+      expect(Number.isNaN(selections[1]!.aspectRatio)).toBe(true);
+      expect(Number.isNaN(selections[1]!.initialAspectRatio)).toBe(true);
+      expect(Number.isNaN(hiddenSelection.aspectRatio)).toBe(true);
+      expect(Number.isNaN(hiddenSelection.initialAspectRatio)).toBe(true);
+
+      // Fit-aware zoom clamping: minFit="cover" (0.625 on 300x200 canvas / 640x320 image) + maxRatio=0.2
+      instance.image.minFit = "cover";
+      instance.image.maxFit = "";
+      cropper.setZoomLimits("multi-ar", undefined, 0.2);
+      instance.image.$setTransform(1, 0, 0, 1, 0, 0);
+      cropper.zoom("multi-ar", -0.5);
+      expect(instance.image.$getTransform()[0]).toBeCloseTo(0.625, 5);
+
+      // Fit-aware zoom clamping: maxFit="contain" (0.46875) + minRatio=2.0
+      instance.image.minFit = "";
+      instance.image.maxFit = "contain";
+      cropper.setZoomLimits("multi-ar", 2.0, undefined);
+      instance.image.$setTransform(1, 0, 0, 1, 0, 0);
+      cropper.zoomTo("multi-ar", 2.0, 0, 0);
+      expect(instance.image.$getTransform()[0]).toBeCloseTo(0.46875, 5);
+
+      cropper.destroy("multi-ar");
     });
 });

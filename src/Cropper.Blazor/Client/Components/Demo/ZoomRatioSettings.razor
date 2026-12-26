@@ -11,11 +11,11 @@
     </MudCardHeader>
     <MudCardContent Class="mud-height-full pt-3 d-flex flex-column gap-3">
         <div class="zoom-limits-grid">
-            <MudNumericField @bind-Value="MinZoomRatio" Label="Min zoom ratio" data-testid="zoom-min-ratio"
+            <MudNumericField T="decimal?" Value="MinZoomRatio" ValueChanged="SetMinZoomRatioAsync" Label="Min zoom ratio" data-testid="zoom-min-ratio"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Min="0" Max="MaxZoomRatio">
             </MudNumericField>
-            <MudNumericField @bind-Value="MaxZoomRatio" Label="Max zoom ratio" data-testid="zoom-max-ratio"
+            <MudNumericField T="decimal?" Value="MaxZoomRatio" ValueChanged="SetMaxZoomRatioAsync" Label="Max zoom ratio" data-testid="zoom-max-ratio"
                              Variant="Variant.Outlined" Margin="Margin.Dense" ShrinkLabel="true"
                              Min="MinZoomRatio ?? 0">
             </MudNumericField>

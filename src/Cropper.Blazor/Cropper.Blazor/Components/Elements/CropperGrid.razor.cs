@@ -7,6 +7,8 @@ namespace Cropper.Blazor.Components
     /// </summary>
     public partial class CropperGrid : CropperElementBase
     {
+        private bool HasRenderedColumns;
+        private bool HasRenderedRows;
         /// <summary>
         /// Show borders around the grid.
         /// </summary>

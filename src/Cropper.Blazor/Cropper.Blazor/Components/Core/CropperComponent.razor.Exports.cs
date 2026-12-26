@@ -171,8 +171,9 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Get a canvas drawn from the cropped image (lossy compression) in background.
-        /// If it is not cropped, then returns a canvas drawn the whole image.
+        /// Renders the cropped image in the background and streams the encoded image bytes in chunks via <see cref="ImageReceiver"/>
+        /// without blocking the UI thread (lossless <c>image/png</c> by default).
+        /// If it is not cropped, then encodes the whole image.
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The optional <see cref="GetCroppedCanvasOptions"/> used to get a cropped canvas. Defaults to a new <see cref="GetCroppedCanvasOptions"/> when <see langword="null"/>.</param>
         /// <param name="type">A string indicating the image format. The default type is image/png; this image format will be also used if the specified type is not supported.</param>
@@ -182,8 +183,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">
         /// The maximum size of each image chunk to receive, in bytes. For example, 65536 equals 64 KB.
         /// If specified, incoming image data will be split into chunks of this size during transmission.
-        /// If null, the chunk size will be handled automatically based on the stream's native chunking behavior.
-        /// This helps control memory usage and ensures compatibility with interop limits.
+        /// When <see langword="null"/>, defaults to 30 KB on Blazor Server to stay within SignalR message limits, or uses the stream's native chunking behavior on WebAssembly/Hybrid.
         /// </param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <exception cref="ArgumentException">Thrown when the <paramref name="quality"/> is outside the range of 0 and 1.</exception>
@@ -427,11 +427,12 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Get a canvas drawn from the cropped image (lossy compression).
-        /// If it is not cropped, then returns a canvas drawn the whole image.
+        /// Renders the cropped image into an unencoded <see cref="CroppedCanvas"/> (<c>HTMLCanvasElement</c>) reference in the background
+        /// using <see cref="CroppedCanvasReceiver"/>.
+        /// If it is not cropped, then renders the whole image.
         /// </summary>
         /// <param name="getCroppedCanvasOptions">The <see cref="GetCroppedCanvasOptions"/> used to get a cropped canvas.</param>
-        /// <param name="onReceive">A function that takes a <see cref="CroppedCanvas"/> as input and returns a <see cref="Task"/>. Used for handling the cropped image result asynchronously.</param>
+        /// <param name="onReceive">A callback invoked asynchronously with the received <see cref="CroppedCanvas"/> and <see cref="CancellationToken"/> when the canvas reference is ready.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="onError">Optional callback invoked asynchronously when JavaScript reports a canvas processing error.</param>
         /// <returns>A <see cref="ValueTask{CroppedCanvasReceiver}"/> representing the asynchronous operation to retrieve cropped canvas receiver reference.</returns>
@@ -464,6 +465,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetCroppedCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
@@ -494,6 +496,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetSelectionCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
@@ -525,6 +528,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative or <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetSelectionCanvasObjectUrlByIndexAsync(
             int selectionIndex,
@@ -557,6 +561,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
         /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
@@ -593,6 +598,7 @@ namespace Cropper.Blazor.Components
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="croppedCanvas"/> is null.</exception>
         /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
         public async ValueTask<string> GetCanvasObjectUrlAsync(
             CroppedCanvas croppedCanvas,
@@ -623,6 +629,7 @@ namespace Cropper.Blazor.Components
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering image chunks to <see cref="ImageReceiver"/>.</param>
         /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{TResult}"/> containing the encoded cropped image bytes.</returns>
         public async ValueTask<byte[]> GetCroppedCanvasBytesAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,

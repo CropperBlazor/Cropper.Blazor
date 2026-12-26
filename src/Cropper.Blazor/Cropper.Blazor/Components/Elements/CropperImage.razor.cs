@@ -17,6 +17,7 @@ namespace Cropper.Blazor.Components
     /// </summary>
     public partial class CropperImage : CropperElementBase
     {
+        private bool HasRenderedInitialFit;
         /// <summary>
         /// Set the image source URL.
         /// </summary>

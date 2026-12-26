@@ -20,6 +20,12 @@ namespace Cropper.Blazor.Models
         public bool Active { get; set; }
 
         /// <summary>
+        /// Gets or sets whether the selection can be zoomed independently via wheel or touch gestures.
+        /// </summary>
+        [JsonPropertyName("zoomable")]
+        public bool Zoomable { get; set; }
+
+        /// <summary>
         /// Gets or sets the x-axis coordinate.
         /// </summary>
         [JsonPropertyName("x")]

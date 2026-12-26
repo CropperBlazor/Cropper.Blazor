@@ -1,4 +1,5 @@
 @namespace Cropper.Blazor.Components
+@using Cropper.Blazor.Constants
 @inherits CropperElementBase
 
 <cropper-grid @ref="ElementReference"
@@ -8,9 +9,9 @@
               slottable="@FormatBooleanAttribute(Slottable)"
               theme-color="@ThemeColor"
               bordered="@FormatBooleanAttribute(Bordered)"
-              columns="@FormatDecimalAttribute(Columns)"
+              columns="@FormatResettableDecimalAttribute(Columns, ref HasRenderedColumns, CropperInteropDefaults.DefaultGridColumns)"
               covered="@FormatBooleanAttribute(Covered)"
-              rows="@FormatDecimalAttribute(Rows)"
+              rows="@FormatResettableDecimalAttribute(Rows, ref HasRenderedRows, CropperInteropDefaults.DefaultGridRows)"
               @attributes="Attributes">
     @ChildContent
 </cropper-grid>

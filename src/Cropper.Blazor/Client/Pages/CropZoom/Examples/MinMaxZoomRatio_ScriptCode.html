@@ -1,12 +1,7 @@
 ﻿<div class="mud-codeblock">
 	<div class="csharp">
 		<pre>
-<span class="comment">// Configure per-instance min/max zoom ratio limits directly via Cropper.Blazor v2 JS interop</span>
-<span class="keyword">await</span> JSRuntime.<span class="function">InvokeVoidAsync</span>(
-	<span class="string">"cropper.setZoomLimits"</span>,
-	cropperComponent.CropperComponentId,
-	minZoomRatio,
-	maxZoomRatio);
+<span class="keyword">await</span> cropperComponent.<span class="function">SetZoomLimitsAsync</span>(minZoomRatio, maxZoomRatio);
 </pre>
 	</div>
 </div>

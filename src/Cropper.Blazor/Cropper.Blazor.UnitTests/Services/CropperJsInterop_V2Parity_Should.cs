@@ -267,6 +267,70 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_ZoomSelectionByIndexAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ZoomSelectionByIndex,
+                () => _cropperJsInterop.ZoomSelectionByIndexAsync(cropperComponentId, 1, 0.25m, 50m, 60m).AsTask(),
+                cropperComponentId,
+                1,
+                0.25m,
+                50m,
+                60m);
+        }
+
+        [Fact]
+        public async Task Verify_ZoomSelectionByIndexAsync_WithDefaultCoordinates()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.ZoomSelectionByIndex,
+                () => _cropperJsInterop.ZoomSelectionByIndexAsync(cropperComponentId, 1, 0.1m).AsTask(),
+                cropperComponentId,
+                1,
+                0.1m,
+                null,
+                null);
+        }
+
+        [Fact]
+        public async Task Verify_SetSelectionAspectRatioByIndexAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionAspectRatioByIndex,
+                () => _cropperJsInterop.SetSelectionAspectRatioByIndexAsync(cropperComponentId, 2, 1.5m).AsTask(),
+                cropperComponentId,
+                2,
+                1.5m);
+        }
+
+        [Fact]
+        public async Task Verify_SetSelectionZoomableByIndexAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionZoomableByIndex,
+                () => _cropperJsInterop.SetSelectionZoomableByIndexAsync(cropperComponentId, 1, true).AsTask(),
+                cropperComponentId,
+                1,
+                true);
+        }
+
+        [Fact]
         public async Task Verify_SetSelectionShapeAsync()
         {
             Guid cropperComponentId = Guid.NewGuid();
@@ -332,7 +396,7 @@ namespace Cropper.Blazor.UnitTests.Services
             Guid cropperComponentId = Guid.NewGuid();
             IReadOnlyList<CropperSelectionData> expected = new[]
             {
-                new CropperSelectionData { X = 10m, Y = 20m, Width = 100m, Height = 80m, Active = true }
+                new CropperSelectionData { X = 10m, Y = 20m, Width = 100m, Height = 80m, Active = true, Zoomable = true }
             };
 
             IReadOnlyList<CropperSelectionData> actual = await SetupResultAndVerifyAsync(

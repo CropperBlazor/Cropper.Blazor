@@ -490,7 +490,7 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
                 if (route == "/api/IUrlImageInterop")
                 {
                     string apiText = _fixture.ExecuteScript<string>(
-                        "return document.querySelector('.docs-content-api')?.innerText || '';") ?? string.Empty;
+                        "return Array.from(document.querySelectorAll('.docs-content-api')).map(el => el.innerText).join('\\n');") ?? string.Empty;
                     Assert.Contains("<input type=\"file\">", apiText, StringComparison.Ordinal);
                 }
             }

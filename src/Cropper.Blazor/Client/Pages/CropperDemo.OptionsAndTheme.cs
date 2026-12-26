@@ -183,13 +183,6 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeCropper();
         }
 
-        private void SetCrosshairThemeAlpha(decimal value)
-        {
-            CrosshairThemeAlpha = Math.Clamp(value, 0, 1);
-            Options.CrosshairThemeColor = ToRgba(CrosshairThemeColor, CrosshairThemeAlpha);
-            ScheduleReinitializeCropper();
-        }
-
         private void SetCrosshairVisible(bool value)
         {
             Options.Center = value;
@@ -267,12 +260,22 @@ namespace Cropper.Blazor.Client.Pages
         private void SetImageMinFit(CropperImageFit? value)
         {
             Options.ImageMinFit = value;
+            if (value == CropperImageFit.Cover && Options.ImageMaxFit is CropperImageFit.Contain or CropperImageFit.ScaleDown)
+            {
+                Options.ImageMaxFit = null;
+            }
+
             ReinitializeCropper();
         }
 
         private void SetImageMaxFit(CropperImageFit? value)
         {
             Options.ImageMaxFit = value;
+            if (value is CropperImageFit.Contain or CropperImageFit.ScaleDown && Options.ImageMinFit == CropperImageFit.Cover)
+            {
+                Options.ImageMinFit = null;
+            }
+
             ReinitializeCropper();
         }
 
@@ -342,20 +345,6 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeCropper();
         }
 
-        private void SetHandleThemeColor(string value)
-        {
-            HandleThemeColor = NormalizeHexColor(value, HandleThemeColor);
-            Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
-            ReinitializeCropper();
-        }
-
-        private void SetHandleThemeAlpha(decimal value)
-        {
-            HandleThemeAlpha = Math.Clamp(value, 0, 1);
-            Options.HandleThemeColor = ToRgba(HandleThemeColor, HandleThemeAlpha);
-            ReinitializeCropper();
-        }
-
         private void SetMoveHandleHidden(bool value)
         {
             Options.MoveHandleHidden = value;
@@ -368,20 +357,6 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeCropper();
         }
 
-        private void SetMoveHandleThemeColor(string value)
-        {
-            MoveHandleThemeColor = NormalizeHexColor(value, MoveHandleThemeColor);
-            Options.MoveHandleThemeColor = ToRgba(MoveHandleThemeColor, MoveHandleThemeAlpha);
-            ReinitializeCropper();
-        }
-
-        private void SetMoveHandleThemeAlpha(decimal value)
-        {
-            MoveHandleThemeAlpha = Math.Clamp(value, 0, 1);
-            Options.MoveHandleThemeColor = ToRgba(MoveHandleThemeColor, MoveHandleThemeAlpha);
-            ReinitializeCropper();
-        }
-
         private void SetResizeHandleHidden(bool value)
         {
             Options.ResizeHandleHidden = value;
@@ -391,13 +366,6 @@ namespace Cropper.Blazor.Client.Pages
         private void SetResizeHandleThemeColor(string value)
         {
             ResizeHandleThemeColor = NormalizeHexColor(value, ResizeHandleThemeColor);
-            Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
-            ReinitializeCropper();
-        }
-
-        private void SetResizeHandleThemeAlpha(decimal value)
-        {
-            ResizeHandleThemeAlpha = Math.Clamp(value, 0, 1);
             Options.ResizeHandleThemeColor = ToRgba(ResizeHandleThemeColor, ResizeHandleThemeAlpha);
             ReinitializeCropper();
         }

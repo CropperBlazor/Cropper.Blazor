@@ -1,5 +1,7 @@
 @using Cropper.Blazor.Events;
+@using Cropper.Blazor.Events.CropEndEvent;
 @using Cropper.Blazor.Events.CropEvent;
+@using Cropper.Blazor.Events.CropStartEvent;
 @using Cropper.Blazor.Models;
 
 <MudGrid>
@@ -10,6 +12,8 @@
                                   @ref="CropperComponentRef"
                                   Src="images/dolphin.jpg"
                                   Options="_cropperOptions"
+                                  OnCropStartEvent="OnCropStartEvent"
+                                  OnCropEndEvent="OnCropEndEvent"
                                   OnCropEvent="OnCropEvent" />
             </div>
         </MudPaper>
@@ -35,6 +39,8 @@
 @code {
     private CropperComponent? CropperComponentRef = null!;
     private CropperData CurrentCropperData = null!;
+    private bool IsAdjustingDimensions;
+    private bool IsUserInteracting;
 
     // Minimum and maximum cropped dimensions settings
     private const decimal MinCroppedWidth = 320;
@@ -51,6 +57,30 @@
         },
     };
 
+    private void OnCropStartEvent(JSEventData<CropStartEvent> cropStartJSEvent)
+    {
+        IsUserInteracting = true;
+    }
+
+    private void OnCropEndEvent(JSEventData<CropEndEvent> cropEndJSEvent)
+    {
+        IsUserInteracting = false;
+
+        if (CurrentCropperData is null || IsAdjustingDimensions || CropperComponentRef is null)
+        {
+            return;
+        }
+
+        decimal width = Math.Round(CurrentCropperData.Width ?? 0m);
+        decimal height = Math.Round(CurrentCropperData.Height ?? 0m);
+
+        if (width > 0m && height > 0m
+            && (width < MinCroppedWidth || width > MaxCroppedWidth || height < MinCroppedHeight || height > MaxCroppedHeight))
+        {
+            _ = InvokeAsync(() => ClampDimensionsAsync(CurrentCropperData, width, height));
+        }
+    }
+
     private void OnCropEvent(JSEventData<CropEvent> cropJSEvent)
     {
         if (cropJSEvent?.Detail is null)
@@ -59,13 +89,50 @@
         }
 
         CropperData cropperData = cropJSEvent.Detail;
-        decimal width = Math.Round(cropperData.Width ?? 0);
-        decimal height = Math.Round(cropperData.Height ?? 0);
-        decimal nextWidth = Math.Max(MinCroppedWidth, Math.Min(MaxCroppedWidth, width));
-        decimal nextHeight = Math.Max(MinCroppedHeight, Math.Min(MaxCroppedHeight, height));
+        CurrentCropperData = cropperData;
 
-        if (Math.Abs(nextWidth - width) > 0.5m || Math.Abs(nextHeight - height) > 0.5m)
+        if (IsUserInteracting || IsAdjustingDimensions || CropperComponentRef is null)
         {
+            StateHasChanged();
+            return;
+        }
+
+        decimal width = Math.Round(cropperData.Width ?? 0m);
+        decimal height = Math.Round(cropperData.Height ?? 0m);
+
+        if (width > 0m && height > 0m
+            && (width < MinCroppedWidth || width > MaxCroppedWidth || height < MinCroppedHeight || height > MaxCroppedHeight))
+        {
+            _ = InvokeAsync(() => ClampDimensionsAsync(cropperData, width, height));
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task ClampDimensionsAsync(CropperData cropperData, decimal width, decimal height)
+    {
+        if (IsAdjustingDimensions || CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsAdjustingDimensions = true;
+        try
+        {
+            CanvasData canvasData = await CropperComponentRef.GetCanvasDataAsync();
+            decimal maxWidth = canvasData.Width > 0m ? Math.Min(MaxCroppedWidth, canvasData.Width) : MaxCroppedWidth;
+            decimal minWidth = Math.Min(MinCroppedWidth, maxWidth);
+            decimal maxHeight = canvasData.Height > 0m ? Math.Min(MaxCroppedHeight, canvasData.Height) : MaxCroppedHeight;
+            decimal minHeight = Math.Min(MinCroppedHeight, maxHeight);
+
+            decimal nextWidth = Math.Clamp(width, minWidth, maxWidth);
+            decimal nextHeight = Math.Clamp(height, minHeight, maxHeight);
+
+            if (Math.Abs(nextWidth - width) <= 1.5m && Math.Abs(nextHeight - height) <= 1.5m)
+            {
+                return;
+            }
+
             CurrentCropperData = new CropperData
             {
                 X = cropperData.X,
@@ -77,23 +144,32 @@
                 ScaleY = cropperData.ScaleY
             };
 
-            if (CropperComponentRef is not null)
+            await CropperComponentRef.SetDataAsync(new SetDataOptions
             {
-                _ = InvokeAsync(() => CropperComponentRef.SetDataAsync(new SetDataOptions
-                {
-                    X = cropperData.X,
-                    Y = cropperData.Y,
-                    Width = nextWidth,
-                    Height = nextHeight
-                }).AsTask());
-            }
-        }
-        else
-        {
-            CurrentCropperData = cropperData;
-        }
+                X = cropperData.X,
+                Y = cropperData.Y,
+                Width = nextWidth,
+                Height = nextHeight
+            });
 
-        StateHasChanged();
+            StateHasChanged();
+        }
+        catch (JSException)
+        {
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        finally
+        {
+            IsAdjustingDimensions = false;
+        }
     }
 }
 

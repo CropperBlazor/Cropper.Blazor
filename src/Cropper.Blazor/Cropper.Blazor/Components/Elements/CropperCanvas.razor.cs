@@ -18,6 +18,7 @@ namespace Cropper.Blazor.Components
     public partial class CropperCanvas : CropperElementBase
     {
         private bool IsObservingResize;
+        private bool HasRenderedScaleStep;
 
         /// <summary>
         /// Show the checkered canvas background.
@@ -111,6 +112,10 @@ namespace Cropper.Blazor.Components
         /// <param name="quality">Quality factor between 0 and 1 for lossy image formats.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="ICropperJsInterop"/> is not registered in dependency injection.</exception>
+        /// <exception cref="Exceptions.ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
         /// <returns>A <see cref="ValueTask{TResult}"/> containing the browser Object URL.</returns>
         public ValueTask<string> GetCanvasObjectUrlAsync(
             GetCroppedCanvasOptions? getCroppedCanvasOptions = null,

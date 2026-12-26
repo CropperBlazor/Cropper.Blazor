@@ -80,7 +80,7 @@ namespace Cropper.Blazor.Components
 
         /// <summary>
         /// Specifies the target element for cropping, the default value is <see cref="CropperComponentType.Image"/>.
-        /// In addition, for <see cref="CropperComponentType.Canvas"/> type requires manual uploading of images into canvas HTMl element, including error handling.
+        /// In addition, for <see cref="CropperComponentType.Canvas"/> type requires manual uploading of images into canvas HTML element, including error handling.
         /// </summary>
         [Parameter]
         public CropperComponentType CropperComponentType { get; set; } = CropperComponentType.Image;

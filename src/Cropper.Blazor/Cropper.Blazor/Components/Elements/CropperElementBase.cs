@@ -170,6 +170,7 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Gets the required <see cref="ICropperJsInterop"/> service or throws <see cref="InvalidOperationException"/> if unregistered.
         /// </summary>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="ICropperJsInterop"/> is not registered in dependency injection.</exception>
         /// <returns>The registered <see cref="ICropperJsInterop"/> instance.</returns>
         protected ICropperJsInterop GetRequiredJsInterop() =>
             CropperJsInterop ?? throw new InvalidOperationException(CropperErrorMessages.CropperJsInteropNotRegistered);
@@ -192,6 +193,30 @@ namespace Cropper.Blazor.Components
             value?.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>
+        /// Formats a nullable decimal attribute that must revert to <paramref name="defaultValue"/> when cleared after
+        /// having been set, preventing Cropper.js v2's <c>attributeChangedCallback</c> from coercing <c>Number(null)</c> to <c>0</c>.
+        /// </summary>
+        /// <param name="value">The nullable decimal value.</param>
+        /// <param name="hasRenderedValue">Tracks whether a non-null attribute value has been rendered previously.</param>
+        /// <param name="defaultValue">The Cropper.js default value to emit when <paramref name="value"/> is cleared back to <see langword="null"/>.</param>
+        /// <returns>The invariant string representation, or <see langword="null"/> when never set.</returns>
+        protected static string? FormatResettableDecimalAttribute(
+            decimal? value,
+            ref bool hasRenderedValue,
+            decimal defaultValue)
+        {
+            if (value.HasValue)
+            {
+                hasRenderedValue = true;
+                return FormatDecimalAttribute(value);
+            }
+
+            return hasRenderedValue
+                ? FormatDecimalAttribute(defaultValue)
+                : null;
+        }
+
+        /// <summary>
         /// Formats a nullable enum attribute using its <see cref="System.Runtime.Serialization.EnumMemberAttribute"/> value.
         /// </summary>
         /// <typeparam name="TEnum">The enum type.</typeparam>
@@ -200,6 +225,33 @@ namespace Cropper.Blazor.Components
         protected static string? FormatEnumAttribute<TEnum>(TEnum? value)
             where TEnum : struct, Enum =>
             value.HasValue ? value.Value.ToEnumString() : null;
+
+        /// <summary>
+        /// Formats a nullable enum attribute that must revert to <paramref name="defaultValue"/> when cleared after
+        /// having been set, preventing Cropper.js v2's <c>attributeChangedCallback</c> from assigning <see langword="null"/>
+        /// instead of the element's default mode.
+        /// </summary>
+        /// <typeparam name="TEnum">The enum type.</typeparam>
+        /// <param name="value">The nullable enum value.</param>
+        /// <param name="hasRenderedValue">Tracks whether a non-null attribute value has been rendered previously.</param>
+        /// <param name="defaultValue">The Cropper.js default enum value to emit when <paramref name="value"/> is cleared back to <see langword="null"/>.</param>
+        /// <returns>The serialized enum string, or <see langword="null"/> when never set.</returns>
+        protected static string? FormatResettableEnumAttribute<TEnum>(
+            TEnum? value,
+            ref bool hasRenderedValue,
+            TEnum defaultValue)
+            where TEnum : struct, Enum
+        {
+            if (value.HasValue)
+            {
+                hasRenderedValue = true;
+                return FormatEnumAttribute(value);
+            }
+
+            return hasRenderedValue
+                ? FormatEnumAttribute<TEnum>(defaultValue)
+                : null;
+        }
 
         /// <inheritdoc />
         public virtual async ValueTask DisposeAsync()
