@@ -15,6 +15,12 @@ on:
       - master
     paths-ignore:
       - '**.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'src/Cropper.Blazor/.agents/**'
+      - 'src/Cropper.Blazor/.specify/**'
+      - 'src/Cropper.Blazor/specs/**'
+      - 'src/Cropper.Blazor/docs/**'
 
 jobs:
   code-quality-check:

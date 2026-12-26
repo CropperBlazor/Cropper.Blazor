@@ -13,6 +13,13 @@ on:
     branches: [dev]
     paths-ignore:
       - "**.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "examples/**"
+      - "src/Cropper.Blazor/.agents/**"
+      - "src/Cropper.Blazor/.specify/**"
+      - "src/Cropper.Blazor/specs/**"
+      - "src/Cropper.Blazor/docs/**"
 
 jobs:
   code-quality-check:

@@ -15,6 +15,16 @@ on:
       - master
     paths-ignore:
       - '**.md'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'src/Cropper.Blazor/.agents/**'
+      - 'src/Cropper.Blazor/.specify/**'
+      - 'src/Cropper.Blazor/specs/**'
+      - 'src/Cropper.Blazor/docs/**'
+      - 'src/Cropper.Blazor/Client/**'
+      - 'src/Cropper.Blazor/Server/**'
+      - 'src/Cropper.Blazor/Cropper.Blazor.Client.Compiler/**'
+      - 'src/Cropper.Blazor/Cropper.Blazor.Sitemap.Generator/**'
   workflow_dispatch:
 
 jobs:
