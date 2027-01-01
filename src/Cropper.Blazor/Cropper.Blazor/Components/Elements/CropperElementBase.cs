@@ -22,6 +22,8 @@ namespace Cropper.Blazor.Components
         private IReadOnlyDictionary<string, object>? PreviousInputAttributes;
         private IReadOnlyDictionary<string, object>? PreviousAdditionalAttributes;
         private DotNetObjectReference<CropperElementBase>? ElementEventReference;
+        private ICropperJsInterop? CachedCropperJsInterop;
+        private bool HasResolvedJsInterop;
         private bool IsRendered;
         private bool EventSubscriptionsDirty = true;
         private int DisposedState;
@@ -32,8 +34,19 @@ namespace Cropper.Blazor.Components
         /// <summary>
         /// Gets the underlying JavaScript interop service when registered in dependency injection.
         /// </summary>
-        protected ICropperJsInterop? CropperJsInterop =>
-            ServiceProvider?.GetService(typeof(ICropperJsInterop)) as ICropperJsInterop;
+        protected ICropperJsInterop? CropperJsInterop
+        {
+            get
+            {
+                if (!HasResolvedJsInterop && ServiceProvider is not null)
+                {
+                    CachedCropperJsInterop = ServiceProvider.GetService(typeof(ICropperJsInterop)) as ICropperJsInterop;
+                    HasResolvedJsInterop = true;
+                }
+
+                return CachedCropperJsInterop;
+            }
+        }
 
         /// <summary>
         /// Gets a reference to the rendered Cropper.js custom HTML element.
@@ -103,6 +116,7 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="styles">CSS text to append to the element shadow root.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="ICropperJsInterop"/> is not registered in dependency injection.</exception>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         public ValueTask AddStylesAsync(string styles, CancellationToken cancellationToken = default)
         {
@@ -113,6 +127,7 @@ namespace Cropper.Blazor.Components
         /// Waits until the next DOM update cycle on this Cropper.js custom element.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="ICropperJsInterop"/> is not registered in dependency injection.</exception>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         public ValueTask NextTickAsync(CancellationToken cancellationToken = default)
         {
@@ -253,6 +268,31 @@ namespace Cropper.Blazor.Components
                 : null;
         }
 
+        /// <summary>
+        /// Formats a nullable string attribute that must revert to <paramref name="defaultValue"/> when cleared after
+        /// having been set, preventing Cropper.js v2's <c>attributeChangedCallback</c> from assigning <see langword="null"/>
+        /// instead of the element's default string token (for example <c>"auto"</c>).
+        /// </summary>
+        /// <param name="value">The nullable string value.</param>
+        /// <param name="hasRenderedValue">Tracks whether a non-null attribute value has been rendered previously.</param>
+        /// <param name="defaultValue">The Cropper.js default value to emit when <paramref name="value"/> is cleared back to <see langword="null"/>.</param>
+        /// <returns>The attribute string value, or <see langword="null"/> when never set.</returns>
+        protected static string? FormatResettableStringAttribute(
+            string? value,
+            ref bool hasRenderedValue,
+            string defaultValue)
+        {
+            if (value is not null)
+            {
+                hasRenderedValue = true;
+                return value;
+            }
+
+            return hasRenderedValue
+                ? defaultValue
+                : null;
+        }
+
         /// <inheritdoc />
         public virtual async ValueTask DisposeAsync()
         {
@@ -280,7 +320,7 @@ namespace Cropper.Blazor.Components
         {
             IReadOnlyList<(string EventType, string MethodName)> desired = GetDesiredEventSubscriptions();
 
-            if (desired.Count == 0 && _subscribedEvents.Count == 0)
+            if (IsEventSubscriptionSetUnchanged(desired))
             {
                 return;
             }
@@ -324,18 +364,19 @@ namespace Cropper.Blazor.Components
                 }
             }
 
-            if (_subscribedEvents.Count > desiredNames.Count)
+            List<string>? toRemove = null;
+
+            foreach (string existingEvent in _subscribedEvents)
             {
-                List<string> toRemove = new();
-
-                foreach (string existingEvent in _subscribedEvents)
+                if (!desiredNames.Contains(existingEvent))
                 {
-                    if (!desiredNames.Contains(existingEvent))
-                    {
-                        toRemove.Add(existingEvent);
-                    }
+                    toRemove ??= new List<string>();
+                    toRemove.Add(existingEvent);
                 }
+            }
 
+            if (toRemove is not null)
+            {
                 for (int i = 0; i < toRemove.Count; i++)
                 {
                     string eventType = toRemove[i];
@@ -344,6 +385,24 @@ namespace Cropper.Blazor.Components
                     _subscribedEvents.Remove(eventType);
                 }
             }
+        }
+
+        private bool IsEventSubscriptionSetUnchanged(IReadOnlyList<(string EventType, string MethodName)> desired)
+        {
+            if (desired.Count != _subscribedEvents.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < desired.Count; i++)
+            {
+                if (!_subscribedEvents.Contains(desired[i].EventType))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private IReadOnlyDictionary<string, object>? BuildAttributes()

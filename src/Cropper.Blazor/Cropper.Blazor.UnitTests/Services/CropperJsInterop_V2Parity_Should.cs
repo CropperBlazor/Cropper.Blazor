@@ -118,6 +118,68 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_GetFullCanvasObjectUrlInBackgroundAsync()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            GetCroppedCanvasOptions options = new() { Width = 320m, Height = 240m };
+            using ImageReceiver receiver = new();
+            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SendFullCanvasObjectUrlInBackground,
+                () => _cropperJsInterop.GetFullCanvasObjectUrlInBackgroundAsync(
+                    cropperComponentId,
+                    options,
+                    receiverRef,
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality).AsTask(),
+                cropperComponentId,
+                options,
+                receiverRef,
+                CropperInteropDefaults.DefaultImageMimeType,
+                CropperInteropDefaults.DefaultImageQuality,
+                null);
+        }
+
+        [Fact]
+        public async Task Verify_Validation_For_Negative_SelectionIndex_And_Invalid_TransformMatrix()
+        {
+            Guid cropperComponentId = Guid.NewGuid();
+            GetCroppedCanvasOptions options = new();
+            using CroppedCanvasReceiver canvasReceiver = new();
+            using DotNetObjectReference<CroppedCanvasReceiver> canvasReceiverRef = DotNetObjectReference.Create(canvasReceiver);
+            using ImageReceiver imageReceiver = new();
+            using DotNetObjectReference<ImageReceiver> imageReceiverRef = DotNetObjectReference.Create(imageReceiver);
+
+            await FluentActions.Awaiting(() => _cropperJsInterop.GetSelectionCanvasByIndexInBackgroundAsync(cropperComponentId, -1, options, canvasReceiverRef).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.GetSelectionCanvasObjectUrlByIndexInBackgroundAsync(cropperComponentId, -1, options, imageReceiverRef, CropperInteropDefaults.DefaultImageMimeType, 1f).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.ZoomSelectionByIndexAsync(cropperComponentId, -1, 0.1m).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.SetSelectionAspectRatioByIndexAsync(cropperComponentId, -1, 1m).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.SetSelectionZoomableByIndexAsync(cropperComponentId, -1, true).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.SetSelectionLimitsByIndexAsync(cropperComponentId, -1, null).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.RemoveSelectionByIndexAsync(cropperComponentId, -1).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.ChangeSelectionByIndexAsync(cropperComponentId, -1, 0m, 0m).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.SetSelectionShapeByIndexAsync(cropperComponentId, -1, "circle").AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, new ElementReference("viewer"), selectionIndex: -1).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, new ElementReference("viewer"), new ViewerElementOptions(), selectionIndex: -1).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+            await FluentActions.Awaiting(() => _cropperJsInterop.SetTransformAsync(cropperComponentId, null!).AsTask())
+                .Should().ThrowAsync<ArgumentNullException>().WithParameterName("matrix");
+            await FluentActions.Awaiting(() => _cropperJsInterop.SetTransformAsync(cropperComponentId, new decimal[] { 1m, 0m, 0m }).AsTask())
+                .Should().ThrowAsync<ArgumentException>().WithParameterName("matrix");
+        }
+
+        [Fact]
         public async Task Verify_CenterAsync_Typed_Overload()
         {
             Guid cropperComponentId = Guid.NewGuid();
@@ -331,6 +393,78 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_SetSelectionLimitsAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            SelectionLimits limits = new()
+            {
+                MinWidth = 40m,
+                MaxWidth = 300m,
+                MinHeight = 30m,
+                MaxHeight = 200m,
+                MinAspectRatio = 0.5m,
+                MaxAspectRatio = 2m
+            };
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionLimits,
+                () => _cropperJsInterop.SetSelectionLimitsAsync(cropperComponentId, limits).AsTask(),
+                cropperComponentId,
+                limits);
+        }
+
+        [Fact]
+        public async Task Verify_ClearSelectionLimitsAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionLimits,
+                () => _cropperJsInterop.SetSelectionLimitsAsync(cropperComponentId, null).AsTask(),
+                cropperComponentId,
+                null);
+        }
+
+        [Fact]
+        public async Task Verify_SetSelectionLimitsByIndexAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+            SelectionLimits limits = new()
+            {
+                MinWidth = 60m,
+                MaxHeight = 180m
+            };
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionLimitsByIndex,
+                () => _cropperJsInterop.SetSelectionLimitsByIndexAsync(cropperComponentId, 1, limits).AsTask(),
+                cropperComponentId,
+                1,
+                limits);
+        }
+
+        [Fact]
+        public async Task Verify_ClearSelectionLimitsByIndexAsync()
+        {
+            // arrange
+            Guid cropperComponentId = Guid.NewGuid();
+
+            // act & assert
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SetSelectionLimitsByIndex,
+                () => _cropperJsInterop.SetSelectionLimitsByIndexAsync(cropperComponentId, 1, null).AsTask(),
+                cropperComponentId,
+                1,
+                null);
+        }
+
+        [Fact]
         public async Task Verify_SetSelectionShapeAsync()
         {
             Guid cropperComponentId = Guid.NewGuid();
@@ -342,8 +476,10 @@ namespace Cropper.Blazor.UnitTests.Services
                 "circle");
         }
 
-        [Fact]
-        public async Task Verify_InitializeViewerAsync_With_Options()
+        [Theory]
+        [InlineData(0)]
+        [InlineData(null)]
+        public async Task Verify_InitializeViewerAsync_With_Options(int? selectionIndex)
         {
             Guid cropperComponentId = Guid.NewGuid();
             ElementReference viewerElement = CreateElementRef();
@@ -355,25 +491,27 @@ namespace Cropper.Blazor.UnitTests.Services
 
             await SetupVoidAndVerifyAsync(
                 CropperJsInteropMethods.InitializeViewer,
-                () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, viewerOptions, selectionIndex: 0).AsTask(),
+                () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, viewerOptions, selectionIndex: selectionIndex).AsTask(),
                 cropperComponentId,
                 viewerElement,
-                0,
+                selectionIndex,
                 viewerOptions);
         }
 
-        [Fact]
-        public async Task Verify_InitializeViewerAsync_Without_Options()
+        [Theory]
+        [InlineData(1)]
+        [InlineData(null)]
+        public async Task Verify_InitializeViewerAsync_Without_Options(int? selectionIndex)
         {
             Guid cropperComponentId = Guid.NewGuid();
             ElementReference viewerElement = CreateElementRef();
 
             await SetupVoidAndVerifyAsync(
                 CropperJsInteropMethods.InitializeViewer,
-                () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, selectionIndex: 1).AsTask(),
+                () => _cropperJsInterop.InitializeViewerAsync(cropperComponentId, viewerElement, selectionIndex: selectionIndex).AsTask(),
                 cropperComponentId,
                 viewerElement,
-                1);
+                selectionIndex);
         }
 
         [Fact]

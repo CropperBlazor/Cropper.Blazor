@@ -2,6 +2,7 @@
 using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 using System.Web;
+using Cropper.Blazor.Client.Extensions;
 using Cropper.Blazor.Client.Models;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -11,38 +12,58 @@ namespace Cropper.Blazor.Client.Components.Docs;
 
 public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 {
+    private const string TabRazor = "razor";
+    private const string TabCSharp = "csharp";
+    private const string TabCss = "css";
+    private const string TabScopedCss = "scoped-css";
+    private const string TabThemeVars = "theme-vars";
+    private const string TabScript = "script";
+    private const string TabFull = "full";
+
+    private static readonly (string Key, string Label)[] OrderedTabDefinitions =
+    [
+        (TabRazor, "Razor"),
+        (TabCSharp, "C#"),
+        (TabCss, "Styles.css"),
+        (TabScopedCss, "Scoped (.razor.css)"),
+        (TabThemeVars, "Theme Variables"),
+        (TabScript, "script.js"),
+        (TabFull, "Full .razor"),
+    ];
+
     private static readonly FrozenDictionary<string, string> ResourceNameMap = BuildResourceNameMap();
     private static readonly ConcurrentDictionary<string, string> RawHtmlCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> ParsedPanesCache = new(StringComparer.Ordinal);
 
     [Inject] protected IJsApiService? JsApiService { get; set; }
     [Inject] IBrowserViewportService BreakpointService { get; set; } = null!;
 
     protected string ClassName =>
         new CssBuilder("docs-section-content")
-            .AddClass($"outlined", Outlined && ChildContent != null)
-            .AddClass($"darken", DarkenBackground)
+            .AddClass("outlined", Outlined && ChildContent != null)
+            .AddClass("darken", DarkenBackground)
             .AddClass("show-code", HasCode && IsCodeVisible)
             .AddClass(Class)
             .Build();
 
     protected string ToolbarClassName =>
         new CssBuilder("docs-section-content-toolbar")
-            .AddClass($"outlined", Outlined && ChildContent != null)
+            .AddClass("outlined", Outlined && ChildContent != null)
             .AddClass("darken", ChildContent == null && Codes != null && Codes.Any())
             .Build();
 
     protected string InnerClassName =>
         new CssBuilder("docs-section-content-inner")
-            .AddClass($"relative d-flex flex-grow-1 flex-wrap justify-center align-center", !Block)
-            .AddClass($"d-block mx-auto", Block)
-            .AddClass($"mud-width-full", Block && FullWidth)
+            .AddClass("relative d-flex flex-grow-1 flex-wrap justify-center align-center", !Block)
+            .AddClass("d-block mx-auto", Block)
+            .AddClass("mud-width-full", Block && FullWidth)
             .AddClass("pa-8", !HasCode)
             .AddClass("px-8 pb-8 pt-2", HasCode)
             .Build();
 
     protected string SourceClassName =>
         new CssBuilder("docs-section-source")
-            .AddClass($"outlined", Outlined && ChildContent != null)
+            .AddClass("outlined", Outlined && ChildContent != null)
             .AddClass("show-code", HasCode && IsCodeVisible)
             .AddClass(ShowCodeClass)
             .Build();
@@ -65,9 +86,11 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
     private bool IsCodeVisible = true;
     private bool PreviousShowCode = true;
     public string ActiveCode = string.Empty;
+    private string ActiveSubTab = TabRazor;
 
     private bool IsVerticalAlign = false;
     private string? CachedCodeKey;
+    private string? CachedSubTabKey;
     private string? CachedHighLight;
     private MarkupString CachedCodeMarkup;
 
@@ -113,6 +136,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
             if (string.IsNullOrEmpty(ActiveCode) || !Codes.Any(codeFile => string.Equals(codeFile.Code.Name, ActiveCode, StringComparison.Ordinal)))
             {
                 ActiveCode = Codes.First().Code.Name;
+                ActiveSubTab = TabRazor;
             }
         }
         else if (Code is not null)
@@ -121,6 +145,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
             if (!string.Equals(ActiveCode, Code.Name, StringComparison.Ordinal))
             {
                 ActiveCode = Code.Name;
+                ActiveSubTab = TabRazor;
             }
         }
     }
@@ -142,62 +167,219 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 
     public void SetActiveCode(string value)
     {
+        if (string.Equals(ActiveCode, value, StringComparison.Ordinal))
+        {
+            return;
+        }
+
         ActiveCode = value;
+        ActiveSubTab = TabRazor;
     }
 
-    private string GetActiveCode(string value)
+    public void SetActiveSubTab(string subTab)
     {
-        if (value == ActiveCode)
+        if (string.Equals(ActiveSubTab, subTab, StringComparison.Ordinal))
         {
-            return "file-button active";
+            return;
         }
-        else
+
+        ActiveSubTab = subTab;
+    }
+
+    private string GetActiveCode(string value) =>
+        string.Equals(value, ActiveCode, StringComparison.Ordinal)
+            ? "file-button active"
+            : "file-button";
+
+    private string? GetActiveCompanionScriptName()
+    {
+        if (Codes is null)
         {
-            return "file-button";
+            return null;
         }
+
+        foreach (CodeFile codeFile in Codes)
+        {
+            if (string.Equals(codeFile.Code.Name, ActiveCode, StringComparison.Ordinal))
+            {
+                return codeFile.ScriptCode?.Name;
+            }
+        }
+
+        return null;
+    }
+
+    private IReadOnlyList<(string Key, string Label)> GetAvailableSubTabs()
+    {
+        if (string.IsNullOrEmpty(ActiveCode))
+        {
+            return Array.Empty<(string, string)>();
+        }
+
+        IReadOnlyDictionary<string, string> panes = GetParsedPanes(ActiveCode);
+        if (panes.Count == 0)
+        {
+            return Array.Empty<(string, string)>();
+        }
+
+        string? companionScript = GetActiveCompanionScriptName();
+        List<(string Key, string Label)> tabs = new(OrderedTabDefinitions.Length);
+
+        foreach ((string key, string label) in OrderedTabDefinitions)
+        {
+            if (string.Equals(key, TabScript, StringComparison.Ordinal))
+            {
+                if (!string.IsNullOrEmpty(companionScript))
+                {
+                    tabs.Add((key, label));
+                }
+
+                continue;
+            }
+
+            if (panes.ContainsKey(key))
+            {
+                tabs.Add((key, label));
+            }
+        }
+
+        return tabs;
+    }
+
+    private string GetEffectiveSubTab()
+    {
+        IReadOnlyList<(string Key, string Label)> available = GetAvailableSubTabs();
+        if (available.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        foreach ((string key, _) in available)
+        {
+            if (string.Equals(key, ActiveSubTab, StringComparison.Ordinal))
+            {
+                return ActiveSubTab;
+            }
+        }
+
+        return available[0].Key;
     }
 
     private async Task CopyTextToClipboardAsync()
     {
-        await JsApiService!.CopyToClipboardAsync(HttpUtility.HtmlDecode(Snippets.GetCode(Code is null ? ActiveCode : Code.Name)));
+        string targetCode = Code is null ? ActiveCode : Code.Name;
+        string effectiveSubTab = GetEffectiveSubTab();
+
+        if (string.Equals(effectiveSubTab, TabScript, StringComparison.Ordinal))
+        {
+            string? scriptName = GetActiveCompanionScriptName();
+            if (!string.IsNullOrEmpty(scriptName))
+            {
+                await JsApiService!.CopyToClipboardAsync(HttpUtility.HtmlDecode(Snippets.GetCode(scriptName)));
+                return;
+            }
+        }
+
+        string? tabArg = string.IsNullOrEmpty(effectiveSubTab) ? null : effectiveSubTab;
+        await JsApiService!.CopyToClipboardAsync(HttpUtility.HtmlDecode(Snippets.GetCode(targetCode, tabArg)));
     }
 
     private MarkupString GetCodeMarkup()
     {
+        string effectiveSubTab = GetEffectiveSubTab();
+
         if (string.Equals(CachedCodeKey, ActiveCode, StringComparison.Ordinal) &&
+            string.Equals(CachedSubTabKey, effectiveSubTab, StringComparison.Ordinal) &&
             string.Equals(CachedHighLight, HighLight, StringComparison.Ordinal))
         {
             return CachedCodeMarkup;
         }
 
-        string markup = BuildCodeMarkup(ActiveCode);
+        string markup = BuildCodeMarkup(ActiveCode, effectiveSubTab);
         CachedCodeKey = ActiveCode;
+        CachedSubTabKey = effectiveSubTab;
         CachedHighLight = HighLight;
         CachedCodeMarkup = new MarkupString(markup);
 
         return CachedCodeMarkup;
     }
 
-    private string BuildCodeMarkup(string code)
+    private IReadOnlyDictionary<string, string> GetParsedPanes(string code)
+    {
+        return ParsedPanesCache.GetOrAdd(code, static codeName =>
+        {
+            if (!ResourceNameMap.ContainsKey(codeName))
+            {
+                return FrozenDictionary<string, string>.Empty;
+            }
+
+            string raw;
+            try
+            {
+                raw = LoadRawResourceHtml(codeName);
+            }
+            catch (KeyNotFoundException)
+            {
+                return FrozenDictionary<string, string>.Empty;
+            }
+
+            if (string.IsNullOrEmpty(raw) || !raw.Contains("data-code-tab=", StringComparison.Ordinal))
+            {
+                return FrozenDictionary<string, string>.Empty;
+            }
+
+            Dictionary<string, string> panes = new(StringComparer.Ordinal);
+            foreach (Match match in CodePaneRegex().Matches(raw))
+            {
+                string tabKey = match.Groups["tab"].Value;
+                string content = $"<div class=\"mud-codeblock\">\n{match.Groups["body"].Value.Trim()}\n</div>";
+                panes[tabKey] = content;
+            }
+
+            return panes;
+        });
+    }
+
+    private static string LoadRawResourceHtml(string code)
+    {
+        if (!ResourceNameMap.TryGetValue(code, out string? key))
+        {
+            throw new KeyNotFoundException($"'.{code}Code.html' code not exist");
+        }
+
+        return RawHtmlCache.GetOrAdd(code, _ =>
+        {
+            using Stream? stream = typeof(SectionContent).Assembly.GetManifestResourceStream(key);
+            if (stream is null)
+            {
+                throw new KeyNotFoundException($"'.{code}Code.html' stream not found");
+            }
+
+            using StreamReader reader = new(stream);
+            return reader.ReadToEnd();
+        });
+    }
+
+    private string BuildCodeMarkup(string code, string effectiveSubTab)
     {
         try
         {
-            if (!ResourceNameMap.TryGetValue(code, out string? key))
+            string read;
+
+            if (string.Equals(effectiveSubTab, TabScript, StringComparison.Ordinal))
             {
-                throw new KeyNotFoundException($"'.{code}Code.html' code not exist");
+                string? companionScript = GetActiveCompanionScriptName();
+                read = !string.IsNullOrEmpty(companionScript)
+                    ? LoadRawResourceHtml(companionScript)
+                    : LoadRawResourceHtml(code);
             }
-
-            string read = RawHtmlCache.GetOrAdd(code, _ =>
+            else
             {
-                using Stream? stream = typeof(SectionContent).Assembly.GetManifestResourceStream(key);
-                if (stream is null)
-                {
-                    throw new KeyNotFoundException($"'.{code}Code.html' stream not found");
-                }
-
-                using StreamReader reader = new(stream);
-                return reader.ReadToEnd();
-            });
+                IReadOnlyDictionary<string, string> panes = GetParsedPanes(code);
+                read = panes.Count > 0 && panes.TryGetValue(effectiveSubTab, out string? paneHtml)
+                    ? paneHtml
+                    : LoadRawResourceHtml(code);
+            }
 
             if (!string.IsNullOrEmpty(HighLight))
             {
@@ -218,7 +400,7 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"{ex.Message}, {ex.StackTrace}");
+            Console.Error.WriteLine($"{ex.Message}, {ex.StackTrace}");
             return string.Empty;
         }
     }
@@ -237,7 +419,14 @@ public partial class SectionContent : IBrowserViewportObserver, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await BreakpointService.UnsubscribeAsync(this);
+        if (BreakpointService is not null)
+        {
+            await SafeJsRuntimeExtensions.TryRunAsync(async () => await BreakpointService.UnsubscribeAsync(this));
+        }
+
         GC.SuppressFinalize(this);
     }
+
+    [GeneratedRegex(@"(?s)<div class=""docs-code-pane"" data-code-tab=""(?<tab>[^""]+)"">\s*(?<body>.*?)\s*</div>\s*(?=<div class=""docs-code-pane""|</div>\s*$)")]
+    private static partial Regex CodePaneRegex();
 }

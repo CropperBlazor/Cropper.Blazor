@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Cropper.Blazor.Constants;
 
 namespace Cropper.Blazor.Extensions
@@ -8,13 +7,9 @@ namespace Cropper.Blazor.Extensions
     /// <summary>
     /// Class for decoding data URLs.
     /// </summary>
-    public static partial class DataUrlDecoder
+    public static class DataUrlDecoder
     {
-        // lang=regex
-        private const string DataUrlPattern = @"data:(?<type>.+?),(?<data>.+)";
-#pragma warning disable SYSLIB1045 // Use GeneratedRegexAttribute — compiled Regex avoids source-generated engine branches in coverage instrumentation
-        private static readonly Regex DataUrlRegex = new(DataUrlPattern, RegexOptions.Compiled);
-#pragma warning restore SYSLIB1045
+        private const string DataUrlPrefix = "data:";
 
         /// <summary>
         /// Decodes a data URL into a tuple containing the Base64 image data and the media type.
@@ -25,18 +20,30 @@ namespace Cropper.Blazor.Extensions
         /// <returns>A <c>(string base64ImageData, string mediaType)</c> tuple containing the decoded Base64 image data and media type.</returns>
         public static (string base64ImageData, string mediaType) Decode(this string dataUrl)
         {
-            Match match = DataUrlRegex.Match(dataUrl);
-
-            if (!match.Success)
+            if (dataUrl is null)
             {
-                throw new ArgumentException(
-                    string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.InvalidDataUrlPatternFormat, dataUrl));
+                throw new ArgumentNullException(nameof(dataUrl));
             }
 
-            string mediaType = match.Groups[CropperInteropDefaults.DataUrlTypeGroupName].Value;
-            string base64ImageData = match.Groups[CropperInteropDefaults.DataUrlDataGroupName].Value;
+            if (!dataUrl.StartsWith(DataUrlPrefix, StringComparison.Ordinal))
+            {
+                throw CreateInvalidDataUrlException(dataUrl);
+            }
+
+            int commaIndex = dataUrl.IndexOf(',', DataUrlPrefix.Length);
+
+            if (commaIndex <= DataUrlPrefix.Length || commaIndex >= dataUrl.Length - 1)
+            {
+                throw CreateInvalidDataUrlException(dataUrl);
+            }
+
+            string mediaType = dataUrl.Substring(DataUrlPrefix.Length, commaIndex - DataUrlPrefix.Length);
+            string base64ImageData = dataUrl.Substring(commaIndex + 1);
 
             return (base64ImageData, mediaType);
         }
+
+        private static ArgumentException CreateInvalidDataUrlException(string dataUrl) =>
+            new(string.Format(CultureInfo.InvariantCulture, CropperErrorMessages.InvalidDataUrlPatternFormat, dataUrl));
     }
 }

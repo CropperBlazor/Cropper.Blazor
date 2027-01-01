@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 
 namespace Cropper.Blazor.Components
@@ -133,7 +134,7 @@ namespace Cropper.Blazor.Components
             decimal? y = null,
             CancellationToken cancellationToken = default)
         {
-            ValidateSelectionIndex(selectionIndex);
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
 
             return CropperJsInterop!.ZoomSelectionByIndexAsync(CropperComponentId, selectionIndex, scale, x, y, cancellationToken);
         }
@@ -152,7 +153,7 @@ namespace Cropper.Blazor.Components
             decimal aspectRatio,
             CancellationToken cancellationToken = default)
         {
-            ValidateSelectionIndex(selectionIndex);
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
 
             return CropperJsInterop!.SetSelectionAspectRatioByIndexAsync(CropperComponentId, selectionIndex, aspectRatio, cancellationToken);
         }
@@ -170,9 +171,45 @@ namespace Cropper.Blazor.Components
             bool zoomable,
             CancellationToken cancellationToken = default)
         {
-            ValidateSelectionIndex(selectionIndex);
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
 
             return CropperJsInterop!.SetSelectionZoomableByIndexAsync(CropperComponentId, selectionIndex, zoomable, cancellationToken);
+        }
+
+        /// <summary>
+        /// Configure global synchronous client-side selection dimension and aspect ratio limits enforced immediately
+        /// on every <c>&lt;cropper-selection&gt;</c> <c>change</c> event (resize, selection zoom, canvas drag-select, and programmatic updates)
+        /// without round-trip blinking or overshoot. Pass <see langword="null"/> to clear all global selection limits.
+        /// </summary>
+        /// <param name="limits">The global <see cref="SelectionLimits"/> to enforce, or <see langword="null"/> to clear.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask SetSelectionLimitsAsync(
+            SelectionLimits? limits,
+            CancellationToken cancellationToken = default)
+        {
+            return CropperJsInterop!.SetSelectionLimitsAsync(CropperComponentId, limits, cancellationToken);
+        }
+
+        /// <summary>
+        /// Configure synchronous client-side selection dimension and aspect ratio limits for a specific Cropper.js v2 selection
+        /// by zero-based index. Each positive property overrides the corresponding global limit configured via
+        /// <see cref="SetSelectionLimitsAsync"/>, while omitted (<see langword="null"/>) properties inherit the global limit.
+        /// Pass <see langword="null"/> for <paramref name="limits"/> to remove all overrides for that selection.
+        /// </summary>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="limits">The per-selection <see cref="SelectionLimits"/> overrides, or <see langword="null"/> to clear.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        public ValueTask SetSelectionLimitsByIndexAsync(
+            int selectionIndex,
+            SelectionLimits? limits,
+            CancellationToken cancellationToken = default)
+        {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
+            return CropperJsInterop!.SetSelectionLimitsByIndexAsync(CropperComponentId, selectionIndex, limits, cancellationToken);
         }
 
         /// <summary>
@@ -210,7 +247,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask ChangeSelectionByIndexAsync(int selectionIndex, decimal x, decimal y, decimal? width = null, decimal? height = null, decimal? aspectRatio = null, CancellationToken cancellationToken = default)
         {
-            ValidateSelectionIndex(selectionIndex);
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
 
             return CropperJsInterop!.ChangeSelectionByIndexAsync(CropperComponentId, selectionIndex, x, y, width, height, aspectRatio, cancellationToken);
         }
@@ -238,7 +275,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask RemoveSelectionByIndexAsync(int selectionIndex, CancellationToken cancellationToken = default)
         {
-            ValidateSelectionIndex(selectionIndex);
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
 
             return CropperJsInterop!.RemoveSelectionByIndexAsync(CropperComponentId, selectionIndex, cancellationToken);
         }
@@ -264,7 +301,7 @@ namespace Cropper.Blazor.Components
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask SetSelectionShapeByIndexAsync(int selectionIndex, string shape, CancellationToken cancellationToken = default)
         {
-            ValidateSelectionIndex(selectionIndex);
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
 
             return CropperJsInterop!.SetSelectionShapeByIndexAsync(CropperComponentId, selectionIndex, shape, cancellationToken);
         }

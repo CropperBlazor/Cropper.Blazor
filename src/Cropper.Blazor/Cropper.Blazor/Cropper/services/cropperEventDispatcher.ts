@@ -3,20 +3,20 @@ import type { CropperBlazor as CropperComponentBaseTypes } from "../types/compon
 import type { CropperBlazor as DataEventTypes } from "../types/data/cropper-event-data";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import type { CropperId, CropperInstanceParts } from "../cropperJsInterop.types";
+import { CROPPER_EVENT_METHODS, CROPPER_LEGACY_EVENTS } from "../constants/cropperEventConstants";
+import { IDENTITY_SCALE, ZOOM_RATIO_EPSILON } from "../constants/cropperMathConstants";
+import { JS_TYPES } from "../constants/cropperProtocolConstants";
 import {
-  CROPPER_EVENT_METHODS,
-  CROPPER_LEGACY_EVENTS,
-  JS_TYPES,
-  ZOOM_RATIO_EPSILON,
-} from "../constants/cropperInteropConstants";
-import {
-  fromCropperZoomScale,
   getJSEventData,
   getSanitizedOriginalEvent,
   getSyntheticJSEventData,
   isZoomableStaticSelectionTarget,
-  toCropperZoomScale,
 } from "../helpers/cropperEventHelpers";
+import {
+  fromCropperZoomScale,
+  isPositiveFiniteNumber,
+  toCropperZoomScale,
+} from "../helpers/cropperMathHelpers";
 import { safeInvokeDotNetAsync } from "../helpers/dotNetInteropHelpers";
 
 type CropperComponentRef =
@@ -34,25 +34,37 @@ interface ThrottledDispatchState {
   pendingArgs: PendingDispatchArgs | null;
 }
 
+interface CropDataSnapshot {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotate: number;
+  scaleX: number;
+  scaleY: number;
+}
+
 interface CropDispatchState extends ThrottledDispatchState {
-  lastSignature: string | null;
+  lastData: CropDataSnapshot | null;
+}
+
+function isSameCropData(previous: CropDataSnapshot | null, next: CropDataSnapshot): boolean {
+  return (
+    previous !== null &&
+    previous.x === next.x &&
+    previous.y === next.y &&
+    previous.width === next.width &&
+    previous.height === next.height &&
+    previous.rotate === next.rotate &&
+    previous.scaleX === next.scaleX &&
+    previous.scaleY === next.scaleY
+  );
 }
 
 export interface CropperEventDispatcherDeps {
   hasInstance: (id: CropperId) => boolean;
   tryGetCropperParts: (id: CropperId) => CropperInstanceParts | undefined;
-  getData: (
-    id: CropperId,
-    rounded?: boolean,
-  ) => {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    rotate: number;
-    scaleX: number;
-    scaleY: number;
-  };
+  getData: (id: CropperId, rounded?: boolean) => CropDataSnapshot;
   getZoomEventRatios: (id: CropperId) => { oldRatio: number; ratio: number } | undefined;
   getImageZoomRatio: (image: CropperImage) => number;
   clampZoomRatio: (id: CropperId, ratio: number) => number;
@@ -109,14 +121,14 @@ export class CropperEventDispatcher {
   ): void {
     this.dispatchThrottled(
       this.cropDispatchState,
-      () => ({ framePending: false, rafId: null, lastSignature: null, pendingArgs: null }),
+      () => ({ framePending: false, rafId: null, lastData: null, pendingArgs: null }),
       { imageObject, event: e, correlationId },
       id,
       (args, state) => {
         this.dispatchCropNow(args.imageObject, args.event, id, state, args.correlationId);
       },
       (state) => {
-        state.lastSignature = null;
+        state.lastData = null;
       },
     );
   }
@@ -166,18 +178,17 @@ export class CropperEventDispatcher {
     imageObject: CropperComponentRef,
     e: Event,
     id: string | undefined,
-    state?: { lastSignature: string | null },
+    state?: { lastData: CropDataSnapshot | null },
     correlationId: string | undefined = id,
   ): void {
     const rawDetail = this.deps.getData(id ?? "", false);
-    const signature = `${rawDetail.x}|${rawDetail.y}|${rawDetail.width}|${rawDetail.height}|${rawDetail.rotate}|${rawDetail.scaleX}|${rawDetail.scaleY}`;
 
-    if (state && state.lastSignature === signature) {
+    if (state && isSameCropData(state.lastData, rawDetail)) {
       return;
     }
 
     if (state) {
-      state.lastSignature = signature;
+      state.lastData = rawDetail;
     }
 
     const detail = rawDetail as unknown as DataEventTypes.Data.CropperEventDataJS;
@@ -226,8 +237,8 @@ export class CropperEventDispatcher {
       imageObject,
       CROPPER_EVENT_METHODS.ZOOM,
       getJSEventData(e, correlationId, {
-        oldRatio,
-        ratio,
+        oldRatio: isPositiveFiniteNumber(oldRatio) ? oldRatio : IDENTITY_SCALE,
+        ratio: isPositiveFiniteNumber(ratio) ? ratio : IDENTITY_SCALE,
         originalEvent: getSanitizedOriginalEvent(originalEvent),
       }),
     );
@@ -243,13 +254,14 @@ export class CropperEventDispatcher {
       scale !== undefined && imageRatio !== undefined
         ? imageRatio / fromCropperZoomScale(scale)
         : undefined;
+
     return (
       detail?.oldRatio ??
       derivedOldRatio ??
       detail?.ratio ??
       cachedRatios?.oldRatio ??
       imageRatio ??
-      0
+      IDENTITY_SCALE
     );
   }
 
@@ -261,7 +273,8 @@ export class CropperEventDispatcher {
   ): number {
     const scale = detail?.scale;
     const scaledRatio = scale !== undefined ? oldRatio * fromCropperZoomScale(scale) : undefined;
-    return detail?.ratio ?? scaledRatio ?? cachedRatios?.ratio ?? imageRatio ?? 0;
+
+    return detail?.ratio ?? scaledRatio ?? cachedRatios?.ratio ?? imageRatio ?? IDENTITY_SCALE;
   }
 
   private static resolveZoomRatios(

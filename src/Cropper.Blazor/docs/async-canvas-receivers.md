@@ -23,15 +23,16 @@ Cropper.Blazor v2 replaces synchronous, UI-blocking `HTMLCanvasElement.toDataURL
 | `CropperComponent.GetSelectionCanvasByIndexInBackgroundAsync(...)` | `cropper.getSelectionCanvasByIndexInBackground` | `CroppedCanvasReceiver` | Exporting a specific selection by index in multi-selection mode (with optional `onError`) |
 | `CropperComponent.GetCanvasDataInBackgroundAsync(CroppedCanvas, ...)` | `cropper.sendCanvasInChunks` | `ImageReceiver` | Streaming raw bytes from any received `CroppedCanvas` without calling `toDataURL` |
 | `IUrlImageInterop.GetImageFromInputElementInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageFromInputElementInBackground` | `ImageReceiver` | **Zero-copy 1-RTT** Object URL from `<InputFile>` (`ElementReference`) — 0 bytes transferred on WASM & Server |
-| `IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageUsingStreamingInBackground` | `ImageReceiver` | Non-blocking `new Response(readableStream).blob()` streaming import to Object URL |
+| `IUrlImageInterop.GetImageUsingStreamingInBackgroundAsync(...)` | `cropperUrlImageHelper.getImageUsingStreamingInBackground` | `ImageReceiver` | Non-blocking synchronous-claim `imageStream.stream()` (`ReadableStream.getReader()`) streaming import to Object URL |
+| `CropperCanvas` / `CropperSelection.GetCanvasDataInBackgroundAsync(...)` | `cropper.canvasElementToDataInBackground` / `selectionElementToDataInBackground` | `ImageReceiver` | Bounded-backpressure chunked byte export directly from standalone `<CropperCanvas>` or `<CropperSelection>` |
 | `IUrlImageInterop.RevokeObjectUrlAsync(...)` / `RevokeObjectUrlFromElementAsync(...)` | `cropperUrlImageHelper.revokeObjectUrl` / `revokeObjectUrlFromElement` | `ValueTask` | Non-blocking, case-insensitive `blob:` cleanup with zero-interop fast-path (`default(ElementReference)` / non-`blob:`) and teardown exception safety |
 | `CropperComponent.ReplaceFromInputElementInBackgroundAsync(...)` | `cropper.replaceImageFromInputElementInBackground` | `ImageReceiver` | **Zero-copy** in-place cropper image replacement via `ImageReceiver` (opt-in `revokePreviousBlobUrl = false`) |
 | `CropperComponent.ReplaceInBackgroundAsync(...)` | `cropper.replaceImageInBackground` | `ImageReceiver` | Non-blocking chunked `IBrowserFile` / `Stream` replacement via `ImageReceiver` (opt-in `revokePreviousBlobUrl = false`) |
 
-> **1-Line DX Helpers**: For common single-shot exports and `<InputFile>` imports where you don't need manual `ImageReceiver` lifecycle control or streaming backpressure, prefer the built-in 1-line wrappers that create and dispose the receiver automatically:
-> - **Cropped / selection Object URLs (`blob:`)**: `GetCroppedCanvasObjectUrlAsync`, `GetSelectionCanvasObjectUrlAsync`, `GetSelectionCanvasObjectUrlByIndexAsync`, `GetCanvasObjectUrlAsync`
-> - **Cropped image bytes (`byte[]`)**: `GetCroppedCanvasBytesAsync`
-> - **Zero-copy `<InputFile>` replace / import (`blob:`)**: `ReplaceFromInputElementAsync`, `GetImageObjectUrlFromInputElementAsync`
+> **1-Line DX Helpers**: For common single-shot exports and `<InputFile>` / `Stream` imports where you don't need manual `ImageReceiver` lifecycle control or streaming backpressure, prefer the built-in 1-line wrappers that create and dispose the receiver automatically:
+> - **Cropped / selection Object URLs (`blob:`)**: `GetCroppedCanvasObjectUrlAsync`, `GetSelectionCanvasObjectUrlAsync`, `GetSelectionCanvasObjectUrlByIndexAsync`, `GetCanvasObjectUrlAsync` (plus standalone `CropperCanvas` / `CropperSelection.GetCanvasObjectUrlAsync`)
+> - **Cropped image bytes (`byte[]`)**: `GetCroppedCanvasBytesAsync`, `CropperCanvas.GetCanvasBytesAsync`, `CropperSelection.GetCanvasBytesAsync`, `ImageReceiver.GetBytesAsync`
+> - **Zero-copy `<InputFile>` & `.NET Stream` replace / import (`blob:`)**: `ReplaceFromInputElementAsync`, `ReplaceFromFileAsync`, `ReplaceFromStreamAsync`, `GetImageObjectUrlFromInputElementAsync`, `GetImageObjectUrlUsingStreamingAsync`
 
 ---
 

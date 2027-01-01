@@ -7,21 +7,21 @@ import type {
   CropperEventHandlerRegistration,
   CropperId,
   LegacyCropperInstanceOptions,
+  SelectionLimits,
+  SelectionRect,
 } from "../../../Cropper.Blazor/Cropper/cropperJsInterop.types";
 
-vi.mock("cropperjs", () => ({
-  ACTION_MOVE: "move",
-  ACTION_NONE: "none",
-  ACTION_SCALE: "scale",
-  ACTION_SELECT: "select",
-  ACTION_TRANSFORM: "transform",
-}));
+vi.mock("cropperjs", async () => {
+  const { createCropperJsMockModule } = await import("../../test-utils/mockCropperJs");
+  return createCropperJsMockModule();
+});
 
 import {
-  CropperDomEventBridge,
+  ensureActionRelatedEvent,
   ensureMouseEventTarget,
   getSyntheticMouseEvent,
-} from "../../../Cropper.Blazor/Cropper/services/cropperDomEventBridge";
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperCanvasEventGuards";
+import { CropperDomEventBridge } from "../../../Cropper.Blazor/Cropper/services/cropperDomEventBridge";
 
 describe("CropperDomEventBridge coverage", () => {
   beforeEach(() => {
@@ -38,10 +38,18 @@ describe("CropperDomEventBridge coverage", () => {
     instanceOptions?: LegacyCropperInstanceOptions;
     isCurrent?: boolean;
     tryGetPartsReturnsUndefined?: boolean;
+    hasSelectionLimits?: (id: CropperId) => boolean;
+    getEffectiveSelectionLimits?: (
+      id: CropperId,
+      selectionIndex: number,
+    ) => SelectionLimits | undefined;
+    isSelectionClamping?: (selection: CropperSelection) => boolean;
+    applyClampedSelection?: (selection: CropperSelection, rect: SelectionRect) => void;
   }) {
     const canvas = patchCanvas(document.createElement("cropper-canvas"));
     const image = patchImage(document.createElement("cropper-image"));
     const selection = patchSelection(document.createElement("cropper-selection"));
+    selection.resizable = true;
     const plainHandle = document.createElement("cropper-handle");
     plainHandle.setAttribute("plain", "");
     plainHandle.setAttribute("action", "select");
@@ -102,11 +110,17 @@ describe("CropperDomEventBridge coverage", () => {
       ensureVisibleSelection,
       getImageZoomRatio: () => state.imageZoomRatio,
       clampZoomRatio: overrides?.clampZoomRatio ?? ((_id, ratio) => ratio),
+      hasSelectionLimits: overrides?.hasSelectionLimits,
+      getEffectiveSelectionLimits: overrides?.getEffectiveSelectionLimits,
+      isSelectionClamping: overrides?.isSelectionClamping,
+      applyClampedSelection: overrides?.applyClampedSelection,
       eventDispatcher,
     });
 
     return {
       bridge,
+      instance,
+      receiver: createMockCropperComponentReceiver(),
       canvas,
       image,
       selection,
@@ -238,8 +252,20 @@ describe("CropperDomEventBridge coverage", () => {
 
     // Undispatched CustomEvent (target === null) falls back to document.body in ensureActionRelatedEvent
     const detachedEvent = new CustomEvent<{ relatedEvent?: Event }>("action", { detail: {} });
-    (CropperDomEventBridge as any).ensureActionRelatedEvent(detachedEvent);
+    ensureActionRelatedEvent(detachedEvent);
     expect(detachedEvent.detail.relatedEvent?.target).toBe(document.body);
+
+    // Explicit startX/startY skips getBoundingClientRect() in ensureActionRelatedEvent
+    const explicitTarget = document.createElement("div");
+    const rectSpy = vi.spyOn(explicitTarget, "getBoundingClientRect");
+    const explicitCoordEvent = new CustomEvent<{ startX: number; startY: number; relatedEvent?: MouseEvent }>("action", {
+      detail: { startX: 12, startY: 34 },
+    });
+    Object.defineProperty(explicitCoordEvent, "target", { value: explicitTarget });
+    ensureActionRelatedEvent(explicitCoordEvent);
+    expect(rectSpy).not.toHaveBeenCalled();
+    expect(explicitCoordEvent.detail.relatedEvent?.clientX).toBe(12);
+    expect(explicitCoordEvent.detail.relatedEvent?.clientY).toBe(34);
 
     // Move action originating inside <cropper-selection> is NOT converted to select even if pointer leaves selection mid-drag
     const moveHandle = document.createElement("cropper-handle");
@@ -583,5 +609,524 @@ describe("CropperDomEventBridge coverage", () => {
     expect(eventDispatcher.onZoom).not.toHaveBeenCalled();
 
     bridge.unregisterEvents("id");
+  });
+
+  it("enforces selection limits on CHANGE capture and tracks resize anchors across ACTION_START/ACTION_END", () => {
+    let currentLimits: SelectionLimits | undefined = { minWidth: 80, minHeight: 60 };
+    let hasLimits = true;
+    let clamping = false;
+    const applyClampedSelection = vi.fn();
+
+    const { bridge, canvas, selection, state } = createBridgeHarness({
+      hasSelectionLimits: () => hasLimits,
+      getEffectiveSelectionLimits: () => currentLimits,
+      isSelectionClamping: () => clamping,
+      applyClampedSelection,
+    });
+    const dotNet = createMockCropperComponentReceiver();
+
+    selection.x = 20;
+    selection.y = 30;
+    selection.width = 100;
+    selection.height = 80;
+
+    bridge.registerEvents("id", dotNet, "corr-id");
+
+    // 1. Capture resize anchor on ACTION_START and enforce on CHANGE
+    const resizeHandle = document.createElement("cropper-handle");
+    resizeHandle.setAttribute("action", "w-resize");
+    selection.appendChild(resizeHandle);
+
+    canvas.dispatchEvent(
+      new CustomEvent("actionstart", {
+        bubbles: true,
+        detail: {
+          action: "w-resize",
+          relatedEvent: getSyntheticMouseEvent("pointerdown", resizeHandle, { bubbles: true }),
+        },
+      }),
+    );
+
+    const clampedChange = new CustomEvent("change", {
+      bubbles: true,
+      cancelable: true,
+      detail: { x: 80, y: 30, width: 40, height: 80 },
+    });
+    selection.dispatchEvent(clampedChange);
+    expect(clampedChange.defaultPrevented).toBe(true);
+    expect(applyClampedSelection).toHaveBeenCalledWith(selection, {
+      x: 40,
+      y: 30,
+      width: 80,
+      height: 80,
+      changed: true,
+    });
+
+    // 2. Re-entrant change while isSelectionClamping returns true is ignored
+    applyClampedSelection.mockClear();
+    clamping = true;
+    const reentrantChange = new CustomEvent("change", {
+      bubbles: true,
+      cancelable: true,
+      detail: { x: 80, y: 30, width: 40, height: 80 },
+    });
+    selection.dispatchEvent(reentrantChange);
+    expect(reentrantChange.defaultPrevented).toBe(false);
+    expect(applyClampedSelection).not.toHaveBeenCalled();
+    clamping = false;
+
+    // 3. Change event targeting a non-selection element is ignored
+    const nonSelectionChange = new CustomEvent("change", {
+      bubbles: true,
+      cancelable: true,
+      detail: { x: 0, y: 0, width: 10, height: 10 },
+    });
+    canvas.dispatchEvent(nonSelectionChange);
+    expect(nonSelectionChange.defaultPrevented).toBe(false);
+
+    // 4. Missing limits returns early without preventing default
+    currentLimits = undefined;
+    const unlimitedChange = new CustomEvent("change", {
+      bubbles: true,
+      cancelable: true,
+      detail: { x: 80, y: 30, width: 40, height: 80 },
+    });
+    selection.dispatchEvent(unlimitedChange);
+    expect(unlimitedChange.defaultPrevented).toBe(false);
+    currentLimits = { minWidth: 80, minHeight: 60 };
+
+    // 5. hasSelectionLimits === false short-circuits ACTION_START and CHANGE in O(1)
+    hasLimits = false;
+    canvas.dispatchEvent(
+      new CustomEvent("actionstart", {
+        bubbles: true,
+        detail: { action: "w-resize" },
+      }),
+    );
+    const shortCircuitedChange = new CustomEvent("change", {
+      bubbles: true,
+      cancelable: true,
+      detail: { x: 80, y: 30, width: 20, height: 20 },
+    });
+    selection.dispatchEvent(shortCircuitedChange);
+    expect(shortCircuitedChange.defaultPrevented).toBe(false);
+    hasLimits = true;
+
+    // 6. ACTION_END clears activeResizeAnchor; missing parts during ACTION_START/CHANGE safely no-ops
+    canvas.dispatchEvent(new CustomEvent("actionend", { detail: { action: "w-resize" } }));
+    state.tryGetPartsReturnsUndefined = true;
+    canvas.dispatchEvent(
+      new CustomEvent("actionstart", {
+        bubbles: true,
+        detail: { action: "se-resize" },
+      }),
+    );
+    const missingPartsChange = new CustomEvent("change", {
+      bubbles: true,
+      cancelable: true,
+      detail: { x: 20, y: 30, width: 20, height: 20 },
+    });
+    selection.dispatchEvent(missingPartsChange);
+    expect(missingPartsChange.defaultPrevented).toBe(false);
+
+    bridge.unregisterEvents("id");
+  });
+
+  it("normalizes newly created multi-selections to end of canvas, resets cloned overrides to global defaults, and enforces limits", () => {
+    const { canvas, image, selection, instance, receiver, eventDispatcher, state } =
+      createBridgeHarness();
+    const second = patchSelection(document.createElement("cropper-selection"));
+    selection.multiple = true;
+    selection.active = true;
+    selection.zoomable = true;
+    selection.aspectRatio = 1;
+    selection.borderRadius = "50%";
+    selection.setAttribute("border-radius", "50%");
+    selection.setAttribute("data-cropper-face", "circle");
+    second.multiple = true;
+    second.active = false;
+    second.x = 160;
+    second.y = 30;
+    second.width = 110;
+    second.height = 110;
+    second.setAttribute("data-cropper-face", "pentagon");
+    canvas.appendChild(second);
+
+    (
+      instance as unknown as { getCropperSelections: () => CropperSelection[] }
+    ).getCropperSelections = () =>
+      Array.from(canvas.querySelectorAll("cropper-selection")) as unknown as CropperSelection[];
+
+    let instanceOpts = {
+      zoomOnTouch: true,
+      zoomOnWheel: true,
+      selectionMaximumCount: 5,
+      globalAspectRatio: 16 / 9,
+      globalZoomable: false,
+      globalSelectionBorderRadius: null as string | null,
+    };
+    const enforceByIndex = vi.fn();
+
+    const bridge = new CropperDomEventBridge({
+      eventHandlers: new Map(),
+      isCurrentInstance: () => true,
+      getCropperParts: () => ({
+        instance,
+        canvas: canvas as unknown as CropperCanvas,
+        image: image as unknown as CropperImage,
+        selection: selection as unknown as CropperSelection,
+      }),
+      tryGetCropperParts: () =>
+        state.tryGetPartsReturnsUndefined
+          ? undefined
+          : {
+              instance,
+              canvas: canvas as unknown as CropperCanvas,
+              image: image as unknown as CropperImage,
+              selection: selection as unknown as CropperSelection,
+            },
+      getInstanceOptions: () => instanceOpts,
+      getLimitedSelection: (_id, rect) => ({
+        x: rect.x ?? 0,
+        y: rect.y ?? 0,
+        width: rect.width ?? 0,
+        height: rect.height ?? 0,
+      }),
+      ensureVisibleSelection: vi.fn(),
+      getImageZoomRatio: () => 1,
+      clampZoomRatio: (_id, ratio) => ratio,
+      enforceSelectionLimitsByIndex: enforceByIndex,
+      eventDispatcher,
+    });
+
+    bridge.registerEvents("id", receiver, "corr");
+
+    // 1. No new selection created during ACTION_SELECT -> no-op
+    canvas.dispatchEvent(
+      new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select", startX: 10, startY: 10, endX: 50, endY: 50 },
+      }),
+    );
+    expect(enforceByIndex).not.toHaveBeenCalled();
+
+    // 2. Simulate Cropper.js $createSelection() inserting a cloned selection in the middle (before `second`)
+    const insertMiddleOnCapture = () => {
+      const created = patchSelection(document.createElement("cropper-selection"));
+      created.multiple = true;
+      created.active = true;
+      created.zoomable = true;
+      created.aspectRatio = 1;
+      created.borderRadius = "50%";
+      created.setAttribute("border-radius", "50%");
+      created.setAttribute("data-cropper-face", "circle");
+      created.x = 40;
+      created.y = 40;
+      created.width = 120;
+      created.height = 90;
+      canvas.insertBefore(created, second);
+    };
+    selection.addEventListener("action", insertMiddleOnCapture, { once: true });
+    selection.dispatchEvent(
+      new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select", startX: 40, startY: 40, endX: 160, endY: 130 },
+      }),
+    );
+
+    const ordered = Array.from(canvas.querySelectorAll("cropper-selection"));
+    expect(ordered).toHaveLength(3);
+    expect(ordered[0]).toBe(selection);
+    expect(ordered[1]).toBe(second);
+    const appended = ordered[2] as unknown as typeof selection;
+    expect(appended.hasAttribute("data-cropper-face")).toBe(false);
+    expect(appended.hasAttribute("border-radius")).toBe(false);
+    expect(appended.zoomable).toBe(false);
+    expect(appended.aspectRatio).toBeCloseTo(16 / 9, 4);
+    expect(enforceByIndex).toHaveBeenCalledWith("id", 2);
+
+    // 3. Selection already at end with custom globalSelectionBorderRadius, zero-dimension figure, and undefined instanceOptions fallback
+    instanceOpts = {
+      zoomOnTouch: true,
+      zoomOnWheel: true,
+      selectionMaximumCount: 5,
+      globalAspectRatio: 0,
+      globalZoomable: true,
+      globalSelectionBorderRadius: "12px",
+    };
+    const appendZeroSizeAtEnd = () => {
+      const createdAtEnd = patchSelection(document.createElement("cropper-selection"));
+      createdAtEnd.width = 0;
+      createdAtEnd.height = 0;
+      canvas.appendChild(createdAtEnd);
+    };
+    selection.addEventListener("action", appendZeroSizeAtEnd, { once: true });
+    selection.dispatchEvent(
+      new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select", startX: 0, startY: 0, endX: 0, endY: 0 },
+      }),
+    );
+    const fourth = canvas.querySelectorAll("cropper-selection")[3] as unknown as typeof selection;
+    expect(fourth.borderRadius).toBe("12px");
+    expect(fourth.zoomable).toBe(true);
+
+    // 4. Undefined getInstanceOptions fallback
+    const bridgeNoOpts = new CropperDomEventBridge({
+      eventHandlers: new Map(),
+      isCurrentInstance: () => true,
+      getCropperParts: () => ({
+        instance,
+        canvas: canvas as unknown as CropperCanvas,
+        image: image as unknown as CropperImage,
+        selection: selection as unknown as CropperSelection,
+      }),
+      tryGetCropperParts: () => ({
+        instance,
+        canvas: canvas as unknown as CropperCanvas,
+        image: image as unknown as CropperImage,
+        selection: selection as unknown as CropperSelection,
+      }),
+      getInstanceOptions: () => undefined,
+      getLimitedSelection: (_id, rect) => ({
+        x: rect.x ?? 0,
+        y: rect.y ?? 0,
+        width: rect.width ?? 0,
+        height: rect.height ?? 0,
+      }),
+      ensureVisibleSelection: vi.fn(),
+      getImageZoomRatio: () => 1,
+      clampZoomRatio: (_id, ratio) => ratio,
+      eventDispatcher,
+    });
+    bridge.unregisterEvents("id");
+    bridgeNoOpts.registerEvents("id", receiver, "corr");
+    selection.addEventListener(
+      "action",
+      () => {
+        const extra = patchSelection(document.createElement("cropper-selection"));
+        extra.width = 50;
+        extra.height = 50;
+        canvas.appendChild(extra);
+      },
+      { once: true },
+    );
+    selection.dispatchEvent(
+      new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select", startX: 5, startY: 5, endX: 55, endY: 55 },
+      }),
+    );
+    bridgeNoOpts.unregisterEvents("id");
+  });
+
+  it("enforces restrictSelectionToImage on ready, image change, image transform rAF, selection change, and unregister cleanup", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const { bridge, canvas, image, selection, state } = createBridgeHarness();
+      const enforceAllSelectionsLimits = vi.fn();
+      const applyClampedSelection = vi.fn();
+      const receiver = createMockCropperComponentReceiver();
+      const restrictedBridge = new CropperDomEventBridge({
+        eventHandlers: new Map(),
+        isCurrentInstance: () => true,
+        getCropperParts: () => ({
+          instance: {
+            getCropperCanvas: () => canvas,
+            getCropperImage: () => image,
+            getCropperSelection: () => selection,
+            getCropperSelections: () => canvas.querySelectorAll("cropper-selection"),
+          } as unknown as Cropper,
+          canvas: canvas as unknown as CropperCanvas,
+          image: image as unknown as CropperImage,
+          selection: selection as unknown as CropperSelection,
+        }),
+        tryGetCropperParts: () =>
+          state.tryGetPartsReturnsUndefined
+            ? undefined
+            : {
+                instance: {
+                  getCropperCanvas: () => canvas,
+                  getCropperImage: () => image,
+                  getCropperSelection: () => selection,
+                  getCropperSelections: () => canvas.querySelectorAll("cropper-selection"),
+                } as unknown as Cropper,
+                canvas: canvas as unknown as CropperCanvas,
+                image: image as unknown as CropperImage,
+                selection: selection as unknown as CropperSelection,
+              },
+        getInstanceOptions: () => ({
+          restrictSelectionToImage: true,
+          zoomOnTouch: true,
+          zoomOnWheel: true,
+        }),
+        getLimitedSelection: (_id, rect) => ({
+          x: rect.x ?? 0,
+          y: rect.y ?? 0,
+          width: rect.width ?? 0,
+          height: rect.height ?? 0,
+        }),
+        ensureVisibleSelection: vi.fn(),
+        getImageZoomRatio: () => 1,
+        clampZoomRatio: (_id, ratio) => ratio,
+        hasSelectionLimits: () => false,
+        getEffectiveSelectionLimits: () => undefined,
+        enforceAllSelectionsLimits,
+        applyClampedSelection,
+        eventDispatcher: {
+          onReady: vi.fn(),
+          onCropStart: vi.fn(),
+          onCropMove: vi.fn(),
+          onCropEnd: vi.fn(),
+          onCrop: vi.fn(),
+          onZoom: vi.fn(),
+          dispatchCropNow: vi.fn(),
+          cancelPendingDispatches: vi.fn(),
+        },
+      });
+
+      selection.x = 40;
+      selection.y = 40;
+      selection.width = 80;
+      selection.height = 60;
+      Object.defineProperty(canvas, "offsetWidth", { value: 300, configurable: true });
+      Object.defineProperty(canvas, "offsetHeight", { value: 200, configurable: true });
+      vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 300,
+        bottom: 200,
+        width: 300,
+        height: 200,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      vi.spyOn(image, "getBoundingClientRect").mockReturnValue({
+        left: 20,
+        top: 20,
+        right: 260,
+        bottom: 180,
+        width: 240,
+        height: 160,
+        x: 20,
+        y: 20,
+        toJSON: () => ({}),
+      });
+
+      restrictedBridge.registerEvents("id", receiver, "corr");
+      await Promise.resolve();
+      expect(enforceAllSelectionsLimits).toHaveBeenCalledTimes(1);
+
+      // Flush scheduled rAF clamp from $ready()
+      vi.runAllTimers();
+      expect(enforceAllSelectionsLimits).toHaveBeenCalledTimes(2);
+
+      // Image change leaving selection is prevented unless suspended (e.g. during reset/resize)
+      const badImageChange = new CustomEvent("change", {
+        bubbles: true,
+        cancelable: true,
+        detail: { x: 100, y: 0, width: 200, height: 200 },
+      });
+      image.dispatchEvent(badImageChange);
+      expect(badImageChange.defaultPrevented).toBe(true);
+
+      const suspendedImageChange = new CustomEvent("change", {
+        bubbles: true,
+        cancelable: true,
+        detail: { x: 100, y: 0, width: 200, height: 200 },
+      });
+      restrictedBridge.runWithImageRestrictSuspended("id", () => {
+        image.dispatchEvent(suspendedImageChange);
+      });
+      expect(suspendedImageChange.defaultPrevented).toBe(false);
+
+      // Image change covering selection is allowed
+      const okImageChange = new CustomEvent("change", {
+        bubbles: true,
+        cancelable: true,
+        detail: { x: 0, y: 0, width: 250, height: 200 },
+      });
+      image.dispatchEvent(okImageChange);
+      expect(okImageChange.defaultPrevented).toBe(false);
+
+      // Selection change outside image bounds is clamped even with no explicit SelectionLimits
+      const outSelectionChange = new CustomEvent("change", {
+        bubbles: true,
+        cancelable: true,
+        detail: { x: 0, y: 0, width: 80, height: 60 },
+      });
+      selection.dispatchEvent(outSelectionChange);
+      expect(outSelectionChange.defaultPrevented).toBe(true);
+      expect(applyClampedSelection).toHaveBeenCalled();
+
+      // Image transform schedules rAF clamp (deduplicated) and skips when parts disappear before rAF
+      selection.dispatchEvent(new CustomEvent("transform", { bubbles: true }));
+      image.dispatchEvent(new CustomEvent("transform", { bubbles: true }));
+      state.tryGetPartsReturnsUndefined = true;
+      vi.runAllTimers();
+      expect(enforceAllSelectionsLimits).toHaveBeenCalledTimes(2);
+      state.tryGetPartsReturnsUndefined = false;
+
+      // Non-resizable non-empty selection does not get replaced by canvas select drag,
+      // while a cleared (0-sized) non-resizable selection can still be drawn
+      selection.multiple = false;
+      selection.resizable = false;
+      selection.width = 100;
+      selection.height = 80;
+      selection.$change.mockClear();
+      const nonResizableSelect = new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select", startX: 10, startY: 10, endX: 90, endY: 90 },
+      });
+      canvas.dispatchEvent(nonResizableSelect);
+      expect(nonResizableSelect.defaultPrevented).toBe(false);
+      expect(selection.$change).not.toHaveBeenCalled();
+
+      selection.width = 0;
+      selection.height = 0;
+      const clearedSelect = new CustomEvent("action", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select", startX: 10, startY: 10, endX: 90, endY: 90 },
+      });
+      canvas.dispatchEvent(clearedSelect);
+      expect(clearedSelect.defaultPrevented).toBe(true);
+      expect(selection.$change).toHaveBeenCalled();
+
+      // Prevented ACTION_START clears cached activeActionContext immediately
+      const preventedStart = new CustomEvent("actionstart", {
+        bubbles: true,
+        cancelable: true,
+        detail: { action: "select" },
+      });
+      preventedStart.preventDefault();
+      canvas.dispatchEvent(preventedStart);
+
+      // Image transform when restrictSelectionToImage is false still clears cached bounds safely
+      const unrestrictedHarness = createBridgeHarness({
+        instanceOptions: { zoomOnTouch: true, zoomOnWheel: true, restrictSelectionToImage: false },
+      });
+      unrestrictedHarness.bridge.registerEvents("unrestricted", receiver, "corr");
+      unrestrictedHarness.image.dispatchEvent(new CustomEvent("transform", { bubbles: true }));
+      unrestrictedHarness.bridge.unregisterEvents("unrestricted");
+
+      // unregisterEvents cancels pending rAF
+      image.dispatchEvent(new CustomEvent("transform", { bubbles: true }));
+      image.dispatchEvent(new CustomEvent("transform", { bubbles: true }));
+      restrictedBridge.unregisterEvents("id");
+      vi.runAllTimers();
+      expect(enforceAllSelectionsLimits).toHaveBeenCalledTimes(2);
+
+      bridge.unregisterEvents("id");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

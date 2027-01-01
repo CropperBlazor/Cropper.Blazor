@@ -68,6 +68,11 @@
                 <Description>
                     You can change the aspect ratio of initialized cropper with the
                     <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetAspectRatioAsync)</CodeInline> method.
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        <b>Multi-Selection:</b> <CodeInline>@nameof(CropperComponent.SetAspectRatioAsync)</CodeInline> updates all selections globally, while
+                        <CodeInline>@nameof(CropperComponent.SetSelectionAspectRatioByIndexAsync)</CodeInline> configures a single selection independently (pass <CodeInline>0</CodeInline> for Free).
+                        See <MudLink Href="/examples/multiselection">Multi-Selection</MudLink> or <MudLink Href="/demo">Demo Studio</MudLink> for per-selection overrides with global precedence.
+                    </MudAlert>
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(ChangeAspectRatioExample)">
@@ -99,14 +104,20 @@
         <DocsPageSection>
             <SectionHeader Title="Min & Max aspect ratio">
                 <Description>
-                    You can use the <CodeInline Class="docs-code-tertiary">@nameof(Cropper.Blazor.Events.CropMoveEvent.CropMoveEvent)</CodeInline>
-                    to create a minimum and/or maximum limit for aspect ratio of the crop box.
-                    <CodeInline Tag="true">@nameof(CropperComponent)</CodeInline> has a corresponding
-                    <CodeInline>@nameof(CropperComponent.OnCropMoveEvent)</CodeInline> shortcut.
+                    Use <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline> with
+                    <CodeInline>@nameof(SelectionLimits.MinAspectRatio)</CodeInline> and <CodeInline>@nameof(SelectionLimits.MaxAspectRatio)</CodeInline>
+                    to enforce synchronous, zero-blink hard-stop aspect ratio limits directly on <CodeInline>&lt;cropper-selection&gt;</CodeInline>
+                    <CodeInline>change</CodeInline> events — dragging a handle stops immediately at the exact boundary without overshooting.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Warning">
-                        Only available when the <CodeInline>@nameof(Options.AspectRatio)</CodeInline>
-                        option is set to <CodeInline>0</CodeInline> (free ratio).
+                        Only applies when the selection uses a <b>free</b> aspect ratio (<CodeInline>@nameof(Options.AspectRatio)</CodeInline> set to <CodeInline>0</CodeInline> or <CodeInline>null</CodeInline>).
+                        When a selection has a positive fixed aspect ratio, the fixed aspect ratio takes precedence.
+                    </MudAlert>
+                    <MudAlert Class="my-2" Severity="Severity.Info">
+                        <b>Multi-Selection &amp; Global Precedence:</b> <CodeInline>@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline> configures global bounds for all selections,
+                        while <CodeInline>@nameof(CropperComponent.SetSelectionLimitsByIndexAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.SetSelectionAspectRatioByIndexAsync)</CodeInline>
+                        override individual selections (omitted <CodeInline>null</CodeInline> properties inherit the global limit; pass <CodeInline>null</CodeInline> to clear overrides).
+                        See <MudLink Href="/examples/multiselection">Multi-Selection</MudLink> for a live combined example.
                     </MudAlert>
                 </Description>
             </SectionHeader>

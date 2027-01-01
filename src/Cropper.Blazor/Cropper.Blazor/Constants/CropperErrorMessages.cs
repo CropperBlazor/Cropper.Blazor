@@ -22,6 +22,10 @@ namespace Cropper.Blazor.Constants
         public const string UnableToConvertTokenType = "Unable to convert token type {0} to {1}.";
         public const string UnableToConvertValue = "Unable to convert value '{0}' to {1}.";
         public const string InvalidDataUrlPatternFormat = "Could not parse '{0}' as '\"data:(?<type>.+?),(?<data>.+)\"' data URL pattern.";
+        public const string InvalidTransformMatrix = "Transformation matrix must contain exactly 6 elements.";
+        public const string NonFiniteTransformValue = "Transformation matrix values must be finite numbers.";
+        public const string InvalidInitialCoverage = "Initial coverage must be greater than 0 and less than or equal to 1.";
+        public const string InvalidPolygonPoints = "Polygon points must contain an even number of coordinates with at least 3 vertices (6 values).";
     }
 }
 

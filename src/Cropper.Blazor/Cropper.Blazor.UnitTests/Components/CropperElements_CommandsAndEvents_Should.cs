@@ -694,5 +694,120 @@ namespace Cropper.Blazor.UnitTests.Components
                     It.IsAny<CancellationToken>()),
                 Times.Once());
         }
+
+        [Fact]
+        public async Task Validate_CropperImage_Transform_And_SetTransform_Arguments()
+        {
+            // arrange
+            IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>();
+
+            // act & assert
+            await FluentActions.Awaiting(() => image.Instance.TransformAsync(double.NaN, 0d, 0d, 1d, 0d, 0d).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => image.Instance.SetTransformAsync(null!).AsTask())
+                .Should().ThrowAsync<ArgumentNullException>().WithParameterName("matrix");
+            await FluentActions.Awaiting(() => image.Instance.SetTransformAsync(new double[] { 1d, 0d }).AsTask())
+                .Should().ThrowAsync<ArgumentException>().WithParameterName("matrix");
+            await FluentActions.Awaiting(() => image.Instance.SetTransformAsync(new double[] { 1d, 0d, 0d, 1d, 0d, double.PositiveInfinity }).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+        }
+
+        [Fact]
+        public async Task Unsubscribe_Stale_Event_Even_When_Replacement_Subscription_Fails()
+        {
+            // arrange: start with ActionStart subscribed; swap to ActionMove (fails) + ActionEnd (succeeds)
+            _mockInterop
+                .Setup(i => i.SubscribeElementEventAsync(
+                    It.IsAny<ElementReference>(),
+                    CropperDomEvents.ActionMove,
+                    It.IsAny<DotNetObjectReference<CropperElementBase>>(),
+                    nameof(CropperCanvas.HandleActionMoveAsync),
+                    It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new TaskCanceledException("Transient cancel"));
+
+            EventCallback<JSEventData<CropperCanvasActionEvent>> handler =
+                EventCallback.Factory.Create<JSEventData<CropperCanvasActionEvent>>(this, _ => { });
+
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>(p => p
+                .Add(c => c.OnActionStart, handler));
+
+            // act
+            canvas.ReRender(p => p
+                .Add(c => c.OnActionStart, default(EventCallback<JSEventData<CropperCanvasActionEvent>>))
+                .Add(c => c.OnActionMove, handler)
+                .Add(c => c.OnActionEnd, handler));
+
+            // assert: stale ActionStart must still be unsubscribed even though subscribed count equals desired count (2)
+            _mockInterop.Verify(
+                i => i.UnsubscribeElementEventsAsync(
+                    canvas.Instance.ElementReference,
+                    CropperDomEvents.ActionStart,
+                    It.IsAny<CancellationToken>()),
+                Times.Once());
+            await canvas.Instance.DisposeAsync();
+        }
+
+        [Fact]
+        public async Task Invoke_Standalone_Canvas_And_Selection_Data_And_Bytes_Exports()
+        {
+            // arrange
+            GetCroppedCanvasOptions options = new() { Width = 128m, Height = 128m };
+            byte[] expectedCanvasBytes = { 1, 2, 3, 4 };
+            byte[] expectedSelectionBytes = { 5, 6, 7, 8 };
+
+            _mockInterop
+                .Setup(i => i.CanvasElementToDataInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    "image/webp",
+                    0.85f,
+                    It.IsAny<CancellationToken>(),
+                    4096))
+                .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
+                    {
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(expectedCanvasBytes);
+                    });
+
+            _mockInterop
+                .Setup(i => i.SelectionElementToDataInBackgroundAsync(
+                    It.IsAny<ElementReference>(),
+                    options,
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    "image/png",
+                    1f,
+                    It.IsAny<CancellationToken>(),
+                    null))
+                .Returns<ElementReference, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
+                    {
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(expectedSelectionBytes);
+                    });
+
+            IRenderedComponent<CropperCanvas> canvas = _testContext.GetIRenderedComponent<CropperCanvas>();
+            IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>();
+
+            // act
+            byte[] canvasBytes = await canvas.Instance.GetCanvasBytesAsync(
+                options,
+                type: "image/webp",
+                quality: 0.85f,
+                maximumReceiveChunkSize: 4096);
+            byte[] selectionBytes = await selection.Instance.GetCanvasBytesAsync(options);
+
+            // assert
+            canvasBytes.Should().Equal(expectedCanvasBytes);
+            selectionBytes.Should().Equal(expectedSelectionBytes);
+
+            await FluentActions.Awaiting(() => canvas.Instance.GetCanvasDataInBackgroundAsync(quality: -0.1f).AsTask())
+                .Should().ThrowAsync<ArgumentException>().WithParameterName("quality");
+            await FluentActions.Awaiting(() => canvas.Instance.GetCanvasDataInBackgroundAsync(maximumReceiveChunkSize: 0).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+            await FluentActions.Awaiting(() => selection.Instance.GetCanvasDataInBackgroundAsync(quality: 1.5f).AsTask())
+                .Should().ThrowAsync<ArgumentException>().WithParameterName("quality");
+            await FluentActions.Awaiting(() => selection.Instance.GetCanvasDataInBackgroundAsync(maximumReceiveChunkSize: 0).AsTask())
+                .Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+        }
     }
 }

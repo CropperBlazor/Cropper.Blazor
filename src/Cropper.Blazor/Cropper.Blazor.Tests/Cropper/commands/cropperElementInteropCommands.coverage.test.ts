@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CropperElementInteropCommands } from "../../../Cropper.Blazor/Cropper/commands/cropperElementInteropCommands";
-import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
+import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperProtocolConstants";
 import { stubAnimationFrame, stubResizeObserver } from "../../test-utils/mockBrowserApis";
 import { createMockCanvasReceiver, createMockImageReceiver } from "../../test-utils/mockDotNet";
 
@@ -8,16 +8,21 @@ describe("CropperElementInteropCommands coverage", () => {
   function createExportHandlers() {
     const exportedCanvasResolvers: Array<() => Promise<HTMLCanvasElement>> = [];
     const exportedUrlResolvers: Array<() => Promise<HTMLCanvasElement>> = [];
+    const exportedChunkResolvers: Array<() => Promise<HTMLCanvasElement>> = [];
 
     return {
       exportedCanvasResolvers,
       exportedUrlResolvers,
+      exportedChunkResolvers,
       handlers: {
         exportCanvasReferenceInBackground: vi.fn((resolver: () => Promise<HTMLCanvasElement>) => {
           exportedCanvasResolvers.push(resolver);
         }),
         exportCanvasObjectUrlInBackground: vi.fn((resolver: () => Promise<HTMLCanvasElement>) => {
           exportedUrlResolvers.push(resolver);
+        }),
+        exportCanvasChunksInBackground: vi.fn((resolver: () => Promise<HTMLCanvasElement>) => {
+          exportedChunkResolvers.push(resolver);
         }),
       },
     };
@@ -39,7 +44,8 @@ describe("CropperElementInteropCommands coverage", () => {
   });
 
   it("executes all canvas, image, selection, and shade element commands", async () => {
-    const { handlers, exportedCanvasResolvers, exportedUrlResolvers } = createExportHandlers();
+    const { handlers, exportedCanvasResolvers, exportedUrlResolvers, exportedChunkResolvers } =
+      createExportHandlers();
     const commands = new CropperElementInteropCommands(handlers);
 
     const mockCanvasOutput = document.createElement("canvas");
@@ -61,9 +67,18 @@ describe("CropperElementInteropCommands coverage", () => {
       0.9,
       1024,
     );
+    commands.canvasToDataInBackground(
+      canvasEl,
+      { width: 80 },
+      imageReceiver,
+      "image/webp",
+      0.85,
+      2048,
+    );
 
     await expect(exportedCanvasResolvers[0]()).resolves.toBe(mockCanvasOutput);
     await expect(exportedUrlResolvers[0]()).resolves.toBe(mockCanvasOutput);
+    await expect(exportedChunkResolvers[0]()).resolves.toBe(mockCanvasOutput);
 
     // Image commands (both with and without optional args)
     const imageEl = document.createElement("div") as any;
@@ -145,9 +160,11 @@ describe("CropperElementInteropCommands coverage", () => {
     commands.selectionRender(selectionEl);
     commands.selectionToCanvasInBackground(selectionEl, null, canvasReceiver);
     commands.selectionToObjectUrlInBackground(selectionEl, null, imageReceiver);
+    commands.selectionToDataInBackground(selectionEl, null, imageReceiver, "image/png", 1, 4096);
 
     await expect(exportedCanvasResolvers[1]()).resolves.toBe(mockCanvasOutput);
     await expect(exportedUrlResolvers[1]()).resolves.toBe(mockCanvasOutput);
+    await expect(exportedChunkResolvers[1]()).resolves.toBe(mockCanvasOutput);
 
     // Shade commands
     const shadeEl = document.createElement("div") as any;

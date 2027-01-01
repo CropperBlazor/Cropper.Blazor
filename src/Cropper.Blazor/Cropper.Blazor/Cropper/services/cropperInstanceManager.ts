@@ -5,7 +5,7 @@ import type { CropperBlazor as CropperComponentBaseTypes } from "../types/compon
 import type { CropperBlazor as DataOptionsTypes } from "../types/data/cropper-extended-options";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import { getCropperSelections } from "../commands/cropperViewerInteropCommands";
-import { INTEROP_ERROR_MESSAGES } from "../constants/cropperInteropConstants";
+import { INTEROP_ERROR_MESSAGES } from "../constants/cropperProtocolConstants";
 import { observeCanvasElementResize } from "../helpers/cropperResizeObserver";
 import { buildCropperTemplate } from "../helpers/cropperTemplateBuilder";
 import type {
@@ -26,6 +26,7 @@ export interface CropperInstanceManagerDeps {
     correlationId: string | undefined,
   ) => void;
   unregisterEvents: (id: CropperId) => void;
+  runWithImageRestrictSuspended?: (id: CropperId, action: () => void) => void;
 }
 
 export class CropperInstanceManager {
@@ -95,6 +96,8 @@ export class CropperInstanceManager {
     this.deps.state.instanceOptions.delete(id);
     this.deps.state.zoomLimits.delete(id);
     this.deps.state.zoomEventRatios.delete(id);
+    this.deps.state.selectionLimits.delete(id);
+    this.deps.state.selectionIndexLimits.delete(id);
   }
 
   getCropperParts(id: CropperId): CropperInstanceParts {
@@ -146,10 +149,13 @@ export class CropperInstanceManager {
         return undefined;
       }
 
+      const runSuspended = this.deps.runWithImageRestrictSuspended;
+
       return {
         canvas: currentParts.canvas,
         image: currentParts.image,
         selections: getCropperSelections(currentParts.instance),
+        runRescale: runSuspended ? (rescale) => runSuspended(id, rescale) : undefined,
       };
     });
 

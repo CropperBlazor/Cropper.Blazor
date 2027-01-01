@@ -91,6 +91,8 @@ internal abstract class BasePageObject
                     "checkKeys('resizeCleanups', s.resizeCleanups);" +
                     "checkKeys('zoomLimits', s.zoomLimits);" +
                     "checkKeys('zoomEventRatios', s.zoomEventRatios);" +
+                    "checkKeys('selectionLimits', s.selectionLimits);" +
+                    "checkKeys('selectionIndexLimits', s.selectionIndexLimits);" +
                     "return issues.join('; ');");
 
                 return string.IsNullOrEmpty(leakReport);
@@ -106,7 +108,7 @@ internal abstract class BasePageObject
     {
         try
         {
-            _ = Fixture.Driver.Manage().Logs.GetLog(LogType.Browser);
+            Fixture.Driver.Manage().Logs.GetLog(LogType.Browser);
         }
         catch (WebDriverException)
         {

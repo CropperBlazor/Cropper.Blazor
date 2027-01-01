@@ -1,37 +1,34 @@
-﻿@using Cropper.Blazor.Events
-@using Cropper.Blazor.Events.CropReadyEvent
+﻿@using Cropper.Blazor.Components
 @using Cropper.Blazor.Models
-@implements IAsyncDisposable
-@inject IJSRuntime JSRuntime
 
-<div class="img-container" @ref="CropperContainer">
-    <CropperComponent Src="images/Rivne.jpg"
-                      Options="_cropperOptions"
-                      OnReadyEvent="OnCropReadyEvent"
+<div class="img-container">
+    <CropperComponent @key="ViewModeKey"
+                      Src="images/Rivne.jpg"
+                      Options="CurrentOptions"
                       Class="big-img" />
 </div>
 
 <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
-    <MudTooltip Text="View Mode 0" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+    <MudTooltip Text="View Mode 0 (Unrestricted)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
                    Style="@(ViewMode == ViewModeOption.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM0
         </MudButton>
     </MudTooltip>
-    <MudTooltip Text="View Mode 1" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+    <MudTooltip Text="View Mode 1 (Selection Within Bounds)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
                    Style="@(ViewMode == ViewModeOption.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM1
         </MudButton>
     </MudTooltip>
-    <MudTooltip Text="View Mode 2" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+    <MudTooltip Text="View Mode 2 (Contain Image + Inset)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
                    Style="@(ViewMode == ViewModeOption.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM2
         </MudButton>
     </MudTooltip>
-    <MudTooltip Text="View Mode 3" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewModeAsync(ViewModeOption.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+    <MudTooltip Text="View Mode 3 (Cover Canvas + Zero Gap)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
                    Style="@(ViewMode == ViewModeOption.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM3
         </MudButton>
@@ -47,65 +44,50 @@
         Vm3 = 3
     }
 
-    private ElementReference CropperContainer;
     private ViewModeOption ViewMode = ViewModeOption.Vm3;
+    private int ViewModeKey;
+    private Options CurrentOptions = CreateOptions(ViewModeOption.Vm3);
 
-    private readonly Options _cropperOptions = new Options();
-
-    private async Task SetViewModeAsync(ViewModeOption value)
+    private static Options CreateOptions(ViewModeOption viewMode) => viewMode switch
     {
-        ViewMode = value;
-        await ApplyViewModeAsync();
-    }
+        ViewModeOption.Vm1 => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain,
+            SelectionMinInset = "0",
+            SelectionDynamic = true,
+            RestrictSelectionToImage = true
+        },
+        ViewModeOption.Vm2 => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain,
+            ImageMinFit = CropperImageFit.Contain,
+            ImageMaxInset = "auto",
+            SelectionMinInset = "0",
+            SelectionDynamic = true,
+            RestrictSelectionToImage = true
+        },
+        ViewModeOption.Vm3 => new Options
+        {
+            ImageInitialFit = CropperImageFit.Cover,
+            ImageMinFit = CropperImageFit.Cover,
+            ImageMaxInset = "0",
+            SelectionMinInset = "0",
+            SelectionDynamic = true,
+            RestrictSelectionToImage = true
+        },
+        _ => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain
+        }
+    };
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private void SetViewMode(ViewModeOption value)
     {
-        if (firstRender)
+        if (ViewMode != value)
         {
-            await ApplyViewModeAsync();
-        }
-    }
-
-    private void OnCropReadyEvent(JSEventData<CropReadyEvent> readyEvent)
-    {
-        _ = ApplyViewModeAsync();
-    }
-
-    private async Task ApplyViewModeAsync()
-    {
-        try
-        {
-            await JSRuntime.InvokeVoidAsync("window.cropperViewMode.attach", CropperContainer, (int)ViewMode);
-        }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            await JSRuntime.InvokeVoidAsync("window.cropperViewMode.detach", CropperContainer);
-        }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-        finally
-        {
-            GC.SuppressFinalize(this);
+            ViewMode = value;
+            CurrentOptions = CreateOptions(value);
+            ViewModeKey++;
         }
     }
 }
@@ -124,7 +106,7 @@
 
     .img-container cropper-canvas {
         display: block;
-        height: clamp(260px, 44vh, 400px);
+        height: 400px;
         width: 100%;
     }
 </style>

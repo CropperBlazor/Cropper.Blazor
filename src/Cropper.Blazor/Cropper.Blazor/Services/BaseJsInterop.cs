@@ -18,6 +18,7 @@ namespace Cropper.Blazor.Services
     {
         private readonly NavigationManager _navigationManager;
         private readonly ICropperJsInteropOptions _cropperJsInteropOptions;
+        private readonly bool _isBlazorServer;
         private readonly object _loadModuleLock = new();
         private Task? LoadModuleTask;
         private int DisposedState;
@@ -43,25 +44,34 @@ namespace Cropper.Blazor.Services
             NavigationManager navigationManager,
             ICropperJsInteropOptions cropperJsInteropOptions)
         {
-            _jsRuntime = jsRuntime;
-            _navigationManager = navigationManager;
-            _cropperJsInteropOptions = cropperJsInteropOptions;
+            _jsRuntime = jsRuntime ?? throw new ArgumentNullException(nameof(jsRuntime));
+            _navigationManager = navigationManager ?? throw new ArgumentNullException(nameof(navigationManager));
+            _cropperJsInteropOptions = cropperJsInteropOptions ?? throw new ArgumentNullException(nameof(cropperJsInteropOptions));
+            _isBlazorServer = string.Equals(
+                _jsRuntime.GetType().Name,
+                CropperInteropDefaults.RemoteJsRuntimeTypeName,
+                StringComparison.OrdinalIgnoreCase);
         }
 
         /// <inheritdoc />
         public async Task TryLoadModuleAsync(CancellationToken cancellationToken = default)
         {
-            if (Module is not null || Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
+            if (Module is not null)
             {
                 return;
             }
-
-            cancellationToken.ThrowIfCancellationRequested();
 
             Task loadTask;
 
             lock (_loadModuleLock)
             {
+                if (Volatile.Read(ref DisposedState) != CropperInteropDefaults.StateInactive)
+                {
+                    return;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (LoadModuleTask is null || LoadModuleTask.IsFaulted || LoadModuleTask.IsCanceled)
                 {
                     LoadModuleTask = LoadModuleCoreAsync();
@@ -128,10 +138,23 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="args">JSON-serializable arguments.</param>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous invocation.</returns>
-        protected async ValueTask InvokeModuleVoidAsync(
+        protected ValueTask InvokeModuleVoidAsync(
             string identifier,
             CancellationToken cancellationToken,
             params object?[] args)
+        {
+            if (Module is not null)
+            {
+                return _jsRuntime.InvokeVoidAsync(identifier, cancellationToken, args);
+            }
+
+            return InvokeModuleVoidSlowAsync(identifier, cancellationToken, args);
+        }
+
+        private async ValueTask InvokeModuleVoidSlowAsync(
+            string identifier,
+            CancellationToken cancellationToken,
+            object?[] args)
         {
             await TryLoadModuleAsync(cancellationToken);
 
@@ -146,10 +169,23 @@ namespace Cropper.Blazor.Services
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="args">JSON-serializable arguments.</param>
         /// <returns>An instance of <typeparamref name="TValue"/> obtained by JSON-deserializing the return value.</returns>
-        protected async ValueTask<TValue> InvokeModuleAsync<TValue>(
+        protected ValueTask<TValue> InvokeModuleAsync<TValue>(
             string identifier,
             CancellationToken cancellationToken,
             params object?[] args)
+        {
+            if (Module is not null)
+            {
+                return _jsRuntime.InvokeAsync<TValue>(identifier, cancellationToken, args);
+            }
+
+            return InvokeModuleSlowAsync<TValue>(identifier, cancellationToken, args);
+        }
+
+        private async ValueTask<TValue> InvokeModuleSlowAsync<TValue>(
+            string identifier,
+            CancellationToken cancellationToken,
+            object?[] args)
         {
             await TryLoadModuleAsync(cancellationToken);
 
@@ -163,8 +199,7 @@ namespace Cropper.Blazor.Services
         protected const int DefaultBlazorServerMaximumReceiveChunkSize = CropperInteropDefaults.DefaultBlazorServerMaximumReceiveChunkSize;
 
         /// <inheritdoc />
-        public bool IsBlazorServer =>
-            string.Equals(_jsRuntime.GetType().Name, CropperInteropDefaults.RemoteJsRuntimeTypeName, StringComparison.OrdinalIgnoreCase);
+        public bool IsBlazorServer => _isBlazorServer;
 
         /// <summary>
         /// Resolves the effective maximum receive chunk size, applying <see cref="DefaultBlazorServerMaximumReceiveChunkSize"/>

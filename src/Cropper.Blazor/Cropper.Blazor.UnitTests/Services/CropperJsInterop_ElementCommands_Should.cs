@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Constants;
@@ -284,6 +285,31 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public async Task Verify_ImageElementTransform_And_SetTransform_Validation()
+        {
+            ElementReference element = CreateElementRef();
+
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementTransformAsync(element, double.NaN, 0d, 0d, 1d, 0d, 0d).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementTransformAsync(element, 1d, double.PositiveInfinity, 0d, 1d, 0d, 0d).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementTransformAsync(element, 1d, 0d, double.NegativeInfinity, 1d, 0d, 0d).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementTransformAsync(element, 1d, 0d, 0d, double.NaN, 0d, 0d).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementTransformAsync(element, 1d, 0d, 0d, 1d, double.PositiveInfinity, 0d).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementTransformAsync(element, 1d, 0d, 0d, 1d, 0d, double.NaN).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementSetTransformAsync(element, null!).AsTask())
+                .Should().ThrowAsync<ArgumentNullException>().WithParameterName("matrix");
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementSetTransformAsync(element, new double[] { 1d, 0d }).AsTask())
+                .Should().ThrowAsync<ArgumentException>().WithParameterName("matrix");
+            await FluentActions.Awaiting(() => _cropperJsInterop.ImageElementSetTransformAsync(element, new double[] { 1d, 0d, 0d, 1d, 0d, double.NaN }).AsTask())
+                .Should().ThrowAsync<ArgumentException>();
+        }
+
+        [Fact]
         public async Task Verify_ImageElementGetTransformAsync()
         {
             ElementReference element = CreateElementRef();
@@ -529,6 +555,56 @@ namespace Cropper.Blazor.UnitTests.Services
                 CropperJsInteropMethods.ShadeElementRender,
                 () => _cropperJsInterop.ShadeElementRenderAsync(element).AsTask(),
                 element);
+        }
+
+        [Fact]
+        public async Task Verify_CanvasElementToDataInBackgroundAsync()
+        {
+            ElementReference element = CreateElementRef();
+            GetCroppedCanvasOptions options = new() { Width = 300m, Height = 200m };
+            using ImageReceiver receiver = new();
+            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.CanvasElementToDataInBackground,
+                () => _cropperJsInterop.CanvasElementToDataInBackgroundAsync(
+                    element,
+                    options,
+                    receiverRef,
+                    "image/webp",
+                    0.8f,
+                    maximumReceiveChunkSize: 4096).AsTask(),
+                element,
+                options,
+                receiverRef,
+                "image/webp",
+                0.8f,
+                4096);
+        }
+
+        [Fact]
+        public async Task Verify_SelectionElementToDataInBackgroundAsync()
+        {
+            ElementReference element = CreateElementRef();
+            GetCroppedCanvasOptions options = new() { Width = 200m, Height = 200m };
+            using ImageReceiver receiver = new();
+            using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(receiver);
+
+            await SetupVoidAndVerifyAsync(
+                CropperJsInteropMethods.SelectionElementToDataInBackground,
+                () => _cropperJsInterop.SelectionElementToDataInBackgroundAsync(
+                    element,
+                    options,
+                    receiverRef,
+                    "image/png",
+                    1f,
+                    maximumReceiveChunkSize: 8192).AsTask(),
+                element,
+                options,
+                receiverRef,
+                "image/png",
+                1f,
+                8192);
         }
     }
 }

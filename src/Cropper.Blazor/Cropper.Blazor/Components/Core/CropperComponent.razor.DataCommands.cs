@@ -7,9 +7,9 @@ namespace Cropper.Blazor.Components
     public partial class CropperComponent
     {
         /// <summary>
-        /// Change the aspect ratio of the crop box.
+        /// Change the aspect ratio of the crop box. Pass <c>0</c> or a non-positive value to restore free aspect ratio.
         /// </summary>
-        /// <param name="aspectRatio">Requires a positive number.</param>
+        /// <param name="aspectRatio">The target aspect ratio, or <c>0</c> for free aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask SetAspectRatioAsync(decimal aspectRatio, CancellationToken cancellationToken = default)
@@ -40,7 +40,7 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Change the canvas (image wrapper) position and size with new data.
+        /// Change the image wrapper (canvas) position and size with new data.
         /// </summary>
         /// <param name="setCanvasDataOptions">The <see cref="SetCanvasDataOptions"/> used to set new canvas data.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>

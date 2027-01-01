@@ -9,7 +9,7 @@ import {
   MIN_SMART_CHUNK_BYTES,
   SIGNALR_BASE64_ENVELOPE_RESERVE_BYTES,
   SIGNALR_ENVELOPE_DIVISOR,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperProtocolConstants";
 import { safeInvokeError } from "./dotNetInteropHelpers";
 
 // --------------------------

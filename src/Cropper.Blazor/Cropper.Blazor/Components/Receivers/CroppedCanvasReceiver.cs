@@ -150,7 +150,7 @@ namespace Cropper.Blazor.Components
             if (_onReceive is not null || _onError is not null)
             {
                 // Observe task exception for callback-driven consumers that do not await GetCroppedCanvasAsync().
-                _ = _canvasCompletionSource.Task.Exception;
+                GC.KeepAlive(_canvasCompletionSource.Task.Exception);
             }
 
             try

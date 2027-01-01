@@ -3,7 +3,7 @@ namespace Cropper.Blazor.Constants
     /// <summary>
     /// Centralized JavaScript interop function identifiers invoked by Cropper.Blazor services.
     /// </summary>
-    internal static class CropperJsInteropMethods
+    internal static partial class CropperJsInteropMethods
     {
         public const string ImportModule = "import";
 
@@ -59,6 +59,7 @@ namespace Cropper.Blazor.Constants
         public const string GetSelectionCanvasByIndexInBackground = "cropper.getSelectionCanvasByIndexInBackground";
         public const string SendCanvasInChunks = "cropper.sendCanvasInChunks";
         public const string SendCanvasObjectUrlInBackground = "cropper.sendCanvasObjectUrlInBackground";
+        public const string SendFullCanvasObjectUrlInBackground = "cropper.sendFullCanvasObjectUrlInBackground";
         public const string SendImageInChunks = "cropper.sendImageInChunks";
         public const string SendCroppedCanvasObjectUrlInBackground = "cropper.sendCroppedCanvasObjectUrlInBackground";
         public const string SendSelectionCanvasObjectUrlInBackground = "cropper.sendSelectionCanvasObjectUrlInBackground";
@@ -81,6 +82,8 @@ namespace Cropper.Blazor.Constants
         public const string ChangeSelectionByIndex = "cropper.changeSelectionByIndex";
         public const string SetSelectionAspectRatioByIndex = "cropper.setSelectionAspectRatioByIndex";
         public const string SetSelectionZoomableByIndex = "cropper.setSelectionZoomableByIndex";
+        public const string SetSelectionLimits = "cropper.setSelectionLimits";
+        public const string SetSelectionLimitsByIndex = "cropper.setSelectionLimitsByIndex";
         public const string SetSelectionShape = "cropper.setSelectionShape";
         public const string SetSelectionShapeByIndex = "cropper.setSelectionShapeByIndex";
         public const string GetSelectionCount = "cropper.getSelectionCount";
@@ -89,51 +92,5 @@ namespace Cropper.Blazor.Constants
         public const string InitializeViewer = "cropper.initializeViewer";
         public const string SyncStandaloneViewer = "cropper.syncStandaloneViewer";
         public const string UnobserveViewerResize = "cropper.unobserveViewerResize";
-
-        // Standalone element commands & events
-        public const string ElementAddStyles = "cropper.elementAddStyles";
-        public const string ElementNextTick = "cropper.elementNextTick";
-        public const string SubscribeElementEvent = "cropper.subscribeElementEvent";
-        public const string UnsubscribeElementEvent = "cropper.unsubscribeElementEvent";
-        public const string CanvasElementObserveResize = "cropper.canvasElementObserveResize";
-        public const string CanvasElementUnobserveResize = "cropper.canvasElementUnobserveResize";
-        public const string CanvasElementSetAction = "cropper.canvasElementSetAction";
-        public const string CanvasElementToCanvasInBackground = "cropper.canvasElementToCanvasInBackground";
-        public const string CanvasElementToObjectUrlInBackground = "cropper.canvasElementToObjectUrlInBackground";
-        public const string ImageElementReady = "cropper.imageElementReady";
-        public const string ImageElementCenter = "cropper.imageElementCenter";
-        public const string ImageElementMove = "cropper.imageElementMove";
-        public const string ImageElementMoveTo = "cropper.imageElementMoveTo";
-        public const string ImageElementRotate = "cropper.imageElementRotate";
-        public const string ImageElementZoom = "cropper.imageElementZoom";
-        public const string ImageElementScale = "cropper.imageElementScale";
-        public const string ImageElementSkew = "cropper.imageElementSkew";
-        public const string ImageElementTranslate = "cropper.imageElementTranslate";
-        public const string ImageElementTransform = "cropper.imageElementTransform";
-        public const string ImageElementSetTransform = "cropper.imageElementSetTransform";
-        public const string ImageElementGetTransform = "cropper.imageElementGetTransform";
-        public const string ImageElementResetTransform = "cropper.imageElementResetTransform";
-        public const string SelectionElementCenter = "cropper.selectionElementCenter";
-        public const string SelectionElementMove = "cropper.selectionElementMove";
-        public const string SelectionElementMoveTo = "cropper.selectionElementMoveTo";
-        public const string SelectionElementResize = "cropper.selectionElementResize";
-        public const string SelectionElementZoom = "cropper.selectionElementZoom";
-        public const string SelectionElementChange = "cropper.selectionElementChange";
-        public const string SelectionElementReset = "cropper.selectionElementReset";
-        public const string SelectionElementClear = "cropper.selectionElementClear";
-        public const string SelectionElementRender = "cropper.selectionElementRender";
-        public const string SelectionElementToCanvasInBackground = "cropper.selectionElementToCanvasInBackground";
-        public const string SelectionElementToObjectUrlInBackground = "cropper.selectionElementToObjectUrlInBackground";
-        public const string ShadeElementChange = "cropper.shadeElementChange";
-        public const string ShadeElementReset = "cropper.shadeElementReset";
-        public const string ShadeElementRender = "cropper.shadeElementRender";
-
-        // URL image helper methods
-        public const string GetImageUsingStreamingInBackground = "cropperUrlImageHelper.getImageUsingStreamingInBackground";
-        public const string GetImageFromInputElementInBackground = "cropperUrlImageHelper.getImageFromInputElementInBackground";
-        public const string ReadInputFileInChunks = "cropperUrlImageHelper.readInputFileInChunks";
-        public const string RevokeObjectUrl = "cropperUrlImageHelper.revokeObjectUrl";
-        public const string RevokeObjectUrlFromElement = "cropperUrlImageHelper.revokeObjectUrlFromElement";
     }
 }
-

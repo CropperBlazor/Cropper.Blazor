@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  clampZoomRatioWithBounds,
-  getCanvasFitScale,
-  getImageFitZoomBounds,
   observeCanvasElementResize,
   rescaleCropperElementsToCanvas,
   type ResizableCropperTargets,
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperResizeObserver";
+import {
+  clampZoomRatioWithBounds,
+  computeCenteredInitialFitMatrix,
+  getCanvasFitScale,
+  getImageFitZoomBounds,
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperZoomBounds";
 import { stubAnimationFrame, stubResizeObserver } from "../../test-utils/mockBrowserApis";
 import {
   assignElementRect,
@@ -206,8 +209,16 @@ describe("cropperResizeObserver coverage", () => {
       maxFitRatio: 0.5,
     });
 
-    // Unsupported fit values (e.g. "none") resolve to undefined
+    // "none" resolves to 1 and "scale-down" resolves to min(contain, 1)
     image.minFit = "none";
+    image.maxFit = "scale-down";
+    expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
+      minFitRatio: 1,
+      maxFitRatio: 0.5,
+    });
+
+    // Unsupported fit values resolve to undefined
+    image.minFit = "unknown";
     image.maxFit = "";
     expect(getImageFitZoomBounds(canvas as any, image as any)).toEqual({
       minFitRatio: undefined,
@@ -221,6 +232,116 @@ describe("cropperResizeObserver coverage", () => {
       minFitRatio: undefined,
       maxFitRatio: 0.5,
     });
+  });
+
+  it("computes centered initialFit matrix matching CropperImage.$center across fit/minFit/maxFit and border offsets", () => {
+    const canvas = patchCanvas(document.createElement("cropper-canvas"));
+    const image = patchImage(document.createElement("cropper-image"));
+    assignElementRect(canvas, { left: 0, top: 0, width: 400, height: 200 });
+    Object.defineProperty(canvas, "clientLeft", { configurable: true, value: 4 });
+    Object.defineProperty(canvas, "clientTop", { configurable: true, value: 6 });
+    Object.defineProperty(image, "offsetLeft", { configurable: true, value: 2 });
+    Object.defineProperty(image, "offsetTop", { configurable: true, value: 3 });
+    Object.defineProperty(image, "offsetWidth", { configurable: true, value: 200 });
+    Object.defineProperty(image, "offsetHeight", { configurable: true, value: 200 });
+    image.$image.naturalWidth = 0;
+    image.$image.naturalHeight = 0;
+
+    // 1. minFit="fill" + maxFit="fill" resolves to non-uniform fill [2, 0, 0, 1] and subtracts border/padding offsets
+    image.initialFit = "contain";
+    image.minFit = "fill";
+    image.maxFit = "fill";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      2, 0, 0, 1, 94, -9,
+    ]);
+
+    // 2. cover + maxFit="fill" resolves to fill
+    image.initialFit = "cover";
+    image.minFit = "";
+    image.maxFit = "fill";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      2, 0, 0, 1, 94, -9,
+    ]);
+
+    // 3. scale-down with maxFit="none" on smaller image resolves to "none" (scale 1)
+    image.$image.naturalWidth = 100;
+    image.$image.naturalHeight = 100;
+    image.initialFit = "scale-down";
+    image.minFit = "";
+    image.maxFit = "none";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, 94, -9,
+    ]);
+
+    // 4. initialFit="none" with minFit="cover" on smaller image resolves to "cover"
+    image.initialFit = "none";
+    image.minFit = "cover";
+    image.maxFit = "";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      2, 0, 0, 2, 94, -9,
+    ]);
+
+    // 5. initialFit="none" with maxFit="contain" when width or height exceeds container resolves to "contain"
+    image.$image.naturalWidth = 800;
+    image.$image.naturalHeight = 400;
+    image.initialFit = "none";
+    image.minFit = "";
+    image.maxFit = "contain";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, 94, -9,
+    ]);
+    image.$image.naturalWidth = 200;
+    image.$image.naturalHeight = 400;
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, 94, -9,
+    ]);
+
+    // 6. contain + minFit="none" overrides when EITHER dimension exceeds container (||),
+    //    contain + maxFit="none" requires BOTH smaller (&&), while cover + maxFit="none" uses || and cover + minFit="none" uses &&
+    Object.defineProperty(image, "offsetWidth", { configurable: true, value: 800 });
+    Object.defineProperty(image, "offsetHeight", { configurable: true, value: 100 });
+    image.$image.naturalWidth = 800;
+    image.$image.naturalHeight = 100;
+    image.initialFit = "contain";
+    image.minFit = "none";
+    image.maxFit = "";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, -206, 41,
+    ]);
+    image.$image.naturalWidth = 200;
+    image.$image.naturalHeight = 400;
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, -206, 41,
+    ]);
+
+    image.$image.naturalWidth = 800;
+    image.$image.naturalHeight = 100;
+    image.initialFit = "contain";
+    image.minFit = "";
+    image.maxFit = "none";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      0.5, 0, 0, 0.5, -206, 41,
+    ]);
+
+    image.initialFit = "cover";
+    image.minFit = "";
+    image.maxFit = "none";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, -206, 41,
+    ]);
+
+    image.$image.naturalWidth = 800;
+    image.$image.naturalHeight = 400;
+    image.initialFit = "cover";
+    image.minFit = "none";
+    image.maxFit = "";
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      1, 0, 0, 1, -206, 41,
+    ]);
+    image.$image.naturalHeight = 100;
+    expect(computeCenteredInitialFitMatrix(canvas as any, image as any)).toEqual([
+      2, 0, 0, 2, -206, 41,
+    ]);
   });
 
   it("clamps zoom ratios with user limits and fit bounds without deadlocking on conflicts", () => {

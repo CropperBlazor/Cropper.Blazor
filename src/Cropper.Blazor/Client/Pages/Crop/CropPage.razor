@@ -220,8 +220,13 @@
         <DocsPageSection>
             <SectionHeader Title="Custom Shapes">
                 <Description>
-                    Cropper.js v2 supports native rounded selections and custom 2D canvas clipping masks in the background.
-                    Combine <CodeInline>@nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)</CodeInline> with a custom JS canvas mask that encodes a transparent PNG
+                    Cropper.Blazor v2 supports <b>native round, elliptical, and polygon cropping with zero custom JavaScript</b> via
+                    <CodeInline>@($"{nameof(Options)}.{nameof(Options.CircularAvatar)}()")</CodeInline>,
+                    <CodeInline>@($"{nameof(Options)}.{nameof(Options.SquareAvatar)}()")</CodeInline>,
+                    <CodeInline>@($"{nameof(GetCroppedCanvasOptions)}.{nameof(GetCroppedCanvasOptions.Rounded)} = true")</CodeInline>, and
+                    <CodeInline>@($"{nameof(GetCroppedCanvasOptions)}.{nameof(GetCroppedCanvasOptions.Polygon)}")</CodeInline> (<CodeInline>@nameof(CropperShapePresets)</CodeInline>).
+                    When you need custom 2D canvas compositing (borders, watermarks, or custom shaders), combine
+                    <CodeInline>@nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)</CodeInline> with a colocated Blazor JS isolation module (<CodeInline>*.razor.js</CodeInline>) that encodes a transparent PNG
                     <CodeInline>Blob</CodeInline> and delivers only a zero-copy <CodeInline>blob:</CodeInline> Object URL via
                     <CodeInline>window.cropperUrlImageHelper.sendTextToImageReceiver</CodeInline>.
                 </Description>
@@ -231,27 +236,50 @@
         <DocsPageSection>
             <SectionHeader Title="Crop a Round Image">
                 <Description>
-                    Configure native v2 <CodeInline>@nameof(Options.SelectionBorderRadius) = "50%"</CodeInline> and <CodeInline>@nameof(Options.ShadeBorderRadius) = "50%"</CodeInline>
-                    on <CodeInline>@nameof(CropperComponent.Options)</CodeInline> for a circular selection and shade cutout, then clip the exported canvas to an ellipse in
-                    <CodeInline>window.getEllipseImageObjectUrlInBackground</CodeInline> and revoke previous Object URLs via <CodeInline>@nameof(IUrlImageInterop)</CodeInline>.
+                    <b>Tab 1 — Native v2 (Zero JS):</b> Configure a circular 1:1 avatar cropper in one line with <CodeInline>@($"{nameof(Options)}.{nameof(Options.CircularAvatar)}()")</CodeInline>,
+                    then call <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCroppedCanvasObjectUrlAsync)</CodeInline> with
+                    <CodeInline>@($"{nameof(GetCroppedCanvasOptions)}.{nameof(GetCroppedCanvasOptions.Rounded)} = true")</CodeInline>
+                    to clip the exported PNG natively in the background with <b>zero custom JavaScript</b>.
+                    <br /><br />
+                    <b>Tab 2 — Custom JS Mask:</b> When you need custom 2D canvas compositing (borders, watermarks, or custom masks), obtain the canvas handle via
+                    <CodeInline>@nameof(CropperComponent.GetCroppedCanvasInBackgroundAsync)</CodeInline> (<CodeInline>@nameof(CroppedCanvasReceiver)</CodeInline>) and apply
+                    <CodeInline>globalCompositeOperation = 'destination-in'</CodeInline> in JavaScript (inspect the <CodeInline>script.js</CodeInline> sub-tab below).
                 </Description>
             </SectionHeader>
-            <SectionContent Block="true" FullWidth="true" Codes="@(new[] { new CodeFile("Cropper.razor", typeof(CropRoundImageExample)), new CodeFile("script.js", typeof(BackgroundCropRoundImage_Script)) })">
-                <CropRoundImageExample />
-            </SectionContent>
+            <SectionContent @ref="RoundCropSection"
+                            Block="true"
+                            FullWidth="true"
+                            ChildContent="RoundCropActiveRenderFragment"
+                            Codes="@(new[]
+                            {
+                                new CodeFile("Native v2 (Zero JS)", typeof(CropRoundImageExample)),
+                                new CodeFile("Custom JS Mask", typeof(CropRoundImageCustomJsExample), typeof(BackgroundCropRoundImage_Script))
+                            })" />
         </DocsPageSection>
 
         <DocsPageSection>
             <SectionHeader Title="Crop a Polygon Image">
                 <Description>
-                    Style the v2 <CodeInline>cropper-selection</CodeInline> element with a CSS <CodeInline>clip-path: polygon(...)</CodeInline>
-                    overlay and apply the matching vertex path with <CodeInline>globalCompositeOperation = 'destination-in'</CodeInline> inside
-                    <CodeInline>window.getPolygonImageObjectUrlInBackground</CodeInline> to emit a transparent PNG Object URL.
+                    <b>Tab 1 — Native v2 (Zero JS):</b> Pair <CodeInline>@($"{nameof(Options)}.{nameof(Options.SquareAvatar)}()")</CodeInline> and
+                    <CodeInline>@($"{nameof(CropperShapePresets)}.{nameof(CropperShapePresets.ToCssClipPath)}(points)")</CodeInline> on <CodeInline>cropper-selection</CodeInline>
+                    with <CodeInline>@($"{nameof(GetCroppedCanvasOptions)}.{nameof(GetCroppedCanvasOptions.Polygon)} = points")</CodeInline>
+                    (<CodeInline>@($"{nameof(CropperShapePresets)}.{nameof(CropperShapePresets.Pentagon)}")</CodeInline>,
+                    <CodeInline>@nameof(CropperShapePresets.Diamond)</CodeInline>, <CodeInline>@nameof(CropperShapePresets.Octagon)</CodeInline>, or any custom percentage vertex array)
+                    to clip polygon PNGs natively with <b>zero custom JavaScript</b>.
+                    <br /><br />
+                    <b>Tab 2 — Custom JS Mask:</b> Demonstrates custom client-side 2D canvas vertex masking via <CodeInline>@nameof(CroppedCanvasReceiver)</CodeInline> and a colocated Blazor JS isolation module
+                    <CodeInline>CropPolygonImageCustomJsExample.razor.js</CodeInline> (inspect the <CodeInline>script.js</CodeInline> sub-tab below).
                 </Description>
             </SectionHeader>
-            <SectionContent Block="true" FullWidth="true" Codes="@(new[] { new CodeFile("Cropper.razor", typeof(CropPolygonImageExample)), new CodeFile("script.js", typeof(BackgroundCropPolygonImage_Script)) })">
-                <CropPolygonImageExample />
-            </SectionContent>
+            <SectionContent @ref="PolygonCropSection"
+                            Block="true"
+                            FullWidth="true"
+                            ChildContent="PolygonCropActiveRenderFragment"
+                            Codes="@(new[]
+                            {
+                                new CodeFile("Native v2 (Zero JS)", typeof(CropPolygonImageExample)),
+                                new CodeFile("Custom JS Mask", typeof(CropPolygonImageCustomJsExample), typeof(BackgroundCropPolygonImage_Script))
+                            })" />
         </DocsPageSection>
 
         <DocsPageSection>
@@ -309,5 +337,40 @@
     private static readonly Dictionary<string, object> ExternalLinkAttributes = new()
     {
         { "rel", "noopener noreferrer" }
+    };
+
+    private SectionContent RoundCropSection = null!;
+    private SectionContent PolygonCropSection = null!;
+
+    private RenderFragment RoundCropActiveRenderFragment => builder =>
+    {
+        if (RoundCropSection?.ActiveCode == nameof(CropRoundImageCustomJsExample))
+        {
+            builder.OpenComponent<CropRoundImageCustomJsExample>(2);
+            builder.SetKey(nameof(CropRoundImageCustomJsExample));
+            builder.CloseComponent();
+        }
+        else
+        {
+            builder.OpenComponent<CropRoundImageExample>(1);
+            builder.SetKey(nameof(CropRoundImageExample));
+            builder.CloseComponent();
+        }
+    };
+
+    private RenderFragment PolygonCropActiveRenderFragment => builder =>
+    {
+        if (PolygonCropSection?.ActiveCode == nameof(CropPolygonImageCustomJsExample))
+        {
+            builder.OpenComponent<CropPolygonImageCustomJsExample>(2);
+            builder.SetKey(nameof(CropPolygonImageCustomJsExample));
+            builder.CloseComponent();
+        }
+        else
+        {
+            builder.OpenComponent<CropPolygonImageExample>(1);
+            builder.SetKey(nameof(CropPolygonImageExample));
+            builder.CloseComponent();
+        }
     };
 }

@@ -68,6 +68,11 @@ namespace Cropper.Blazor.Constants
         public const string BooleanFalseAttributeValue = "false";
 
         /// <summary>
+        /// Default CSS inset attribute value (<c>"auto"</c>) for Cropper.js v2 <c>min-inset</c> and <c>max-inset</c> attributes.
+        /// </summary>
+        public const string InsetAuto = "auto";
+
+        /// <summary>
         /// Default internal static web asset path to the Cropper.Blazor JavaScript interop module.
         /// </summary>
         public const string DefaultInternalPathToCropperModule = "_content/Cropper.Blazor/cropperJsInterop.min.js";
@@ -81,6 +86,41 @@ namespace Cropper.Blazor.Constants
         /// Default automatic cropping area percentage when initializing the cropper.
         /// </summary>
         public static readonly decimal DefaultAutoCropArea = 0.5m;
+
+        /// <summary>
+        /// Default initial coverage ratio for the circular and square avatar presets.
+        /// </summary>
+        public const decimal DefaultCircularAvatarCoverage = 0.8m;
+
+        /// <summary>
+        /// Square 1:1 aspect ratio used by avatar presets.
+        /// </summary>
+        public static readonly decimal SquareAspectRatio = 1m;
+
+        /// <summary>
+        /// Exclusive lower bound for selection coverage ratios.
+        /// </summary>
+        public static readonly decimal MinCoverageExclusive = 0m;
+
+        /// <summary>
+        /// Inclusive upper bound for selection coverage ratios.
+        /// </summary>
+        public static readonly decimal MaxCoverageInclusive = 1m;
+
+        /// <summary>
+        /// CSS border-radius value used to style circular selections and shades.
+        /// </summary>
+        public const string CircularBorderRadius = "50%";
+
+        /// <summary>
+        /// Minimum coordinate count for a valid 2D polygon (at least 3 vertices = 6 values).
+        /// </summary>
+        public const int MinPolygonCoordinateCount = 6;
+
+        /// <summary>
+        /// Coordinate pair stride (<c>x, y</c>) when iterating flat polygon point arrays.
+        /// </summary>
+        public const int CoordinatePairStride = 2;
 
         /// <summary>
         /// Default zoom ratio applied when zooming by mouse wheel.
@@ -123,14 +163,9 @@ namespace Cropper.Blazor.Constants
         public const int StateActive = 1;
 
         /// <summary>
-        /// Regular expression capture group name for the media type portion of a data URL.
+        /// Expected element count for a 2D affine transformation matrix (<c>[a, b, c, d, e, f]</c>).
         /// </summary>
-        public const string DataUrlTypeGroupName = "type";
-
-        /// <summary>
-        /// Regular expression capture group name for the encoded payload portion of a data URL.
-        /// </summary>
-        public const string DataUrlDataGroupName = "data";
+        public const int AffineMatrixLength = 6;
     }
 }
 

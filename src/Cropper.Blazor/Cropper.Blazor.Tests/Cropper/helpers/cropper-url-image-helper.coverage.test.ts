@@ -159,6 +159,20 @@ describe("CropperUrlImageHelper coverage", () => {
         "HandleImageProcessingError",
         "raw error",
       );
+
+      const syncErrorReceiver = createMockImageReceiver(async () => undefined);
+      vi.spyOn(helper, "getImageUsingStreaming").mockImplementationOnce(() => {
+        throw new Error("sync stream open failed");
+      });
+      helper.getImageUsingStreamingInBackground(
+        createMockStreamReference(new ArrayBuffer(0)),
+        syncErrorReceiver,
+      );
+      await vi.runAllTimersAsync();
+      expect(syncErrorReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+        "HandleImageProcessingError",
+        "sync stream open failed",
+      );
     });
 
     it("creates zero-copy object URL from input element in 1 RTT and revokes orphan on cancel or failure", async () => {

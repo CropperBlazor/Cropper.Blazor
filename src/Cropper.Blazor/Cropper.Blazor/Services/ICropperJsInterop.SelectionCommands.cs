@@ -97,6 +97,10 @@ namespace Cropper.Blazor.Services
         /// <summary>
         /// Zoom the active cropper selection by a relative scale factor.
         /// </summary>
+        /// <remarks>
+        /// Requires <see cref="Options.Zoomable"/> (or <see cref="SelectionElementOptions.Zoomable"/>) to be <see langword="true"/> on the target selection;
+        /// otherwise Cropper.js v2 ignores programmatic <c>$zoom</c> calls.
+        /// </remarks>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="scale">The relative zoom factor.</param>
         /// <param name="x">The optional zoom center x-axis coordinate.</param>
@@ -113,12 +117,17 @@ namespace Cropper.Blazor.Services
         /// <summary>
         /// Zoom a cropper selection by zero-based selection index.
         /// </summary>
+        /// <remarks>
+        /// Requires <see cref="CropperSelectionData.Zoomable"/> to be <see langword="true"/> on the target selection
+        /// (for example via <see cref="SetSelectionZoomableByIndexAsync"/>); otherwise Cropper.js v2 ignores programmatic <c>$zoom</c> calls.
+        /// </remarks>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="scale">The relative zoom factor.</param>
         /// <param name="x">The optional zoom center x-axis coordinate.</param>
         /// <param name="y">The optional zoom center y-axis coordinate.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask ZoomSelectionByIndexAsync(
             Guid cropperComponentId,
@@ -136,6 +145,7 @@ namespace Cropper.Blazor.Services
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="aspectRatio">The target aspect ratio, or <c>0</c> for free aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask SetSelectionAspectRatioByIndexAsync(
             Guid cropperComponentId,
@@ -150,11 +160,43 @@ namespace Cropper.Blazor.Services
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="zoomable">Whether the selection can be zoomed independently.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask SetSelectionZoomableByIndexAsync(
             Guid cropperComponentId,
             int selectionIndex,
             bool zoomable,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Configure global synchronous client-side selection size and aspect ratio limits enforced on
+        /// <c>&lt;cropper-selection&gt;</c> <c>change</c> events without round-trip blinking or overshoot.
+        /// Pass <see langword="null"/> to clear all global selection limits.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="limits">The global <see cref="SelectionLimits"/> to enforce, or <see langword="null"/> to clear.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetSelectionLimitsAsync(
+            Guid cropperComponentId,
+            SelectionLimits? limits,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Configure synchronous client-side selection size and aspect ratio limits for a specific selection by zero-based index.
+        /// Each positive property overrides the corresponding global limit, while <see langword="null"/> inherits the global limit.
+        /// Pass <see langword="null"/> for <paramref name="limits"/> to remove all overrides for that selection.
+        /// </summary>
+        /// <param name="cropperComponentId">The identifier of the cropper component.</param>
+        /// <param name="selectionIndex">The zero-based selection index.</param>
+        /// <param name="limits">The per-selection <see cref="SelectionLimits"/> overrides, or <see langword="null"/> to clear.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
+        /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
+        ValueTask SetSelectionLimitsByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            SelectionLimits? limits,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -201,6 +243,7 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask RemoveSelectionByIndexAsync(
             Guid cropperComponentId,
@@ -218,6 +261,7 @@ namespace Cropper.Blazor.Services
         /// <param name="height">The optional selection height. Defaults to the current height when omitted.</param>
         /// <param name="aspectRatio">The optional selection aspect ratio.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask ChangeSelectionByIndexAsync(
             Guid cropperComponentId,
@@ -248,6 +292,7 @@ namespace Cropper.Blazor.Services
         /// <param name="selectionIndex">The zero-based selection index.</param>
         /// <param name="shape">The selection figure.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask SetSelectionShapeByIndexAsync(
             Guid cropperComponentId,

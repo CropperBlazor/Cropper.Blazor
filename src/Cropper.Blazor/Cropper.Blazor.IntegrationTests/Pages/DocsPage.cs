@@ -6,7 +6,10 @@ internal sealed class DocsPage : BasePageObject
 {
     public DocsPage(SeleniumTestFixture fixture) : base(fixture)
     {
+        Cropper = new CropperBlock(fixture);
     }
+
+    public CropperBlock Cropper { get; }
 
     public void Open(string route)
     {
@@ -344,7 +347,8 @@ internal sealed class DocsPage : BasePageObject
             "  'getCroppedCanvasInBackground', 'getSelectionCanvasInBackground', 'getSelectionCanvasByIndexInBackground'," +
             "  'sendCanvasInChunks', 'sendImageInChunks', 'sendCanvasObjectUrlInBackground'," +
             "  'sendCroppedCanvasObjectUrlInBackground', 'sendSelectionCanvasObjectUrlInBackground'," +
-            "  'sendSelectionCanvasObjectUrlByIndexInBackground', 'subscribeElementEvent', 'unsubscribeElementEvent'" +
+            "  'sendSelectionCanvasObjectUrlByIndexInBackground', 'canvasElementToDataInBackground', 'selectionElementToDataInBackground'," +
+            "  'subscribeElementEvent', 'unsubscribeElementEvent'" +
             "];" +
             "const urlMethods = [" +
             "  'getImageUsingStreaming', 'getObjectUrlFromInputElement', 'getImageUsingStreamingInBackground'," +

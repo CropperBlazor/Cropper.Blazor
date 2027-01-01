@@ -1,4 +1,5 @@
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
+import { BACKGROUND_TASK_DELAY_MS } from "../constants/cropperProtocolConstants";
 
 export interface DotNetMethodInvoker<TMethodName extends string = string> {
   invokeMethodAsync: (methodName: TMethodName, ...args: unknown[]) => Promise<unknown>;
@@ -28,4 +29,13 @@ export function safeInvokeDotNetAsync<TMethodName extends string>(
   void Promise.resolve(receiverRef.invokeMethodAsync(methodName, ...args)).catch(() => {
     // Receiver may already be disposed or the Blazor circuit disconnected.
   });
+}
+
+export function scheduleMacrotask(
+  task: () => void | Promise<void>,
+  delayMs = BACKGROUND_TASK_DELAY_MS,
+): ReturnType<typeof setTimeout> {
+  return setTimeout(() => {
+    void task();
+  }, delayMs);
 }

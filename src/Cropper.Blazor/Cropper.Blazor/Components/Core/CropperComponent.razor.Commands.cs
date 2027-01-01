@@ -233,6 +233,8 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentNullException(nameof(imageStream));
             }
 
+            ImageReceiver.ValidateMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
             return ImageReceiver.InvokeWithStreamReceiverAsync(
                 imageStream,
                 leaveOpen,
@@ -273,6 +275,8 @@ namespace Cropper.Blazor.Components
                 throw new ArgumentOutOfRangeException(nameof(fileIndex), CropperErrorMessages.InvalidFileIndex);
             }
 
+            ImageReceiver.ValidateMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
             return ImageReceiver.InvokeWithReceiverAsync(
                 receiverReference => CropperJsInterop!.ReplaceImageFromInputElementInBackgroundAsync(
                     CropperComponentId,
@@ -311,6 +315,70 @@ namespace Cropper.Blazor.Components
             using ImageReceiver receiver = await ReplaceFromInputElementInBackgroundAsync(
                 inputFileElement,
                 fileIndex,
+                cancellationToken,
+                maximumReceiveChunkSize,
+                revokePreviousBlobUrl);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Streams a replacement <see cref="IBrowserFile"/> in the background without blocking the UI thread,
+        /// replaces the cropper image in JavaScript, and returns the created browser <c>blob:</c> Object URL string.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
+        /// </summary>
+        /// <param name="imageFile">The <see cref="IBrowserFile"/> to stream to JavaScript.</param>
+        /// <param name="maxAllowedSize">The maximum number of bytes that can be supplied by the stream. Defaults to 500 KB.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="imageFile"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="Exceptions.ImageProcessingException">Thrown when JavaScript reports an error reading or replacing the image.</exception>
+        /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
+        public async ValueTask<string> ReplaceFromFileAsync(
+            IBrowserFile imageFile,
+            long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
+        {
+            using ImageReceiver receiver = await ReplaceInBackgroundAsync(
+                imageFile,
+                maxAllowedSize,
+                cancellationToken,
+                maximumReceiveChunkSize,
+                revokePreviousBlobUrl);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Streams a replacement <see cref="Stream"/> in the background without blocking the UI thread,
+        /// replaces the cropper image in JavaScript, and returns the created browser <c>blob:</c> Object URL string.
+        /// Call <see cref="Services.IUrlImageInterop.RevokeObjectUrlAsync"/> when replacing or disposing a previous browser Object URL,
+        /// or pass <paramref name="revokePreviousBlobUrl"/> as <see langword="true"/> to revoke the previous <c>blob:</c> URL automatically in JavaScript.
+        /// </summary>
+        /// <param name="imageStream">The readable <see cref="Stream"/> containing replacement image data.</param>
+        /// <param name="leaveOpen">If <c>false</c>, disposes <paramref name="imageStream"/> once JavaScript finishes reading it.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes for delivering the UTF-8 Object URL to <see cref="ImageReceiver"/>. Defaults to 30 KB on Blazor Server when null.</param>
+        /// <param name="revokePreviousBlobUrl">When <see langword="true"/>, revokes the previous <c>blob:</c> URL on the active <c>cropper-image</c> element in JavaScript after swapping. Defaults to <see langword="false"/> to stay consistent with v1.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="imageStream"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="Exceptions.ImageProcessingException">Thrown when JavaScript reports an error reading or replacing the image.</exception>
+        /// <returns>A <see cref="ValueTask{String}"/> containing the created browser <c>blob:</c> Object URL.</returns>
+        public async ValueTask<string> ReplaceFromStreamAsync(
+            Stream imageStream,
+            bool leaveOpen = true,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null,
+            bool revokePreviousBlobUrl = false)
+        {
+            using ImageReceiver receiver = await ReplaceInBackgroundAsync(
+                imageStream,
+                leaveOpen,
                 cancellationToken,
                 maximumReceiveChunkSize,
                 revokePreviousBlobUrl);

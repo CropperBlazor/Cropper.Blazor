@@ -3,7 +3,7 @@ import {
   CropperElementEventCommands,
   requireElement,
 } from "../../../Cropper.Blazor/Cropper/commands/cropperElementEventCommands";
-import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
+import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperProtocolConstants";
 import { stubAnimationFrame } from "../../test-utils/mockBrowserApis";
 
 describe("CropperElementEventCommands coverage", () => {

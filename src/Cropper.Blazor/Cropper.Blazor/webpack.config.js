@@ -104,6 +104,10 @@ module.exports = (env, args) => ({
     minimizer: [
       new TerserPlugin({
         terserOptions: {
+          compress: {
+            passes: 2,
+            pure_getters: true,
+          },
           format: {
             comments: false,
           },

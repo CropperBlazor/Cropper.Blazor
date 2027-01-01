@@ -196,7 +196,7 @@ namespace Cropper.Blazor.Demo.Shared.Components
                 return;
             }
 
-            _ = InvokeAsync(async () =>
+            InvokeAsync(async () =>
             {
                 if (Volatile.Read(ref DisposedState) != 0)
                 {

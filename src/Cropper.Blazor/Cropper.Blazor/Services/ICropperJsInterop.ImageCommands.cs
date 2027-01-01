@@ -13,7 +13,7 @@ namespace Cropper.Blazor.Services
     public partial interface ICropperJsInterop
     {
         /// <summary>
-        /// Move the canvas with relative offsets.
+        /// Move the image with relative offsets.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="offsetX">The relative offset distance on the x-axis.</param>
@@ -27,7 +27,7 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Move the canvas to an absolute point.
+        /// Move the image to an absolute point.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="x">The x-axis coordinate.</param>
@@ -120,6 +120,8 @@ namespace Cropper.Blazor.Services
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="matrix">The 6-element transformation matrix.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="matrix"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="matrix"/> does not contain exactly 6 elements.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask SetTransformAsync(
             Guid cropperComponentId,
@@ -215,7 +217,7 @@ namespace Cropper.Blazor.Services
             bool revokePreviousBlobUrl = false);
 
         /// <summary>
-        /// Rotate the canvas with a relative degree.
+        /// Rotate the image with a relative degree.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="degree">The rotate degree.</param>
@@ -231,7 +233,7 @@ namespace Cropper.Blazor.Services
             decimal? y = null);
 
         /// <summary>
-        /// Rotate the canvas to an absolute degree.
+        /// Rotate the image to an absolute degree.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="degree">The rotate degree.</param>
@@ -281,7 +283,7 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Zoom the canvas with a relative ratio.
+        /// Zoom the image with a relative ratio.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="ratio">The target ratio.</param>
@@ -297,7 +299,7 @@ namespace Cropper.Blazor.Services
             decimal? y = null);
 
         /// <summary>
-        /// Zoom the canvas to an absolute ratio.
+        /// Zoom the image to an absolute ratio.
         /// </summary>
         /// <param name="cropperComponentId">The identifier of the cropper component.</param>
         /// <param name="ratio">The target ratio.</param>

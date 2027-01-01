@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CropperInstanceManager } from "../../../Cropper.Blazor/Cropper/services/cropperInstanceManager";
 import type { CropperRuntimeState } from "../../../Cropper.Blazor/Cropper/cropperJsInterop.types";
-import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
+import { INTEROP_ERROR_MESSAGES } from "../../../Cropper.Blazor/Cropper/constants/cropperProtocolConstants";
 import {
   createAttachedImageElement,
   patchSelection,
@@ -39,6 +39,8 @@ describe("CropperInstanceManager coverage", () => {
       viewers: new WeakMap(),
       zoomLimits: new Map(),
       zoomEventRatios: new Map(),
+      selectionLimits: new Map(),
+      selectionIndexLimits: new Map(),
     };
     const applyOptions = vi.fn();
     const registerEvents = vi.fn();
@@ -105,6 +107,8 @@ describe("CropperInstanceManager coverage", () => {
     state.instanceOptions.set("img-id", { zoomOnTouch: true, zoomOnWheel: true });
     state.zoomLimits.set("img-id", { minRatio: 0.5, maxRatio: 2 });
     state.zoomEventRatios.set("img-id", { oldRatio: 1, ratio: 1.5 });
+    state.selectionLimits.set("img-id", { minWidth: 50 });
+    state.selectionIndexLimits.set("img-id", new Map([[0, { maxWidth: 200 }]]));
 
     manager.destroy("img-id");
     expect(unregisterEvents).toHaveBeenCalledWith("img-id");
@@ -113,16 +117,22 @@ describe("CropperInstanceManager coverage", () => {
     expect(state.instanceOptions.has("img-id")).toBe(false);
     expect(state.zoomLimits.has("img-id")).toBe(false);
     expect(state.zoomEventRatios.has("img-id")).toBe(false);
+    expect(state.selectionLimits.has("img-id")).toBe(false);
+    expect(state.selectionIndexLimits.has("img-id")).toBe(false);
 
     // Destroying missing id still cleans up auxiliary maps and unregisters events
     state.instanceOptions.set("orphan-id", { zoomOnTouch: true, zoomOnWheel: true });
     state.zoomLimits.set("orphan-id", { minRatio: 0.5, maxRatio: 2 });
     state.zoomEventRatios.set("orphan-id", { oldRatio: 1, ratio: 1.5 });
+    state.selectionLimits.set("orphan-id", { minHeight: 40 });
+    state.selectionIndexLimits.set("orphan-id", new Map([[1, { maxHeight: 180 }]]));
     manager.destroy("orphan-id");
     expect(unregisterEvents).toHaveBeenCalledWith("orphan-id");
     expect(state.instanceOptions.has("orphan-id")).toBe(false);
     expect(state.zoomLimits.has("orphan-id")).toBe(false);
     expect(state.zoomEventRatios.has("orphan-id")).toBe(false);
+    expect(state.selectionLimits.has("orphan-id")).toBe(false);
+    expect(state.selectionIndexLimits.has("orphan-id")).toBe(false);
   });
 
   it("rolls back partially initialized instance when applyOptions or registerEvents throws", () => {
@@ -311,6 +321,37 @@ describe("CropperInstanceManager coverage", () => {
       manager.initCropper("idle-destroy-id", createAttachedImageElement(), {} as any);
       manager.destroy("idle-destroy-id");
       expect(state.resizeCleanups.has("idle-destroy-id")).toBe(false);
+
+      // runWithImageRestrictSuspended callback wraps responsive rescale when provided
+      const runWithImageRestrictSuspended = vi.fn((_id: string, action: () => void) => action());
+      const suspendedManager = new CropperInstanceManager({
+        state,
+        applyOptions: vi.fn(),
+        registerEvents: vi.fn(),
+        unregisterEvents: vi.fn(),
+        runWithImageRestrictSuspended,
+      });
+      suspendedManager.initCropper("susp-id", createAttachedImageElement(), {} as any);
+      const suspInstance = hoisted.instances[hoisted.instances.length - 1]!;
+      let suspW = 400;
+      let suspH = 200;
+      Object.defineProperty(suspInstance.canvas, "clientWidth", {
+        configurable: true,
+        get: () => suspW,
+      });
+      Object.defineProperty(suspInstance.canvas, "clientHeight", {
+        configurable: true,
+        get: () => suspH,
+      });
+      const suspTrigger = resizeObserver.callbacks[resizeObserver.callbacks.length - 1]!;
+      suspTrigger([], {} as ResizeObserver);
+      raf.flushAll(0);
+      suspW = 200;
+      suspH = 100;
+      suspTrigger([], {} as ResizeObserver);
+      raf.flushAll(0);
+      expect(runWithImageRestrictSuspended).toHaveBeenCalledWith("susp-id", expect.any(Function));
+      suspendedManager.destroy("susp-id");
     } finally {
       resizeObserver.restore();
       raf.restore();

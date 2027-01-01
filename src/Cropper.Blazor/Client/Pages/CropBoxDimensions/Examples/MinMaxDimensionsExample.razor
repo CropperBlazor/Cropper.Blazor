@@ -1,8 +1,7 @@
-@using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.CropEndEvent;
-@using Cropper.Blazor.Events.CropEvent;
-@using Cropper.Blazor.Events.CropStartEvent;
-@using Cropper.Blazor.Models;
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropEvent
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Models
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
@@ -12,17 +11,32 @@
                                   @ref="CropperComponentRef"
                                   Src="images/dolphin.jpg"
                                   Options="_cropperOptions"
-                                  OnCropStartEvent="OnCropStartEvent"
-                                  OnCropEndEvent="OnCropEndEvent"
+                                  OnReadyEvent="OnCropReadyEvent"
                                   OnCropEvent="OnCropEvent" />
             </div>
         </MudPaper>
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
+            <MudNumericField Class="mb-2" T="decimal?" Value="MinCroppedWidth" ValueChanged="OnMinWidthChangedAsync"
+                             Label="Min Width" Min="1" Variant="Variant.Text" Margin="Margin.Dense"
+                             Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-example-min-width" })" />
+            <MudNumericField Class="mb-2" T="decimal?" Value="MaxCroppedWidth" ValueChanged="OnMaxWidthChangedAsync"
+                             Label="Max Width" Min="1" Variant="Variant.Text" Margin="Margin.Dense"
+                             Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-example-max-width" })" />
+            <MudNumericField Class="mb-2" T="decimal?" Value="MinCroppedHeight" ValueChanged="OnMinHeightChangedAsync"
+                             Label="Min Height" Min="1" Variant="Variant.Text" Margin="Margin.Dense"
+                             Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-example-min-height" })" />
+            <MudNumericField Class="mb-2" T="decimal?" Value="MaxCroppedHeight" ValueChanged="OnMaxHeightChangedAsync"
+                             Label="Max Height" Min="1" Variant="Variant.Text" Margin="Margin.Dense"
+                             Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-example-max-height" })" />
+
             @if (CurrentCropperData != null)
             {
-                // Current crop box data
                 <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="CurrentCropperData.X" Step=".2M" Label="X" Variant="Variant.Text" data-testid="dimensions-current-x"
                                  Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Margin="Margin.Dense" Format="N4" />
                 <MudNumericField ReadOnly="true" Class="mb-2" HideSpinButtons="true" @bind-Value="CurrentCropperData.Y" Label="Y" Step=".2M" Variant="Variant.Text" data-testid="dimensions-current-y"
@@ -37,48 +51,26 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? CropperComponentRef = null!;
-    private CropperData CurrentCropperData = null!;
-    private bool IsAdjustingDimensions;
-    private bool IsUserInteracting;
+    private CropperComponent? CropperComponentRef;
+    private CropperData? CurrentCropperData;
 
-    // Minimum and maximum cropped dimensions settings
-    private const decimal MinCroppedWidth = 320;
-    private const decimal MinCroppedHeight = 160;
-    private const decimal MaxCroppedWidth = 480;
-    private const decimal MaxCroppedHeight = 320;
+    private decimal? MinCroppedWidth = 160;
+    private decimal? MaxCroppedWidth = 360;
+    private decimal? MinCroppedHeight = 120;
+    private decimal? MaxCroppedHeight = 280;
 
     private readonly Options _cropperOptions = new Options
     {
         SetDataOptions = new SetDataOptions
         {
-            Width = (MinCroppedWidth + MaxCroppedWidth) / 2,
-            Height = (MinCroppedHeight + MaxCroppedHeight) / 2
-        },
+            Width = 260,
+            Height = 200
+        }
     };
 
-    private void OnCropStartEvent(JSEventData<CropStartEvent> cropStartJSEvent)
+    private void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
     {
-        IsUserInteracting = true;
-    }
-
-    private void OnCropEndEvent(JSEventData<CropEndEvent> cropEndJSEvent)
-    {
-        IsUserInteracting = false;
-
-        if (CurrentCropperData is null || IsAdjustingDimensions || CropperComponentRef is null)
-        {
-            return;
-        }
-
-        decimal width = Math.Round(CurrentCropperData.Width ?? 0m);
-        decimal height = Math.Round(CurrentCropperData.Height ?? 0m);
-
-        if (width > 0m && height > 0m
-            && (width < MinCroppedWidth || width > MaxCroppedWidth || height < MinCroppedHeight || height > MaxCroppedHeight))
-        {
-            _ = InvokeAsync(() => ClampDimensionsAsync(CurrentCropperData, width, height));
-        }
+        InvokeAsync(ApplySelectionLimitsAsync);
     }
 
     private void OnCropEvent(JSEventData<CropEvent> cropJSEvent)
@@ -88,88 +80,48 @@
             return;
         }
 
-        CropperData cropperData = cropJSEvent.Detail;
-        CurrentCropperData = cropperData;
-
-        if (IsUserInteracting || IsAdjustingDimensions || CropperComponentRef is null)
-        {
-            StateHasChanged();
-            return;
-        }
-
-        decimal width = Math.Round(cropperData.Width ?? 0m);
-        decimal height = Math.Round(cropperData.Height ?? 0m);
-
-        if (width > 0m && height > 0m
-            && (width < MinCroppedWidth || width > MaxCroppedWidth || height < MinCroppedHeight || height > MaxCroppedHeight))
-        {
-            _ = InvokeAsync(() => ClampDimensionsAsync(cropperData, width, height));
-        }
-
+        CurrentCropperData = cropJSEvent.Detail;
         StateHasChanged();
     }
 
-    private async Task ClampDimensionsAsync(CropperData cropperData, decimal width, decimal height)
+    private Task OnMinWidthChangedAsync(decimal? value)
     {
-        if (IsAdjustingDimensions || CropperComponentRef is null)
+        MinCroppedWidth = value;
+        return ApplySelectionLimitsAsync();
+    }
+
+    private Task OnMaxWidthChangedAsync(decimal? value)
+    {
+        MaxCroppedWidth = value;
+        return ApplySelectionLimitsAsync();
+    }
+
+    private Task OnMinHeightChangedAsync(decimal? value)
+    {
+        MinCroppedHeight = value;
+        return ApplySelectionLimitsAsync();
+    }
+
+    private Task OnMaxHeightChangedAsync(decimal? value)
+    {
+        MaxCroppedHeight = value;
+        return ApplySelectionLimitsAsync();
+    }
+
+    private async Task ApplySelectionLimitsAsync()
+    {
+        if (CropperComponentRef is null)
         {
             return;
         }
 
-        IsAdjustingDimensions = true;
-        try
+        await CropperComponentRef.SetSelectionLimitsAsync(new SelectionLimits
         {
-            CanvasData canvasData = await CropperComponentRef.GetCanvasDataAsync();
-            decimal maxWidth = canvasData.Width > 0m ? Math.Min(MaxCroppedWidth, canvasData.Width) : MaxCroppedWidth;
-            decimal minWidth = Math.Min(MinCroppedWidth, maxWidth);
-            decimal maxHeight = canvasData.Height > 0m ? Math.Min(MaxCroppedHeight, canvasData.Height) : MaxCroppedHeight;
-            decimal minHeight = Math.Min(MinCroppedHeight, maxHeight);
-
-            decimal nextWidth = Math.Clamp(width, minWidth, maxWidth);
-            decimal nextHeight = Math.Clamp(height, minHeight, maxHeight);
-
-            if (Math.Abs(nextWidth - width) <= 1.5m && Math.Abs(nextHeight - height) <= 1.5m)
-            {
-                return;
-            }
-
-            CurrentCropperData = new CropperData
-            {
-                X = cropperData.X,
-                Y = cropperData.Y,
-                Width = nextWidth,
-                Height = nextHeight,
-                Rotate = cropperData.Rotate,
-                ScaleX = cropperData.ScaleX,
-                ScaleY = cropperData.ScaleY
-            };
-
-            await CropperComponentRef.SetDataAsync(new SetDataOptions
-            {
-                X = cropperData.X,
-                Y = cropperData.Y,
-                Width = nextWidth,
-                Height = nextHeight
-            });
-
-            StateHasChanged();
-        }
-        catch (JSException)
-        {
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-        finally
-        {
-            IsAdjustingDimensions = false;
-        }
+            MinWidth = MinCroppedWidth,
+            MaxWidth = MaxCroppedWidth,
+            MinHeight = MinCroppedHeight,
+            MaxHeight = MaxCroppedHeight
+        });
     }
 }
 

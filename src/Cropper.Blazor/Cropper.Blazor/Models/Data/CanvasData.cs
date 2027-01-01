@@ -1,37 +1,37 @@
 ﻿namespace Cropper.Blazor.Models
 {
     /// <summary>
-    /// Contains cropper canvas data.
+    /// Contains cropper image wrapper (canvas) position and size data.
     /// </summary>
     public class CanvasData
     {
         /// <summary>
-        /// The offset left of the canvas.
+        /// The offset left of the image wrapper relative to the cropper container.
         /// </summary>
         public decimal Left { get; set; }
 
         /// <summary>
-        /// The offset top of the canvas.
+        /// The offset top of the image wrapper relative to the cropper container.
         /// </summary>
         public decimal Top { get; set; }
 
         /// <summary>
-        /// The width of the canvas.
+        /// The rendered width of the image wrapper.
         /// </summary>
         public decimal Width { get; set; }
 
         /// <summary>
-        /// The height of the canvas.
+        /// The rendered height of the image wrapper.
         /// </summary>
         public decimal Height { get; set; }
 
         /// <summary>
-        /// The natural width of the canvas (read only).
+        /// The natural width of the underlying image (read only).
         /// </summary>
         public decimal NaturalWidth { get; set; }
 
         /// <summary>
-        /// The natural height of the canvas (read only).
+        /// The natural height of the underlying image (read only).
         /// </summary>
         public decimal NaturalHeight { get; set; }
     }

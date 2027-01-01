@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Cropper.Blazor.Components
@@ -27,9 +26,15 @@ namespace Cropper.Blazor.Components
         /// Notifies viewers that the cropper component is initialized.
         /// </summary>
         /// <param name="cropperComponent">The initialized cropper component.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="cropperComponent"/> is <see langword="null"/>.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public async ValueTask NotifyCropperInitializedAsync(CropperComponent cropperComponent)
         {
+            if (cropperComponent is null)
+            {
+                throw new ArgumentNullException(nameof(cropperComponent));
+            }
+
             CropperComponent = cropperComponent;
             Version++;
 
@@ -40,11 +45,11 @@ namespace Cropper.Blazor.Components
                 return;
             }
 
-            foreach (Func<CropperComponent, ValueTask> handler in handlers.GetInvocationList().Cast<Func<CropperComponent, ValueTask>>())
+            foreach (Delegate invocation in handlers.GetInvocationList())
             {
                 try
                 {
-                    await handler(cropperComponent);
+                    await ((Func<CropperComponent, ValueTask>)invocation)(cropperComponent);
                 }
                 catch
                 {

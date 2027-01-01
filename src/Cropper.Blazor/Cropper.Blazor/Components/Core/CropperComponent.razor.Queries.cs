@@ -71,7 +71,7 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Output the canvas (image wrapper) position and size data.
+        /// Output the image wrapper (canvas) position and size data.
         /// </summary>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask{CanvasData}"/> representing the asynchronous operation to retrieve canvas data.</returns>

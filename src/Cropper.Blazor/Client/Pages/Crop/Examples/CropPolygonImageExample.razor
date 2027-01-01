@@ -4,14 +4,35 @@
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
 @implements IAsyncDisposable
-@inject IJSRuntime JSRuntime
 @inject IUrlImageInterop UrlImageInterop
 
-<div class="crop-example-container">
-    <div class="crop-img-container crop-face-pentagon">
+<div class="crop-example-container" style="--selection-clip-path: @ActiveClipPath;">
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn @(ActivePresetName == "Pentagon" ? string.Empty : "crop-btn-secondary")"
+                data-testid="polygon-preset-pentagon-btn"
+                @onclick="() => SelectPreset(nameof(CropperShapePresets.Pentagon), CropperShapePresets.Pentagon)">
+            Pentagon
+        </button>
+        <button type="button"
+                class="crop-btn @(ActivePresetName == "Diamond" ? string.Empty : "crop-btn-secondary")"
+                data-testid="polygon-preset-diamond-btn"
+                @onclick="() => SelectPreset(nameof(CropperShapePresets.Diamond), CropperShapePresets.Diamond)">
+            Diamond
+        </button>
+        <button type="button"
+                class="crop-btn @(ActivePresetName == "Octagon" ? string.Empty : "crop-btn-secondary")"
+                data-testid="polygon-preset-octagon-btn"
+                @onclick="() => SelectPreset(nameof(CropperShapePresets.Octagon), CropperShapePresets.Octagon)">
+            Octagon
+        </button>
+    </div>
+
+    <div class="crop-img-container crop-face-polygon">
         <CropperComponent Class="crop-big-img"
                           Src="images/Mushrooms.jpg"
-                          @ref="CropperComponentRef" />
+                          @ref="CropperComponentRef"
+                          Options="_cropperOptions" />
     </div>
 
     <div class="crop-btn-row">
@@ -20,13 +41,13 @@
                 data-testid="polygon-crop-btn"
                 disabled="@IsProcessing"
                 @onclick="GetCroppedCanvasAsync">
-            @(IsProcessing ? "Cropping polygon..." : "Get polygon cropped image")
+            @(IsProcessing ? "Cropping polygon..." : $"Get {ActivePresetName.ToLowerInvariant()} cropped image")
         </button>
     </div>
 
     @if (!string.IsNullOrEmpty(StatusMessage))
     {
-        <div class="crop-status-box">
+        <div class="crop-status-box" data-testid="polygon-crop-status">
             @StatusMessage
         </div>
     }
@@ -40,7 +61,6 @@
     }
 </div>
 
-@* Make sure the size of the image fits perfectly into the container *@
 <style>
     .crop-example-container {
         display: flex;
@@ -49,24 +69,25 @@
         width: 100%;
     }
 
-    .crop-img-container.crop-face-pentagon cropper-selection {
-        clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+    .crop-img-container.crop-face-polygon cropper-selection {
+        clip-path: var(--selection-clip-path);
     }
 
     .crop-img-container {
+        height: clamp(260px, 44vh, 400px);
         max-height: 400px;
+        overflow: hidden;
         width: 100%;
     }
 
     .crop-img-container cropper-canvas {
         display: block;
-        height: clamp(260px, 44vh, 400px);
+        height: 100%;
         width: 100%;
     }
 
     .crop-big-img {
         max-height: 400px;
-        /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 
@@ -94,6 +115,16 @@
 
     .crop-btn:hover:not(:disabled) {
         background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        border-color: var(--mud-palette-lines-default);
+    }
+
+    .crop-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
     }
 
     .crop-btn:disabled {
@@ -130,11 +161,22 @@
 </style>
 
 @code {
+    private readonly Options _cropperOptions = Options.SquareAvatar();
+
     private CropperComponent? CropperComponentRef;
-    private CroppedCanvasReceiver? ActiveCanvasReceiver;
+    private bool IsDisposed;
+    private IReadOnlyList<decimal> ActivePolygonPoints = CropperShapePresets.Pentagon;
+    private string ActivePresetName = nameof(CropperShapePresets.Pentagon);
+    private string ActiveClipPath => CropperShapePresets.ToCssClipPath(ActivePolygonPoints);
     private string? CroppedObjectUrl;
     private string? StatusMessage;
     private bool IsProcessing;
+
+    private void SelectPreset(string name, IReadOnlyList<decimal> points)
+    {
+        ActivePresetName = name;
+        ActivePolygonPoints = points;
+    }
 
     public async Task GetCroppedCanvasAsync()
     {
@@ -143,62 +185,44 @@
             return;
         }
 
-        ActiveCanvasReceiver?.Dispose();
         IsProcessing = true;
         StatusMessage = null;
+        string? previousUrl = CroppedObjectUrl;
 
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
             MaxWidth = 4096,
-            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString(),
+            Polygon = ActivePolygonPoints
         };
 
-        ActiveCanvasReceiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
-            getCroppedCanvasOptions,
-            onReceive: async (croppedCanvas, ct) =>
+        try
+        {
+            string newUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(getCroppedCanvasOptions);
+            if (IsDisposed)
             {
-                await using (croppedCanvas)
-                {
-                    using ImageReceiver imageReceiver = new ImageReceiver();
-                    using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
+                await UrlImageInterop.RevokeObjectUrlAsync(newUrl);
+                return;
+            }
 
-                    try
-                    {
-                        await JSRuntime.InvokeVoidAsync(
-                            "window.getPolygonImageObjectUrlInBackground",
-                            ct,
-                            croppedCanvas.JSRuntimeObjectRef,
-                            new int[] { 50, 0, 100, 38, 82, 100, 18, 100, 0, 38 },
-                            receiverRef);
-
-                        string? previousUrl = CroppedObjectUrl;
-                        CroppedObjectUrl = await imageReceiver.GetObjectUrlAsync(ct);
-                        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
-                    }
-                    catch (ImageProcessingException ex)
-                    {
-                        StatusMessage = $"Polygon crop export failed: {ex.Message}";
-                    }
-                    finally
-                    {
-                        IsProcessing = false;
-                        await InvokeAsync(StateHasChanged);
-                    }
-                }
-            },
-            onError: async ex =>
-            {
-                StatusMessage = $"Canvas creation failed: {ex.Message}";
-                IsProcessing = false;
-                await InvokeAsync(StateHasChanged);
-            });
+            CroppedObjectUrl = newUrl;
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+            StatusMessage = $"Exported {ActivePresetName} PNG natively via Options.SquareAvatar() + GetCroppedCanvasOptions.Polygon (zero custom JS).";
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Polygon crop export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
-        ActiveCanvasReceiver?.Dispose();
-        ActiveCanvasReceiver = null;
+        IsDisposed = true;
         await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
         GC.SuppressFinalize(this);
     }

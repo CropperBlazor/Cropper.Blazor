@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Constants;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.AspNetCore.Components;
 
@@ -17,6 +18,11 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default,
             int? selectionIndex = null)
         {
+            if (selectionIndex.HasValue)
+            {
+                CropperValidation.ValidateSelectionIndex(selectionIndex.Value);
+            }
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.InitializeViewer,
                 cancellationToken,
@@ -33,6 +39,11 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default,
             int? selectionIndex = null)
         {
+            if (selectionIndex.HasValue)
+            {
+                CropperValidation.ValidateSelectionIndex(selectionIndex.Value);
+            }
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.InitializeViewer,
                 cancellationToken,

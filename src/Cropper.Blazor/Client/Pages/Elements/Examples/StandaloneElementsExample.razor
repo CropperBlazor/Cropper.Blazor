@@ -1,27 +1,37 @@
 @using System.Globalization
 @using Cropper.Blazor.Components
 @using Cropper.Blazor.Events
+@using Cropper.Blazor.Exceptions
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
-@inject IUrlImageInterop UrlImageInterop
 @implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
 
 <div class="standalone-example-container" data-testid="elements-standalone-canvas">
     <div class="standalone-layout">
         <div class="standalone-canvas-column">
-            <CropperCanvas Class="standalone-cropper-canvas" Background="true" Responsive="@IsCanvasResponsive">
+            <CropperCanvas @ref="CanvasRef"
+                           Class="standalone-cropper-canvas"
+                           Background="true"
+                           Responsive="@IsCanvasResponsive"
+                           OnActionStart="OnCanvasActionStart"
+                           OnActionMove="OnCanvasActionMove"
+                           OnAction="OnCanvasAction"
+                           OnActionEnd="OnCanvasActionEnd">
                 <CropperImage @ref="ImageRef"
                               Src="images/Mushrooms.jpg"
                               Alt="Standalone elements demo"
                               Rotatable="true"
                               Scalable="true"
                               Translatable="true"
-                              OnTransform="OnImageTransform" />
-                <CropperShade Hidden="true" />
+                              OnTransform="OnImageTransform"
+                              OnChange="OnImageChange" />
+                <CropperShade @ref="ShadeRef" X="24" Y="24" Width="168" Height="168" />
                 <CropperHandle Action="CropperAction.Select" Plain="true" />
 
                 <CropperSelection @ref="PrimarySelectionRef"
                                   id="standalone-selection"
+                                  DefaultHandles="true"
                                   X="24"
                                   Y="24"
                                   Width="168"
@@ -30,6 +40,7 @@
                                   Multiple="true"
                                   Movable="true"
                                   Resizable="true"
+                                  Zoomable="true"
                                   Outlined="true"
                                   Active="true"
                                   OnChange="OnPrimarySelectionChange">
@@ -38,14 +49,10 @@
                                  Covered="true"
                                  Bordered="true" />
                     <CropperCrosshair Centered="true" />
-                    <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
-                    <CropperHandle Action="CropperAction.ResizeNorthEast" />
-                    <CropperHandle Action="CropperAction.ResizeNorthWest" />
-                    <CropperHandle Action="CropperAction.ResizeSouthEast" />
-                    <CropperHandle Action="CropperAction.ResizeSouthWest" />
                 </CropperSelection>
 
                 <CropperSelection id="standalone-secondary-selection"
+                                  DefaultHandles="true"
                                   X="220"
                                   Y="56"
                                   Width="160"
@@ -62,11 +69,6 @@
                                  Covered="true"
                                  Bordered="true" />
                     <CropperCrosshair Centered="true" />
-                    <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
-                    <CropperHandle Action="CropperAction.ResizeNorthEast" />
-                    <CropperHandle Action="CropperAction.ResizeNorthWest" />
-                    <CropperHandle Action="CropperAction.ResizeSouthEast" />
-                    <CropperHandle Action="CropperAction.ResizeSouthWest" />
                 </CropperSelection>
             </CropperCanvas>
 
@@ -88,16 +90,23 @@
                 <MudButton Variant="Variant.Outlined"
                            Color="Color.Default"
                            Size="Size.Small"
-                           data-testid="elements-standalone-center-btn"
-                           OnClick="CenterPrimarySelectionAsync">
-                    Center Primary
+                           data-testid="elements-standalone-ready-btn"
+                           OnClick="AwaitImageReadyAsync">
+                    Image Ready
                 </MudButton>
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Secondary"
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
                            Size="Size.Small"
-                           data-testid="elements-standalone-export-btn"
-                           OnClick="ExportPrimaryObjectUrlAsync">
-                    Export Object URL
+                           data-testid="elements-standalone-action-move-btn"
+                           OnClick="SetCanvasMoveActionAsync">
+                    SetAction (Move)
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-action-select-btn"
+                           OnClick="SetCanvasSelectActionAsync">
+                    SetAction (Select)
                 </MudButton>
                 <MudSwitch T="bool"
                            @bind-Value="IsCanvasResponsive"
@@ -107,12 +116,128 @@
                            data-testid="elements-standalone-responsive-switch" />
             </div>
 
+            <div class="standalone-actions-row">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-center-btn"
+                           OnClick="CenterPrimarySelectionAsync">
+                    Center Primary
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-zoom-btn"
+                           OnClick="ZoomPrimarySelectionAsync">
+                    Zoom Selection (+0.1)
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-resize-btn"
+                           OnClick="ResizePrimarySelectionAsync">
+                    Resize (+16, +16)
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-moveto-btn"
+                           OnClick="MovePrimarySelectionToAsync">
+                    MoveTo (40, 40)
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-sel-reset-btn"
+                           OnClick="ResetPrimarySelectionAsync">
+                    Reset Selection
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-sel-clear-btn"
+                           OnClick="ClearPrimarySelectionAsync">
+                    Clear Selection
+                </MudButton>
+            </div>
+
+            <div class="standalone-actions-row">
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-shade-change-btn"
+                           OnClick="ChangeShadeAsync">
+                    Shade Change
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-shade-reset-btn"
+                           OnClick="ResetShadeAsync">
+                    Shade Reset
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-shade-render-btn"
+                           OnClick="RenderShadeAsync">
+                    Shade Render
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Default"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-add-styles-btn"
+                           OnClick="AddDashedSelectionStylesAsync">
+                    AddStyles + NextTick
+                </MudButton>
+            </div>
+
+            <div class="standalone-actions-row">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-export-btn"
+                           OnClick="ExportPrimaryObjectUrlAsync">
+                    Export Object URL
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-sel-bytes-btn"
+                           OnClick="ExportPrimaryBytesAsync">
+                    Selection Bytes
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-canvas-url-btn"
+                           OnClick="ExportCanvasObjectUrlAsync">
+                    Canvas Object URL
+                </MudButton>
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           data-testid="elements-standalone-canvas-bytes-btn"
+                           OnClick="ExportCanvasBytesAsync">
+                    Canvas Bytes
+                </MudButton>
+            </div>
+
             <div class="standalone-status-strip" data-testid="elements-standalone-status">
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">
                     <b>OnTransform:</b> @ImageTransformStatus
                 </MudText>
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">
                     <b>OnChange (#standalone-selection):</b> @SelectionChangeStatus
+                </MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    <b>OnChange (CropperImage):</b> @ImageChangeStatus
+                </MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="elements-standalone-action-status">
+                    <b>Canvas Action:</b> @CanvasActionStatus
+                </MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="elements-standalone-bytes-status">
+                    <b>Command / Bytes:</b> @CommandStatus
                 </MudText>
             </div>
         </div>
@@ -159,11 +284,25 @@
             {
                 <div class="standalone-viewer-group" data-testid="elements-standalone-exported-preview">
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                        Zero-Copy Export (GetCanvasObjectUrlAsync)
+                        Selection Export (GetCanvasObjectUrlAsync)
                     </MudText>
                     <div class="standalone-viewer-frame">
                         <img src="@ExportedObjectUrl"
                              alt="Exported standalone selection preview"
+                             class="standalone-exported-img" />
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(CanvasExportedObjectUrl))
+            {
+                <div class="standalone-viewer-group" data-testid="elements-standalone-canvas-exported-preview">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        Full Canvas Export (CropperCanvas.GetCanvasObjectUrlAsync)
+                    </MudText>
+                    <div class="standalone-viewer-frame">
+                        <img src="@CanvasExportedObjectUrl"
+                             alt="Exported standalone canvas preview"
                              class="standalone-exported-img" />
                     </div>
                 </div>
@@ -204,6 +343,7 @@
     }
 
     .standalone-actions-row {
+        align-items: center;
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
@@ -285,13 +425,19 @@
 </style>
 
 @code {
+    private CropperCanvas? CanvasRef;
     private CropperImage? ImageRef;
+    private CropperShade? ShadeRef;
     private CropperSelection? PrimarySelectionRef;
     private CropperViewerResize ViewerResize = CropperViewerResize.Both;
     private bool IsCanvasResponsive = true;
     private string ImageTransformStatus = "Waiting for image transform…";
     private string SelectionChangeStatus = "Waiting for selection change…";
+    private string ImageChangeStatus = "Waiting for image change…";
+    private string CanvasActionStatus = "Interact with the canvas to stream action events…";
+    private string CommandStatus = "Use the toolbar above to invoke standalone element commands.";
     private string? ExportedObjectUrl;
+    private string? CanvasExportedObjectUrl;
 
     private async Task RotateImageAsync()
     {
@@ -309,11 +455,120 @@
         }
     }
 
+    private async Task AwaitImageReadyAsync()
+    {
+        if (ImageRef is not null)
+        {
+            await ImageRef.ReadyAsync();
+            CommandStatus = "CropperImage.ReadyAsync() resolved: internal image is loaded.";
+        }
+    }
+
+    private async Task SetCanvasMoveActionAsync()
+    {
+        if (CanvasRef is not null)
+        {
+            await CanvasRef.SetActionAsync(CropperAction.Move);
+            CommandStatus = "Set CropperCanvas action to CropperAction.Move.";
+        }
+    }
+
+    private async Task SetCanvasSelectActionAsync()
+    {
+        if (CanvasRef is not null)
+        {
+            await CanvasRef.SetActionAsync(CropperAction.Select);
+            CommandStatus = "Set CropperCanvas action to CropperAction.Select.";
+        }
+    }
+
     private async Task CenterPrimarySelectionAsync()
     {
         if (PrimarySelectionRef is not null)
         {
             await PrimarySelectionRef.CenterAsync();
+        }
+    }
+
+    private async Task ZoomPrimarySelectionAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.ZoomAsync(0.1m);
+            CommandStatus = "Zoomed primary selection by +0.1 (requires Zoomable=true).";
+        }
+    }
+
+    private async Task ResizePrimarySelectionAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.ResizeAsync(CropperAction.ResizeSouthEast, 16, 16);
+            CommandStatus = "Resized primary selection from south-east by (+16, +16).";
+        }
+    }
+
+    private async Task MovePrimarySelectionToAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.MoveToAsync(40, 40);
+            CommandStatus = "Moved primary selection to absolute coordinates (40, 40).";
+        }
+    }
+
+    private async Task ResetPrimarySelectionAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.ResetAsync();
+            CommandStatus = "Reset primary selection to its initial geometry.";
+        }
+    }
+
+    private async Task ClearPrimarySelectionAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.ClearAsync();
+            CommandStatus = "Cleared primary selection (click Reset Selection to restore).";
+        }
+    }
+
+    private async Task ChangeShadeAsync()
+    {
+        if (ShadeRef is not null)
+        {
+            await ShadeRef.ChangeAsync(40, 40, 200, 150);
+            CommandStatus = "Updated CropperShade cutout to (40, 40, 200×150).";
+        }
+    }
+
+    private async Task ResetShadeAsync()
+    {
+        if (ShadeRef is not null)
+        {
+            await ShadeRef.ResetAsync();
+            CommandStatus = "Reset CropperShade cutout to its initial bounds.";
+        }
+    }
+
+    private async Task RenderShadeAsync()
+    {
+        if (ShadeRef is not null)
+        {
+            await ShadeRef.RenderAsync();
+            CommandStatus = "Re-rendered CropperShade via RenderAsync().";
+        }
+    }
+
+    private async Task AddDashedSelectionStylesAsync()
+    {
+        if (PrimarySelectionRef is not null)
+        {
+            await PrimarySelectionRef.AddStylesAsync(":host { outline-style: dashed; }");
+            await PrimarySelectionRef.NextTickAsync();
+            CommandStatus = "Applied shadow-root styles via AddStylesAsync() and awaited NextTickAsync().";
         }
     }
 
@@ -325,10 +580,105 @@
         }
 
         string? previousUrl = ExportedObjectUrl;
-        ExportedObjectUrl = await PrimarySelectionRef.GetCanvasObjectUrlAsync(
-            new GetCroppedCanvasOptions { MaxWidth = 512, MaxHeight = 512 });
 
-        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+        try
+        {
+            ExportedObjectUrl = await PrimarySelectionRef.GetCanvasObjectUrlAsync(
+                new GetCroppedCanvasOptions { MaxWidth = 512, MaxHeight = 512 });
+
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+        }
+        catch (ImageProcessingException ex)
+        {
+            CommandStatus = $"Selection export failed: {ex.Message}";
+        }
+    }
+
+    private async Task ExportPrimaryBytesAsync()
+    {
+        if (PrimarySelectionRef is null)
+        {
+            return;
+        }
+
+        try
+        {
+            byte[] pngBytes = await PrimarySelectionRef.GetCanvasBytesAsync(
+                new GetCroppedCanvasOptions { MaxWidth = 512, MaxHeight = 512 });
+            CommandStatus = string.Format(
+                CultureInfo.InvariantCulture,
+                "Selection GetCanvasBytesAsync: {0:N0} bytes (image/png).",
+                pngBytes.Length);
+        }
+        catch (ImageProcessingException ex)
+        {
+            CommandStatus = $"Selection byte export failed: {ex.Message}";
+        }
+    }
+
+    private async Task ExportCanvasObjectUrlAsync()
+    {
+        if (CanvasRef is null)
+        {
+            return;
+        }
+
+        string? previousUrl = CanvasExportedObjectUrl;
+
+        try
+        {
+            CanvasExportedObjectUrl = await CanvasRef.GetCanvasObjectUrlAsync(
+                new GetCroppedCanvasOptions { MaxWidth = 512, MaxHeight = 512 });
+
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+            CommandStatus = "Exported full standalone CropperCanvas as a zero-copy Object URL.";
+        }
+        catch (ImageProcessingException ex)
+        {
+            CommandStatus = $"Canvas Object URL export failed: {ex.Message}";
+        }
+    }
+
+    private async Task ExportCanvasBytesAsync()
+    {
+        if (CanvasRef is null)
+        {
+            return;
+        }
+
+        try
+        {
+            byte[] pngBytes = await CanvasRef.GetCanvasBytesAsync(
+                new GetCroppedCanvasOptions { MaxWidth = 512, MaxHeight = 512 });
+            CommandStatus = string.Format(
+                CultureInfo.InvariantCulture,
+                "Canvas GetCanvasBytesAsync: {0:N0} bytes (image/png).",
+                pngBytes.Length);
+        }
+        catch (ImageProcessingException ex)
+        {
+            CommandStatus = $"Canvas byte export failed: {ex.Message}";
+        }
+    }
+
+    private void OnCanvasActionStart(JSEventData<CropperCanvasActionEvent> args)
+    {
+        CanvasActionStatus = $"actionstart ({args.Detail?.Action ?? "none"})";
+    }
+
+    private void OnCanvasActionMove(JSEventData<CropperCanvasActionEvent> args)
+    {
+        CanvasActionStatus = $"actionmove ({args.Detail?.Action ?? "none"})";
+    }
+
+    private void OnCanvasAction(JSEventData<CropperCanvasActionEvent> args)
+    {
+        CanvasActionStatus = $"action ({args.Detail?.Action ?? "none"})";
+    }
+
+    private void OnCanvasActionEnd(JSEventData<CropperCanvasActionEvent> args)
+    {
+        CanvasActionStatus = $"actionend ({args.Detail?.Action ?? "none"})";
     }
 
     private void OnImageTransform(JSEventData<CropperImageTransformEvent> args)
@@ -346,6 +696,22 @@
                 matrix[3],
                 matrix[4],
                 matrix[5]);
+        }
+    }
+
+    private void OnImageChange(JSEventData<CropperSelectionChangeEvent> args)
+    {
+        CropperSelectionChangeEvent? detail = args.Detail;
+
+        if (detail is not null)
+        {
+            ImageChangeStatus = string.Format(
+                CultureInfo.InvariantCulture,
+                "x={0:F0}, y={1:F0}, {2:F0}×{3:F0}",
+                detail.X ?? 0m,
+                detail.Y ?? 0m,
+                detail.Width ?? 0m,
+                detail.Height ?? 0m);
         }
     }
 
@@ -368,6 +734,7 @@
     public async ValueTask DisposeAsync()
     {
         await UrlImageInterop.RevokeObjectUrlAsync(ExportedObjectUrl);
+        await UrlImageInterop.RevokeObjectUrlAsync(CanvasExportedObjectUrl);
         GC.SuppressFinalize(this);
     }
 }

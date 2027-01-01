@@ -1,11 +1,25 @@
 @namespace Cropper.Blazor.Client.Pages.Migration.Examples
 
-/* v2 Circle & Polygon Selection CSS (no cropper.min.css needed) */
-.img-container.cropper-face-circle cropper-selection {
-    border-radius: 50%;
-}
+<style>
+    /* 1. Give cropper-canvas an explicit height (defaults to 100px in Cropper.js v2).
+          Inside a scoped .razor.css file, prefix with ::deep (e.g. ::deep cropper-canvas). */
+    .img-container cropper-canvas {
+        display: block;
+        height: 400px;
+        width: 100%;
+    }
 
-.img-container.cropper-face-pentagon cropper-selection {
-    clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
-}
+    /* 2. Replace v1 .cropper-crop-box .cropper-face with cropper-selection (or SelectionBorderRadius) */
+    .img-container.cropper-face-circle cropper-selection {
+        border-radius: 50%;
+    }
 
+    .img-container.cropper-face-pentagon cropper-selection {
+        clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+    }
+
+    /* 3. Self-contained checkerboard backdrop for transparent PNG/WebP previews */
+    .transparency-checkerboard {
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+    }
+</style>

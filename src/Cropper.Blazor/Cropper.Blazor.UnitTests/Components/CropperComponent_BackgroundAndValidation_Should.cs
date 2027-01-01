@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -306,13 +307,17 @@ namespace Cropper.Blazor.UnitTests.Components
                 Func<Task> nullFileAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync((IBrowserFile)null!);
                 Func<Task> invalidChunkAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync(unusedFile.Object, maximumReceiveChunkSize: 0);
                 Func<Task> nullStreamAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync((Stream)null!);
+                Func<Task> invalidStreamChunkAct = async () => await cropperComponent.Instance.ReplaceInBackgroundAsync(rawStream, maximumReceiveChunkSize: 0);
                 Func<Task> negativeIndexAct = async () => await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(inputElement, fileIndex: -1);
+                Func<Task> invalidInputChunkAct = async () => await cropperComponent.Instance.ReplaceFromInputElementInBackgroundAsync(inputElement, maximumReceiveChunkSize: -1);
 
                 await nullFileAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("imageFile");
                 await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
                 unusedFile.Verify(f => f.OpenReadStream(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never());
                 await nullStreamAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("imageStream");
+                await invalidStreamChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
                 await negativeIndexAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("fileIndex");
+                await invalidInputChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
             });
         }
 
@@ -504,6 +509,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 Func<Task> zoomAct = async () => await cropperComponent.Instance.ZoomSelectionByIndexAsync(-1, 0.1m);
                 Func<Task> setAspectRatioAct = async () => await cropperComponent.Instance.SetSelectionAspectRatioByIndexAsync(-1, 1.5m);
                 Func<Task> setZoomableAct = async () => await cropperComponent.Instance.SetSelectionZoomableByIndexAsync(-1, true);
+                Func<Task> setLimitsAct = async () => await cropperComponent.Instance.SetSelectionLimitsByIndexAsync(-1, new SelectionLimits { MinWidth = 50m });
 
                 // assert
                 await changeAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
@@ -512,6 +518,7 @@ namespace Cropper.Blazor.UnitTests.Components
                 await zoomAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await setAspectRatioAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
                 await setZoomableAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
+                await setLimitsAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("selectionIndex");
 
                 _mockCropperJsInterop.Verify(
                     c => c.ChangeSelectionByIndexAsync(
@@ -553,6 +560,65 @@ namespace Cropper.Blazor.UnitTests.Components
                         It.IsAny<bool>(),
                         It.IsAny<CancellationToken>()),
                     Times.Never());
+                _mockCropperJsInterop.Verify(
+                    c => c.SetSelectionLimitsByIndexAsync(
+                        It.IsAny<Guid>(),
+                        It.IsAny<int>(),
+                        It.IsAny<SelectionLimits?>(),
+                        It.IsAny<CancellationToken>()),
+                    Times.Never());
+            });
+        }
+
+        [Fact]
+        public async Task Should_ReplaceFromFileAsync_And_ReplaceFromStreamAsync_Return_ObjectUrl_And_Notify_SrcChanged()
+        {
+            // arrange
+            const string fileBlobUrl = "blob:https://localhost/from-file";
+            const string streamBlobUrl = "blob:https://localhost/from-stream";
+            List<string> notifiedUrls = new();
+
+            Mock<IBrowserFile> mockFile = new();
+            mockFile
+                .Setup(f => f.OpenReadStream(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+                .Returns(() => new MemoryStream(new byte[] { 10, 20 }));
+
+            int invocationIndex = 0;
+            _mockCropperJsInterop
+                .Setup(c => c.ReplaceImageInBackgroundAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<DotNetStreamReference>(),
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    It.IsAny<CancellationToken>(),
+                    It.IsAny<int?>(),
+                    true))
+                .Returns<Guid, DotNetStreamReference, DotNetObjectReference<ImageReceiver>, CancellationToken, int?, bool>(
+                    async (_, _, receiverRef, _, _, _) =>
+                    {
+                        string nextUrl = invocationIndex++ == 0 ? fileBlobUrl : streamBlobUrl;
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes(nextUrl));
+                    });
+
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper(p => p
+                .Add(c => c.SrcChanged, EventCallback.Factory.Create<string>(this, url => notifiedUrls.Add(url))));
+
+            await cropperComponent.InvokeAsync(async () =>
+            {
+                // act
+                string resultFromFile = await cropperComponent.Instance.ReplaceFromFileAsync(
+                    mockFile.Object,
+                    revokePreviousBlobUrl: true);
+
+                using MemoryStream stream = new(new byte[] { 30, 40 });
+                string resultFromStream = await cropperComponent.Instance.ReplaceFromStreamAsync(
+                    stream,
+                    leaveOpen: true,
+                    revokePreviousBlobUrl: true);
+
+                // assert
+                resultFromFile.Should().Be(fileBlobUrl);
+                resultFromStream.Should().Be(streamBlobUrl);
+                notifiedUrls.Should().Equal(fileBlobUrl, streamBlobUrl);
             });
         }
     }

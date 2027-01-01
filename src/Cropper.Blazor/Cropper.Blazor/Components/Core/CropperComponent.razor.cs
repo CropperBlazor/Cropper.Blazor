@@ -43,30 +43,6 @@ namespace Cropper.Blazor.Components
         public Options Options { get; set; } = new Options();
 
         /// <summary>
-        /// Declarative Cropper.js internal element configuration.
-        /// </summary>
-        [Parameter]
-        public RenderFragment? ChildContent { get; set; }
-
-        private CanvasElementOptions? CanvasElementOptions;
-
-        private ImageElementOptions? ImageElementOptions;
-
-        private ShadeElementOptions? ShadeElementOptions;
-
-        private HandleElementOptions? HandleElementOptions;
-
-        private readonly List<(CropperSelectionElement Element, SelectionElementOptions Options)> _selectionElements = new();
-
-        private GridElementOptions? GridElementOptions;
-
-        private CrosshairElementOptions? CrosshairElementOptions;
-
-        private HandleElementOptions? MoveHandleElementOptions;
-
-        private ResizeHandleElementOptions? ResizeHandleElementOptions;
-
-        /// <summary>
         /// Specifies the path to the image.
         /// </summary>
         [Parameter]
@@ -210,73 +186,6 @@ namespace Cropper.Blazor.Components
             }
         }
 
-        internal void SetCanvasElementOptions(CanvasElementOptions? options)
-        {
-            CanvasElementOptions = options;
-        }
-
-        internal void SetImageElementOptions(ImageElementOptions? options)
-        {
-            ImageElementOptions = options;
-        }
-
-        internal void SetShadeElementOptions(ShadeElementOptions? options)
-        {
-            ShadeElementOptions = options;
-        }
-
-        internal void SetHandleElementOptions(HandleElementOptions? options)
-        {
-            HandleElementOptions = options;
-        }
-
-        internal void RegisterSelectionElement(
-            CropperSelectionElement element,
-            SelectionElementOptions options)
-        {
-            for (int i = 0; i < _selectionElements.Count; i++)
-            {
-                if (ReferenceEquals(_selectionElements[i].Element, element))
-                {
-                    _selectionElements[i] = (element, options);
-                    return;
-                }
-            }
-
-            _selectionElements.Add((element, options));
-        }
-
-        internal void UnregisterSelectionElement(CropperSelectionElement element)
-        {
-            for (int i = _selectionElements.Count - 1; i >= 0; i--)
-            {
-                if (ReferenceEquals(_selectionElements[i].Element, element))
-                {
-                    _selectionElements.RemoveAt(i);
-                }
-            }
-        }
-
-        internal void SetGridElementOptions(GridElementOptions? options)
-        {
-            GridElementOptions = options;
-        }
-
-        internal void SetCrosshairElementOptions(CrosshairElementOptions? options)
-        {
-            CrosshairElementOptions = options;
-        }
-
-        internal void SetMoveHandleElementOptions(HandleElementOptions? options)
-        {
-            MoveHandleElementOptions = options;
-        }
-
-        internal void SetResizeHandleElementOptions(ResizeHandleElementOptions? options)
-        {
-            ResizeHandleElementOptions = options;
-        }
-
         private Options GetEffectiveOptions()
         {
             Options baseOptions = Options ?? new Options();
@@ -291,63 +200,6 @@ namespace Cropper.Blazor.Components
                 Crop = OnCropEvent is not null,
                 Zoom = OnZoomEvent is not null
             };
-
-            if (CanvasElementOptions is not null)
-            {
-                effectiveOptions.CanvasOptions = CanvasElementOptions;
-            }
-
-            if (ImageElementOptions is not null)
-            {
-                effectiveOptions.ImageOptions = ImageElementOptions;
-            }
-
-            if (ShadeElementOptions is not null)
-            {
-                effectiveOptions.ShadeOptions = ShadeElementOptions;
-            }
-
-            if (HandleElementOptions is not null)
-            {
-                effectiveOptions.HandleOptions = HandleElementOptions;
-            }
-
-            if (_selectionElements.Count > 1)
-            {
-                List<SelectionElementOptions> selections = new(_selectionElements.Count);
-
-                for (int i = 0; i < _selectionElements.Count; i++)
-                {
-                    selections.Add(_selectionElements[i].Options);
-                }
-
-                effectiveOptions.SelectionsOptions = selections;
-                effectiveOptions.SelectionOptions = selections[0];
-            }
-            else if (_selectionElements.Count == 1)
-            {
-                effectiveOptions.SelectionOptions = _selectionElements[0].Options;
-            }
-
-            if (GridElementOptions is not null)
-            {
-                effectiveOptions.GridOptions = GridElementOptions;
-            }
-
-            if (CrosshairElementOptions is not null)
-            {
-                effectiveOptions.CrosshairOptions = CrosshairElementOptions;
-            }
-
-            if (MoveHandleElementOptions is not null)
-            {
-                effectiveOptions.MoveHandleOptions = MoveHandleElementOptions;
-            }
-
-            if (ResizeHandleElementOptions is not null)
-            {
-                effectiveOptions.ResizeHandleOptions = ResizeHandleElementOptions;
-            }
 
             return effectiveOptions;
         }

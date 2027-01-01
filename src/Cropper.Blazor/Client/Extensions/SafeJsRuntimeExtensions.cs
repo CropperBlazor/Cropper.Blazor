@@ -30,7 +30,7 @@ namespace Cropper.Blazor.Client.Extensions
             {
                 return false;
             }
-            catch (TaskCanceledException)
+            catch (OperationCanceledException)
             {
                 return false;
             }
@@ -52,7 +52,7 @@ namespace Cropper.Blazor.Client.Extensions
             catch (JSDisconnectedException)
             {
             }
-            catch (TaskCanceledException)
+            catch (OperationCanceledException)
             {
             }
             catch (ObjectDisposedException)

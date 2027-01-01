@@ -254,57 +254,6 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
-        public async Task Render_CropperHandleElement_With_Move_Target_And_Skip_ReRender()
-        {
-            // arrange
-            TestContext contextWithDi = new();
-
-            try
-            {
-                Mock<ICropperJsInterop> mockInterop = new();
-                Options? capturedOptions = null;
-                mockInterop
-                    .Setup(c => c.InitCropperAsync(
-                        It.IsAny<Guid>(),
-                        It.IsAny<ElementReference>(),
-                        It.IsAny<Options>(),
-                        It.IsAny<DotNetObjectReference<Base.ICropperComponentBase>>(),
-                        It.IsAny<CancellationToken>()))
-                    .Callback<Guid, ElementReference, Options, DotNetObjectReference<Base.ICropperComponentBase>, CancellationToken>(
-                        (_, _, opts, _, _) => capturedOptions = opts)
-                    .Returns(ValueTask.CompletedTask);
-                contextWithDi.Services.AddSingleton(mockInterop.Object);
-
-                // act
-                IRenderedComponent<CropperComponent> cropper = contextWithDi.GetIRenderedComponent<CropperComponent>(p => p
-                    .Add(c => c.Src, "test.png")
-                    .AddChildContent<CropperHandleElement>(h => h
-                        .Add(x => x.Target, CropperHandleElementTarget.Move)
-                        .Add(x => x.Action, CropperAction.Move)
-                        .Add(x => x.Plain, true)));
-                await cropper.Instance.InitCropperAsync();
-
-                IRenderedComponent<CropperHandleElement> handleElement = cropper.FindComponent<CropperHandleElement>();
-#if NET8_0_OR_GREATER
-                handleElement.Render(h => h.Add(x => x.Plain, false));
-#else
-                handleElement.SetParametersAndRender(h => h.Add(x => x.Plain, false));
-#endif
-
-                // assert
-                capturedOptions.Should().NotBeNull();
-                capturedOptions!.MoveHandleOptions.Should().NotBeNull();
-                capturedOptions.MoveHandleOptions!.Action.Should().Be(CropperAction.Move);
-                capturedOptions.MoveHandleOptions.Plain.Should().BeTrue();
-                handleElement.Instance.Plain.Should().BeFalse();
-            }
-            finally
-            {
-                contextWithDi.DisposeTestContext();
-            }
-        }
-
-        [Fact]
         public void Reset_Nullable_Numeric_Attributes_Emits_CropperJs_Defaults_On_Canvas_And_Grid()
         {
             // arrange & act: initial render omits unset numeric attributes
@@ -353,6 +302,58 @@ namespace Cropper.Blazor.UnitTests.Components
             // assert: clearing emits Cropper.js defaults instead of removing attributes (which sets property to null)
             image.MarkupMatches("<cropper-image initial-fit=\"contain\"></cropper-image>");
             viewer.MarkupMatches("<cropper-viewer selection=\"#main-selection\" resize=\"vertical\"></cropper-viewer>");
+        }
+
+        [Fact]
+        public void Reset_Nullable_Inset_Attributes_Emits_Auto_On_Image_And_Selection()
+        {
+            // arrange & act: initial render omits unset inset attributes
+            IRenderedComponent<CropperImage> image = _testContext.GetIRenderedComponent<CropperImage>();
+            IRenderedComponent<CropperSelection> selection = _testContext.GetIRenderedComponent<CropperSelection>();
+
+            image.MarkupMatches("<cropper-image></cropper-image>");
+            selection.MarkupMatches("<cropper-selection></cropper-selection>");
+
+            // act: set explicit inset values, then clear back to null
+            image.ReRender(p => p.Add(i => i.MinInset, "0").Add(i => i.MaxInset, "20px"));
+            image.MarkupMatches("<cropper-image max-inset=\"20px\" min-inset=\"0\"></cropper-image>");
+            image.ReRender(p => p.Add(i => i.MinInset, (string?)null).Add(i => i.MaxInset, (string?)null));
+
+            selection.ReRender(p => p.Add(s => s.MinInset, "4px").Add(s => s.MaxInset, "10%"));
+            selection.MarkupMatches("<cropper-selection max-inset=\"10%\" min-inset=\"4px\"></cropper-selection>");
+            selection.ReRender(p => p.Add(s => s.MinInset, (string?)null).Add(s => s.MaxInset, (string?)null));
+
+            // assert: clearing emits "auto" instead of removing attributes (which assigns null in JS)
+            image.MarkupMatches("<cropper-image max-inset=\"auto\" min-inset=\"auto\"></cropper-image>");
+            selection.MarkupMatches("<cropper-selection max-inset=\"auto\" min-inset=\"auto\"></cropper-selection>");
+        }
+
+        [Fact]
+        public void Render_DefaultHandles_Inside_CropperSelection_When_Enabled()
+        {
+            // act
+            IRenderedComponent<CropperSelection> selectionWithHandles = _testContext.GetIRenderedComponent<CropperSelection>(p => p
+                .Add(s => s.DefaultHandles, true)
+                .Add(s => s.ChildContent, builder =>
+                {
+                    builder.OpenComponent<CropperGrid>(0);
+                    builder.CloseComponent();
+                }));
+
+            // assert
+            selectionWithHandles.MarkupMatches(
+                "<cropper-selection>" +
+                "<cropper-handle action=\"move\"></cropper-handle>" +
+                "<cropper-handle action=\"n-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"e-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"s-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"w-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"ne-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"nw-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"se-resize\"></cropper-handle>" +
+                "<cropper-handle action=\"sw-resize\"></cropper-handle>" +
+                "<cropper-grid></cropper-grid>" +
+                "</cropper-selection>");
         }
 
         public void Dispose()

@@ -10,10 +10,8 @@ import {
   DEFAULT_FILE_INDEX,
   IMAGE_RECEIVER_METHODS,
   INTEROP_ERROR_MESSAGES,
-  scheduleMacrotask,
-} from "../constants/cropperInteropConstants";
-
-import { safeInvokeError } from "../helpers/dotNetInteropHelpers";
+} from "../constants/cropperProtocolConstants";
+import { safeInvokeError, scheduleMacrotask } from "../helpers/dotNetInteropHelpers";
 
 declare const DotNet: DotNetTypes.Global.DotNetNamespace;
 
@@ -43,7 +41,7 @@ export class CropperBackgroundExports {
 
   getCanvasInBackground(
     id: CropperId,
-    options: CroppedCanvasExportOptions,
+    options: CroppedCanvasExportOptions | null | undefined,
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) {
     this.scheduleCanvasReferenceExport(
@@ -93,9 +91,16 @@ export class CropperBackgroundExports {
     maximumReceiveChunkSize?: number,
     revokePreviousBlobUrl = false,
   ) {
+    // Claim the DotNetStreamReference handle synchronously during the JS interop call;
+    // the async wrapper turns any synchronous throw into a rejected Promise cleanly.
+    const startStreaming = async (): Promise<string> =>
+      this.getUrlImageHelper().getImageUsingStreaming(imageStream);
+    const pendingObjectUrl: Promise<string> = startStreaming();
+    pendingObjectUrl.catch(() => undefined);
+
     this.scheduleBackgroundImageReplace(
       id,
-      (helper) => helper.getImageUsingStreaming(imageStream),
+      () => pendingObjectUrl,
       dotNetImageReceiverRef,
       maximumReceiveChunkSize,
       revokePreviousBlobUrl,
@@ -145,21 +150,13 @@ export class CropperBackgroundExports {
     encoderOptions?: number,
     maximumReceiveChunkSize?: number,
   ) {
-    scheduleMacrotask(async () => {
-      try {
-        const canvas = await this.dataCommands.getCroppedCanvas(cropperComponentId, options);
-
-        this.streamCanvasChunks(
-          canvas,
-          dotNetImageReceiverRef,
-          type,
-          encoderOptions,
-          maximumReceiveChunkSize,
-        );
-      } catch (error) {
-        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
-      }
-    });
+    this.scheduleCanvasChunksExport(
+      () => this.dataCommands.getCroppedCanvas(cropperComponentId, options),
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
   }
 
   sendCanvasObjectUrlInBackground(
@@ -178,6 +175,23 @@ export class CropperBackgroundExports {
         maximumReceiveChunkSize,
       );
     });
+  }
+
+  sendFullCanvasObjectUrlInBackground(
+    cropperComponentId: CropperId,
+    options: CroppedCanvasExportOptions | null | undefined,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.scheduleCanvasObjectUrlExport(
+      () => this.dataCommands.getCanvas(cropperComponentId, options),
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
   }
 
   sendCroppedCanvasObjectUrlInBackground(
@@ -253,6 +267,46 @@ export class CropperBackgroundExports {
       encoderOptions,
       maximumReceiveChunkSize,
     );
+  }
+
+  exportCanvasChunksInBackground(
+    resolveCanvas: () => Promise<HTMLCanvasElement>,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    this.scheduleCanvasChunksExport(
+      resolveCanvas,
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  private scheduleCanvasChunksExport(
+    resolveCanvas: () => Promise<HTMLCanvasElement>,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) {
+    scheduleMacrotask(async () => {
+      try {
+        const canvas = await resolveCanvas();
+
+        this.streamCanvasChunks(
+          canvas,
+          dotNetImageReceiverRef,
+          type,
+          encoderOptions,
+          maximumReceiveChunkSize,
+        );
+      } catch (error) {
+        await safeInvokeError(dotNetImageReceiverRef, IMAGE_RECEIVER_METHODS.HANDLE_ERROR, error);
+      }
+    });
   }
 
   private async resolveSelectionCanvasByIndex(

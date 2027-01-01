@@ -82,6 +82,38 @@ namespace Cropper.Blazor.Services
         }
 
         /// <inheritdoc />
+        public async ValueTask<string> GetImageObjectUrlUsingStreamingAsync(
+            IBrowserFile imageFile,
+            long maxAllowedSize = CropperInteropDefaults.DefaultMaxAllowedFileSize,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
+        {
+            using ImageReceiver receiver = await GetImageUsingStreamingInBackgroundAsync(
+                imageFile,
+                maxAllowedSize,
+                cancellationToken,
+                maximumReceiveChunkSize);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public async ValueTask<string> GetImageObjectUrlUsingStreamingAsync(
+            Stream imageStream,
+            bool leaveOpen = true,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
+        {
+            using ImageReceiver receiver = await GetImageUsingStreamingInBackgroundAsync(
+                imageStream,
+                leaveOpen,
+                cancellationToken,
+                maximumReceiveChunkSize);
+
+            return await receiver.GetObjectUrlAsync(cancellationToken);
+        }
+
+        /// <inheritdoc />
         public ValueTask<ImageReceiver> GetImageFromInputElementInBackgroundAsync(
             ElementReference inputFileElement,
             int fileIndex = CropperInteropDefaults.DefaultFileIndex,

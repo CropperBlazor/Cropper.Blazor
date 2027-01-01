@@ -20,5 +20,8 @@
     "@vitest/coverage-istanbul": "^4.1.12",
     "@vitest/ui": "^4.1.12",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }

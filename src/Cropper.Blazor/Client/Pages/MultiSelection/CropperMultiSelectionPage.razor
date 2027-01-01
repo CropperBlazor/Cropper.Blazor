@@ -41,7 +41,15 @@
                     <CodeInline>@($"<{nameof(CropperViewer)} {nameof(CropperViewer.SelectionIndex)}=\"index\" {nameof(CropperViewer.ActiveSelectionVersion)}=\"_selectionVersion\" />")</CodeInline>,
                     and export every selection in one click using
                     <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetSelectionCanvasObjectUrlByIndexAsync)</CodeInline>.
-                    In Demo Studio, per-selection overrides take precedence over global toolbar settings until reset.
+                    <MudAlert Class="my-3" Severity="Severity.Info">
+                        <b>Global vs. Per-Selection Settings &amp; Hard-Stop Limits:</b>
+                        <CodeInline>@nameof(CropperComponent.SetAspectRatioAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline>, and
+                        <CodeInline>@nameof(CropperComponent.SetZoomLimitsAsync)</CodeInline> act globally across the cropper,
+                        while <CodeInline>@nameof(CropperComponent.SetSelectionAspectRatioByIndexAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SetSelectionLimitsByIndexAsync)</CodeInline>,
+                        <CodeInline>@nameof(CropperComponent.ChangeSelectionByIndexAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SetSelectionZoomableByIndexAsync)</CodeInline>, and
+                        <CodeInline>@nameof(CropperComponent.ZoomSelectionByIndexAsync)</CodeInline> configure each selection independently.
+                        Per-selection <CodeInline>@nameof(SelectionLimits)</CodeInline> override global limits per property (omitted <CodeInline>null</CodeInline> properties inherit global limits; pass <CodeInline>null</CodeInline> to clear overrides) and enforce instant, zero-blink hard-stop clamping on every drag and zoom.
+                    </MudAlert>
                 </Description>
             </SectionHeader>
             <SectionContent Block="true" FullWidth="true" Code="typeof(InteractiveMultiSelectionExample)">

@@ -4,7 +4,6 @@
 @using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
 @implements IAsyncDisposable
-@inject IJSRuntime JSRuntime
 @inject IUrlImageInterop UrlImageInterop
 
 <div class="crop-example-container">
@@ -21,13 +20,13 @@
                 data-testid="round-crop-btn"
                 disabled="@IsProcessing"
                 @onclick="GetCroppedCanvasAsync">
-            @(IsProcessing ? "Cropping ellipse..." : "Get round cropped image")
+            @(IsProcessing ? "Cropping circle..." : "Get round cropped image")
         </button>
     </div>
 
     @if (!string.IsNullOrEmpty(StatusMessage))
     {
-        <div class="crop-status-box">
+        <div class="crop-status-box" data-testid="round-crop-status">
             @StatusMessage
         </div>
     }
@@ -51,13 +50,15 @@
     }
 
     .crop-img-container {
+        height: clamp(260px, 44vh, 400px);
         max-height: 400px;
+        overflow: hidden;
         width: 100%;
     }
 
     .crop-img-container cropper-canvas {
         display: block;
-        height: clamp(260px, 44vh, 400px);
+        height: 100%;
         width: 100%;
     }
 
@@ -127,15 +128,10 @@
 </style>
 
 @code {
-    private readonly Options _cropperOptions = new Options
-    {
-        AspectRatio = 1,
-        SelectionBorderRadius = "50%",
-        ShadeBorderRadius = "50%"
-    };
+    private readonly Options _cropperOptions = Options.CircularAvatar();
 
     private CropperComponent? CropperComponentRef;
-    private CroppedCanvasReceiver? ActiveCanvasReceiver;
+    private bool IsDisposed;
     private string? CroppedObjectUrl;
     private string? StatusMessage;
     private bool IsProcessing;
@@ -147,61 +143,44 @@
             return;
         }
 
-        ActiveCanvasReceiver?.Dispose();
         IsProcessing = true;
         StatusMessage = null;
+        string? previousUrl = CroppedObjectUrl;
 
         GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
         {
             MaxHeight = 4096,
             MaxWidth = 4096,
-            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString(),
+            Rounded = true
         };
 
-        ActiveCanvasReceiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
-            getCroppedCanvasOptions,
-            onReceive: async (croppedCanvas, ct) =>
+        try
+        {
+            string newUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(getCroppedCanvasOptions);
+            if (IsDisposed)
             {
-                await using (croppedCanvas)
-                {
-                    using ImageReceiver imageReceiver = new ImageReceiver();
-                    using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
+                await UrlImageInterop.RevokeObjectUrlAsync(newUrl);
+                return;
+            }
 
-                    try
-                    {
-                        await JSRuntime.InvokeVoidAsync(
-                            "window.getEllipseImageObjectUrlInBackground",
-                            ct,
-                            croppedCanvas.JSRuntimeObjectRef,
-                            receiverRef);
-
-                        string? previousUrl = CroppedObjectUrl;
-                        CroppedObjectUrl = await imageReceiver.GetObjectUrlAsync(ct);
-                        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
-                    }
-                    catch (ImageProcessingException ex)
-                    {
-                        StatusMessage = $"Round crop export failed: {ex.Message}";
-                    }
-                    finally
-                    {
-                        IsProcessing = false;
-                        await InvokeAsync(StateHasChanged);
-                    }
-                }
-            },
-            onError: async ex =>
-            {
-                StatusMessage = $"Canvas creation failed: {ex.Message}";
-                IsProcessing = false;
-                await InvokeAsync(StateHasChanged);
-            });
+            CroppedObjectUrl = newUrl;
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+            StatusMessage = "Exported circular PNG natively via Options.CircularAvatar() + Rounded = true (zero custom JS).";
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Round crop export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsProcessing = false;
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
-        ActiveCanvasReceiver?.Dispose();
-        ActiveCanvasReceiver = null;
+        IsDisposed = true;
         await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
         GC.SuppressFinalize(this);
     }

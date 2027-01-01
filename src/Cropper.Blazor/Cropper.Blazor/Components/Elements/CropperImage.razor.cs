@@ -18,6 +18,8 @@ namespace Cropper.Blazor.Components
     public partial class CropperImage : CropperElementBase
     {
         private bool HasRenderedInitialFit;
+        private bool HasRenderedMaxInset;
+        private bool HasRenderedMinInset;
         /// <summary>
         /// Set the image source URL.
         /// </summary>
@@ -303,6 +305,8 @@ namespace Cropper.Blazor.Components
         /// <param name="e">Horizontal translation component.</param>
         /// <param name="f">Vertical translation component.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentException">Thrown when any matrix component is <see cref="double.NaN"/> or infinite.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="Services.ICropperJsInterop"/> is not registered in dependency injection.</exception>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         public ValueTask TransformAsync(
             double a,
@@ -313,6 +317,8 @@ namespace Cropper.Blazor.Components
             double f,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateFiniteTransformValues(a, b, c, d, e, f);
+
             return GetRequiredJsInterop().ImageElementTransformAsync(ElementReference, a, b, c, d, e, f, cancellationToken);
         }
 
@@ -321,11 +327,16 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="matrix">Six-element 2D affine matrix (<c>[a, b, c, d, e, f]</c>).</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="matrix"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="matrix"/> does not contain exactly 6 finite elements.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="Services.ICropperJsInterop"/> is not registered in dependency injection.</exception>
         /// <returns>A <see cref="ValueTask"/> representing the asynchronous operation.</returns>
         public ValueTask SetTransformAsync(
             double[] matrix,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateTransformMatrix(matrix);
+
             return GetRequiredJsInterop().ImageElementSetTransformAsync(ElementReference, matrix, cancellationToken);
         }
 

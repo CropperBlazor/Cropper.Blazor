@@ -1,30 +1,38 @@
-import { ACTION_MOVE, ACTION_SCALE, ACTION_SELECT, ACTION_TRANSFORM } from "cropperjs";
+import { ACTION_SCALE, ACTION_SELECT } from "cropperjs";
 import type Cropper from "cropperjs";
 import type { CropperCanvas, CropperImage, CropperSelection } from "cropperjs";
 import type { CropperBlazor as CropperComponentBaseTypes } from "../types/components/cropper-component-base.custom";
 import type { CropperBlazor as DataOptionsTypes } from "../types/data/cropper-extended-options";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import { getCropperSelections } from "../commands/cropperViewerInteropCommands";
+import { CROPPER_ELEMENT_TAGS } from "../constants/cropperDomConstants";
 import {
-  CENTER_DIVISOR,
   CROPPER_ACTIVE_EVENT_KEYS,
-  CROPPER_ATTRIBUTES,
   CROPPER_DOM_EVENTS,
-  CROPPER_ELEMENT_TAGS,
-  CROPPER_INPUT_TYPES,
   CROPPER_LEGACY_EVENTS,
-  DOM_PROPERTY_NAMES,
-  JS_TYPES,
-  ZOOM_RATIO_EPSILON,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperEventConstants";
+import { ZOOM_RATIO_EPSILON } from "../constants/cropperMathConstants";
+import { JS_TYPES } from "../constants/cropperProtocolConstants";
 import {
-  findCanvasHandle,
+  ensureActionRelatedEvent,
+  ensureCanvasSelectAction,
+  ensureSelectionActionCoordinates,
+  isDisabledInputZoomEvent,
+  zoomImageAtEventPivot,
+} from "../helpers/cropperCanvasEventGuards";
+import { getSyntheticEvent, isZoomableStaticSelectionTarget } from "../helpers/cropperEventHelpers";
+import {
   fromCropperZoomScale,
   getElementOffset,
-  getSyntheticEvent,
-  isZoomableStaticSelectionTarget,
   toCropperZoomScale,
-} from "../helpers/cropperEventHelpers";
+} from "../helpers/cropperMathHelpers";
+import {
+  captureSelectionActionContext,
+  enforceSelectionChangeEventLimits,
+  shouldPreventImageChangeLeavingSelections,
+  type ActiveSelectionActionContext,
+} from "../helpers/cropperSelectionLimits";
+import { normalizeCreatedSelections } from "./cropperSelectionLimitsManager";
 import type { CropperEventDispatcher } from "./cropperEventDispatcher";
 import type {
   CropperEventHandlerRegistration,
@@ -33,6 +41,8 @@ import type {
   CropperSelectionActionDetail,
   LegacyCropperInstanceOptions,
   LegacySelectionData,
+  SelectionLimits,
+  SelectionRect,
 } from "../cropperJsInterop.types";
 
 type CropperComponentRef =
@@ -51,6 +61,16 @@ export interface CropperDomEventBridgeDeps {
   ensureVisibleSelection: (selection: CropperSelection) => void;
   getImageZoomRatio: (image: CropperImage) => number;
   clampZoomRatio: (id: CropperId, ratio: number) => number;
+  hasSelectionLimits?: (id: CropperId) => boolean;
+  getEffectiveSelectionLimits?: (
+    id: CropperId,
+    selectionIndex: number,
+    selection?: CropperSelection,
+  ) => SelectionLimits | undefined;
+  enforceSelectionLimitsByIndex?: (id: CropperId, selectionIndex: number) => void;
+  enforceAllSelectionsLimits?: (id: CropperId) => void;
+  isSelectionClamping?: (selection: CropperSelection) => boolean;
+  applyClampedSelection?: (selection: CropperSelection, rect: SelectionRect) => void;
   eventDispatcher: Pick<
     CropperEventDispatcher,
     | "onReady"
@@ -64,31 +84,40 @@ export interface CropperDomEventBridgeDeps {
   >;
 }
 
-export function ensureMouseEventTarget(event: Event, target: Element): Event {
-  if (event.target instanceof Element) {
-    return event;
+export class CropperDomEventBridge {
+  private readonly imageRestrictClampRafIds = new Map<CropperId, number>();
+  private readonly suspendedImageRestrictIds = new Set<CropperId>();
+
+  constructor(private readonly deps: CropperDomEventBridgeDeps) {}
+
+  runWithImageRestrictSuspended(id: CropperId, action: () => void): void {
+    this.suspendedImageRestrictIds.add(id);
+    try {
+      action();
+    } finally {
+      this.suspendedImageRestrictIds.delete(id);
+    }
   }
 
-  Object.defineProperty(event, DOM_PROPERTY_NAMES.TARGET, {
-    configurable: true,
-    value: target,
-  });
+  private isRestrictedToImage(id: CropperId): boolean {
+    return Boolean(this.deps.getInstanceOptions(id)?.restrictSelectionToImage);
+  }
 
-  return event;
-}
+  private scheduleImageRestrictClamp(id: CropperId): void {
+    if (this.imageRestrictClampRafIds.has(id)) {
+      return;
+    }
 
-export function getSyntheticMouseEvent(
-  type: string,
-  target: Element,
-  eventInit: MouseEventInit,
-): MouseEvent {
-  const event = new MouseEvent(type, eventInit);
+    const rafId = requestAnimationFrame(() => {
+      this.imageRestrictClampRafIds.delete(id);
 
-  return ensureMouseEventTarget(event, target) as MouseEvent;
-}
+      if (this.isRestrictedToImage(id) && this.deps.tryGetCropperParts(id)) {
+        this.deps.enforceAllSelectionsLimits?.(id);
+      }
+    });
 
-export class CropperDomEventBridge {
-  constructor(private readonly deps: CropperDomEventBridgeDeps) {}
+    this.imageRestrictClampRafIds.set(id, rafId);
+  }
 
   registerEvents(
     id: CropperId,
@@ -108,35 +137,35 @@ export class CropperDomEventBridge {
       handlers.push({ element, type, listener, capture: true });
     };
 
-    void image
-      .$ready()
-      .then(() => {
-        if (!this.deps.isCurrentInstance(id, instance) || !this.deps.tryGetCropperParts(id)) {
-          return;
-        }
+    this.attachReadyDispatch(id, instance, image, imageObject, correlationId);
 
-        if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.READY)) {
-          this.deps.eventDispatcher.onReady(imageObject, correlationId);
-        }
-
-        if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP)) {
-          this.deps.eventDispatcher.dispatchCropNow(
-            imageObject,
-            getSyntheticEvent(CROPPER_LEGACY_EVENTS.CROP),
-            id,
-            undefined,
-            correlationId,
-          );
-        }
-      })
-      .catch(() => {});
     let actionStartedInSelection = false;
+    let activeActionContext: ActiveSelectionActionContext | null = null;
+    let preSelectSelections: ReadonlySet<CropperSelection> | null = null;
+
     addCapture(canvas, CROPPER_DOM_EVENTS.ACTION_START, (event) => {
-      const target = (event as CustomEvent).detail?.relatedEvent?.target;
+      const detail = (event as CustomEvent).detail;
+      const target = detail?.relatedEvent?.target;
       actionStartedInSelection =
         target instanceof Element && Boolean(target.closest(CROPPER_ELEMENT_TAGS.SELECTION));
+
+      const restrictToImage = this.isRestrictedToImage(id);
+
+      activeActionContext =
+        this.deps.hasSelectionLimits?.(id) === false && !restrictToImage
+          ? null
+          : captureSelectionActionContext(
+              detail,
+              this.deps.tryGetCropperParts(id),
+              actionStartedInSelection,
+              restrictToImage,
+            );
     });
     add(canvas, CROPPER_DOM_EVENTS.ACTION_START, (event) => {
+      if (event.defaultPrevented) {
+        activeActionContext = null;
+      }
+
       if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP_START)) {
         this.deps.eventDispatcher.onCropStart(imageObject, event, correlationId);
       }
@@ -148,44 +177,39 @@ export class CropperDomEventBridge {
     });
     add(canvas, CROPPER_DOM_EVENTS.ACTION_END, (event) => {
       actionStartedInSelection = false;
+      activeActionContext = null;
+      preSelectSelections = null;
 
       if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP_END)) {
         this.deps.eventDispatcher.onCropEnd(imageObject, event, correlationId);
       }
     });
-    addCapture(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      this.preventDisabledInputZoom(id, event as CustomEvent),
+    addCapture(canvas, CROPPER_DOM_EVENTS.CHANGE, (event) =>
+      this.handleCaptureChange(id, event as CustomEvent, activeActionContext),
     );
-    addCapture(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      CropperDomEventBridge.ensureActionRelatedEvent(event as CustomEvent),
-    );
-    addCapture(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      CropperDomEventBridge.ensureCanvasSelectAction(
+    addCapture(canvas, CROPPER_DOM_EVENTS.TRANSFORM, (event) => {
+      if ((event.target as Element | null)?.localName === CROPPER_ELEMENT_TAGS.IMAGE) {
+        activeActionContext = null;
+
+        if (this.isRestrictedToImage(id)) {
+          this.scheduleImageRestrictClamp(id);
+        }
+      }
+    });
+    addCapture(canvas, CROPPER_DOM_EVENTS.ACTION, (event) => {
+      preSelectSelections = this.handleActionCapture(
+        id,
         canvas,
+        imageObject,
         event as CustomEvent,
         actionStartedInSelection,
-      ),
-    );
-    addCapture(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      this.preventSelectionAboveMaximum(id, event as CustomEvent),
-    );
-    addCapture(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      this.preventLimitedNativeZoom(id, imageObject, event as CustomEvent, correlationId),
-    );
-    add(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      this.keepSelectionsVisibleOnCanvasSelect(id, event as CustomEvent),
-    );
-    add(canvas, CROPPER_DOM_EVENTS.ACTION, (event) =>
-      this.replaceSelectionOnCanvasSelect(id, event as CustomEvent),
-    );
+        correlationId,
+      );
+    });
     add(canvas, CROPPER_DOM_EVENTS.ACTION, (event) => {
-      const customEvent = event as CustomEvent;
-
-      if (customEvent.detail?.action === ACTION_SCALE) {
-        this.dispatchZoomIfActive(id, imageObject, event, correlationId);
-      } else if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP)) {
-        this.deps.eventDispatcher.onCrop(imageObject, event, id, correlationId);
-      }
+      const snapshot = preSelectSelections;
+      preSelectSelections = null;
+      this.handleActionBubble(id, imageObject, event as CustomEvent, correlationId, snapshot);
     });
     add(canvas, CROPPER_DOM_EVENTS.CHANGE, (event) => {
       if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP)) {
@@ -204,67 +228,269 @@ export class CropperDomEventBridge {
     }
 
     this.deps.eventHandlers.delete(id);
+    this.suspendedImageRestrictIds.delete(id);
+
+    const rafId = this.imageRestrictClampRafIds.get(id);
+
+    if (rafId !== undefined) {
+      cancelAnimationFrame(rafId);
+      this.imageRestrictClampRafIds.delete(id);
+    }
+
     this.deps.eventDispatcher.cancelPendingDispatches(id);
   }
 
-  private preventSelectionAboveMaximum(id: CropperId, event: CustomEvent): void {
-    const detail = event.detail as CropperSelectionActionDetail | undefined;
+  private attachReadyDispatch(
+    id: CropperId,
+    instance: Cropper,
+    image: CropperImage,
+    imageObject: CropperComponentRef,
+    correlationId: string | undefined,
+  ): void {
+    void image
+      .$ready()
+      .then(() => {
+        if (!this.deps.isCurrentInstance(id, instance) || !this.deps.tryGetCropperParts(id)) {
+          return;
+        }
 
-    if (detail?.action !== ACTION_SELECT) {
-      return;
+        if (this.isRestrictedToImage(id)) {
+          this.deps.enforceAllSelectionsLimits?.(id);
+          this.scheduleImageRestrictClamp(id);
+        }
+
+        if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.READY)) {
+          this.deps.eventDispatcher.onReady(imageObject, correlationId);
+        }
+
+        if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP)) {
+          this.deps.eventDispatcher.dispatchCropNow(
+            imageObject,
+            getSyntheticEvent(CROPPER_LEGACY_EVENTS.CROP),
+            id,
+            undefined,
+            correlationId,
+          );
+        }
+      })
+      .catch(() => {});
+  }
+
+  private handleActionCapture(
+    id: CropperId,
+    canvas: CropperCanvas,
+    imageObject: CropperComponentRef,
+    event: CustomEvent,
+    actionStartedInSelection: boolean,
+    correlationId: string | undefined,
+  ): ReadonlySet<CropperSelection> | null {
+    if (isDisabledInputZoomEvent(this.deps.getInstanceOptions(id), event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return null;
+    }
+
+    ensureActionRelatedEvent(event);
+    ensureCanvasSelectAction(canvas, event, actionStartedInSelection);
+
+    const detail = event.detail as CropperSelectionActionDetail | undefined;
+    const action = detail?.action;
+
+    if (action !== ACTION_SELECT && action !== ACTION_SCALE) {
+      return null;
+    }
+
+    if (action === ACTION_SCALE && isZoomableStaticSelectionTarget(detail?.relatedEvent)) {
+      return null;
     }
 
     const parts = this.deps.tryGetCropperParts(id);
 
-    if (!parts || !parts.selection.multiple) {
-      return;
+    if (!parts) {
+      return null;
     }
 
-    const maximumCount = this.deps.getInstanceOptions(id)?.selectionMaximumCount;
-
-    if (!maximumCount || getCropperSelections(parts.instance).length < maximumCount) {
-      return;
+    if (action === ACTION_SELECT) {
+      return this.capturePreSelectSelections(id, parts, event);
     }
 
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    this.preventLimitedNativeZoom(id, parts, imageObject, event, correlationId);
+    return null;
   }
 
-  private keepSelectionsVisibleOnCanvasSelect(id: CropperId, event: CustomEvent): void {
-    if ((event.detail as CropperSelectionActionDetail | undefined)?.action !== ACTION_SELECT) {
-      return;
+  private handleActionBubble(
+    id: CropperId,
+    imageObject: CropperComponentRef,
+    event: CustomEvent,
+    correlationId: string | undefined,
+    preSelectSelections: ReadonlySet<CropperSelection> | null,
+  ): void {
+    const action = (event.detail as CropperSelectionActionDetail | undefined)?.action;
+
+    if (action === ACTION_SELECT) {
+      const parts = this.deps.tryGetCropperParts(id);
+
+      if (parts) {
+        this.normalizeCreatedMultiSelections(id, parts, preSelectSelections);
+        this.keepSelectionsVisibleOnCanvasSelect(id, parts);
+        this.replaceSelectionOnCanvasSelect(id, parts, event);
+      }
     }
 
+    if (action === ACTION_SCALE) {
+      this.dispatchZoomIfActive(id, imageObject, event, correlationId);
+    } else if (this.isEventActive(id, CROPPER_ACTIVE_EVENT_KEYS.CROP)) {
+      this.deps.eventDispatcher.onCrop(imageObject, event, id, correlationId);
+    }
+  }
+
+  private handleCaptureChange(
+    id: CropperId,
+    event: CustomEvent,
+    actionContext: ActiveSelectionActionContext | null,
+  ): void {
     const parts = this.deps.tryGetCropperParts(id);
 
     if (!parts) {
       return;
     }
 
-    const selections = getCropperSelections(parts.instance);
+    const restrictToImage = this.isRestrictedToImage(id);
 
-    if (selections.length <= 1) {
+    if ((event.target as Element | null)?.localName === CROPPER_ELEMENT_TAGS.IMAGE) {
+      if (
+        restrictToImage &&
+        !this.suspendedImageRestrictIds.has(id) &&
+        !event.defaultPrevented &&
+        shouldPreventImageChangeLeavingSelections(parts.canvas, event.detail)
+      ) {
+        event.preventDefault();
+      }
+
+      return;
+    }
+
+    this.enforceSelectionLimitsOnChange(id, parts, event, actionContext, restrictToImage);
+  }
+
+  private enforceSelectionLimitsOnChange(
+    id: CropperId,
+    parts: CropperInstanceParts,
+    event: CustomEvent,
+    actionContext: ActiveSelectionActionContext | null,
+    restrictToImage: boolean,
+  ): void {
+    const getLimits = this.deps.getEffectiveSelectionLimits;
+    const applyClamped = this.deps.applyClampedSelection;
+
+    if (
+      (this.deps.hasSelectionLimits?.(id) === false && !restrictToImage) ||
+      !getLimits ||
+      !applyClamped
+    ) {
+      return;
+    }
+
+    const selections = getCropperSelections(parts.instance);
+    const selectionIndex = selections.indexOf(event.target as CropperSelection);
+    const selection = selectionIndex >= 0 ? selections[selectionIndex] : undefined;
+
+    if (!selection || this.deps.isSelectionClamping?.(selection)) {
+      return;
+    }
+
+    const limits = getLimits(id, selectionIndex, selection) ?? (restrictToImage ? {} : undefined);
+
+    if (limits) {
+      enforceSelectionChangeEventLimits({
+        event,
+        canvas: parts.canvas,
+        image: parts.image,
+        selection,
+        limits,
+        actionContext,
+        applyClampedSelection: applyClamped,
+        restrictToImage,
+      });
+    }
+  }
+
+  private capturePreSelectSelections(
+    id: CropperId,
+    parts: CropperInstanceParts,
+    event: CustomEvent,
+  ): ReadonlySet<CropperSelection> | null {
+    if (!parts.selection.multiple) {
+      return null;
+    }
+
+    const selections = getCropperSelections(parts.instance);
+    const maximumCount = this.deps.getInstanceOptions(id)?.selectionMaximumCount;
+
+    if (maximumCount && selections.length >= maximumCount) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return null;
+    }
+
+    return new Set(selections);
+  }
+
+  private normalizeCreatedMultiSelections(
+    id: CropperId,
+    parts: CropperInstanceParts,
+    preSelectSelections: ReadonlySet<CropperSelection> | null,
+  ): void {
+    if (!preSelectSelections) {
+      return;
+    }
+
+    const selections = getCropperSelections(parts.instance);
+    const createdSelections = selections.filter((selection) => !preSelectSelections.has(selection));
+
+    if (createdSelections.length === 0) {
+      return;
+    }
+
+    normalizeCreatedSelections(
+      parts,
+      selections,
+      createdSelections,
+      this.deps.getInstanceOptions(id),
+    );
+
+    const reordered = getCropperSelections(parts.instance);
+
+    for (const created of createdSelections) {
+      this.deps.enforceSelectionLimitsByIndex?.(id, reordered.indexOf(created));
+    }
+  }
+
+  private keepSelectionsVisibleOnCanvasSelect(id: CropperId, parts: CropperInstanceParts): void {
+    if (getCropperSelections(parts.instance).length <= 1) {
       return;
     }
 
     queueMicrotask(() => {
       const currentParts = this.deps.tryGetCropperParts(id);
 
-      if (!currentParts) {
-        return;
+      if (currentParts) {
+        getCropperSelections(currentParts.instance).forEach((s) =>
+          this.deps.ensureVisibleSelection(s),
+        );
       }
-
-      getCropperSelections(currentParts.instance).forEach((selection) =>
-        this.deps.ensureVisibleSelection(selection),
-      );
     });
   }
 
-  private replaceSelectionOnCanvasSelect(id: CropperId, event: CustomEvent): void {
+  private replaceSelectionOnCanvasSelect(
+    id: CropperId,
+    parts: CropperInstanceParts,
+    event: CustomEvent,
+  ): void {
     const detail = event.detail as CropperSelectionActionDetail;
-
     if (
-      detail?.action !== ACTION_SELECT ||
+      parts.selection.multiple ||
+      (!parts.selection.resizable && parts.selection.width > 0 && parts.selection.height > 0) ||
       detail.startX === null ||
       detail.startY === null ||
       detail.endX === null ||
@@ -273,109 +499,51 @@ export class CropperDomEventBridge {
       return;
     }
 
-    CropperDomEventBridge.ensureSelectionActionCoordinates(detail);
-
-    if (
-      detail.startX === undefined ||
-      detail.startY === undefined ||
-      detail.endX === undefined ||
-      detail.endY === undefined
-    ) {
+    ensureSelectionActionCoordinates(detail);
+    const { startX, startY, endX, endY } = detail;
+    if (startX === undefined || startY === undefined || endX === undefined || endY === undefined) {
       return;
     }
 
-    const moveX = detail.endX - detail.startX;
-    const moveY = detail.endY - detail.startY;
-
+    const moveX = endX - startX;
+    const moveY = endY - startY;
     if (moveX === 0 && moveY === 0) {
       return;
     }
 
-    const parts = this.deps.tryGetCropperParts(id);
-
-    if (!parts || parts.selection.multiple) {
-      return;
-    }
-
     const { canvas, selection } = parts;
-
     const offset = getElementOffset(canvas);
-    const nextSelection = this.deps.getLimitedSelection(id, {
-      x: Math.min(detail.startX, detail.endX) - offset.left,
-      y: Math.min(detail.startY, detail.endY) - offset.top,
+    const next = this.deps.getLimitedSelection(id, {
+      x: Math.min(startX, endX) - offset.left,
+      y: Math.min(startY, endY) - offset.top,
       width: Math.abs(moveX),
       height: Math.abs(moveY),
     });
 
     event.preventDefault();
-    selection.$change(
-      nextSelection.x,
-      nextSelection.y,
-      nextSelection.width,
-      nextSelection.height,
-      selection.aspectRatio,
-      true,
-    );
-  }
-
-  private preventDisabledInputZoom(id: CropperId, event: CustomEvent): void {
-    const detail = event.detail as { action?: string; relatedEvent?: Event | null } | undefined;
-
-    if (detail?.action !== ACTION_SCALE && detail?.action !== ACTION_TRANSFORM) {
-      return;
-    }
-
-    const options = this.deps.getInstanceOptions(id);
-    const relatedEvent = detail.relatedEvent;
-
-    if (!options || !relatedEvent) {
-      return;
-    }
-
-    const isWheelDisabled = !options.zoomOnWheel && relatedEvent.type === CROPPER_DOM_EVENTS.WHEEL;
-    const isTouchEvent =
-      relatedEvent.type.startsWith(CROPPER_INPUT_TYPES.TOUCH) ||
-      (relatedEvent as PointerEvent).pointerType === CROPPER_INPUT_TYPES.TOUCH;
-    const isTouchDisabled = !options.zoomOnTouch && isTouchEvent;
-
-    if (isWheelDisabled || isTouchDisabled) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
+    selection.$change(next.x, next.y, next.width, next.height, selection.aspectRatio, true);
   }
 
   private preventLimitedNativeZoom(
     id: CropperId,
+    parts: CropperInstanceParts,
     imageObject: CropperComponentRef,
     event: CustomEvent,
     correlationId: string | undefined,
   ): void {
-    if (
-      event.detail?.action !== ACTION_SCALE ||
-      isZoomableStaticSelectionTarget(event.detail?.relatedEvent)
-    ) {
-      return;
-    }
-
-    const parts = this.deps.tryGetCropperParts(id);
-
-    if (!parts) {
-      return;
-    }
-
     const { image } = parts;
     const imageRatio = this.deps.getImageZoomRatio(image);
+
+    if (imageRatio === 0) {
+      return;
+    }
+
     const scale = event.detail?.scale;
     const requestedRatio =
       event.detail?.ratio ??
       (typeof scale === JS_TYPES.NUMBER ? imageRatio * fromCropperZoomScale(scale) : undefined) ??
       imageRatio;
     const ratio = this.deps.clampZoomRatio(id, requestedRatio);
-
-    if (imageRatio === 0) {
-      return;
-    }
-
     const zoomScale = toCropperZoomScale(ratio / imageRatio);
 
     event.detail.oldRatio ??= imageRatio;
@@ -388,7 +556,7 @@ export class CropperDomEventBridge {
 
     event.preventDefault();
     event.stopImmediatePropagation();
-    CropperDomEventBridge.zoomImageAtEventPivot(image, zoomScale, event.detail?.relatedEvent);
+    zoomImageAtEventPivot(image, zoomScale, event.detail?.relatedEvent);
     event.detail.ratio = this.deps.getImageZoomRatio(image);
     this.dispatchZoomIfActive(id, imageObject, event, correlationId);
   }
@@ -409,100 +577,5 @@ export class CropperDomEventBridge {
     eventName: keyof DataOptionsTypes.Data.CropperActiveEvents,
   ): boolean {
     return this.deps.getInstanceOptions(id)?.activeEvents?.[eventName] !== false;
-  }
-
-  private static zoomImageAtEventPivot(
-    image: CropperImage,
-    zoomScale: number,
-    relatedEvent: Event | null | undefined,
-  ): void {
-    const pointerEvent = relatedEvent as Partial<MouseEvent> | null | undefined;
-
-    if (
-      !image.zoomAroundCenter &&
-      typeof pointerEvent?.clientX === JS_TYPES.NUMBER &&
-      typeof pointerEvent?.clientY === JS_TYPES.NUMBER
-    ) {
-      const bounds = image.getBoundingClientRect();
-      const { clientX, clientY } = pointerEvent as MouseEvent;
-      image.$zoom(zoomScale, clientX - bounds.left, clientY - bounds.top);
-      return;
-    }
-
-    image.$zoom(zoomScale);
-  }
-
-  private static ensureSelectionActionCoordinates(detail: CropperSelectionActionDetail): void {
-    if (
-      detail.startX !== undefined &&
-      detail.startY !== undefined &&
-      detail.endX !== undefined &&
-      detail.endY !== undefined
-    ) {
-      return;
-    }
-
-    if (!(detail.relatedEvent instanceof MouseEvent)) {
-      return;
-    }
-
-    detail.endX ??= detail.relatedEvent.pageX;
-    detail.endY ??= detail.relatedEvent.pageY;
-
-    if (detail.startX === undefined || detail.startY === undefined) {
-      detail.startX = detail.endX;
-      detail.startY = detail.endY;
-    }
-  }
-
-  private static ensureActionRelatedEvent(event: CustomEvent): void {
-    if (!event.detail) {
-      return;
-    }
-
-    const target = event.target instanceof Element ? event.target : document.body;
-
-    if (event.detail.relatedEvent) {
-      event.detail.relatedEvent = ensureMouseEventTarget(event.detail.relatedEvent, target);
-      return;
-    }
-
-    const bounds = target.getBoundingClientRect();
-
-    event.detail.relatedEvent = getSyntheticMouseEvent(CROPPER_DOM_EVENTS.POINTER_MOVE, target, {
-      bubbles: true,
-      cancelable: true,
-      clientX:
-        event.detail.startX ?? event.detail.endX ?? bounds.left + bounds.width / CENTER_DIVISOR,
-      clientY:
-        event.detail.startY ?? event.detail.endY ?? bounds.top + bounds.height / CENTER_DIVISOR,
-      shiftKey: false,
-    });
-  }
-
-  private static ensureCanvasSelectAction(
-    canvas: CropperCanvas,
-    event: CustomEvent,
-    actionStartedInSelection: boolean,
-  ): void {
-    const relatedTarget = event.detail?.relatedEvent?.target;
-
-    if (
-      event.detail?.action !== ACTION_MOVE ||
-      actionStartedInSelection ||
-      !CropperDomEventBridge.isCanvasSelectAction(canvas) ||
-      (relatedTarget instanceof Element &&
-        Boolean(relatedTarget.closest(CROPPER_ELEMENT_TAGS.SELECTION)))
-    ) {
-      return;
-    }
-
-    event.detail.action = ACTION_SELECT;
-  }
-
-  private static isCanvasSelectAction(canvas: CropperCanvas): boolean {
-    const handle = findCanvasHandle(canvas);
-
-    return handle?.getAttribute(CROPPER_ATTRIBUTES.ACTION) === ACTION_SELECT;
   }
 }

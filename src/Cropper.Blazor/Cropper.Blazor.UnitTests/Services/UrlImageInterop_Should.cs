@@ -149,7 +149,7 @@ namespace Cropper.Blazor.UnitTests.Services
                         && invocation.Arguments[2] is int idx && idx == 0
                         && invocation.Arguments[3] is null)
                     {
-                        receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes(expectedUrl)).AsTask().GetAwaiter().GetResult();
+                        receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes(expectedUrl)).GetAwaiter().GetResult();
                         return true;
                     }
 
@@ -323,7 +323,7 @@ namespace Cropper.Blazor.UnitTests.Services
                         && invocation.Arguments[2] is int idx && idx == 0
                         && invocation.Arguments[3] is null)
                     {
-                        receiverRef.Value.CompleteImageTransferWithChunkAsync(expectedPayload).AsTask().GetAwaiter().GetResult();
+                        receiverRef.Value.CompleteImageTransferWithChunkAsync(expectedPayload).GetAwaiter().GetResult();
                         return true;
                     }
 
@@ -370,6 +370,44 @@ namespace Cropper.Blazor.UnitTests.Services
             receiver.CompleteImageTransfer();
             _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ReadInputFileInChunks, 1);
             await invalidChunkAct.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maximumReceiveChunkSize");
+        }
+
+        [Fact]
+        public async Task Verify_GetImageObjectUrlUsingStreamingAsync_For_File_And_Stream()
+        {
+            // arrange
+            const string expectedBlobUrl = "blob:https://localhost/streamed-url";
+            byte[] encodedUrl = Encoding.UTF8.GetBytes(expectedBlobUrl);
+            Mock<IBrowserFile> mockFile = new();
+            mockFile
+                .Setup(f => f.OpenReadStream(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+                .Returns(() => new MemoryStream(new byte[] { 1, 2, 3 }));
+
+            _testContext.JSInterop
+                .SetupVoid(CropperJsInteropMethods.GetImageUsingStreamingInBackground, invocation =>
+                {
+                    if (invocation.Arguments.Count == 3
+                        && invocation.Arguments[1] is DotNetObjectReference<ImageReceiver> receiverRef)
+                    {
+                        receiverRef.Value.CompleteImageTransferWithChunkAsync(encodedUrl).GetAwaiter().GetResult();
+                        return true;
+                    }
+
+                    return false;
+                })
+                .SetVoidResult();
+
+            SetupCropperModule();
+
+            // act
+            string fromFileUrl = await _urlImageInterop.GetImageObjectUrlUsingStreamingAsync(mockFile.Object);
+            using MemoryStream stream = new(new byte[] { 4, 5, 6 });
+            string fromStreamUrl = await _urlImageInterop.GetImageObjectUrlUsingStreamingAsync(stream);
+
+            // assert
+            fromFileUrl.Should().Be(expectedBlobUrl);
+            fromStreamUrl.Should().Be(expectedBlobUrl);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.GetImageUsingStreamingInBackground, 2);
         }
 
         [Fact]

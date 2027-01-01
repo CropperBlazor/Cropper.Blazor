@@ -1,21 +1,18 @@
 import type { CropperCanvas, CropperImage } from "cropperjs";
-import {
-  CROPPER_ATTRIBUTES,
-  DEGREE_UNIT,
-  IDENTITY_SCALE,
-  isBlobUrl,
-  scheduleMacrotask,
-} from "../constants/cropperInteropConstants";
+import { CROPPER_ATTRIBUTES } from "../constants/cropperDomConstants";
+import { DEGREE_UNIT, IDENTITY_SCALE } from "../constants/cropperMathConstants";
+import { isBlobUrl } from "../helpers/cropper-url-image-helper";
+import { getSyntheticSelectionChangeEvent } from "../helpers/cropperEventHelpers";
 import {
   applyRotationScaleTransform,
   extractTransformScales,
   fromCropperZoomScale,
-  getSyntheticSelectionChangeEvent,
   invokeWithOptionalPivot,
   invokeWithOptionalSecondArg,
   isPositiveFiniteNumber,
   toCropperZoomScale,
-} from "../helpers/cropperEventHelpers";
+} from "../helpers/cropperMathHelpers";
+import { scheduleMacrotask } from "../helpers/dotNetInteropHelpers";
 import type {
   CropperId,
   CropperInstanceParts,

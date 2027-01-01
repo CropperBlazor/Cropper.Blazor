@@ -308,7 +308,7 @@
             targetLog.RemoveRange(MaxLogEntries, targetLog.Count - MaxLogEntries);
         }
 
-        _ = InvokeAsync(StateHasChanged);
+        InvokeAsync(StateHasChanged);
     }
 }
 

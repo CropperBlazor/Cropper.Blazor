@@ -26,6 +26,42 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
+        public void All_JsInvokable_Methods_In_Library_Should_Not_Return_ValueTask_For_DotNet6_Compatibility()
+        {
+            // arrange
+            System.Reflection.Assembly libraryAssembly = typeof(ImageReceiver).Assembly;
+            List<string> invalidMethods = new();
+
+            // act
+            foreach (Type type in libraryAssembly.GetTypes())
+            {
+                foreach (System.Reflection.MethodInfo method in type.GetMethods(
+                    System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.NonPublic
+                    | System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.Static
+                    | System.Reflection.BindingFlags.DeclaredOnly))
+                {
+                    if (!Attribute.IsDefined(method, typeof(Microsoft.JSInterop.JSInvokableAttribute)))
+                    {
+                        continue;
+                    }
+
+                    Type returnType = method.ReturnType;
+                    if (returnType == typeof(ValueTask)
+                        || (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)))
+                    {
+                        invalidMethods.Add($"{type.FullName}.{method.Name} -> {returnType.Name}");
+                    }
+                }
+            }
+
+            // assert
+            invalidMethods.Should().BeEmpty(
+                ".NET 6.0 DotNetDispatcher does not await ValueTask or ValueTask<T> from [JSInvokable] methods.");
+        }
+
+        [Fact]
         public async Task ReceiveImageChunkAsync_Should_Write_Chunks_To_Stream()
         {
             // arrange
@@ -251,7 +287,7 @@ namespace Cropper.Blazor.UnitTests.Components
         public void Constructor_Should_Throw_When_Capacity_Is_Not_Positive(int capacity)
         {
             // act
-            Action act = () => _ = new ImageReceiver(capacity);
+            Action act = () => new ImageReceiver(capacity);
 
             // assert
             act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("capacity");
@@ -310,7 +346,7 @@ namespace Cropper.Blazor.UnitTests.Components
             using (var warmup = new ImageReceiver())
             {
                 await warmup.CompleteImageTransferWithChunkAsync(encodedUrl);
-                _ = await warmup.GetObjectUrlAsync();
+                await warmup.GetObjectUrlAsync();
             }
 
             // act - measure GetObjectUrlAsync fast-path
@@ -406,7 +442,7 @@ namespace Cropper.Blazor.UnitTests.Components
             (await receiver.ReceiveImageChunkAsync(new byte[] { 1 })).Should().BeTrue();
             (await receiver.ReceiveImageChunkAsync(new byte[] { 2 })).Should().BeTrue();
 
-            ValueTask<bool> blockedWrite = receiver.ReceiveImageChunkAsync(new byte[] { 3 });
+            Task<bool> blockedWrite = receiver.ReceiveImageChunkAsync(new byte[] { 3 });
 
             // act - cancel while producer is blocked on full channel
             receiver.Cancel();
@@ -479,6 +515,24 @@ namespace Cropper.Blazor.UnitTests.Components
             // assert
             act.Should().NotThrow();
             receiver.IsCanceled.Should().BeTrue();
+        }
+
+        [Fact]
+        public async Task GetBytesAsync_Should_Combine_Multiple_Chunks()
+        {
+            // arrange
+            using var receiver = new ImageReceiver();
+            byte[] firstChunk = { 1, 2, 3 };
+            byte[] secondChunk = { 4, 5 };
+
+            await receiver.ReceiveImageChunkAsync(firstChunk);
+            await receiver.CompleteImageTransferWithChunkAsync(secondChunk);
+
+            // act
+            byte[] combined = await receiver.GetBytesAsync();
+
+            // assert
+            combined.Should().Equal(1, 2, 3, 4, 5);
         }
 
         private sealed class HashingSinkStream : Stream

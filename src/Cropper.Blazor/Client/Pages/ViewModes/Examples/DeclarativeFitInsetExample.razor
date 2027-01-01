@@ -1,0 +1,151 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="vm-declarative-container">
+    <div class="vm-preset-row">
+        <button type="button"
+                class="vm-preset-btn @(ActivePreset == DeclarativePreset.ContainSafe ? "active" : "")"
+                data-testid="declarative-fit-contain-btn"
+                @onclick="() => ApplyPreset(DeclarativePreset.ContainSafe)">
+            Contain + Inset (VM2-like)
+        </button>
+        <button type="button"
+                class="vm-preset-btn @(ActivePreset == DeclarativePreset.CoverFill ? "active" : "")"
+                data-testid="declarative-fit-cover-btn"
+                @onclick="() => ApplyPreset(DeclarativePreset.CoverFill)">
+            Cover + Zero Inset (VM3-like)
+        </button>
+        <button type="button"
+                class="vm-preset-btn @(ActivePreset == DeclarativePreset.Free ? "active" : "")"
+                data-testid="declarative-fit-free-btn"
+                @onclick="() => ApplyPreset(DeclarativePreset.Free)">
+            Unrestricted (VM0-like)
+        </button>
+    </div>
+
+    <div class="vm-cropper-host" data-testid="declarative-fit-host">
+        <CropperComponent @key="PresetKey"
+                          Src="images/Rivne.jpg"
+                          Options="CurrentOptions"
+                          Class="vm-big-img" />
+    </div>
+
+    <div class="vm-summary" data-testid="declarative-fit-summary">
+        @PresetSummary
+    </div>
+</div>
+
+@code {
+    private enum DeclarativePreset
+    {
+        ContainSafe,
+        CoverFill,
+        Free
+    }
+
+    private DeclarativePreset ActivePreset = DeclarativePreset.CoverFill;
+    private int PresetKey;
+    private Options CurrentOptions = CreateOptions(DeclarativePreset.CoverFill);
+
+    private static Options CreateOptions(DeclarativePreset preset) => preset switch
+    {
+        DeclarativePreset.ContainSafe => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain,
+            ImageMinFit = CropperImageFit.Contain,
+            ImageMaxInset = "auto",
+            SelectionMinInset = "0",
+            SelectionDynamic = true
+        },
+        DeclarativePreset.CoverFill => new Options
+        {
+            ImageInitialFit = CropperImageFit.Cover,
+            ImageMinFit = CropperImageFit.Cover,
+            ImageMaxInset = "0",
+            SelectionMinInset = "0",
+            SelectionDynamic = true
+        },
+        _ => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain
+        }
+    };
+
+    private string PresetSummary => ActivePreset switch
+    {
+        DeclarativePreset.ContainSafe =>
+            "Zero JS: ImageInitialFit = Contain, ImageMinFit = Contain, SelectionMinInset = \"0\", SelectionDynamic = true.",
+        DeclarativePreset.CoverFill =>
+            "Zero JS: ImageInitialFit = Cover, ImageMinFit = Cover, ImageMaxInset = \"0\", SelectionMinInset = \"0\", SelectionDynamic = true.",
+        _ =>
+            "Zero JS: ImageInitialFit = Contain with no fit or inset restrictions."
+    };
+
+    private void ApplyPreset(DeclarativePreset preset)
+    {
+        if (ActivePreset != preset)
+        {
+            ActivePreset = preset;
+            CurrentOptions = CreateOptions(preset);
+            PresetKey++;
+        }
+    }
+}
+
+<style>
+    .vm-declarative-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .vm-preset-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .vm-preset-btn {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .vm-preset-btn.active {
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border-color: var(--mud-palette-primary);
+    }
+
+    .vm-cropper-host {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .vm-cropper-host cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 400px);
+        width: 100%;
+    }
+
+    .vm-big-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .vm-summary {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+    }
+</style>
+

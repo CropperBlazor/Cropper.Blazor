@@ -52,7 +52,7 @@
 
     public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
     {
-        _ = InvokeAsync(() =>
+        InvokeAsync(() =>
         {
             if (zoomJSEvent.Detail is not null)
             {

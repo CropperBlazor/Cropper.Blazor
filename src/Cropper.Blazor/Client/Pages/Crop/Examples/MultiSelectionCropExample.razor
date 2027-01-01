@@ -226,7 +226,7 @@
         }
 
         InitialSelectionsCreated = true;
-        _ = InitializeSelectionsAsync();
+        InvokeAsync(InitializeSelectionsAsync);
     }
 
     private async Task InitializeSelectionsAsync()

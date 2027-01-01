@@ -140,6 +140,8 @@ namespace Cropper.Blazor.Services
             decimal? y = null,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ZoomSelectionByIndex,
                 cancellationToken,
@@ -157,6 +159,8 @@ namespace Cropper.Blazor.Services
             decimal aspectRatio,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SetSelectionAspectRatioByIndex,
                 cancellationToken,
@@ -172,12 +176,44 @@ namespace Cropper.Blazor.Services
             bool zoomable,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SetSelectionZoomableByIndex,
                 cancellationToken,
                 cropperComponentId,
                 selectionIndex,
                 zoomable);
+        }
+
+        /// <inheritdoc />
+        public ValueTask SetSelectionLimitsAsync(
+            Guid cropperComponentId,
+            SelectionLimits? limits,
+            CancellationToken cancellationToken = default)
+        {
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.SetSelectionLimits,
+                cancellationToken,
+                cropperComponentId,
+                limits);
+        }
+
+        /// <inheritdoc />
+        public ValueTask SetSelectionLimitsByIndexAsync(
+            Guid cropperComponentId,
+            int selectionIndex,
+            SelectionLimits? limits,
+            CancellationToken cancellationToken = default)
+        {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.SetSelectionLimitsByIndex,
+                cancellationToken,
+                cropperComponentId,
+                selectionIndex,
+                limits);
         }
 
         /// <inheritdoc />
@@ -226,6 +262,8 @@ namespace Cropper.Blazor.Services
             int selectionIndex,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.RemoveSelectionByIndex,
                 cancellationToken,
@@ -244,6 +282,8 @@ namespace Cropper.Blazor.Services
             decimal? aspectRatio = null,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.ChangeSelectionByIndex,
                 cancellationToken,
@@ -276,6 +316,8 @@ namespace Cropper.Blazor.Services
             string shape,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SetSelectionShapeByIndex,
                 cancellationToken,

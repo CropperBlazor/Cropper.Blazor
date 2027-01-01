@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CROPPER_CONSTANTS } from "../../Cropper.Blazor/Cropper/constants";
+import { getCropperSelectionCanvasOptions } from "../../Cropper.Blazor/Cropper/helpers/cropperCanvasExportHelpers";
 import {
   clamp,
-  getCropperSelectionCanvasOptions,
   roundNumericProperties,
-} from "../../Cropper.Blazor/Cropper/helpers/cropperEventHelpers";
+} from "../../Cropper.Blazor/Cropper/helpers/cropperMathHelpers";
 import { buildCropperTemplate } from "../../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder";
 import { applyCropperOptions, getPreviewElements } from "../../Cropper.Blazor/Cropper/services/cropperOptionsApplier";
 import {
@@ -177,7 +178,8 @@ describe("cropperJsInterop coverage", () => {
       expect(latestInstance().template).toContain("&lt;red&amp;blue&gt;");
       expect(latestInstance().canvas.hidden).toBe(true);
       expect(latestInstance().image.alt).toBe("Alt");
-      expect(latestInstance().selection.width).toBe(3);
+      expect(latestInstance().selection.width).toBe(80);
+      expect(latestInstance().selection.height).toBe(40);
       expect(latestInstance().selection.dynamic).toBe(true);
 
       cropper.initCropper("auto-crop-off", createAttachedImageElement(), {
@@ -357,6 +359,11 @@ describe("cropperJsInterop coverage", () => {
       expect(cropper.getSelectionsData("id")[0]?.zoomable).toBe(false);
       cropper.setSelectionZoomableByIndex("id", 2, true);
 
+      cropper.setSelectionLimits("id", { minWidth: 20, maxWidth: 200 });
+      cropper.setSelectionLimitsByIndex("id", 0, { minHeight: 25 });
+      cropper.setSelectionLimitsByIndex("id", 0, null);
+      cropper.setSelectionLimits("id", null);
+
       cropper.setSelectionShape("id", "default");
       expect(instance.selection.hasAttribute("data-cropper-face")).toBe(false);
       cropper.setSelectionShape("id", "pentagon");
@@ -378,6 +385,8 @@ describe("cropperJsInterop coverage", () => {
 
       cropper.setAspectRatio("id", 1);
       cropper.setCanvasData("id", { left: 1, top: 2, width: 100, height: 50 });
+      cropper.setCanvasData("id", { width: 120 });
+      cropper.setCanvasData("id", { height: 60 });
       cropper.setCanvasData("id", {});
       assignElementRect(instance.image, { left: 5, top: 6, width: 0, height: 0 });
       cropper.setCanvasData("id", { width: 10, height: 10 });
@@ -466,7 +475,37 @@ describe("cropperJsInterop coverage", () => {
         width: 1,
         height: 1,
       });
+      expect(CROPPER_CONSTANTS.DOM.CROPPER_ELEMENT_TAGS.CANVAS).toBe("cropper-canvas");
       expect(getCropperSelectionCanvasOptions().width).toBeUndefined();
+
+      // Verify built-in polygon clipping (even points >= 6, odd trailing value ignored, and < 6 skipped)
+      const polyCtx = {
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        clip: vi.fn(),
+      } as unknown as CanvasRenderingContext2D;
+      const polyCanvas = { width: 200, height: 100 } as HTMLCanvasElement;
+      getCropperSelectionCanvasOptions({ polygon: [50, 0, 100, 50, 0, 100, 99] }).beforeDraw(
+        polyCtx,
+        polyCanvas,
+      );
+      expect(polyCtx.moveTo).toHaveBeenCalledWith(100, 0);
+      expect(polyCtx.lineTo).toHaveBeenCalledWith(200, 50);
+      expect(polyCtx.lineTo).toHaveBeenCalledWith(0, 100);
+      expect(polyCtx.closePath).toHaveBeenCalledTimes(1);
+      expect(polyCtx.clip).toHaveBeenCalledTimes(1);
+
+      const shortPolyCtx = {
+        beginPath: vi.fn(),
+        clip: vi.fn(),
+      } as unknown as CanvasRenderingContext2D;
+      getCropperSelectionCanvasOptions({ polygon: [50, 0, 100, 50] }).beforeDraw(
+        shortPolyCtx,
+        polyCanvas,
+      );
+      expect(shortPolyCtx.clip).not.toHaveBeenCalled();
       expect(clamp(1, null, null)).toBe(1);
       expect(roundNumericProperties({ value: 1.2, text: "x" })).toEqual({
         value: 1,
@@ -556,6 +595,13 @@ describe("cropperJsInterop coverage", () => {
         const throwingCanvas = createMockCanvas({ throwOnToBlob: new Error("toBlob exploded") });
 
         cropper.sendCanvasObjectUrlInBackground(croppedCanvas, objectUrlReceiver, "image/png", 1);
+        cropper.sendFullCanvasObjectUrlInBackground(
+          "id",
+          {},
+          croppedObjectUrlReceiver,
+          "image/png",
+          1,
+        );
         cropper.sendCroppedCanvasObjectUrlInBackground(
           "id",
           {},
@@ -910,6 +956,8 @@ describe("cropperJsInterop coverage", () => {
       expect((cropper as any).state.instanceOptions.has("id")).toBe(false);
       expect((cropper as any).state.zoomLimits.has("id")).toBe(false);
       expect((cropper as any).state.zoomEventRatios.has("id")).toBe(false);
+      expect((cropper as any).state.selectionLimits.has("id")).toBe(false);
+      expect((cropper as any).state.selectionIndexLimits.has("id")).toBe(false);
     });
 
     it("routes events to the registered cropper component with correlation ids", async () => {
@@ -1538,11 +1586,33 @@ describe("cropperJsInterop coverage", () => {
       expect(setDataSpy).not.toHaveBeenCalled();
       expect(initViewerSpy).toHaveBeenCalledWith("custom-tpl-no-sel", previewEl);
 
-      // 7. Standalone imageElementReady facade method
+      // 7. Standalone imageElementReady & standalone chunk-data export facade methods
       const standaloneImage = document.createElement("cropper-image") as any;
       standaloneImage.$ready = vi.fn().mockResolvedValue(standaloneImage);
       await cropper.imageElementReady(standaloneImage);
       expect(standaloneImage.$ready).toHaveBeenCalledTimes(1);
+
+      const exportedCanvas = document.createElement("canvas");
+      exportedCanvas.toBlob = vi.fn((cb: BlobCallback) =>
+        cb(new Blob([new Uint8Array([1, 2])], { type: "image/png" })),
+      ) as any;
+      const standaloneCanvas = document.createElement("cropper-canvas") as any;
+      standaloneCanvas.$toCanvas = vi.fn().mockResolvedValue(exportedCanvas);
+      const standaloneSelection = document.createElement("cropper-selection") as any;
+      standaloneSelection.$toCanvas = vi.fn().mockResolvedValue(exportedCanvas);
+      const imgReceiver = { invokeMethodAsync: vi.fn().mockResolvedValue(true) } as any;
+
+      cropper.canvasElementToDataInBackground(standaloneCanvas, null, imgReceiver, "image/png", 1);
+      cropper.selectionElementToDataInBackground(
+        standaloneSelection,
+        null,
+        imgReceiver,
+        "image/png",
+        1,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(standaloneCanvas.$toCanvas).toHaveBeenCalledTimes(1);
+      expect(standaloneSelection.$toCanvas).toHaveBeenCalledTimes(1);
     });
 
     it("updates all selections in setAspectRatio and applies fit-aware zoom limits in CropperFacade", async () => {
@@ -1606,6 +1676,69 @@ describe("cropperJsInterop coverage", () => {
       cropper.zoomTo("multi-ar", 2.0, 0, 0);
       expect(instance.image.$getTransform()[0]).toBeCloseTo(0.46875, 5);
 
+      // Fit-aware zoom clamping with scale-down & none fits and direct matrix reset()
+      instance.image.minFit = "scale-down";
+      instance.image.maxFit = "none";
+      instance.image.initialFit = "none";
+      instance.image.$setTransform(2, 0, 0, 2, 15, 25);
+      cropper.reset("multi-ar");
+      expect(instance.image.$getTransform()[0]).toBeCloseTo(1, 5);
+
+      instance.image.initialFit = "scale-down";
+      cropper.reset("multi-ar");
+      expect(instance.image.$getTransform()[0]).toBeCloseTo(300 / 640, 5);
+
+      // Direct matrix reset() for initialFit="fill" without minFit/maxFit
+      instance.image.minFit = "";
+      instance.image.maxFit = "";
+      instance.image.initialFit = "fill";
+      cropper.reset("multi-ar");
+      expect(instance.image.$getTransform()[0]).toBeCloseTo(300 / 640, 5);
+      expect(instance.image.$getTransform()[3]).toBeCloseTo(200 / 320, 5);
+
+      // Direct matrix reset() with empty initialFit falls back to identity scale
+      instance.image.initialFit = "";
+      cropper.reset("multi-ar");
+      expect(instance.image.$getTransform()[0]).toBeCloseTo(1, 5);
+
+      // Zero-dimension canvas falls back cleanly to $resetTransform() + $center() in reset()
+      vi.spyOn(instance.canvas, "getBoundingClientRect").mockReturnValueOnce({
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      instance.image.$resetTransform.mockClear();
+      instance.image.$center.mockClear();
+      cropper.reset("multi-ar");
+      expect(instance.image.$resetTransform).toHaveBeenCalledTimes(1);
+      expect(instance.image.$center).toHaveBeenCalledTimes(1);
+
+      // setAspectRatio is a safe no-op when no selections exist
+      instance.getCropperSelections = () => [];
+      cropper.setAspectRatio("multi-ar", 1);
+
       cropper.destroy("multi-ar");
+
+      // Programmatic zoom() still dispatches OnZoomEvent when zoomOnWheel is false
+      const zoomDotNet = createMockCropperComponentReceiver();
+      cropper.initCropper(
+        "prog-zoom",
+        createAttachedImageElement(),
+        { zoomOnWheel: false } as any,
+        zoomDotNet,
+      );
+      zoomDotNet.invokeMethodAsync.mockClear();
+      cropper.zoom("prog-zoom", 0.25);
+      expect(zoomDotNet.invokeMethodAsync).toHaveBeenCalledWith(
+        "CropperIsZoomed",
+        expect.any(Object),
+      );
+      cropper.destroy("prog-zoom");
     });
 });

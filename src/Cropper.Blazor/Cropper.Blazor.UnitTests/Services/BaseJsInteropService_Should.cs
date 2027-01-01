@@ -156,6 +156,7 @@ namespace Cropper.Blazor.UnitTests.Services
 
             // act
             await service.TryLoadModuleAsync(cts.Token);
+            await service.TryLoadModuleAsync(cts.Token);
 
             // assert
             service.IsBlazorServer.Should().BeFalse();
@@ -220,6 +221,18 @@ namespace Cropper.Blazor.UnitTests.Services
         }
 
         [Fact]
+        public void Constructor_Should_Throw_ArgumentNullException_For_Null_Dependencies()
+        {
+            Action nullJsRuntime = () => new TestBaseJsInterop(null!, NavigationManager, new CropperJsInteropOptions());
+            Action nullNav = () => new TestBaseJsInterop(_testContext.JSInterop.JSRuntime, null!, new CropperJsInteropOptions());
+            Action nullOptions = () => new TestBaseJsInterop(_testContext.JSInterop.JSRuntime, NavigationManager, null!);
+
+            nullJsRuntime.Should().Throw<ArgumentNullException>().WithParameterName("jsRuntime");
+            nullNav.Should().Throw<ArgumentNullException>().WithParameterName("navigationManager");
+            nullOptions.Should().Throw<ArgumentNullException>().WithParameterName("cropperJsInteropOptions");
+        }
+
+        [Fact]
         public async Task InvokeModuleVoidAsync_And_InvokeModuleAsync_Should_Load_Module_And_Invoke_Js()
         {
             // arrange
@@ -229,15 +242,35 @@ namespace Cropper.Blazor.UnitTests.Services
             _testContext.JSInterop.SetupVoid("cropper.testVoid", "arg1").SetVoidResult();
             _testContext.JSInterop.Setup<int>("cropper.testResult", 42).SetResult(99);
 
-            // act
+            // act: first invoke loads module (cold path); second invokes hit warm sync fast-path
             await service.CallInvokeModuleVoidAsync("cropper.testVoid", CancellationToken.None, "arg1");
-            int result = await service.CallInvokeModuleAsync<int>("cropper.testResult", CancellationToken.None, 42);
+            await service.CallInvokeModuleVoidAsync("cropper.testVoid", CancellationToken.None, "arg1");
+            int firstResult = await service.CallInvokeModuleAsync<int>("cropper.testResult", CancellationToken.None, 42);
+            int secondResult = await service.CallInvokeModuleAsync<int>("cropper.testResult", CancellationToken.None, 42);
 
             // assert
-            result.Should().Be(99);
+            firstResult.Should().Be(99);
+            secondResult.Should().Be(99);
             _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
-            _testContext.JSInterop.VerifyInvoke("cropper.testVoid", 1);
-            _testContext.JSInterop.VerifyInvoke("cropper.testResult", 1);
+            _testContext.JSInterop.VerifyInvoke("cropper.testVoid", 2);
+            _testContext.JSInterop.VerifyInvoke("cropper.testResult", 2);
+        }
+
+        [Fact]
+        public async Task InvokeModuleAsync_Should_Load_Module_On_Cold_Start()
+        {
+            // arrange
+            await using TestBaseJsInterop service = new(_testContext.JSInterop.JSRuntime, NavigationManager, new CropperJsInteropOptions());
+
+            _testContext.JSInterop.SetupModule("http://localhost/_content/Cropper.Blazor/cropperJsInterop.min.js");
+            _testContext.JSInterop.Setup<int>("cropper.coldResult", 7).SetResult(77);
+
+            // act
+            int result = await service.CallInvokeModuleAsync<int>("cropper.coldResult", CancellationToken.None, 7);
+
+            // assert
+            result.Should().Be(77);
+            _testContext.JSInterop.VerifyInvoke(CropperJsInteropMethods.ImportModule, 1);
         }
 
         private TestBaseJsInterop CreateServiceWithModule(IJSObjectReference module)

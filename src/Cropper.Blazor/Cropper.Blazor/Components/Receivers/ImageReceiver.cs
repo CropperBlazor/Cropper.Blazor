@@ -201,13 +201,17 @@ namespace Cropper.Blazor.Components
         /// Receives a chunk of image data from JavaScript, applying bounded channel backpressure
         /// and returning <see langword="false"/> if the receiver has been canceled or disposed.
         /// </summary>
+        /// <remarks>
+        /// Returns <see cref="Task{Boolean}"/> (rather than <c>ValueTask&lt;bool&gt;</c>) because .NET 6.0's
+        /// <c>DotNetDispatcher</c> only awaits <see cref="Task"/> / <see cref="Task{TResult}"/> on <c>[JSInvokable]</c> callbacks.
+        /// </remarks>
         /// <param name="chunk">The image data chunk.</param>
         /// <returns>
-        /// A <see cref="ValueTask{Boolean}"/> yielding <see langword="true"/> if JavaScript should continue streaming,
+        /// A <see cref="Task{Boolean}"/> yielding <see langword="true"/> if JavaScript should continue streaming,
         /// or <see langword="false"/> if the transfer was canceled or disposed.
         /// </returns>
         [JSInvokable(CropperReceiverInvokableMethods.ReceiveImageChunk)]
-        public async ValueTask<bool> ReceiveImageChunkAsync(byte[] chunk)
+        public async Task<bool> ReceiveImageChunkAsync(byte[] chunk)
         {
             if (IsCanceled)
             {
@@ -237,13 +241,16 @@ namespace Cropper.Blazor.Components
         /// Receives a final or single chunk of image data from JavaScript and immediately completes the transfer
         /// in a single JS-to-.NET round-trip.
         /// </summary>
+        /// <remarks>
+        /// Returns <see cref="Task{Boolean}"/> for full .NET 6.0–.NET 11.0 <c>[JSInvokable]</c> compatibility.
+        /// </remarks>
         /// <param name="chunk">The final image or UTF-8 Object URL chunk.</param>
         /// <returns>
-        /// A <see cref="ValueTask{Boolean}"/> yielding <see langword="true"/> if the chunk was accepted,
+        /// A <see cref="Task{Boolean}"/> yielding <see langword="true"/> if the chunk was accepted,
         /// or <see langword="false"/> if the receiver was already canceled or disposed.
         /// </returns>
         [JSInvokable(CropperReceiverInvokableMethods.CompleteImageTransferWithChunk)]
-        public async ValueTask<bool> CompleteImageTransferWithChunkAsync(byte[] chunk)
+        public async Task<bool> CompleteImageTransferWithChunkAsync(byte[] chunk)
         {
             bool accepted = await ReceiveImageChunkAsync(chunk);
             CompleteImageTransfer();
@@ -396,6 +403,24 @@ namespace Cropper.Blazor.Components
         public Task<string> GetObjectUrlAsync(CancellationToken cancellationToken = default)
         {
             return GetStringAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Asynchronously reads all received image chunks and returns them as a single byte array.
+        /// For multi-megabyte uploads or streaming directly to disk/network without buffering in memory,
+        /// prefer <see cref="CopyToAsync"/>.
+        /// </summary>
+        /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+        /// <exception cref="ImageProcessingException">
+        /// Thrown if an error occurs during image processing.
+        /// </exception>
+        /// <returns>A <see cref="Task{TResult}"/> containing the received image bytes.</returns>
+        public async Task<byte[]> GetBytesAsync(CancellationToken cancellationToken = default)
+        {
+            using MemoryStream memoryStream = new MemoryStream();
+            await CopyToAsync(memoryStream, cancellationToken);
+
+            return memoryStream.ToArray();
         }
 
         /// <summary>

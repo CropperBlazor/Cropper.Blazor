@@ -1,13 +1,13 @@
 @page "/examples/replacing"
 @attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
-@using Cropper.Blazor.Client.Models;
+@using Cropper.Blazor.Client.Models
 @using Cropper.Blazor.Client.Pages.Replace.Examples
 @using Cropper.Blazor.Services
 @using Cropper.Blazor.Shared.Attributes
 @using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Replace image - Cropper.Blazor"
-           Overview="Replace image Cropper.Blazor."
+           Overview="Replace the active Cropper.Blazor v2 image in place from a URL, local InputFile element (with multi-file fileIndex), IBrowserFile, .NET Stream, or chunked file reader."
            Keywords="@(
             new []
             {
@@ -16,8 +16,12 @@
                 "Replace image Cropper",
                 "Replace Cropper.Blazor",
                 "Replace Cropper",
-                "Replace",
-                "Rebuild the cropper"
+                nameof(CropperComponent.ReplaceAsync),
+                nameof(CropperComponent.ReplaceFromInputElementAsync),
+                nameof(CropperComponent.ReplaceFromFileAsync),
+                nameof(CropperComponent.ReplaceFromStreamAsync),
+                nameof(IUrlImageInterop.ReadInputFileInChunksInBackgroundAsync),
+                nameof(IUrlImageInterop.GetImageObjectUrlUsingStreamingAsync)
             })" />
 
 <DocsPage>
@@ -47,8 +51,8 @@
                         For local <CodeInline>&lt;InputFile&gt;</CodeInline> selections, prefer zero-copy
                         <CodeInline>@($"{nameof(CropperComponent.ReplaceFromInputElementAsync)}(inputElement, fileIndex: 0, revokePreviousBlobUrl: true)")</CodeInline>
                         (backed by <CodeInline>@nameof(CropperComponent.ReplaceFromInputElementInBackgroundAsync)</CodeInline>),
-                        or <CodeInline>@($"{nameof(CropperComponent.ReplaceInBackgroundAsync)}(browserFile / stream, ..., revokePreviousBlobUrl: true)")</CodeInline> for .NET streams &mdash;
-                        both deliver the created Object URL in 1 round-trip.
+                        or the 1-line streaming helpers <CodeInline>@nameof(CropperComponent.ReplaceFromFileAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.ReplaceFromStreamAsync)</CodeInline> for .NET files and streams &mdash;
+                        all deliver the created Object URL in 1 round-trip.
                         Pass <CodeInline>fileIndex</CodeInline> when selecting a specific file from a multi-file <CodeInline>&lt;InputFile multiple /&gt;</CodeInline> input,
                         and set opt-in <CodeInline>revokePreviousBlobUrl: true</CodeInline> (defaults to <CodeInline>false</CodeInline> for v1 parity) to auto-revoke the previous <CodeInline>blob:</CodeInline> URL in JavaScript.
                     </MudAlert>
@@ -63,6 +67,22 @@
                             new CodeFile("Replace by URL", typeof(BasicReplaceImageExample)),
                             new CodeFile("Replace from file", typeof(BasicInputReplaceImageExample))
                         })" />
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Stream &amp; Chunked Replacement">
+                <Description>
+                    Use <CodeInline Class="docs-code-warning">@nameof(CropperComponent.ReplaceFromStreamAsync)</CodeInline> or
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.ReplaceFromFileAsync)</CodeInline> for 1-line non-blocking streaming replacement from any .NET
+                    <CodeInline>Stream</CodeInline> or <CodeInline>IBrowserFile</CodeInline> (and <CodeInline>@($"{nameof(IUrlImageInterop)}.{nameof(IUrlImageInterop.GetImageObjectUrlUsingStreamingAsync)}")</CodeInline> when you only need the standalone Object URL).
+                    When working with a multi-file <CodeInline>&lt;InputFile multiple /&gt;</CodeInline>, pass <CodeInline>fileIndex</CodeInline> to
+                    <CodeInline>@nameof(CropperComponent.ReplaceFromInputElementAsync)</CodeInline> to swap in a specific file with zero byte copying,
+                    or stream raw file bytes incrementally to .NET via <CodeInline Class="docs-code-warning">@($"{nameof(IUrlImageInterop)}.{nameof(IUrlImageInterop.ReadInputFileInChunksInBackgroundAsync)}")</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(StreamAndChunkReplaceExample)">
+                <StreamAndChunkReplaceExample />
+            </SectionContent>
         </DocsPageSection>
 
     </DocsPageContent>

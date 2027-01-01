@@ -1,5 +1,5 @@
 import type { CropperCanvas, CropperShade } from "cropperjs";
-import { CROPPER_ATTRIBUTES, CROPPER_SELECTORS } from "../constants/cropperInteropConstants";
+import { CROPPER_ATTRIBUTES, CROPPER_SELECTORS } from "../constants/cropperDomConstants";
 import { findCanvasHandle } from "../helpers/cropperEventHelpers";
 import type { CropperId, CropperInstanceParts, NullableNumber } from "../cropperJsInterop.types";
 

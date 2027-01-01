@@ -351,9 +351,11 @@ namespace Cropper.Blazor.UnitTests.Components
 
             // act
             Func<Task> act = async () => await state.NotifyCropperInitializedAsync(cropper.Instance);
+            Func<Task> nullAct = async () => await state.NotifyCropperInitializedAsync(null!);
 
             // assert
             await act.Should().NotThrowAsync();
+            await nullAct.Should().ThrowAsync<ArgumentNullException>().WithParameterName("cropperComponent");
             secondNotified.Should().BeTrue();
         }
 

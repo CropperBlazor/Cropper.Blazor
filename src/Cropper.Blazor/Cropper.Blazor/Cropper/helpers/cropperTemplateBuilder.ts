@@ -1,79 +1,36 @@
-import { ACTION_MOVE, ACTION_NONE, ACTION_SELECT, DEFAULT_TEMPLATE } from "cropperjs";
+import { DEFAULT_TEMPLATE } from "cropperjs";
 import {
-  BOOLEAN_FALSE_VALUE,
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
   CROPPER_ELEMENT_TAGS,
+  RESIZE_HANDLE_DIRECTIONS,
+} from "../constants/cropperDomConstants";
+import {
   DEFAULT_GRID_COLUMNS,
   DEFAULT_GRID_ROWS,
-  DEFAULT_INITIAL_COVERAGE,
   DEFAULT_SCALE_STEP,
-  NO_INITIAL_COVERAGE,
-  RESIZE_HANDLE_DIRECTIONS,
-  VALID_CROPPER_ACTIONS,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperMathConstants";
+import {
+  booleanAttribute,
+  getCanvasAction,
+  getInitialCoverage,
+  getSelectionMoveAction,
+  joinAttributes,
+  numberAttribute,
+  pickOption,
+  pickOptionOrDefault,
+  resolveSelectionOptions,
+  slottableAttribute,
+  stringAttribute,
+} from "./cropperOptionResolvers";
 import type { CropperBlazor as DataOptionsTypes } from "../types/data/cropper-extended-options";
-import type { NullableNumber } from "../cropperJsInterop.types";
-
-export function getCanvasAction(action: string | null | undefined) {
-  if (action === CROPPER_DEFAULTS.LEGACY_CROP_ACTION) {
-    return ACTION_SELECT;
-  }
-
-  if (action && VALID_CROPPER_ACTIONS.has(action)) {
-    return action;
-  }
-
-  return ACTION_NONE;
-}
-
-export function getSelectionMoveAction(action: string | null | undefined) {
-  if (action && VALID_CROPPER_ACTIONS.has(action)) {
-    return action;
-  }
-
-  return ACTION_MOVE;
-}
-
-export function getInitialCoverage(options: DataOptionsTypes.Data.CropperExtendedOptions): number {
-  if (options.autoCrop === false) {
-    return NO_INITIAL_COVERAGE;
-  }
-
-  return options.autoCropArea ?? DEFAULT_INITIAL_COVERAGE;
-}
-
-export function booleanAttribute(name: string, value: boolean): string {
-  return value ? name : "";
-}
-
-export function slottableAttribute(value: boolean | null | undefined): string {
-  return value === false ? `${CROPPER_ATTRIBUTES.SLOTTABLE}="${BOOLEAN_FALSE_VALUE}"` : "";
-}
-
-export function numberAttribute(name: string, value: NullableNumber): string {
-  return value === undefined || value === null ? "" : `${name}="${value}"`;
-}
-
-export function escapeAttribute(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-export function stringAttribute(name: string, value: string | null | undefined): string {
-  return value === undefined || value === null || value === ""
-    ? ""
-    : `${name}="${escapeAttribute(value)}"`;
-}
 
 export function resizeHandleAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): string {
   const opts = options.resizeHandleOptions;
-  return [
+
+  return joinAttributes([
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
       pickOptionOrDefault(opts?.hidden, options.resizeHandleHidden, false),
@@ -89,9 +46,7 @@ export function resizeHandleAttributes(
     ),
     stringAttribute(CROPPER_ATTRIBUTES.SHADOW_ROOT_MODE, opts?.shadowRootMode),
     booleanAttribute(CROPPER_ATTRIBUTES.SLOTTABLE, opts?.slottable ?? false),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ]);
 }
 
 export function getResizeHandles(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
@@ -99,33 +54,17 @@ export function getResizeHandles(options: DataOptionsTypes.Data.CropperExtendedO
     return "";
   }
 
+  const attributes = resizeHandleAttributes(options);
+
   return RESIZE_HANDLE_DIRECTIONS.map(
     (direction) =>
-      `<${CROPPER_ELEMENT_TAGS.HANDLE} ${CROPPER_ATTRIBUTES.ACTION}="${direction}${CROPPER_DEFAULTS.RESIZE_HANDLE_SUFFIX}" ${resizeHandleAttributes(options)}></${CROPPER_ELEMENT_TAGS.HANDLE}>`,
+      `<${CROPPER_ELEMENT_TAGS.HANDLE} ${CROPPER_ATTRIBUTES.ACTION}="${direction}${CROPPER_DEFAULTS.RESIZE_HANDLE_SUFFIX}" ${attributes}></${CROPPER_ELEMENT_TAGS.HANDLE}>`,
   ).join("");
-}
-
-function joinAttributes(attributes: string[]): string {
-  return attributes.filter(Boolean).join(" ");
-}
-
-export function pickOption<T>(
-  primary: T | null | undefined,
-  secondary: T | null | undefined,
-): T | null | undefined {
-  return primary ?? secondary;
-}
-
-export function pickOptionOrDefault<T>(
-  primary: T | null | undefined,
-  secondary: T | null | undefined,
-  fallback: T,
-): T {
-  return pickOption(primary, secondary) ?? fallback;
 }
 
 function buildCanvasAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.canvasOptions ?? {};
+
   return joinAttributes([
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
@@ -150,6 +89,7 @@ function buildImageTransformAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): string[] {
   const opts = options.imageOptions ?? {};
+
   return [
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
@@ -198,6 +138,7 @@ function buildImageNativeAttributes(
 
 function buildImageAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.imageOptions;
+
   return joinAttributes([
     ...buildImageTransformAttributes(options),
     stringAttribute(CROPPER_ATTRIBUTES.INITIAL_FIT, opts?.initialFit ?? options.imageInitialFit),
@@ -212,6 +153,7 @@ function buildImageAttributes(options: DataOptionsTypes.Data.CropperExtendedOpti
 
 function buildShadeAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.shadeOptions;
+
   return joinAttributes([
     booleanAttribute(CROPPER_ATTRIBUTES.HIDDEN, opts?.hidden ?? options.shadeHidden ?? true),
     numberAttribute(CROPPER_ATTRIBUTES.X, opts?.x),
@@ -236,6 +178,7 @@ function buildHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOpt
     options.handleThemeColor,
     CROPPER_DEFAULTS.HANDLE_THEME_COLOR,
   );
+
   return joinAttributes([
     `${CROPPER_ATTRIBUTES.ACTION}="${action}"`,
     booleanAttribute(
@@ -252,29 +195,12 @@ function buildHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOpt
   ]);
 }
 
-export function resolveSelectionOptions(
-  options: DataOptionsTypes.Data.CropperExtendedOptions,
-  selectionOpts: DataOptionsTypes.Data.CropperExtendedOptions["selectionOptions"],
-): DataOptionsTypes.Data.CropperExtendedOptions {
-  if (!selectionOpts) {
-    return options;
-  }
-
-  return {
-    ...options,
-    selectionOptions: selectionOpts,
-    gridOptions: selectionOpts.gridOptions ?? options.gridOptions,
-    crosshairOptions: selectionOpts.crosshairOptions ?? options.crosshairOptions,
-    moveHandleOptions: selectionOpts.moveHandleOptions ?? options.moveHandleOptions,
-    resizeHandleOptions: selectionOpts.resizeHandleOptions ?? options.resizeHandleOptions,
-  };
-}
-
 function buildSelectionGeometryAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
   selectionId: string,
 ): string[] {
   const opts = options.selectionOptions;
+
   return [
     `${CROPPER_ATTRIBUTES.ID}="${selectionId}"`,
     booleanAttribute(
@@ -293,6 +219,7 @@ function buildSelectionSizingAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): string[] {
   const opts = options.selectionOptions;
+
   return [
     numberAttribute(
       CROPPER_ATTRIBUTES.ASPECT_RATIO,
@@ -321,6 +248,7 @@ function buildSelectionInteractionAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): string[] {
   const opts = options.selectionOptions ?? {};
+
   return [
     booleanAttribute(
       CROPPER_ATTRIBUTES.MOVABLE,
@@ -349,6 +277,7 @@ function buildSelectionFlagAttributes(
   options: DataOptionsTypes.Data.CropperExtendedOptions,
 ): string[] {
   const opts = options.selectionOptions ?? {};
+
   return [
     booleanAttribute(
       CROPPER_ATTRIBUTES.DYNAMIC,
@@ -395,6 +324,7 @@ function buildSelectionAttributes(
 
 function buildGridAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.gridOptions ?? {};
+
   return joinAttributes([
     `${CROPPER_ATTRIBUTES.ROLE}="${CROPPER_DEFAULTS.GRID_ROLE}"`,
     booleanAttribute(
@@ -422,6 +352,7 @@ function buildGridAttributes(options: DataOptionsTypes.Data.CropperExtendedOptio
 
 function buildCrosshairAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.crosshairOptions;
+
   return joinAttributes([
     booleanAttribute(
       CROPPER_ATTRIBUTES.HIDDEN,
@@ -442,6 +373,7 @@ function buildCrosshairAttributes(options: DataOptionsTypes.Data.CropperExtended
 
 function buildMoveHandleAttributes(options: DataOptionsTypes.Data.CropperExtendedOptions): string {
   const opts = options.moveHandleOptions;
+
   return joinAttributes([
     `${CROPPER_ATTRIBUTES.ACTION}="${getSelectionMoveAction(pickOption(opts?.action, options.moveHandleAction))}"`,
     booleanAttribute(

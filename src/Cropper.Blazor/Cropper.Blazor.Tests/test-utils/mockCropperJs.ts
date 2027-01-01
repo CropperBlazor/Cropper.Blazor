@@ -51,6 +51,8 @@ export interface MockCropperSelection extends HTMLElement {
   initialAspectRatio?: number;
   active?: boolean;
   dynamic?: boolean;
+  multiple?: boolean;
+  resizable?: boolean;
   zoomable?: boolean;
   borderRadius?: string;
   linked?: boolean;
@@ -228,14 +230,15 @@ export function patchSelection(element: HTMLElement): MockCropperSelection {
   selection.width = 160;
   selection.height = 90;
   selection.aspectRatio = Number.NaN;
+  selection.minInset = "auto";
+  selection.maxInset = "auto";
 
   selection.$change = vi.fn(
-    (x: number, y: number, width: number, height: number, aspectRatio?: number) => {
+    (x: number, y: number, width: number, height: number) => {
       selection.x = x;
       selection.y = y;
       selection.width = width;
       selection.height = height;
-      selection.aspectRatio = aspectRatio ?? selection.aspectRatio;
       selection.left = x;
       selection.top = y;
       return selection;
@@ -309,7 +312,7 @@ export function createAttachedImageElement(): HTMLImageElement {
   return image;
 }
 
-export function createCropperJsMockModule(instances: MockCropperInstance[]) {
+export function createCropperJsMockModule(instances: MockCropperInstance[] = []) {
   class MockCropperViewerElement extends HTMLElement {}
 
   if (!customElements.get("cropper-viewer")) {
@@ -371,13 +374,39 @@ export function createCropperJsMockModule(instances: MockCropperInstance[]) {
     CropperViewer: MockCropperViewerElement,
     ACTION_MOVE: "move",
     ACTION_NONE: "none",
+    ACTION_RESIZE_EAST: "e-resize",
+    ACTION_RESIZE_NORTH: "n-resize",
+    ACTION_RESIZE_NORTHEAST: "ne-resize",
+    ACTION_RESIZE_NORTHWEST: "nw-resize",
+    ACTION_RESIZE_SOUTH: "s-resize",
+    ACTION_RESIZE_SOUTHEAST: "se-resize",
+    ACTION_RESIZE_SOUTHWEST: "sw-resize",
+    ACTION_RESIZE_WEST: "w-resize",
+    ACTION_ROTATE: "rotate",
     ACTION_SCALE: "scale",
     ACTION_SELECT: "select",
     ACTION_TRANSFORM: "transform",
+    ATTRIBUTE_ACTION: "action",
+    CROPPER_CANVAS: "cropper-canvas",
+    CROPPER_CROSSHAIR: "cropper-crosshair",
+    CROPPER_GIRD: "cropper-grid",
+    CROPPER_HANDLE: "cropper-handle",
+    CROPPER_IMAGE: "cropper-image",
     CROPPER_SELECTION: "cropper-selection",
+    CROPPER_SHADE: "cropper-shade",
+    CROPPER_VIEWER: "cropper-viewer",
+    EVENT_ACTION: "action",
+    EVENT_ACTION_END: "actionend",
+    EVENT_ACTION_MOVE: "actionmove",
+    EVENT_ACTION_START: "actionstart",
+    EVENT_CHANGE: "change",
+    EVENT_TRANSFORM: "transform",
+    EVENT_WHEEL: "wheel",
     OBJECT_FIT_CONTAIN: "contain",
     OBJECT_FIT_COVER: "cover",
     OBJECT_FIT_FILL: "fill",
+    OBJECT_FIT_NONE: "none",
+    OBJECT_FIT_SCALE_DOWN: "scale-down",
     DEFAULT_TEMPLATE:
       "<cropper-canvas><cropper-image></cropper-image><cropper-selection></cropper-selection></cropper-canvas>",
   };

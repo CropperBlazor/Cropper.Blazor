@@ -1,10 +1,7 @@
 import type { CropperElement } from "cropperjs";
 import type { SanitizedOriginalEvent } from "../cropperJsInterop.types";
-import {
-  CROPPER_DOM_EVENTS,
-  INTEROP_ERROR_MESSAGES,
-  JS_TYPES,
-} from "../constants/cropperInteropConstants";
+import { CROPPER_DOM_EVENTS } from "../constants/cropperEventConstants";
+import { INTEROP_ERROR_MESSAGES, JS_TYPES } from "../constants/cropperProtocolConstants";
 import {
   getSanitizedOriginalEvent,
   serializeBaseEvent,

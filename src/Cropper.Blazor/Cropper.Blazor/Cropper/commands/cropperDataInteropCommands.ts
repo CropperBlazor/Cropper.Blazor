@@ -1,13 +1,17 @@
-import { IDENTITY_SCALE, MATRIX_2D_INDEX } from "../constants/cropperInteropConstants";
+import { IDENTITY_SCALE, MATRIX_2D_INDEX } from "../constants/cropperMathConstants";
+import {
+  getCanvasToCanvasOptions,
+  type CropperCanvasDimensionSource,
+} from "../helpers/cropperCanvasExportHelpers";
 import {
   applyRotationScaleTransform,
   applySelectionAspectRatio,
   extractTransformScales,
-  getCanvasToCanvasOptions,
   isFiniteNumber,
   isPositiveFiniteNumber,
-  type CropperCanvasDimensionSource,
-} from "../helpers/cropperEventHelpers";
+} from "../helpers/cropperMathHelpers";
+import { getSelectionAvailableBounds } from "../helpers/cropperSelectionLimits";
+import { fitSelectionRectToAspectAndBounds } from "../services/cropperSelectionLimitsManager";
 import { getCropperSelections } from "./cropperViewerInteropCommands";
 import type {
   CropperId,
@@ -45,6 +49,7 @@ export class CropperDataInteropCommands {
     private readonly roundNumericProperties: RoundNumericProperties,
     private readonly getRotationInDegrees: GetRotationInDegrees,
     private readonly getSelectionCanvasOptions: GetSelectionCanvasOptions,
+    private readonly isSelectionRestrictedToImage?: (id: CropperId) => boolean,
   ) {}
 
   getCanvasData(id: CropperId) {
@@ -82,7 +87,10 @@ export class CropperDataInteropCommands {
     };
   }
 
-  getCanvas(id: CropperId, options?: CroppedCanvasExportOptions): Promise<HTMLCanvasElement> {
+  getCanvas(
+    id: CropperId,
+    options?: CroppedCanvasExportOptions | null,
+  ): Promise<HTMLCanvasElement> {
     const { canvas } = this.getParts(id);
 
     return canvas.$toCanvas(getCanvasToCanvasOptions(canvas, options));
@@ -136,17 +144,34 @@ export class CropperDataInteropCommands {
   }
 
   setAspectRatio(id: CropperId, ratio: number) {
-    const { instance } = this.getParts(id);
+    const { instance, canvas, image } = this.getParts(id);
+    const selections = getCropperSelections(instance);
 
-    for (const currentSelection of getCropperSelections(instance)) {
+    if (selections.length === 0) {
+      return;
+    }
+
+    const restrictToImage = Boolean(this.isSelectionRestrictedToImage?.(id));
+    const sharedBounds = getSelectionAvailableBounds(canvas, image, restrictToImage);
+
+    for (const currentSelection of selections) {
       const normalizedRatio = applySelectionAspectRatio(currentSelection, ratio);
 
       if (!currentSelection.hidden && currentSelection.width > 0 && currentSelection.height > 0) {
+        const fitted = fitSelectionRectToAspectAndBounds(
+          canvas,
+          image,
+          currentSelection,
+          normalizedRatio,
+          restrictToImage,
+          sharedBounds,
+        );
+
         currentSelection.$change(
-          currentSelection.x,
-          currentSelection.y,
-          currentSelection.width,
-          currentSelection.height,
+          fitted.x,
+          fitted.y,
+          fitted.width,
+          fitted.height,
           normalizedRatio,
           true,
         );
@@ -170,18 +195,23 @@ export class CropperDataInteropCommands {
       transform[MATRIX_2D_INDEX.TRANSLATE_Y] = data.top;
     }
 
-    if (isPositiveFiniteNumber(data.width)) {
-      const bounds = image.getBoundingClientRect();
-      const scaleRatio = bounds.width ? data.width / bounds.width : IDENTITY_SCALE;
-      transform[MATRIX_2D_INDEX.SCALE_X] *= scaleRatio;
-      transform[MATRIX_2D_INDEX.SKEW_Y] *= scaleRatio;
-    }
+    const hasWidth = isPositiveFiniteNumber(data.width);
+    const hasHeight = isPositiveFiniteNumber(data.height);
 
-    if (isPositiveFiniteNumber(data.height)) {
+    if (hasWidth || hasHeight) {
       const bounds = image.getBoundingClientRect();
-      const scaleRatio = bounds.height ? data.height / bounds.height : IDENTITY_SCALE;
-      transform[MATRIX_2D_INDEX.SKEW_X] *= scaleRatio;
-      transform[MATRIX_2D_INDEX.SCALE_Y] *= scaleRatio;
+
+      if (hasWidth) {
+        const scaleRatio = bounds.width ? (data.width as number) / bounds.width : IDENTITY_SCALE;
+        transform[MATRIX_2D_INDEX.SCALE_X] *= scaleRatio;
+        transform[MATRIX_2D_INDEX.SKEW_Y] *= scaleRatio;
+      }
+
+      if (hasHeight) {
+        const scaleRatio = bounds.height ? (data.height as number) / bounds.height : IDENTITY_SCALE;
+        transform[MATRIX_2D_INDEX.SKEW_X] *= scaleRatio;
+        transform[MATRIX_2D_INDEX.SCALE_Y] *= scaleRatio;
+      }
     }
 
     return image.$setTransform(transform);

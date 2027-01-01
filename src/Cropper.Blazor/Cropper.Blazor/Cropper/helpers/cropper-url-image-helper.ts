@@ -1,18 +1,24 @@
 ﻿import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
+import { CROPPER_ATTRIBUTES } from "../constants/cropperDomConstants";
 import {
-  CROPPER_ATTRIBUTES,
+  BLOB_URL_PREFIX,
   DEFAULT_FILE_INDEX,
   IMAGE_RECEIVER_METHODS,
   INTEROP_ERROR_MESSAGES,
   JS_TYPES,
-  isBlobUrl,
-  scheduleMacrotask,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperProtocolConstants";
 import { CropperBlazor as BlobHelper } from "./blob-helper";
-import { safeInvokeError } from "./dotNetInteropHelpers";
+import { safeInvokeError, scheduleMacrotask } from "./dotNetInteropHelpers";
 
 const TEXT_ENCODER = new TextEncoder();
+
+export function isBlobUrl(url: string | null | undefined): url is string {
+  return (
+    typeof url === JS_TYPES.STRING &&
+    (url as string).slice(0, BLOB_URL_PREFIX.length).toLowerCase() === BLOB_URL_PREFIX
+  );
+}
 
 export namespace CropperBlazor.Helpers {
   export class CropperUrlImageHelper {
@@ -23,13 +29,6 @@ export namespace CropperBlazor.Helpers {
         const readableStream: ReadableStream<Uint8Array> = await (
           imageStream as Required<DotNetTypes.Global.DotNetStreamReference>
         ).stream();
-
-        if (typeof Response === JS_TYPES.FUNCTION) {
-          const blob: Blob = await new Response(readableStream).blob();
-
-          return URL.createObjectURL(blob);
-        }
-
         const reader: ReadableStreamDefaultReader<Uint8Array> = readableStream.getReader();
         const chunks: Uint8Array<ArrayBuffer>[] = [];
 
@@ -51,15 +50,12 @@ export namespace CropperBlazor.Helpers {
           reader.releaseLock();
         }
 
-        const blob: Blob = new Blob(chunks);
-
-        return URL.createObjectURL(blob);
+        return URL.createObjectURL(new Blob(chunks));
       }
 
       const buf: ArrayBuffer = await imageStream.arrayBuffer();
-      const blob: Blob = new Blob([buf]);
 
-      return URL.createObjectURL(blob);
+      return URL.createObjectURL(new Blob([buf]));
     }
 
     private getFileFromInputElement(
@@ -141,8 +137,14 @@ export namespace CropperBlazor.Helpers {
       dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
       maximumReceiveChunkSize?: number,
     ): void {
+      // Invoke synchronously inside an async wrapper so imageStream.stream() is claimed
+      // on the current JS interop frame and synchronous throws become a rejected Promise.
+      const startStreaming = async (): Promise<string> => this.getImageUsingStreaming(imageStream);
+      const pendingObjectUrl: Promise<string> = startStreaming();
+      pendingObjectUrl.catch(() => undefined);
+
       this.streamObjectUrlInBackground(
-        () => this.getImageUsingStreaming(imageStream),
+        () => pendingObjectUrl,
         dotNetImageReceiverRef,
         maximumReceiveChunkSize,
       );

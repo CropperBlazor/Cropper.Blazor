@@ -124,6 +124,8 @@ namespace Cropper.Blazor.Services
             decimal[] matrix,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateTransformMatrix(matrix);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.SetTransform,
                 cancellationToken,

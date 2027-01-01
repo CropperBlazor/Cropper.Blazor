@@ -1,4 +1,21 @@
 ﻿<div class="@SourceClassName">
+    @if (CodeSubTabs is not null && CodeSubTabs.Count > 1)
+    {
+        <div class="docs-code-subtabs" role="tablist" aria-label="Example source code sections" data-testid="docs-code-subtabs">
+            @foreach ((string key, string label) in CodeSubTabs)
+            {
+                bool isActive = string.Equals(key, ActiveSubTab, StringComparison.Ordinal);
+                <button type="button"
+                        role="tab"
+                        aria-selected="@(isActive ? "true" : "false")"
+                        class="docs-code-subtab @(isActive ? "active" : string.Empty)"
+                        data-testid="@($"code-subtab-{key}")"
+                        @onclick="() => OnSubTabSelected.InvokeAsync(key)">
+                    @label
+                </button>
+            }
+        </div>
+    }
     <div class="docs-section-source-container">
         @CodeComponent
     </div>
@@ -14,6 +31,15 @@
 @code {
     [Parameter]
     public string SourceClassName { get; set; } = string.Empty;
+
+    [Parameter]
+    public IReadOnlyList<(string Key, string Label)>? CodeSubTabs { get; set; }
+
+    [Parameter]
+    public string ActiveSubTab { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> OnSubTabSelected { get; set; }
 
     [Parameter]
     public RenderFragment? CodeComponent { get; set; }

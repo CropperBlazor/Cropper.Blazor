@@ -84,16 +84,19 @@
         if (ActivePreviewActive.ActiveCode == nameof(UsesPreviewFromStringSelectorComponentsExample))
         {
             builder.OpenComponent<UsesPreviewFromStringSelectorComponentsExample>(1);
+            builder.SetKey(nameof(UsesPreviewFromStringSelectorComponentsExample));
             builder.CloseComponent();
         }
         else if (ActivePreviewActive.ActiveCode == nameof(UsesPreviewFromElementReferenceSelectorComponentsExample))
         {
-            builder.OpenComponent<UsesPreviewFromElementReferenceSelectorComponentsExample>(1);
+            builder.OpenComponent<UsesPreviewFromElementReferenceSelectorComponentsExample>(2);
+            builder.SetKey(nameof(UsesPreviewFromElementReferenceSelectorComponentsExample));
             builder.CloseComponent();
         }
         else if (ActivePreviewActive.ActiveCode == nameof(UsesPreviewFromMultipleElementReferenceSelectorComponentsExample))
         {
-            builder.OpenComponent<UsesPreviewFromMultipleElementReferenceSelectorComponentsExample>(1);
+            builder.OpenComponent<UsesPreviewFromMultipleElementReferenceSelectorComponentsExample>(3);
+            builder.SetKey(nameof(UsesPreviewFromMultipleElementReferenceSelectorComponentsExample));
             builder.CloseComponent();
         }
         else

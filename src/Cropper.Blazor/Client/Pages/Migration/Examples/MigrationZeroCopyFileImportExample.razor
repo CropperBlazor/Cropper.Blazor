@@ -1,32 +1,85 @@
 @namespace Cropper.Blazor.Client.Pages.Migration.Examples
 @using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
 @using Cropper.Blazor.Services
 @implements IAsyncDisposable
 @inject IUrlImageInterop UrlImageInterop
 
+<InputFile @ref="InputFileRef" OnChange="OnFileSelectedAsync" accept="image/*" />
+
+<div class="migration-upload-container">
+    <CropperComponent @ref="CropperComponentRef"
+                      @bind-Src="Src"
+                      Options="_options" />
+</div>
+
+<style>
+    .migration-upload-container cropper-canvas {
+        display: block;
+        height: 400px;
+        width: 100%;
+    }
+</style>
+
 @code {
-    private CropperComponent? CropperComponentRef = null;
-    private InputFile? InputFileRef = null;
-    private string Src = string.Empty;
+    private CropperComponent? CropperComponentRef;
+    private InputFile? InputFileRef;
+    private string Src = "images/budir-church-bu-akirkja-iceland.jpg";
+    private readonly Options _options = new();
 
-    private async Task ImportOrReplaceAsync(InputFileChangeEventArgs args)
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs args)
     {
-        // Zero-copy background file import (0 image bytes transferred across WASM or Blazor Server SignalR)
-        string newUrl = await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(
-            InputFileRef!.Element!.Value);
+        if (CropperComponentRef is not null && InputFileRef?.Element is { } element)
+        {
+            // 1. 1-line zero-copy in-place replace (0 bytes copied; auto-updates @bind-Src)
+            Src = await CropperComponentRef.ReplaceFromInputElementAsync(
+                element,
+                revokePreviousBlobUrl: true);
+        }
+    }
 
-        // Zero-copy background in-place replacement (opt-in revokePreviousBlobUrl: true; defaults to false for v1 consistency)
-        Src = await CropperComponentRef!.ReplaceFromInputElementAsync(
-            InputFileRef.Element.Value,
-            revokePreviousBlobUrl: true);
+    private async Task AdditionalImportAndReplacePatternsAsync(InputFileChangeEventArgs args, Stream imageStream)
+    {
+        if (InputFileRef?.Element is { } element)
+        {
+            // 2. 1-line zero-copy Object URL before/outside CropperComponent (triggers @bind-Src ReplaceAsync)
+            string previousUrl = Src;
+            Src = await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(element);
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
 
-        // Chunked background replacement from IBrowserFile or any .NET Stream (auto 30 KB SignalR budget on Blazor Server)
-        using ImageReceiver streamReceiver = await CropperComponentRef.ReplaceInBackgroundAsync(
+            // 3. Stream raw file bytes directly from <InputFile> in chunks via ImageReceiver
+            using ImageReceiver rawFileReceiver = await UrlImageInterop.ReadInputFileInChunksInBackgroundAsync(element);
+            byte[] rawBytes = await rawFileReceiver.GetBytesAsync();
+            ArgumentNullException.ThrowIfNull(rawBytes);
+        }
+
+        // 4. 1-line streaming Object URL from IBrowserFile via IUrlImageInterop
+        string previousStreamUrl = Src;
+        Src = await UrlImageInterop.GetImageObjectUrlUsingStreamingAsync(
             args.File,
-            maxAllowedSize: args.File.Size,
-            revokePreviousBlobUrl: true);
-        Src = await streamReceiver.GetObjectUrlAsync();
-        _ = newUrl;
+            maxAllowedSize: args.File.Size);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousStreamUrl);
+
+        if (CropperComponentRef is not null)
+        {
+            // 5. 1-line streaming replace directly from IBrowserFile or any .NET Stream
+            Src = await CropperComponentRef.ReplaceFromFileAsync(
+                args.File,
+                maxAllowedSize: args.File.Size,
+                revokePreviousBlobUrl: true);
+
+            Src = await CropperComponentRef.ReplaceFromStreamAsync(
+                imageStream,
+                leaveOpen: true,
+                revokePreviousBlobUrl: true);
+
+            // 6. Low-level ImageReceiver streaming replacement (auto 30 KB SignalR budget on Blazor Server)
+            using ImageReceiver streamReceiver = await CropperComponentRef.ReplaceInBackgroundAsync(
+                args.File,
+                maxAllowedSize: args.File.Size,
+                revokePreviousBlobUrl: true);
+            Src = await streamReceiver.GetObjectUrlAsync();
+        }
     }
 
     public async ValueTask DisposeAsync()

@@ -32,7 +32,7 @@ When adding new functionality or changing public APIs:
     - `Cropper.Blazor.Codecov` (`CODECOV_RUN_JS_TESTS=true`, `--no-build`)
     - `Cropper.Blazor.IntegrationTests` Selenium E2E shards (`DocsPageTests`, `CropperDemoTests`, `BlazorServerSmartChunkingTests`, `ExamplesDemoE2ETests`, `--no-build`)
     - `Cropper.Blazor.LintTests` 8 native parallel xUnit classes in `NativeLinterTests.cs` (`DotNetFormatLintTests`, `EditorConfigLintTests`, `EsLintAndTypeCheckTests`, `StylelintTests`, `HtmlHintTests`, `JscpdTests`, `JsonAndConflictsLintTests`, `GitHubWorkflowsLintTests`, `--no-build`)
-  - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeSuperLinter`).
+  - Helper script: `.\.specify\scripts\powershell\verify-parallel-all.ps1 -All` (or selective flags `-IncludeCodecov`, `-IncludeE2E`, `-IncludeLintTests`).
 
 ---
 

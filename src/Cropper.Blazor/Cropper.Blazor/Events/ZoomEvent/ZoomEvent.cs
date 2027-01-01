@@ -8,19 +8,19 @@ namespace Cropper.Blazor.Events.ZoomEvent
     public class ZoomEvent
     {
         /// <summary>
-        /// The old (current) ratio of the canvas.
+        /// The previous (old) zoom ratio of the image.
         /// </summary>
         [JsonPropertyName("oldRatio")]
         public decimal OldRatio { get; set; }
 
         /// <summary>
-        /// The new (next) ratio of the canvas (canvasData.width / canvasData.naturalWidth).
+        /// The next (new) zoom ratio of the image (rendered image width / natural image width).
         /// </summary>
         [JsonPropertyName("ratio")]
         public decimal Ratio { get; set; }
 
         /// <summary>
-        /// Represents a wheel, pointermove, touchmove, mousemove original event.
+        /// Represents a sanitized wheel, pointermove, touchmove, or mousemove original event.
         /// </summary>
         [JsonPropertyName("originalEvent")]
         public OriginalEvent? OriginalEvent { get; set; }

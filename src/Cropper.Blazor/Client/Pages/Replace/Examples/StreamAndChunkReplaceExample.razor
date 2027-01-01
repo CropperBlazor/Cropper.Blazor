@@ -1,0 +1,315 @@
+@using System.Globalization
+@using System.IO
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject HttpClient HttpClient
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="replace-stream-container" data-testid="replace-stream-example">
+    <div class="replace-stream-host">
+        <CropperComponent Class="replace-stream-img"
+                          @bind-Src="Src"
+                          @ref="CropperComponentRef" />
+    </div>
+
+    <div class="replace-stream-actions">
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   Disabled="@IsBusy"
+                   data-testid="replace-stream-btn"
+                   OnClick="ReplaceFromNetStreamAsync">
+            @(IsBusy ? "Streaming..." : "Replace from .NET Stream (ReplaceFromStreamAsync)")
+        </MudButton>
+
+        <InputFile @ref="MultiInputFile"
+                   id="streamChunkReplaceInput"
+                   class="replace-stream-file-input"
+                   data-testid="replace-stream-file-input"
+                   multiple
+                   accept="image/*"
+                   OnChange="OnFilesSelected" />
+    </div>
+
+    <div class="replace-stream-actions">
+        @if (SelectedFiles.Count > 1)
+        {
+            <select class="replace-stream-select"
+                    aria-label="Selected file index"
+                    data-testid="replace-file-index-select"
+                    @bind="SelectedFileIndex">
+                @for (int i = 0; i < SelectedFiles.Count; i++)
+                {
+                    <option value="@i">fileIndex @i — @SelectedFiles[i].Name</option>
+                }
+            </select>
+        }
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   Disabled="@(IsBusy || SelectedFiles.Count == 0)"
+                   data-testid="replace-by-file-index-btn"
+                   OnClick="ReplaceByFileIndexAsync">
+            Replace via fileIndex (ReplaceFromInputElementAsync)
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   Size="Size.Small"
+                   Disabled="@(IsBusy || SelectedFiles.Count == 0)"
+                   data-testid="replace-from-file-btn"
+                   OnClick="ReplaceSelectedViaFileAsync">
+            Replace via ReplaceFromFileAsync
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Secondary"
+                   Size="Size.Small"
+                   Disabled="@(IsBusy || SelectedFiles.Count == 0)"
+                   data-testid="read-file-chunks-btn"
+                   OnClick="ReadSelectedFileChunksAsync">
+            Read Raw Chunks (ReadInputFileInChunksInBackgroundAsync)
+        </MudButton>
+    </div>
+
+    <div class="replace-stream-status" data-testid="replace-stream-status">
+        @StatusMessage
+    </div>
+</div>
+
+<style>
+    .replace-stream-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .replace-stream-host {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .replace-stream-host cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 400px);
+        width: 100%;
+    }
+
+    .replace-stream-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .replace-stream-actions {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .replace-stream-file-input {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+        max-width: 100%;
+        padding: 6px 10px;
+    }
+
+    .replace-stream-select {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+        padding: 6px 10px;
+    }
+
+    .replace-stream-status {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+        padding: 10px 12px;
+        width: 100%;
+    }
+</style>
+
+@code {
+    private const string InitialImageSrc = "images/Landscape-Color.jpg";
+    private const string StreamSampleA = "images/raspberry.jpg";
+    private const string StreamSampleB = "images/Odesa.jpg";
+
+    private CropperComponent? CropperComponentRef;
+    private InputFile? MultiInputFile;
+    private IReadOnlyList<IBrowserFile> SelectedFiles = Array.Empty<IBrowserFile>();
+    private int SelectedFileIndex;
+    private string Src = InitialImageSrc;
+    private bool UseAlternateStreamSample;
+    private bool IsBusy;
+    private string StatusMessage = "Click 'Replace from .NET Stream' or pick one or more local images to try ReplaceFromFileAsync, multi-file fileIndex, and chunked reading.";
+
+    private void OnFilesSelected(InputFileChangeEventArgs args)
+    {
+        SelectedFiles = args.GetMultipleFiles(maximumFileCount: 10);
+        SelectedFileIndex = 0;
+
+        StatusMessage = SelectedFiles.Count == 0
+            ? "No files selected."
+            : string.Format(
+                CultureInfo.InvariantCulture,
+                "Selected {0} file(s). Choose a fileIndex (0..{1}) or click an action above.",
+                SelectedFiles.Count,
+                SelectedFiles.Count - 1);
+    }
+
+    private async Task ReplaceFromNetStreamAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        UseAlternateStreamSample = !UseAlternateStreamSample;
+        string samplePath = UseAlternateStreamSample ? StreamSampleA : StreamSampleB;
+
+        try
+        {
+            byte[] imageBytes = await HttpClient.GetByteArrayAsync(samplePath);
+            using MemoryStream imageStream = new MemoryStream(imageBytes);
+            Src = await CropperComponentRef.ReplaceFromStreamAsync(
+                imageStream,
+                leaveOpen: true,
+                revokePreviousBlobUrl: true);
+
+            StatusMessage = $"Replaced image in 1 line via ReplaceFromStreamAsync() from '{samplePath}' ({imageBytes.Length:N0} bytes).";
+        }
+        catch (Exception ex) when (ex is ImageProcessingException or HttpRequestException)
+        {
+            StatusMessage = $"Stream replacement failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ReplaceByFileIndexAsync()
+    {
+        if (CropperComponentRef is null || MultiInputFile?.Element is not ElementReference inputElement || SelectedFiles.Count == 0)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            Src = await CropperComponentRef.ReplaceFromInputElementAsync(
+                inputElement,
+                fileIndex: SelectedFileIndex,
+                revokePreviousBlobUrl: true);
+
+            StatusMessage = string.Format(
+                CultureInfo.InvariantCulture,
+                "Zero-copy replaced from input.files[{0}] ('{1}') via ReplaceFromInputElementAsync.",
+                SelectedFileIndex,
+                SelectedFiles[SelectedFileIndex].Name);
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Input element replacement failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ReplaceSelectedViaFileAsync()
+    {
+        if (CropperComponentRef is null || SelectedFiles.Count == 0)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        IBrowserFile file = SelectedFiles[SelectedFileIndex];
+
+        try
+        {
+            Src = await CropperComponentRef.ReplaceFromFileAsync(
+                file,
+                maxAllowedSize: file.Size,
+                revokePreviousBlobUrl: true);
+
+            StatusMessage = string.Format(
+                CultureInfo.InvariantCulture,
+                "Streamed '{0}' ({1:N0} bytes) via 1-line ReplaceFromFileAsync().",
+                file.Name,
+                file.Size);
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"File replacement failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task ReadSelectedFileChunksAsync()
+    {
+        if (MultiInputFile?.Element is not ElementReference inputElement || SelectedFiles.Count == 0)
+        {
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            long totalBytes = 0;
+            int chunkCount = 0;
+
+            using ImageReceiver receiver = await UrlImageInterop.ReadInputFileInChunksInBackgroundAsync(inputElement);
+
+            await foreach (byte[] chunk in receiver.GetImageStreamAsync())
+            {
+                totalBytes += chunk.Length;
+                chunkCount++;
+            }
+
+            StatusMessage = string.Format(
+                CultureInfo.InvariantCulture,
+                "ReadInputFileInChunksInBackgroundAsync streamed {0:N0} bytes across {1} chunk(s) from input.files[0] ('{2}').",
+                totalBytes,
+                chunkCount,
+                SelectedFiles[0].Name);
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Chunked file read failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(Src);
+        GC.SuppressFinalize(this);
+    }
+}

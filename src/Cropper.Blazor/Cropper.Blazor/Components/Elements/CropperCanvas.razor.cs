@@ -139,6 +139,72 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
+        /// Renders this <c>&lt;cropper-canvas&gt;</c> element in the background and streams the encoded image bytes
+        /// in chunks via <see cref="ImageReceiver"/> without blocking the UI thread.
+        /// </summary>
+        /// <param name="getCroppedCanvasOptions">Optional output canvas configuration.</param>
+        /// <param name="type">MIME type of the encoded image.</param>
+        /// <param name="quality">Quality factor between 0 and 1 for lossy image formats.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="ICropperJsInterop"/> is not registered in dependency injection.</exception>
+        /// <returns>A <see cref="ValueTask{ImageReceiver}"/> for consuming the streamed image bytes.</returns>
+        public ValueTask<ImageReceiver> GetCanvasDataInBackgroundAsync(
+            GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
+            string type = CropperInteropDefaults.DefaultImageMimeType,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
+            int? maximumReceiveChunkSize = null,
+            CancellationToken cancellationToken = default)
+        {
+            ImageReceiver.ValidateExportParameters(quality, maximumReceiveChunkSize);
+
+            return ImageReceiver.InvokeWithReceiverAsync(
+                receiverReference => GetRequiredJsInterop().CanvasElementToDataInBackgroundAsync(
+                    ElementReference,
+                    getCroppedCanvasOptions,
+                    receiverReference,
+                    type,
+                    quality,
+                    cancellationToken,
+                    maximumReceiveChunkSize),
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Renders this <c>&lt;cropper-canvas&gt;</c> element in the background and returns the encoded image bytes as a byte array.
+        /// For multi-megabyte uploads or streaming directly to disk/network without buffering in memory,
+        /// prefer <see cref="GetCanvasDataInBackgroundAsync"/> with <see cref="ImageReceiver.CopyToAsync"/>.
+        /// </summary>
+        /// <param name="getCroppedCanvasOptions">Optional output canvas configuration.</param>
+        /// <param name="type">MIME type of the encoded image.</param>
+        /// <param name="quality">Quality factor between 0 and 1 for lossy image formats.</param>
+        /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <param name="maximumReceiveChunkSize">Optional maximum chunk size in bytes.</param>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="quality"/> is outside the range of 0 and 1.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="maximumReceiveChunkSize"/> is less than or equal to 0.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when <see cref="ICropperJsInterop"/> is not registered in dependency injection.</exception>
+        /// <exception cref="Exceptions.ImageProcessingException">Thrown when JavaScript reports an image encoding or canvas processing error.</exception>
+        /// <returns>A <see cref="ValueTask{TResult}"/> containing the encoded image bytes.</returns>
+        public async ValueTask<byte[]> GetCanvasBytesAsync(
+            GetCroppedCanvasOptions? getCroppedCanvasOptions = null,
+            string type = CropperInteropDefaults.DefaultImageMimeType,
+            float quality = CropperInteropDefaults.DefaultImageQuality,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
+        {
+            using ImageReceiver receiver = await GetCanvasDataInBackgroundAsync(
+                getCroppedCanvasOptions,
+                type,
+                quality,
+                maximumReceiveChunkSize,
+                cancellationToken);
+
+            return await receiver.GetBytesAsync(cancellationToken);
+        }
+
+        /// <summary>
         /// Handles <c>actionstart</c> notifications from JavaScript.
         /// </summary>
         /// <param name="eventData">The serialized canvas action event.</param>
@@ -253,15 +319,17 @@ namespace Cropper.Blazor.Components
         public override async ValueTask DisposeAsync()
         {
             ICropperJsInterop? cropperJsInterop = CropperJsInterop;
+            bool shouldUnobserve = IsObservingResize;
+            IsObservingResize = false;
 
-            if (IsObservingResize && cropperJsInterop is not null)
+            await base.DisposeAsync();
+
+            if (shouldUnobserve && cropperJsInterop is not null)
             {
-                IsObservingResize = false;
                 await SafeJsInterop.TryIgnoreDisconnectAsync(
                     () => cropperJsInterop.CanvasElementUnobserveResizeAsync(ElementReference));
             }
 
-            await base.DisposeAsync();
             GC.SuppressFinalize(this);
         }
     }

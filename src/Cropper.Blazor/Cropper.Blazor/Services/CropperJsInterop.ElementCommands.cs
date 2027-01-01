@@ -10,8 +10,26 @@ using Microsoft.JSInterop;
 
 namespace Cropper.Blazor.Services
 {
-    public partial class CropperJsInterop
+    public sealed partial class CropperJsInterop
     {
+        /// <inheritdoc />
+        public ValueTask SubscribeElementEventAsync<TReceiver>(
+            ElementReference element,
+            [NotNull] string eventType,
+            [NotNull] DotNetObjectReference<TReceiver> dotNetRef,
+            [NotNull] string methodName,
+            CancellationToken cancellationToken = default)
+            where TReceiver : class
+        {
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.SubscribeElementEvent,
+                cancellationToken,
+                element,
+                eventType,
+                dotNetRef,
+                methodName);
+        }
+
         /// <inheritdoc />
         public ValueTask ElementAddStylesAsync(
             ElementReference element,
@@ -34,24 +52,6 @@ namespace Cropper.Blazor.Services
                 CropperJsInteropMethods.ElementNextTick,
                 cancellationToken,
                 element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SubscribeElementEventAsync<TReceiver>(
-            ElementReference element,
-            [NotNull] string eventType,
-            [NotNull] DotNetObjectReference<TReceiver> dotNetRef,
-            [NotNull] string methodName,
-            CancellationToken cancellationToken = default)
-            where TReceiver : class
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SubscribeElementEvent,
-                cancellationToken,
-                element,
-                eventType,
-                dotNetRef,
-                methodName);
         }
 
         /// <inheritdoc />
@@ -141,344 +141,7 @@ namespace Cropper.Blazor.Services
         }
 
         /// <inheritdoc />
-        public ValueTask ImageElementReadyAsync(
-            ElementReference imageElement,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementReady,
-                cancellationToken,
-                imageElement);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementCenterAsync(
-            ElementReference element,
-            string? size = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementCenter,
-                cancellationToken,
-                element,
-                size);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementMoveAsync(
-            ElementReference element,
-            decimal offsetX,
-            decimal? offsetY = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementMove,
-                cancellationToken,
-                element,
-                offsetX,
-                offsetY);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementMoveToAsync(
-            ElementReference element,
-            decimal x,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementMoveTo,
-                cancellationToken,
-                element,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementRotateAsync(
-            ElementReference element,
-            string angle,
-            decimal? x = null,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementRotate,
-                cancellationToken,
-                element,
-                angle,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementZoomAsync(
-            ElementReference element,
-            decimal scale,
-            decimal? x = null,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementZoom,
-                cancellationToken,
-                element,
-                scale,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementScaleAsync(
-            ElementReference element,
-            decimal x,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementScale,
-                cancellationToken,
-                element,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementSkewAsync(
-            ElementReference element,
-            decimal x,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementSkew,
-                cancellationToken,
-                element,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementTranslateAsync(
-            ElementReference element,
-            decimal x,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementTranslate,
-                cancellationToken,
-                element,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementTransformAsync(
-            ElementReference element,
-            double a,
-            double b,
-            double c,
-            double d,
-            double e,
-            double f,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementTransform,
-                cancellationToken,
-                element,
-                a,
-                b,
-                c,
-                d,
-                e,
-                f);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementSetTransformAsync(
-            ElementReference element,
-            double[] matrix,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementSetTransform,
-                cancellationToken,
-                element,
-                matrix);
-        }
-
-        /// <inheritdoc />
-        public ValueTask<double[]> ImageElementGetTransformAsync(
-            ElementReference element,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleAsync<double[]>(
-                CropperJsInteropMethods.ImageElementGetTransform,
-                cancellationToken,
-                element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask ImageElementResetTransformAsync(
-            ElementReference element,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.ImageElementResetTransform,
-                cancellationToken,
-                element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementCenterAsync(
-            ElementReference element,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementCenter,
-                cancellationToken,
-                element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementMoveAsync(
-            ElementReference element,
-            decimal x,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementMove,
-                cancellationToken,
-                element,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementMoveToAsync(
-            ElementReference element,
-            decimal x,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementMoveTo,
-                cancellationToken,
-                element,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementResizeAsync(
-            ElementReference element,
-            CropperAction action,
-            decimal? offsetX = null,
-            decimal? offsetY = null,
-            decimal? aspectRatio = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementResize,
-                cancellationToken,
-                element,
-                action.ToEnumString(),
-                offsetX,
-                offsetY,
-                aspectRatio);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementZoomAsync(
-            ElementReference element,
-            decimal scale,
-            decimal? x = null,
-            decimal? y = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementZoom,
-                cancellationToken,
-                element,
-                scale,
-                x,
-                y);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementChangeAsync(
-            ElementReference element,
-            decimal x,
-            decimal y,
-            decimal? width = null,
-            decimal? height = null,
-            decimal? aspectRatio = null,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementChange,
-                cancellationToken,
-                element,
-                x,
-                y,
-                width,
-                height,
-                aspectRatio);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementResetAsync(
-            ElementReference element,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementReset,
-                cancellationToken,
-                element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementClearAsync(
-            ElementReference element,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementClear,
-                cancellationToken,
-                element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementRenderAsync(
-            ElementReference element,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementRender,
-                cancellationToken,
-                element);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementToCanvasInBackgroundAsync(
-            ElementReference element,
-            GetCroppedCanvasOptions? options,
-            [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
-            CancellationToken cancellationToken = default)
-        {
-            return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementToCanvasInBackground,
-                cancellationToken,
-                element,
-                options,
-                croppedCanvasReceiverReference);
-        }
-
-        /// <inheritdoc />
-        public ValueTask SelectionElementToObjectUrlInBackgroundAsync(
+        public ValueTask CanvasElementToDataInBackgroundAsync(
             ElementReference element,
             GetCroppedCanvasOptions? options,
             [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
@@ -490,7 +153,7 @@ namespace Cropper.Blazor.Services
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
             return InvokeModuleVoidAsync(
-                CropperJsInteropMethods.SelectionElementToObjectUrlInBackground,
+                CropperJsInteropMethods.CanvasElementToDataInBackground,
                 cancellationToken,
                 element,
                 options,

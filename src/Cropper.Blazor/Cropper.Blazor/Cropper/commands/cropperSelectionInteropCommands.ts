@@ -3,16 +3,20 @@ import { ACTION_SELECT } from "cropperjs";
 import {
   CROPPER_ATTRIBUTES,
   CROPPER_DEFAULTS,
-  CROPPER_DOM_EVENTS,
   CROPPER_SELECTORS,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperDomConstants";
+import { CROPPER_DOM_EVENTS } from "../constants/cropperEventConstants";
+import type { CropperCanvasDimensionSource } from "../helpers/cropperCanvasExportHelpers";
+import { getSyntheticSelectionChangeEvent } from "../helpers/cropperEventHelpers";
 import {
   applySelectionAspectRatio,
   getElementOffset,
-  getSyntheticSelectionChangeEvent,
   invokeWithOptionalSecondArg,
-  type CropperCanvasDimensionSource,
-} from "../helpers/cropperEventHelpers";
+} from "../helpers/cropperMathHelpers";
+import {
+  CropperSelectionLimitsManager,
+  fitSelectionRectToAspectAndBounds,
+} from "../services/cropperSelectionLimitsManager";
 import type {
   CropperId,
   CropperInstanceParts,
@@ -21,6 +25,8 @@ import type {
   CroppedCanvasExportOptions,
   LegacySelectionData,
   NullableNumber,
+  SelectionLimits,
+  SelectionRect,
 } from "../cropperJsInterop.types";
 
 type GetParts = (id: CropperId) => CropperInstanceParts;
@@ -40,13 +46,26 @@ type GetSelectionCanvasOptions = (
 };
 
 export class CropperSelectionInteropCommands {
+  private readonly limitsManager: CropperSelectionLimitsManager;
+
   constructor(
     private readonly getParts: GetParts,
     private readonly getSelections: GetSelections,
     private readonly getLimitedSelection: GetLimitedSelection,
     private readonly ensureVisibleSelection: EnsureVisibleSelection,
     private readonly getSelectionCanvasOptions: GetSelectionCanvasOptions,
-  ) {}
+    selectionLimits: Map<CropperId, SelectionLimits> = new Map(),
+    selectionIndexLimits: Map<CropperId, Map<number, SelectionLimits>> = new Map(),
+    private readonly isSelectionRestrictedToImage: (id: CropperId) => boolean = () => false,
+  ) {
+    this.limitsManager = new CropperSelectionLimitsManager(
+      getParts,
+      getSelections,
+      selectionLimits,
+      selectionIndexLimits,
+      isSelectionRestrictedToImage,
+    );
+  }
 
   resetSelection(id: CropperId) {
     const { selection } = this.getParts(id);
@@ -143,14 +162,17 @@ export class CropperSelectionInteropCommands {
     const normalizedRatio = applySelectionAspectRatio(selection, aspectRatio);
 
     if (!selection.hidden && selection.width > 0 && selection.height > 0) {
-      selection.$change(
-        selection.x,
-        selection.y,
-        selection.width,
-        selection.height,
+      const { canvas, image } = this.getParts(id);
+      const fitted = fitSelectionRectToAspectAndBounds(
+        canvas,
+        image,
+        selection,
         normalizedRatio,
-        true,
+        this.isSelectionRestrictedToImage(id),
       );
+
+      selection.$change(fitted.x, fitted.y, fitted.width, fitted.height, normalizedRatio, true);
+      this.limitsManager.enforceSelectionLimitsByIndex(id, index);
     }
   }
 
@@ -162,6 +184,42 @@ export class CropperSelectionInteropCommands {
     }
 
     selection.zoomable = zoomable;
+  }
+
+  hasSelectionLimits(id: CropperId): boolean {
+    return this.limitsManager.hasSelectionLimits(id);
+  }
+
+  setSelectionLimits(id: CropperId, limits?: SelectionLimits | null) {
+    this.limitsManager.setSelectionLimits(id, limits);
+  }
+
+  setSelectionLimitsByIndex(id: CropperId, index: number, limits?: SelectionLimits | null) {
+    this.limitsManager.setSelectionLimitsByIndex(id, index, limits);
+  }
+
+  getEffectiveSelectionLimits(
+    id: CropperId,
+    index: number,
+    selection?: CropperSelection,
+  ): SelectionLimits | undefined {
+    return this.limitsManager.getEffectiveSelectionLimits(id, index, selection);
+  }
+
+  enforceSelectionLimitsByIndex(id: CropperId, index: number): void {
+    this.limitsManager.enforceSelectionLimitsByIndex(id, index);
+  }
+
+  enforceAllSelectionsLimits(id: CropperId): void {
+    this.limitsManager.enforceAllSelectionsLimits(id);
+  }
+
+  isSelectionClamping(selection: CropperSelection): boolean {
+    return this.limitsManager.isSelectionClamping(selection);
+  }
+
+  applyClampedSelection(selection: CropperSelection, rect: SelectionRect): void {
+    this.limitsManager.applyClampedSelection(selection, rect);
   }
 
   changeSelection(
@@ -201,7 +259,7 @@ export class CropperSelectionInteropCommands {
 
     const result = this.applySelectionChange(id, selection, x, y, width, height, aspectRatio);
 
-    this.getSelections(id).forEach((currentSelection) => {
+    selections.forEach((currentSelection) => {
       if (currentSelection.width > 0 && currentSelection.height > 0) {
         this.ensureVisibleSelection(currentSelection);
       }
@@ -236,7 +294,7 @@ export class CropperSelectionInteropCommands {
       this.ensureVisibleSelection(selection);
     }
 
-    return selection.$change(
+    const result = selection.$change(
       nextSelection.x,
       nextSelection.y,
       resolvedWidth !== undefined ? nextSelection.width : undefined,
@@ -244,6 +302,10 @@ export class CropperSelectionInteropCommands {
       resolvedAspectRatio,
       true,
     );
+
+    this.limitsManager.enforceSelectionLimitsByIndex(id, this.getSelections(id).indexOf(selection));
+
+    return result;
   }
 
   createSelection(id: CropperId, x: number, y: number, width: number, height: number) {
@@ -294,12 +356,15 @@ export class CropperSelectionInteropCommands {
 
     if (selections.length === 1) {
       selection.$clear();
+      this.limitsManager.reindexAfterRemoval(id, index, selection);
       shade?.$change?.(0, 0, 0, 0);
       selection.dispatchEvent(getSyntheticSelectionChangeEvent(selection));
       return;
     }
 
     selection.remove();
+    this.limitsManager.reindexAfterRemoval(id, index, selection);
+
     const remainingSelections = this.getSelections(id);
 
     remainingSelections.forEach((currentSelection) =>
@@ -321,16 +386,15 @@ export class CropperSelectionInteropCommands {
   }
 
   setSelectionShapeByIndex(id: CropperId, index: number, shape: CropperSelectionShape) {
-    const selection = this.getSelections(id)[index];
+    const selections = this.getSelections(id);
+    const selection = selections[index];
 
     if (!selection) {
       return;
     }
 
     this.applySelectionShape(selection, shape);
-    this.getSelections(id).forEach((currentSelection) =>
-      this.ensureVisibleSelection(currentSelection),
-    );
+    selections.forEach((currentSelection) => this.ensureVisibleSelection(currentSelection));
   }
 
   getSelectionCount(id: CropperId) {
@@ -387,13 +451,15 @@ export class CropperSelectionInteropCommands {
   }
 
   setSelectionShape(id: CropperId, shape: CropperSelectionShape) {
-    const { selection } = this.getParts(id);
+    const selections = this.getSelections(id);
+    const activeSelection = selections.find((current) => current.active) ?? selections[0];
 
-    this.ensureVisibleSelection(selection);
-    this.applySelectionShape(selection, shape);
-    this.getSelections(id).forEach((currentSelection) =>
-      this.ensureVisibleSelection(currentSelection),
-    );
+    if (!activeSelection) {
+      return;
+    }
+
+    this.applySelectionShape(activeSelection, shape);
+    selections.forEach((currentSelection) => this.ensureVisibleSelection(currentSelection));
   }
 
   applySelectionShape(selection: CropperSelection, shape: CropperSelectionShape) {

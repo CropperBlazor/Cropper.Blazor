@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import { ACTION_MOVE, ACTION_NONE, ACTION_SELECT } from "cropperjs";
 import {
   booleanAttribute,
-  buildCropperTemplate,
   escapeAttribute,
   getCanvasAction,
   getInitialCoverage,
-  getResizeHandles,
   getSelectionMoveAction,
   numberAttribute,
-  resizeHandleAttributes,
   slottableAttribute,
   stringAttribute,
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperOptionResolvers";
+import {
+  buildCropperTemplate,
+  getResizeHandles,
+  resizeHandleAttributes,
 } from "../../../Cropper.Blazor/Cropper/helpers/cropperTemplateBuilder";
 
 describe("cropperTemplateBuilder coverage", () => {

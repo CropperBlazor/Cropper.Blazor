@@ -1,5 +1,7 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 
 namespace Cropper.Blazor.Components
@@ -29,7 +31,7 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Zoom the canvas (image wrapper) with a relative ratio.
+        /// Zoom the image with a relative ratio.
         /// </summary>
         /// <param name="ratio">
         /// Zoom in: requires a positive number (ratio &gt; 0).
@@ -46,11 +48,11 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Zoom the canvas (image wrapper) to an absolute ratio.
+        /// Zoom the image to an absolute ratio.
         /// </summary>
-        /// <param name="ratio">Requires a positive number (ratio &gt; 0)</param>
-        /// <param name="pivotX">The X coordinate of the center point for zooming, base on the top left corner of the cropper container.</param>
-        /// <param name="pivotY">The Y coordinate of the center point for zooming, base on the top left corner of the cropper container.</param>
+        /// <param name="ratio">Requires a positive number (ratio &gt; 0).</param>
+        /// <param name="pivotX">The X coordinate of the center point for zooming, based on the top left corner of the cropper container.</param>
+        /// <param name="pivotY">The Y coordinate of the center point for zooming, based on the top left corner of the cropper container.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask ZoomToAsync(decimal ratio, decimal pivotX, decimal pivotY, CancellationToken cancellationToken = default)
@@ -71,7 +73,7 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Move the canvas (image wrapper) with relative offsets.
+        /// Move the image with relative offsets.
         /// </summary>
         /// <param name="offsetX">Moving size (px) in the horizontal direction.</param>
         /// <param name="offsetY">Moving size (px) in the vertical direction. If not present, its default value is offsetX.</param>
@@ -83,10 +85,10 @@ namespace Cropper.Blazor.Components
         }
 
         /// <summary>
-        /// Move the canvas (image wrapper) to an absolute point.
+        /// Move the image to an absolute point.
         /// </summary>
-        /// <param name="x">The left value of the canvas</param>
-        /// <param name="y">The top value of the canvas. If not present, its default value is x.</param>
+        /// <param name="x">The left value of the image wrapper.</param>
+        /// <param name="y">The top value of the image wrapper. If not present, its default value is x.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask MoveToAsync(decimal x, decimal? y = null, CancellationToken cancellationToken = default)
@@ -224,9 +226,13 @@ namespace Cropper.Blazor.Components
         /// </summary>
         /// <param name="matrix">The 6-element transformation matrix.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="matrix"/> is <see langword="null"/>.</exception>
+        /// <exception cref="ArgumentException">Thrown when <paramref name="matrix"/> does not contain exactly 6 elements.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         public ValueTask SetTransformAsync(decimal[] matrix, CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateTransformMatrix(matrix);
+
             return CropperJsInterop!.SetTransformAsync(CropperComponentId, matrix, cancellationToken);
         }
 

@@ -6,24 +6,32 @@
 @using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Transforms &amp; Commands - Cropper.Blazor"
-           Overview="Exercise Cropper.js v2.3.1 image, selection, and canvas commands in Blazor: RotateAsync, RotateToAsync, ScaleXAsync, SkewAsync, ResetTransformAsync, 2D affine matrix GetTransformAsync, CenterAsync, SetActionAsync, selection positioning, and full-canvas GetCanvasObjectUrlAsync exports."
+           Overview="Exercise Cropper.js v2.3.1 image, selection, and canvas commands in Blazor: RotateAsync, RotateToAsync, ScaleAsync, ScaleXAsync, ScaleYAsync, SkewAsync, TranslateAsync, MoveToAsync, TransformAsync, SetTransformAsync, GetTransformAsync, ResetTransformAsync, CenterAsync, SetActionAsync, SetDragModeAsync, CropAsync, ClearAsync, and full-canvas GetCanvasObjectUrlAsync exports."
            Keywords="@(
             new []
             {
                 "Cropper.Blazor Transforms",
                 nameof(CropperComponent.RotateToAsync),
+                nameof(CropperComponent.ScaleAsync),
                 nameof(CropperComponent.SkewAsync),
+                nameof(CropperComponent.TranslateAsync),
+                nameof(CropperComponent.MoveToAsync),
+                nameof(CropperComponent.TransformAsync),
+                nameof(CropperComponent.SetTransformAsync),
                 nameof(CropperComponent.GetTransformAsync),
                 nameof(CropperComponent.ResetTransformAsync),
                 nameof(CropperComponent.CenterSelectionAsync),
                 nameof(CropperComponent.SetActionAsync),
+                nameof(CropperComponent.SetDragModeAsync),
+                nameof(CropperComponent.CropAsync),
+                nameof(CropperComponent.ClearAsync),
                 nameof(CropperComponent.GetCanvasObjectUrlAsync),
                 nameof(CropperImageFit)
             })" />
 
 <DocsPage>
     <DocsPageHeader Title="Transforms &amp; Commands"
-                    SubTitle="Drive Cropper.js v2 image affine matrices, fit modes, canvas actions, selection commands, and full-canvas background exports directly from C#." />
+                    SubTitle="Drive Cropper.js v2 image affine matrices, fit modes, canvas actions, drag modes, selection commands, and full-canvas background exports directly from C#." />
 
     <DocsPageContent>
 
@@ -32,11 +40,19 @@
                 <Description>
                     Cropper.Blazor v2 exposes the full Cropper.js v2.3.1 command surface on <CodeInline>@nameof(CropperComponent)</CodeInline>:
                     relative and absolute rotation (<CodeInline>@nameof(CropperComponent.RotateAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.RotateToAsync)</CodeInline>),
-                    flipping and skewing (<CodeInline>@nameof(CropperComponent.ScaleXAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SkewAsync)</CodeInline>),
-                    live 6-element 2D affine matrix inspection (<CodeInline>@nameof(CropperComponent.GetTransformAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.ResetTransformAsync)</CodeInline>),
+                    flipping, scaling, translation, and skewing (<CodeInline>@nameof(CropperComponent.ScaleXAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.ScaleYAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.ScaleAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.MoveAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.MoveToAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.TranslateAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.SkewAsync)</CodeInline>),
+                    live 6-element 2D affine matrix manipulation (<CodeInline>@nameof(CropperComponent.TransformAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SetTransformAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.GetTransformAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.ResetTransformAsync)</CodeInline>),
                     image fitting (<CodeInline>@($"{nameof(CropperComponent.CenterAsync)}({nameof(CropperImageFit)})")</CodeInline>),
-                    canvas pointer actions (<CodeInline>@($"{nameof(CropperComponent.SetActionAsync)}({nameof(CropperAction)})")</CodeInline>),
-                    selection positioning (<CodeInline>@nameof(CropperComponent.CenterSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.MoveSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.ResetSelectionAsync)</CodeInline>),
+                    canvas pointer actions &amp; drag modes (<CodeInline>@($"{nameof(CropperComponent.SetActionAsync)}({nameof(CropperAction)})")</CodeInline>,
+                    <CodeInline>@($"{nameof(CropperComponent.SetDragModeAsync)}({nameof(DragMode)})")</CodeInline>),
+                    crop box visibility &amp; selection positioning (<CodeInline>@nameof(CropperComponent.CropAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.ClearAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.CenterSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.MoveSelectionAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.ResizeSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.ZoomSelectionAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperComponent.ResetSelectionAsync)</CodeInline>),
                     and full-stage rendering via <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCanvasObjectUrlAsync)</CodeInline>.
                 </Description>
             </SectionHeader>

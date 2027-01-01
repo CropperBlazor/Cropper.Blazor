@@ -1,0 +1,88 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="fit-inset-container" data-testid="elements-standalone-fit-inset">
+    <CropperCanvas Class="fit-inset-cropper-canvas"
+                   Background="true"
+                   Responsive="true"
+                   ScaleStep="0.1m"
+                   Disabled="@IsDisabled">
+        <CropperImage Src="images/Rivne.jpg"
+                      Alt="Declarative fit and inset constraints demo"
+                      InitialFit="CropperImageFit.Contain"
+                      MinFit="CropperImageFit.Contain"
+                      MaxInset="0"
+                      Rotatable="true"
+                      Scalable="true"
+                      Translatable="true"
+                      ZoomAroundCenter="true" />
+        <CropperShade />
+        <CropperHandle Action="CropperAction.Select" Plain="true" />
+        <CropperSelection DefaultHandles="true"
+                          InitialCoverage="0.65m"
+                          Dynamic="true"
+                          Precise="true"
+                          MinInset="0"
+                          Movable="true"
+                          Resizable="true"
+                          Outlined="true">
+            <CropperGrid Rows="3" Columns="3" Bordered="true" Covered="true" />
+            <CropperCrosshair Centered="true" />
+        </CropperSelection>
+    </CropperCanvas>
+
+    <div class="fit-inset-controls">
+        <MudSwitch T="bool"
+                   @bind-Value="IsDisabled"
+                   Label="Disable Canvas Interactions"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   data-testid="elements-fit-inset-disabled-switch" />
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="elements-fit-inset-status">
+            @(IsDisabled
+                ? "Canvas is disabled: pointer and wheel interactions are paused."
+                : "Canvas is active: MinFit=Contain, MaxInset=0, Dynamic=true, Precise=true, MinInset=0 enforced declaratively.")
+        </MudText>
+    </div>
+</div>
+
+<style>
+    .fit-inset-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .fit-inset-cropper-canvas {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: block;
+        height: 340px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .fit-inset-controls {
+        align-items: center;
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 8px 12px;
+        width: 100%;
+    }
+
+    @@media (max-width: 640px) {
+        .fit-inset-cropper-canvas {
+            height: 260px;
+        }
+    }
+</style>
+
+@code {
+    private bool IsDisabled;
+}

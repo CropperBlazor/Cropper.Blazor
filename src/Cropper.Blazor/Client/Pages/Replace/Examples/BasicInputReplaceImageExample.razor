@@ -25,13 +25,15 @@
     }
 
     .img-container {
+        height: clamp(260px, 44vh, 400px);
         max-height: 400px;
+        overflow: hidden;
         width: 100%;
     }
 
     .img-container cropper-canvas {
         display: block;
-        height: clamp(260px, 44vh, 400px);
+        height: 100%;
         width: 100%;
     }
 
@@ -90,7 +92,7 @@
                 // and let CropperComponent re-initialize via Src.
                 Src = ReplaceInputFile?.Element is ElementReference inputElement
                     ? await UrlImageInterop.GetImageObjectUrlFromInputElementAsync(inputElement)
-                    : await GetImageObjectUrlFromBrowserFileAsync(imageFile);
+                    : await UrlImageInterop.GetImageObjectUrlUsingStreamingAsync(imageFile, maxAllowedSize: imageFile.Size);
 
                 IsErrorLoadImage = false;
                 await UrlImageInterop.RevokeObjectUrlAsync(oldSrc);
@@ -100,7 +102,7 @@
                 // Zero-copy background replacement (opt-in revokePreviousBlobUrl: true auto-revokes the old blob: URL in JS)
                 Src = ReplaceInputFile?.Element is ElementReference inputElement
                     ? await CropperComponent.ReplaceFromInputElementAsync(inputElement, revokePreviousBlobUrl: true)
-                    : await ReplaceFromBrowserFileAsync(imageFile);
+                    : await CropperComponent.ReplaceFromFileAsync(imageFile, maxAllowedSize: imageFile.Size, revokePreviousBlobUrl: true);
             }
         }
         catch (ImageProcessingException)
@@ -109,29 +111,10 @@
         }
     }
 
-    private async Task<string> GetImageObjectUrlFromBrowserFileAsync(IBrowserFile imageFile)
-    {
-        using ImageReceiver recoveryReceiver = await UrlImageInterop.GetImageUsingStreamingInBackgroundAsync(
-            imageFile,
-            maxAllowedSize: imageFile.Size);
-
-        return await recoveryReceiver.GetObjectUrlAsync();
-    }
-
-    private async Task<string> ReplaceFromBrowserFileAsync(IBrowserFile imageFile)
-    {
-        using ImageReceiver replaceReceiver = await CropperComponent!.ReplaceInBackgroundAsync(
-            imageFile,
-            maxAllowedSize: imageFile.Size,
-            revokePreviousBlobUrl: true);
-
-        return await replaceReceiver.GetObjectUrlAsync();
-    }
-
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
     {
         IsErrorLoadImage = true;
-        _ = InvokeAsync(async () =>
+        InvokeAsync(async () =>
         {
             if (CropperComponent is not null)
             {
@@ -148,4 +131,3 @@
         GC.SuppressFinalize(this);
     }
 }
-

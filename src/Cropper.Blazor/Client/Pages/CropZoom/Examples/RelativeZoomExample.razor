@@ -42,7 +42,7 @@
 
     public void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
     {
-        _ = InvokeAsync(async () =>
+        InvokeAsync(async () =>
         {
             ImageData imageData = await CropperComponentRef!.GetImageDataAsync();
 
@@ -71,7 +71,7 @@
 
     public void OnZoomEvent(JSEventData<ZoomEvent> zoomJSEvent)
     {
-        _ = InvokeAsync(() =>
+        InvokeAsync(() =>
         {
             if (zoomJSEvent.Detail is not null)
             {

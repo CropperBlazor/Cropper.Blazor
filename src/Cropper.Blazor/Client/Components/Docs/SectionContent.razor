@@ -14,6 +14,7 @@
                                    Variant="@(IsVerticalAlign ? Variant.Filled : Variant.Text)"
                                    Color="@(IsVerticalAlign ? Color.Primary : Color.Default)"
                                    FullWidth="IsVerticalAlign"
+                                   Ripple="false"
                                    OnClick="@(() => SetActiveCode(codeFile.Code.Name))"
                                    Style="word-break: break-word;"
                                    Size="Size.Small">
@@ -49,7 +50,11 @@
 }
 @if (HasCode || IsOnlySingleSectionCode)
 {
-    <SectionCode SourceClassName="@SourceClassName" CopyTextToClipboard="CopyTextToClipboardAsync">
+    <SectionCode SourceClassName="@SourceClassName"
+                 CodeSubTabs="@GetAvailableSubTabs()"
+                 ActiveSubTab="@GetEffectiveSubTab()"
+                 OnSubTabSelected="SetActiveSubTab"
+                 CopyTextToClipboard="CopyTextToClipboardAsync">
         <CodeComponent>
             @GetCodeMarkup()
         </CodeComponent>

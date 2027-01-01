@@ -1,24 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTION_MOVE, ACTION_NONE, ACTION_SCALE } from "cropperjs";
+import { getCropperSelectionCanvasOptions } from "../../../Cropper.Blazor/Cropper/helpers/cropperCanvasExportHelpers";
 import {
-  clamp,
   findCanvasHandle,
-  fromCropperZoomScale,
-  getCropperSelectionCanvasOptions,
   getJSEventData,
   getJSEventDataDetail,
   getLegacyEventName,
-  getNumericStyleValue,
-  getRotationInDegrees,
   getSanitizedOriginalEvent,
   getSyntheticEvent,
   getSyntheticJSEventData,
+  isZoomableStaticSelectionTarget,
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperEventHelpers";
+import {
+  clamp,
+  fromCropperZoomScale,
+  getNumericStyleValue,
+  getRotationInDegrees,
   isFiniteNumber,
   isPositiveFiniteNumber,
-  isZoomableStaticSelectionTarget,
   roundNumericProperties,
   toCropperZoomScale,
-} from "../../../Cropper.Blazor/Cropper/helpers/cropperEventHelpers";
+} from "../../../Cropper.Blazor/Cropper/helpers/cropperMathHelpers";
 
 describe("cropperEventHelpers coverage", () => {
   afterEach(() => {

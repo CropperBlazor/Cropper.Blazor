@@ -3,16 +3,18 @@ import type { CropperBlazor as CroppedCanvasReceiverTypes } from "../types/compo
 import type { CropperBlazor as ImageReceiverTypes } from "../types/components/image-receiver.custom";
 import type { CropperBlazor as DotNetTypes } from "../types/global/dotnet-global.custom";
 import type { CroppedCanvasExportOptions, NullableNumber } from "../cropperJsInterop.types";
-import { CROPPER_ELEMENT_TAGS } from "../constants/cropperInteropConstants";
+import { CROPPER_ELEMENT_TAGS } from "../constants/cropperDomConstants";
 import {
   getCanvasToCanvasOptions,
   getCropperSelectionCanvasOptions,
+  type CropperCanvasDimensionSource,
+} from "../helpers/cropperCanvasExportHelpers";
+import {
   invokeWithOptionalPivot,
   invokeWithOptionalSecondArg,
-  type CropperCanvasDimensionSource,
-} from "../helpers/cropperEventHelpers";
+} from "../helpers/cropperMathHelpers";
+import { getCanvasAction } from "../helpers/cropperOptionResolvers";
 import { observeCanvasElementResize } from "../helpers/cropperResizeObserver";
-import { getCanvasAction } from "../helpers/cropperTemplateBuilder";
 import { requireElement } from "./cropperElementEventCommands";
 
 type CanvasExportableElement = CropperCanvas | CropperSelection;
@@ -23,6 +25,13 @@ export interface CropperElementExportHandlers {
     dotNetCanvasReceiverRef: DotNetTypes.Global.DotNetObjectReference<CroppedCanvasReceiverTypes.Components.CroppedCanvasReceiver>,
   ) => void;
   exportCanvasObjectUrlInBackground: (
+    resolveCanvas: () => Promise<HTMLCanvasElement>,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ) => void;
+  exportCanvasChunksInBackground: (
     resolveCanvas: () => Promise<HTMLCanvasElement>,
     dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
     type?: string,
@@ -105,6 +114,24 @@ export class CropperElementInteropCommands {
     maximumReceiveChunkSize?: number,
   ): void {
     this.exportElementObjectUrlInBackground(
+      element,
+      (target) => getCanvasToCanvasOptions(target, options),
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  canvasToDataInBackground(
+    element: CropperCanvas | null,
+    options: CroppedCanvasExportOptions | null | undefined,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ): void {
+    this.exportElementDataInBackground(
       element,
       (target) => getCanvasToCanvasOptions(target, options),
       dotNetImageReceiverRef,
@@ -319,6 +346,28 @@ export class CropperElementInteropCommands {
     );
   }
 
+  selectionToDataInBackground(
+    element: CropperSelection | null,
+    options: CroppedCanvasExportOptions | null | undefined,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ): void {
+    this.exportElementDataInBackground(
+      element,
+      (target) =>
+        getCropperSelectionCanvasOptions(
+          options,
+          CropperElementInteropCommands.getSelectionDimensionSource(target),
+        ),
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
   private exportElementCanvasInBackground<TElement extends CanvasExportableElement>(
     element: TElement | null,
     resolveOptions: (target: TElement) => Record<string, unknown>,
@@ -340,6 +389,27 @@ export class CropperElementInteropCommands {
     maximumReceiveChunkSize?: number,
   ): void {
     this.exportHandlers.exportCanvasObjectUrlInBackground(
+      () => {
+        const target = requireElement(element);
+
+        return target.$toCanvas(resolveOptions(target));
+      },
+      dotNetImageReceiverRef,
+      type,
+      encoderOptions,
+      maximumReceiveChunkSize,
+    );
+  }
+
+  private exportElementDataInBackground<TElement extends CanvasExportableElement>(
+    element: TElement | null,
+    resolveOptions: (target: TElement) => Record<string, unknown>,
+    dotNetImageReceiverRef: DotNetTypes.Global.DotNetObjectReference<ImageReceiverTypes.Components.ImageReceiver>,
+    type?: string,
+    encoderOptions?: number,
+    maximumReceiveChunkSize?: number,
+  ): void {
+    this.exportHandlers.exportCanvasChunksInBackground(
       () => {
         const target = requireElement(element);
 

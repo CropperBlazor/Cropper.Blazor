@@ -40,7 +40,7 @@ namespace Cropper.Blazor.Models
 
             if (JSRuntimeObjectRef is not null)
             {
-                _ = ObserveDisposeAsync(JSRuntimeObjectRef);
+                StartObserveDispose(JSRuntimeObjectRef);
             }
 
             GC.SuppressFinalize(this);
@@ -64,6 +64,9 @@ namespace Cropper.Blazor.Models
 
             GC.SuppressFinalize(this);
         }
+
+        private static Task StartObserveDispose(IJSObjectReference jsObjectReference) =>
+            ObserveDisposeAsync(jsObjectReference);
 
         private static async Task ObserveDisposeAsync(IJSObjectReference jsObjectReference)
         {

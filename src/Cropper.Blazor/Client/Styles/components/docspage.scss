@@ -161,6 +161,54 @@
     overflow-wrap: anywhere;
 }
 
+.docs-page-apilinks-item {
+    list-style-type: none;
+}
+
+.docs-api-definition-card {
+    background-color: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px 16px;
+}
+
+.docs-api-definition-row {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 0.875rem;
+    gap: 6px 8px;
+    line-height: 1.5;
+}
+
+.docs-api-definition-label {
+    color: var(--mud-palette-text-secondary);
+    font-weight: 600;
+    min-width: 96px;
+}
+
+.docs-api-hierarchy-arrow {
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8125rem;
+    user-select: none;
+}
+
+.docs-api-param-heading {
+    font-weight: 700;
+}
+
+.docs-api-json-tag {
+    color: var(--mud-palette-text-secondary);
+    display: block;
+    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-size: 0.75rem;
+    margin-top: 2px;
+}
+
 .docs-content-api {
     .mud-table-container {
         overflow-x: auto;

@@ -1,0 +1,238 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="avatar-example-container" data-testid="elements-standalone-avatar">
+    <div class="avatar-layout">
+        <div class="avatar-canvas-column">
+            <CropperCanvas Class="avatar-cropper-canvas" Background="true">
+                <CropperImage Src="images/lone-tree.jpg"
+                              Alt="Circular avatar demo"
+                              InitialFit="CropperImageFit.Cover"
+                              MinFit="CropperImageFit.Cover"
+                              Rotatable="true"
+                              Scalable="true"
+                              Translatable="true" />
+                <CropperShade BorderRadius="50%" />
+                <CropperHandle Action="CropperAction.Move" Plain="true" />
+                <CropperSelection @ref="SelectionRef"
+                                  id="standalone-avatar-selection"
+                                  DefaultHandles="true"
+                                  AspectRatio="1m"
+                                  InitialCoverage="0.8m"
+                                  BorderRadius="50%"
+                                  Movable="true"
+                                  Resizable="true"
+                                  ResizeAroundCenter="true"
+                                  Zoomable="true"
+                                  ZoomAroundCenter="true"
+                                  Outlined="true">
+                    <CropperCrosshair Centered="true" />
+                </CropperSelection>
+            </CropperCanvas>
+
+            <div class="avatar-actions-row">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           Disabled="@IsExporting"
+                           data-testid="elements-avatar-export-btn"
+                           OnClick="ExportCircularAvatarAsync">
+                    @(IsExporting ? "Exporting..." : "Export Rounded PNG")
+                </MudButton>
+            </div>
+
+            @if (!string.IsNullOrEmpty(StatusMessage))
+            {
+                <div class="avatar-status-box" data-testid="elements-avatar-status">
+                    @StatusMessage
+                </div>
+            }
+        </div>
+
+        <div class="avatar-preview-column">
+            <div class="avatar-preview-group">
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    Live Circular Viewer
+                </MudText>
+                <div class="avatar-viewer-frame">
+                    <CropperViewer Selection="#standalone-avatar-selection"
+                                   Class="avatar-cropper-viewer" />
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(ExportedAvatarUrl))
+            {
+                <div class="avatar-preview-group">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                        Exported Rounded PNG (Rounded = true)
+                    </MudText>
+                    <div class="avatar-checkerboard-frame">
+                        <img src="@ExportedAvatarUrl"
+                             alt="Exported circular avatar preview"
+                             data-testid="elements-avatar-exported-img"
+                             class="avatar-exported-img" />
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .avatar-example-container {
+        width: 100%;
+    }
+
+    .avatar-layout {
+        align-items: start;
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        width: 100%;
+    }
+
+    .avatar-canvas-column,
+    .avatar-preview-column {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .avatar-cropper-canvas {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: block;
+        height: 320px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .avatar-actions-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .avatar-status-box {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        padding: 10px 12px;
+    }
+
+    .avatar-preview-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .avatar-viewer-frame,
+    .avatar-checkerboard-frame {
+        align-items: center;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        justify-content: center;
+        min-height: 140px;
+        padding: 12px;
+        width: 100%;
+    }
+
+    .avatar-viewer-frame {
+        background-color: var(--mud-palette-background-gray);
+    }
+
+    .avatar-checkerboard-frame {
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+    }
+
+    .avatar-cropper-viewer {
+        border-radius: 50%;
+        display: block;
+        height: 128px;
+        overflow: hidden;
+        width: 128px;
+    }
+
+    .avatar-exported-img {
+        display: block;
+        height: 128px;
+        object-fit: contain;
+        width: 128px;
+    }
+
+    @@media (max-width: 640px) {
+        .avatar-layout {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .avatar-cropper-canvas {
+            height: 260px;
+        }
+    }
+</style>
+
+@code {
+    private CropperSelection? SelectionRef;
+    private bool IsDisposed;
+    private string? ExportedAvatarUrl;
+    private string? StatusMessage;
+    private bool IsExporting;
+
+    private async Task ExportCircularAvatarAsync()
+    {
+        if (SelectionRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        StatusMessage = null;
+        string? previousUrl = ExportedAvatarUrl;
+
+        try
+        {
+            string newUrl = await SelectionRef.GetCanvasObjectUrlAsync(
+                new GetCroppedCanvasOptions
+                {
+                    MaxWidth = 512,
+                    MaxHeight = 512,
+                    Rounded = true
+                });
+
+            if (IsDisposed)
+            {
+                await UrlImageInterop.RevokeObjectUrlAsync(newUrl);
+                return;
+            }
+
+            ExportedAvatarUrl = newUrl;
+            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+            StatusMessage = "Exported circular avatar PNG natively with Rounded = true (zero custom JS).";
+        }
+        catch (ImageProcessingException ex)
+        {
+            StatusMessage = $"Circular avatar export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        IsDisposed = true;
+        await UrlImageInterop.RevokeObjectUrlAsync(ExportedAvatarUrl);
+        GC.SuppressFinalize(this);
+    }
+}

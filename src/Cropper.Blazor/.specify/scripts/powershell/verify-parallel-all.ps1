@@ -2,7 +2,7 @@
 param(
     [switch]$IncludeCodecov,
     [switch]$IncludeE2E,
-    [switch]$IncludeSuperLinter,
+    [switch]$IncludeLintTests,
     [switch]$All,
     [switch]$NoRestore
 )
@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 if ($All) {
     $IncludeCodecov = $true
     $IncludeE2E = $true
-    $IncludeSuperLinter = $true
+    $IncludeLintTests = $true
 }
 
 $WorkspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -151,16 +151,19 @@ if ($IncludeCodecov) {
 
 if ($IncludeE2E) {
     Write-Host 'Pre-building example hosts once for parallel E2E shards...' -ForegroundColor Cyan
-    dotnet build ..\..\examples\Cropper.Blazor.Server\Cropper.Blazor.Server.csproj -c Debug --nologo --verbosity minimal
+    $serverExampleProject = (Resolve-Path (Join-Path $WorkspaceRoot '..\..\examples\Cropper.Blazor.Server\Cropper.Blazor.Server.csproj')).Path
+    $mvcExampleProject = (Resolve-Path (Join-Path $WorkspaceRoot '..\..\examples\Cropper.MVC.With.Blazor.Server.Net7\Cropper.MVC.With.Blazor.Server.Net7.csproj')).Path
+    dotnet build $serverExampleProject -c Debug --nologo --verbosity minimal
     if ($LASTEXITCODE -ne 0) { throw "Failed to pre-build examples/Cropper.Blazor.Server ($LASTEXITCODE)" }
-    dotnet build ..\..\examples\Cropper.MVC.With.Blazor.Server.Net7\Cropper.MVC.With.Blazor.Server.Net7.csproj -c Debug --nologo --verbosity minimal
+    dotnet build $mvcExampleProject -c Debug --nologo --verbosity minimal
     if ($LASTEXITCODE -ne 0) { throw "Failed to pre-build examples/Cropper.MVC.With.Blazor.Server.Net7 ($LASTEXITCODE)" }
 
     $e2eShards = @(
         @{ Name = 'DocsPageTests-Examples'; Filter = 'FullyQualifiedName~DocsPageTests&FullyQualifiedName!~ApiPage_' },
         @{ Name = 'DocsPageTests-Api'; Filter = 'FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_' },
         @{ Name = 'CropperDemoTests'; Filter = 'FullyQualifiedName~CropperDemoTests' },
-        @{ Name = 'SmartChunking-Net6-Net7'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7' },
+        @{ Name = 'CropperPerformanceE2ETests'; Filter = 'FullyQualifiedName~CropperPerformanceE2ETests' },
+        @{ Name = 'SmartChunking-Net6-Net7'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net6_Net7|FullyQualifiedName~BlazorServerDotNet67InteropTests' },
         @{ Name = 'SmartChunking-Net8-Net9'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net8_Net9' },
         @{ Name = 'SmartChunking-Net10-Net11'; Filter = 'FullyQualifiedName~BlazorServerSmartChunkingTests_Net10_Net11' },
         @{ Name = 'ExamplesDemoE2ETests'; Filter = 'FullyQualifiedName~ExamplesDemoE2ETests' }
@@ -183,7 +186,7 @@ if ($IncludeE2E) {
     }
 }
 
-if ($IncludeSuperLinter) {
+if ($IncludeLintTests) {
     $phase2Jobs.Add((Start-Job -Name 'LintTests-AllParallel' -ScriptBlock {
         $ErrorActionPreference = 'Stop'
         $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { CropperViewerInteropCommands } from "../../Cropper.Blazor/Cropper/commands/cropperViewerInteropCommands";
 import type { CropperInstanceParts } from "../../Cropper.Blazor/Cropper/cropperJsInterop.types";
-import { stubResizeObserver } from "../test-utils/mockBrowserApis";
+import { stubAnimationFrame, stubResizeObserver } from "../test-utils/mockBrowserApis";
 import {
   createMockCropperSelection,
   type MockCropperViewer,
@@ -438,8 +438,9 @@ describe("cropper viewer interop behavior", () => {
     targetSelection.remove();
   });
 
-  it("re-renders cropper-viewer on ResizeObserver changes and disconnects when detached or replaced", () => {
+  it("re-renders cropper-viewer on ResizeObserver changes via rAF and disconnects when detached or replaced", () => {
     const resizeObserver = stubResizeObserver();
+    const raf = stubAnimationFrame();
 
     try {
       const targetSelection = createSelection("viewer-resize-sel");
@@ -472,36 +473,49 @@ describe("cropper viewer interop behavior", () => {
       const triggerResize = resizeObserver.callbacks[0]!;
       renderSpy.mockClear();
 
-      // Default resize="vertical": width change triggers render, height-only change does not
+      // Default resize="vertical": bursts coalesce to 1 rAF render using contentRect when provided
+      triggerResize(
+        [{ contentRect: { width: 220, height: 100 } } as ResizeObserverEntry],
+        {} as ResizeObserver,
+      );
       width = 240;
       triggerResize([], {} as ResizeObserver);
+      expect(raf.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+      expect(renderSpy).not.toHaveBeenCalled();
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(1);
 
       height = 140;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(1);
 
       // resize="horizontal": height change triggers render, width-only change does not
       viewer.setAttribute("resize", "horizontal");
       width = 250;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(1);
 
       height = 180;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(2);
 
       // resize="none": width or height change triggers render, no change skipped
       viewer.setAttribute("resize", "none");
       width = 260;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(3);
 
       height = 200;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(4);
 
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(4);
 
       // resize="both": observer skips render to avoid feedback loops
@@ -509,6 +523,7 @@ describe("cropper viewer interop behavior", () => {
       width = 300;
       height = 220;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(4);
 
       // Missing $selection skips render safely
@@ -516,9 +531,12 @@ describe("cropper viewer interop behavior", () => {
       (viewer as unknown as { $selection: unknown }).$selection = undefined;
       width = 320;
       triggerResize([], {} as ResizeObserver);
+      raf.flushAll(0);
       expect(renderSpy).toHaveBeenCalledTimes(4);
 
-      // Disconnected viewer disconnects observer
+      // Disconnecting cancels any pending rAF callback
+      width = 340;
+      triggerResize([], {} as ResizeObserver);
       viewer.remove();
       triggerResize([], {} as ResizeObserver);
       expect(resizeObserver.disconnect).toHaveBeenCalledTimes(1);
@@ -543,6 +561,7 @@ describe("cropper viewer interop behavior", () => {
 
       viewer.remove();
     } finally {
+      raf.restore();
       resizeObserver.restore();
     }
   });

@@ -81,7 +81,7 @@ namespace Cropper.Blazor.Client.Components.Docs
 
         internal void AddSection(DocsSectionLink sectionLinkInfo, DocsPageSection section)
         {
-            _ = AddSectionAsync(sectionLinkInfo, section);
+            InvokeAsync(() => AddSectionAsync(sectionLinkInfo, section));
         }
 
         private async Task AddSectionAsync(DocsSectionLink sectionLinkInfo, DocsPageSection section)

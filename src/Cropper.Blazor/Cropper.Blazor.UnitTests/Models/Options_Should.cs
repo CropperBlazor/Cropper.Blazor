@@ -301,6 +301,91 @@ namespace Cropper.Blazor.UnitTests.Models
         private static string GetExpectedSerializedOptions()
             => "{\"autoCrop\":true,\"autoCropArea\":0.5,\"background\":true,\"center\":true,\"cropBoxMovable\":true,\"cropBoxResizable\":true,\"dragMode\":\"crop\",\"guides\":true,\"highlight\":true,\"minCanvasHeight\":0,\"minCanvasWidth\":0,\"minCropBoxHeight\":0,\"minCropBoxWidth\":0,\"modal\":true,\"movable\":true,\"rotatable\":true,\"scalable\":true,\"wheelZoomRatio\":0.1,\"zoomOnTouch\":true,\"zoomOnWheel\":true,\"zoomable\":false,\"moveHandleAction\":\"move\",\"handlePlain\":true,\"correlationId\":\"Cropper.Blazor\"}";
 
+        [Fact]
+        public void Verify_Options_CircularAvatar_Preset()
+        {
+            // act
+            Options preset = Options.CircularAvatar(0.75m);
+
+            // assert
+            preset.AspectRatio.Should().Be(1m);
+            preset.AutoCropArea.Should().Be(0.75m);
+            preset.Highlight.Should().BeTrue();
+            preset.ImageInitialFit.Should().Be(CropperImageFit.Cover);
+            preset.ImageMinFit.Should().Be(CropperImageFit.Cover);
+            preset.SelectionBorderRadius.Should().Be("50%");
+            preset.ShadeBorderRadius.Should().Be("50%");
+            preset.SelectionResizeAroundCenter.Should().BeTrue();
+
+            FluentActions.Invoking(() => Options.CircularAvatar(0m))
+                .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("initialCoverage");
+            FluentActions.Invoking(() => Options.CircularAvatar(1.1m))
+                .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("initialCoverage");
+        }
+
+        [Fact]
+        public void Verify_Options_SquareAvatar_And_CropperShapePresets()
+        {
+            // act
+            Options square = Options.SquareAvatar(0.85m);
+            string pentagonCss = CropperShapePresets.ToCssClipPath(CropperShapePresets.Pentagon);
+            string diamondCss = CropperShapePresets.ToCssClipPath(CropperShapePresets.Diamond);
+            string octagonCss = CropperShapePresets.ToCssClipPath(CropperShapePresets.Octagon);
+            GetCroppedCanvasOptions canvasOptions = new()
+            {
+                Polygon = CropperShapePresets.Pentagon
+            };
+            string serializedCanvasOptions = JsonSerializer.Serialize(
+                canvasOptions,
+                _internalJSRuntime.GetJsonSerializerOptions);
+
+            // assert
+            square.AspectRatio.Should().Be(1m);
+            square.AutoCropArea.Should().Be(0.85m);
+            square.Highlight.Should().BeTrue();
+            square.ImageInitialFit.Should().Be(CropperImageFit.Cover);
+            square.ImageMinFit.Should().Be(CropperImageFit.Cover);
+            square.SelectionResizeAroundCenter.Should().BeTrue();
+            square.SelectionBorderRadius.Should().BeNull();
+
+            pentagonCss.Should().Be("polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%)");
+            diamondCss.Should().Be("polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)");
+            octagonCss.Should().StartWith("polygon(30% 0%, 70% 0%,");
+            serializedCanvasOptions.Should().Contain("\"polygon\":[50,0,100,38,82,100,18,100,0,38]");
+
+            FluentActions.Invoking(() => Options.SquareAvatar(0m))
+                .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("initialCoverage");
+            FluentActions.Invoking(() => CropperShapePresets.ToCssClipPath(null!))
+                .Should().Throw<ArgumentNullException>().WithParameterName("polygonPoints");
+            FluentActions.Invoking(() => CropperShapePresets.ToCssClipPath(new decimal[] { 0m, 0m, 100m, 100m }))
+                .Should().Throw<ArgumentException>().WithParameterName("polygonPoints");
+            FluentActions.Invoking(() => CropperShapePresets.ToCssClipPath(new decimal[] { 0m, 0m, 100m, 0m, 50m, 100m, 25m }))
+                .Should().Throw<ArgumentException>().WithParameterName("polygonPoints");
+        }
+
+        [Fact]
+        public void Verify_Options_MultiSelection_Preset()
+        {
+            // arrange
+            SelectionElementOptions first = new() { X = 10m, Y = 20m, Width = 100m, Height = 100m };
+            SelectionElementOptions second = new() { X = 140m, Y = 20m, Width = 80m, Height = 80m, Multiple = false };
+
+            // act
+            Options preset = Options.MultiSelection(first, second);
+
+            // assert
+            preset.SelectionMultiple.Should().BeTrue();
+            preset.SelectionsOptions.Should().HaveCount(2);
+            preset.SelectionsOptions![0].Multiple.Should().BeTrue();
+            first.Multiple.Should().BeNull();
+            preset.SelectionsOptions[1].Multiple.Should().BeFalse();
+
+            FluentActions.Invoking(() => Options.MultiSelection(null!))
+                .Should().Throw<ArgumentNullException>().WithParameterName("selections");
+            FluentActions.Invoking(() => Options.MultiSelection(first, null!))
+                .Should().Throw<ArgumentNullException>().WithParameterName("selections");
+        }
+
         public static IEnumerable<object[]> TestData_Throw_ArgumentException_When_Setup_Options_Preview()
         {
             yield return WrapArgs(

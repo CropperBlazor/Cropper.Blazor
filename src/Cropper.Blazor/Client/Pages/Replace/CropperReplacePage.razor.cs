@@ -13,11 +13,13 @@ namespace Cropper.Blazor.Client.Pages.Replace
             if (ActiveReplaceActive.ActiveCode == nameof(BasicReplaceImageExample))
             {
                 builder.OpenComponent<BasicReplaceImageExample>(1);
+                builder.SetKey(nameof(BasicReplaceImageExample));
                 builder.CloseComponent();
             }
             else if (ActiveReplaceActive.ActiveCode == nameof(BasicInputReplaceImageExample))
             {
-                builder.OpenComponent<BasicInputReplaceImageExample>(1);
+                builder.OpenComponent<BasicInputReplaceImageExample>(2);
+                builder.SetKey(nameof(BasicInputReplaceImageExample));
                 builder.CloseComponent();
             }
             else

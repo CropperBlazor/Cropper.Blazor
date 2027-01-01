@@ -1,4 +1,5 @@
 ﻿@using Cropper.Blazor.Models
+@implements IAsyncDisposable
 
 <div class="cropper-canvas-container">
     <CropperComponent @ref="CropperComponentRef"
@@ -59,6 +60,8 @@
 
     private readonly Options _cropperOptions = new();
     private CropperComponent? CropperComponentRef = null!;
+    private IJSObjectReference? CanvasModule;
+    private bool IsDisposed;
     private bool IsErrorLoadImage { get; set; } = false;
 
     public Dictionary<string, object> InputAttributes { get; set; } = new Dictionary<string, object>
@@ -72,16 +75,25 @@
         {
             // When using CropperComponentType.Canvas, the canvas element is used directly
             // instead of an <img> tag. This requires manually drawing or uploading an image
-            // into the <canvas> element via JavaScript or library. Error handling (e.g., for failed image
-            // loading) is also your responsibility in this case.
-            // This approach is ideal when you’re building a drawing, painting, or image editing
-            // tool where you need full control over the canvas content.
+            // into the <canvas> element via a colocated JavaScript ES module or library.
+            // Error handling (e.g., for failed image loading) is also your responsibility in this case.
             ElementReference? canvasElementReference = CropperComponentRef!.GetCropperElementReference();
 
-            // Example: Fill the canvas with random colors using JavaScript
+            // Example: Fill the canvas with random colors using a colocated Blazor JS module
             try
             {
-                await JSRuntime!.InvokeVoidAsync(
+                IJSObjectReference module = await JSRuntime!.InvokeAsync<IJSObjectReference>(
+                    "import",
+                    "./Pages/BasicUsage/Examples/CanvasCropperComponentTypeExample.razor.js");
+
+                if (IsDisposed)
+                {
+                    await module.DisposeAsync();
+                    return;
+                }
+
+                CanvasModule = module;
+                await CanvasModule.InvokeVoidAsync(
                     "fillCanvasWithRandomColors",
                     canvasElementReference);
             }
@@ -93,6 +105,11 @@
             }
             catch (TaskCanceledException)
             {
+            }
+
+            if (IsDisposed)
+            {
+                return;
             }
 
             // Initialize the cropper component after the canvas is ready
@@ -108,5 +125,34 @@
         // parameters in cropper component to set up custom error image content
         IsErrorLoadImage = true;
         await CropperComponentRef!.DestroyAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        IsDisposed = true;
+        if (CanvasModule is not null)
+        {
+            IJSObjectReference module = CanvasModule;
+            CanvasModule = null;
+
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (JSException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        GC.SuppressFinalize(this);
     }
 }

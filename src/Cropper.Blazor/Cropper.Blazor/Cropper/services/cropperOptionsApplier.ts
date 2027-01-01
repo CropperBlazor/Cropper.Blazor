@@ -5,15 +5,16 @@ import type {
   CropperInstanceParts,
   LegacyCropperData,
   LegacyCropperInstanceOptions,
+  SelectionLimits,
 } from "../cropperJsInterop.types";
 import {
   CROPPER_DEFAULTS,
   CROPPER_ELEMENT_TAGS,
   CROPPER_SELECTORS,
   CSS_PIXEL_UNIT,
-  DEFAULT_SCALE_STEP,
-  JS_TYPES,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperDomConstants";
+import { DEFAULT_SCALE_STEP } from "../constants/cropperMathConstants";
+import { JS_TYPES } from "../constants/cropperProtocolConstants";
 import { findCanvasHandle } from "../helpers/cropperEventHelpers";
 import {
   getCanvasAction,
@@ -22,12 +23,13 @@ import {
   pickOption,
   pickOptionOrDefault,
   resolveSelectionOptions,
-} from "../helpers/cropperTemplateBuilder";
+} from "../helpers/cropperOptionResolvers";
 
 export interface CropperOptionsApplierCallbacks {
   getCropperParts: (id: CropperId) => CropperInstanceParts;
   tryGetCropperParts: (id: CropperId) => CropperInstanceParts | undefined;
   setInstanceOptions: (id: CropperId, options: LegacyCropperInstanceOptions) => void;
+  setSelectionLimits?: (id: CropperId, limits: SelectionLimits | null | undefined) => void;
   setData: (id: CropperId, data: LegacyCropperData) => void;
   initializeViewer: (id: CropperId, element: HTMLElement) => void;
 }
@@ -86,22 +88,43 @@ function applyRuntimeDataAndPreviews(
   }
 }
 
+function applyMinCropBoxLimits(
+  id: CropperId,
+  options: DataOptionsTypes.Data.CropperExtendedOptions,
+  callbacks: CropperOptionsApplierCallbacks,
+  hasParts: boolean,
+): void {
+  if (hasParts && (options.minCropBoxWidth || options.minCropBoxHeight)) {
+    callbacks.setSelectionLimits?.(id, {
+      minWidth: options.minCropBoxWidth,
+      minHeight: options.minCropBoxHeight,
+    });
+  }
+}
+
 export function applyCropperOptions(
   id: CropperId,
   options: DataOptionsTypes.Data.CropperExtendedOptions,
   callbacks: CropperOptionsApplierCallbacks,
 ): void {
+  const selOpts = options.selectionOptions ?? {};
+
   callbacks.setInstanceOptions(id, {
     activeEvents: options.activeEvents,
+    globalAspectRatio: pickOption(selOpts.aspectRatio, options.aspectRatio),
+    globalSelectionBorderRadius: pickOption(selOpts.borderRadius, options.selectionBorderRadius),
+    globalZoomable: pickOptionOrDefault(selOpts.zoomable, options.zoomable, false),
+    restrictSelectionToImage: Boolean(options.restrictSelectionToImage),
     selectionMaximumCount: options.selectionMaximumCount,
     zoomOnTouch: options.zoomOnTouch ?? true,
     zoomOnWheel: options.zoomOnWheel ?? true,
   });
 
   if (options.template) {
-    const parts = callbacks.tryGetCropperParts(id);
+    const hasParts = Boolean(callbacks.tryGetCropperParts(id));
 
-    applyRuntimeDataAndPreviews(id, options, callbacks, Boolean(parts));
+    applyRuntimeDataAndPreviews(id, options, callbacks, hasParts);
+    applyMinCropBoxLimits(id, options, callbacks, hasParts);
     return;
   }
 
@@ -121,6 +144,7 @@ export function applyCropperOptions(
   }
 
   applyRuntimeDataAndPreviews(id, options, callbacks, true);
+  applyMinCropBoxLimits(id, options, callbacks, true);
 }
 
 function applyCanvasOptions(
@@ -356,14 +380,6 @@ function applySingleSelectionWithChildren(
   applySelectionOptions(selection, options);
   applyGridAndCrosshairOptions(selection, options);
   applyHandleChildOptions(selection, options);
-
-  if (options.minCropBoxWidth) {
-    selection.style.minWidth = `${options.minCropBoxWidth}${CSS_PIXEL_UNIT}`;
-  }
-
-  if (options.minCropBoxHeight) {
-    selection.style.minHeight = `${options.minCropBoxHeight}${CSS_PIXEL_UNIT}`;
-  }
 }
 
 function applySelectionsAndChildren(

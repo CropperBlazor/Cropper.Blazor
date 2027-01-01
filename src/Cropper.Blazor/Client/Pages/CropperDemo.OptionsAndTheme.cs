@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using Cropper.Blazor.Client.Enums;
 using Cropper.Blazor.Models;
 
 namespace Cropper.Blazor.Client.Pages
@@ -83,7 +84,8 @@ namespace Cropper.Blazor.Client.Pages
             ReinitializeDebounceCts?.Cancel();
             ReinitializeDebounceCts?.Dispose();
             ReinitializeDebounceCts = new CancellationTokenSource();
-            _ = DebounceReinitializeAsync(debounceMilliseconds, ReinitializeDebounceCts.Token);
+            CancellationToken token = ReinitializeDebounceCts.Token;
+            InvokeAsync(() => DebounceReinitializeAsync(debounceMilliseconds, token));
         }
 
         private async Task DebounceReinitializeAsync(int debounceMilliseconds, CancellationToken token)
@@ -517,6 +519,8 @@ namespace Cropper.Blazor.Client.Pages
             Options.ImageMinFit = null;
             Options.ImageMaxInset = null;
             Options.ImageMinInset = null;
+            Options.RestrictSelectionToImage = false;
+            ViewMode = CropperViewMode.Vm0;
             Options.ImageZoomAroundCenter = false;
             Options.ImageAlt = "Cropper.Blazor demo image";
             Options.ShadeHidden = null;

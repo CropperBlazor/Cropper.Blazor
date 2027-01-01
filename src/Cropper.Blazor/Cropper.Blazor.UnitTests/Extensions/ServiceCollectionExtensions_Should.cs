@@ -1,7 +1,9 @@
+using System;
 using Cropper.Blazor.Extensions;
 using Cropper.Blazor.ModuleOptions;
 using Cropper.Blazor.Services;
 using Cropper.Blazor.Testing;
+using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Xunit;
@@ -15,6 +17,14 @@ namespace Cropper.Blazor.UnitTests.Extensions
             null,
             new CropperJsInteropOptions()
         };
+
+        [Fact]
+        public void Throw_ArgumentNullException_When_ServiceCollection_Is_Null()
+        {
+            Action act = () => ((IServiceCollection)null!).AddCropper();
+
+            act.Should().Throw<ArgumentNullException>().WithParameterName("services");
+        }
 
         [Theory]
         [MemberData(nameof(TestData_AddCropper_Service))]

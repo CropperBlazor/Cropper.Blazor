@@ -16,6 +16,7 @@ namespace Cropper.Blazor.Services
         /// <param name="viewerElement">Reference to the viewer host element.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask InitializeViewerAsync(
             Guid cropperComponentId,
@@ -31,6 +32,7 @@ namespace Cropper.Blazor.Services
         /// <param name="viewerOptions">Optional attributes to apply to the underlying <c>&lt;cropper-viewer&gt;</c> element.</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/> used to propagate notifications that the operation should be canceled.</param>
         /// <param name="selectionIndex">The optional selection index to bind the viewer to. When null, the active selection is used.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="selectionIndex"/> is negative.</exception>
         /// <returns>A <see cref="ValueTask"/> representing any asynchronous operation.</returns>
         ValueTask InitializeViewerAsync(
             Guid cropperComponentId,

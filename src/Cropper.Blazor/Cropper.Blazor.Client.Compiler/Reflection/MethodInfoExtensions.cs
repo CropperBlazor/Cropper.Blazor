@@ -15,13 +15,41 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
     {
         private static readonly FrozenDictionary<string, string> ExternalTypeLinks = new Dictionary<string, string>(StringComparer.Ordinal)
         {
+            ["Object"] = "https://learn.microsoft.com/en-us/dotnet/api/system.object",
+            ["ValueType"] = "https://learn.microsoft.com/en-us/dotnet/api/system.valuetype",
+            ["Enum"] = "https://learn.microsoft.com/en-us/dotnet/api/system.enum",
+            ["Exception"] = "https://learn.microsoft.com/en-us/dotnet/api/system.exception",
+            ["ArgumentException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.argumentexception",
+            ["ArgumentNullException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.argumentnullexception",
+            ["ArgumentOutOfRangeException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.argumentoutofrangeexception",
+            ["InvalidOperationException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.invalidoperationexception",
+            ["ObjectDisposedException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.objectdisposedexception",
+            ["OperationCanceledException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception",
+            ["TaskCanceledException"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskcanceledexception",
+            ["IDisposable"] = "https://learn.microsoft.com/en-us/dotnet/api/system.idisposable",
+            ["IAsyncDisposable"] = "https://learn.microsoft.com/en-us/dotnet/api/system.iasyncdisposable",
+            ["ISerializable"] = "https://learn.microsoft.com/en-us/dotnet/api/system.runtime.serialization.iserializable",
+            ["Guid"] = "https://learn.microsoft.com/en-us/dotnet/api/system.guid",
+            ["Uri"] = "https://learn.microsoft.com/en-us/dotnet/api/system.uri",
+            ["TimeSpan"] = "https://learn.microsoft.com/en-us/dotnet/api/system.timespan",
             ["CancellationToken"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken",
             ["Stream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.stream",
             ["Task"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task",
             ["ValueTask"] = "https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.valuetask",
             ["Func"] = "https://learn.microsoft.com/en-us/dotnet/api/system.func-2",
             ["IAsyncEnumerable"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.iasyncenumerable-1",
+            ["IEnumerable"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ienumerable-1",
+            ["IList"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ilist-1",
+            ["IReadOnlyList"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ireadonlylist-1",
+            ["IDictionary"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.idictionary-2",
+            ["IReadOnlyDictionary"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.ireadonlydictionary-2",
+            ["Dictionary"] = "https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.dictionary-2",
             ["Action"] = "https://learn.microsoft.com/en-us/dotnet/api/system.action-1",
+            ["ComponentBase"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.componentbase",
+            ["IComponent"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.icomponent",
+            ["IHandleEvent"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.ihandleevent",
+            ["IHandleAfterRender"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.ihandleafterrender",
+            ["EventCallback"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.eventcallback",
             ["IBrowserFile"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.forms.ibrowserfile",
             ["ElementReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.elementreference",
             ["DotNetStreamReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.dotnetstreamreference",
@@ -29,7 +57,10 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
             ["ErrorEventArgs"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.web.erroreventargs",
             ["RenderFragment"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.components.renderfragment",
             ["MemoryStream"] = "https://learn.microsoft.com/en-us/dotnet/api/system.io.memorystream",
-            ["IJSObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference"
+            ["IJSRuntime"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsruntime",
+            ["IJSObjectReference"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.ijsobjectreference",
+            ["JSException"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.jsexception",
+            ["JSDisconnectedException"] = "https://learn.microsoft.com/en-us/dotnet/api/microsoft.jsinterop.jsdisconnectedexception"
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
         private static readonly FrozenDictionary<string, string> BuiltInTypeNameAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -169,6 +200,65 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
             return stringBuilder.ToString();
         }
 
+        public static string GetSignature(this ConstructorInfo constructor)
+        {
+            StringBuilder stringBuilder = new();
+            if (!constructor.IsPublic && constructor.IsFamily)
+            {
+                stringBuilder.Append("protected ");
+            }
+
+            Type declaringType = constructor.DeclaringType!;
+            int genericTickIndex = declaringType.Name.IndexOf('`');
+            string typeName = genericTickIndex >= 0
+                ? declaringType.Name[..genericTickIndex]
+                : declaringType.Name;
+            stringBuilder.Append(typeName);
+            stringBuilder.Append('(');
+
+            bool firstParameter = true;
+            foreach (ParameterInfo parameter in constructor.GetParameters())
+            {
+                if (firstParameter)
+                {
+                    firstParameter = false;
+                }
+                else
+                {
+                    stringBuilder.Append(", ");
+                }
+
+                if (parameter.ParameterType.IsByRef)
+                {
+                    stringBuilder.Append("ref ");
+                }
+                else if (parameter.IsOut)
+                {
+                    stringBuilder.Append("out ");
+                }
+
+                stringBuilder.Append(parameter.ParameterType.TypeName());
+                stringBuilder.Append(' ');
+                stringBuilder.Append(parameter.Name);
+
+                if (parameter.DefaultValue is not DBNull)
+                {
+                    bool isStruct = parameter.ParameterType.IsValueType && !parameter.ParameterType.IsPrimitive;
+                    if (isStruct)
+                    {
+                        stringBuilder.Append(" = default");
+                    }
+                    else
+                    {
+                        stringBuilder.Append($" = {PresentDefaultValue(parameter.DefaultValue)}");
+                    }
+                }
+            }
+
+            stringBuilder.Append(')');
+            return stringBuilder.ToString();
+        }
+
         private static string FormatInvariant(object value)
         {
             return value switch
@@ -208,6 +298,11 @@ namespace Cropper.Blazor.Client.Compiler.Reflection
             if (Nullable.GetUnderlyingType(type) != null)
             {
                 return FormatInvariant(value);
+            }
+
+            if (value is IEnumerable<decimal> decimalSequence)
+            {
+                return $"[{string.Join(", ", System.Linq.Enumerable.Select(decimalSequence, item => item.ToString(CultureInfo.InvariantCulture)))}]";
             }
 
             if (type.IsGenericType) // for instance event callbacks

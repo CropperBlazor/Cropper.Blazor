@@ -479,6 +479,155 @@ public sealed class CropperDemoTests_MultiSelectionAndLimitConflicts : IClassFix
                 "const list = Array.from(document.querySelectorAll('cropper-selection'));" +
                 "return list.length >= 2 && list.every(s => Number.isFinite(s.width) && Number.isFinite(s.height) && s.width > 0 && s.height > 0);");
             Assert.True(valid, "Expected all selections on /examples/multiselection to keep finite positive dimensions.");
+
+            // act 2: toggle global limits, per-selection zoomable, per-selection limit override, and reset
+            _page.ClickByTestId("ms-global-limits-toggle");
+            _page.ClickByTestId("ms-global-zoom-limits-toggle");
+            _page.ClickByTestId("ms-zoomable-toggle-0");
+            _page.ClickByTestId("ms-limits-toggle-1");
+            _page.ClickByTestId("ms-reset-0");
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void Demo_HardStopLimits_DragResizeAndZoom_GlobalAndPerSelection_NeverOvershootOrBlink()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_HardStopLimits_DragResizeAndZoom_GlobalAndPerSelection_NeverOvershootOrBlink), () =>
+        {
+            // arrange: open Demo, switch to Free, open Limits inputs
+            _page.Open();
+            _page.Cropper.WaitForSelectionVisible();
+            _page.ClickButtonByExactText("Free");
+            WaitForAllSelectionsAspectRatio(null);
+
+            OpenLimitsInputsViaDataDialog();
+            _page.Settings.SetInput("dimensions-min-width", "120");
+            _page.Settings.SetInput("dimensions-max-width", "220");
+            _page.Settings.SetInput("dimensions-min-height", "90");
+            _page.Settings.SetInput("dimensions-max-height", "180");
+            WaitForGlobalSelectionLimits(minWidth: 120, maxWidth: 220, minHeight: 90, maxHeight: 180);
+
+            // act 1: simulate multi-step resize drag pushing width far above maxWidth (220) and below minWidth (120)
+            IDictionary<string, object> dimTrace = _fixture.ExecuteScript<IDictionary<string, object>>(
+                "const sel = document.querySelector('.img-container cropper-selection');" +
+                "const canvas = document.querySelector('.img-container cropper-canvas');" +
+                "const widths = [];" +
+                "for (const targetW of [180, 210, 260, 340, 420]) {" +
+                "  sel.$change(sel.x, sel.y, targetW, sel.height);" +
+                "  widths.push(sel.width);" +
+                "}" +
+                "const maxObserved = Math.max(...widths);" +
+                "const shrinkWidths = [];" +
+                "for (const targetW of [150, 120, 80, 30, 5]) {" +
+                "  sel.$change(sel.x, sel.y, targetW, sel.height);" +
+                "  shrinkWidths.push(sel.width);" +
+                "}" +
+                "const minObserved = Math.min(...shrinkWidths);" +
+                "return { maxObserved, minObserved };");
+
+            double maxObservedW = Convert.ToDouble(dimTrace["maxObserved"], CultureInfo.InvariantCulture);
+            double minObservedW = Convert.ToDouble(dimTrace["minObserved"], CultureInfo.InvariantCulture);
+            Assert.True(maxObservedW <= 221.0, $"Global maxWidth=220 must hard-stop synchronously without overshoot (maxObserved={maxObservedW:F2}).");
+            Assert.True(minObservedW >= 119.0, $"Global minWidth=120 must hard-stop synchronously without undershoot (minObserved={minObservedW:F2}).");
+
+            // act 2: clear dimension limits and verify instant hard-stop for Min/Max Aspect Ratio (1.0 - 2.0)
+            ClearLimitsViaDataDialog();
+            _page.SelectInspectorTab("inspector-tab-limits");
+            _page.Settings.SetInput("aspect-min-ratio", "1");
+            _page.Settings.SetInput("aspect-max-ratio", "2");
+            WaitForGlobalSelectionLimits(minAspectRatio: 1, maxAspectRatio: 2);
+
+            IDictionary<string, object> ratioTrace = _fixture.ExecuteScript<IDictionary<string, object>>(
+                "const sel = document.querySelector('.img-container cropper-selection');" +
+                "const ratios = [];" +
+                "for (const [w, h] of [[280, 100], [360, 100], [80, 200], [50, 220]]) {" +
+                "  sel.$change(sel.x, sel.y, w, h);" +
+                "  ratios.push(sel.width / sel.height);" +
+                "}" +
+                "return { minRatio: Math.min(...ratios), maxRatio: Math.max(...ratios) };");
+
+            double minObservedRatio = Convert.ToDouble(ratioTrace["minRatio"], CultureInfo.InvariantCulture);
+            double maxObservedRatio = Convert.ToDouble(ratioTrace["maxRatio"], CultureInfo.InvariantCulture);
+            Assert.True(minObservedRatio >= 0.98, $"Global minAspectRatio=1 must hard-stop synchronously (minObserved={minObservedRatio:F3}).");
+            Assert.True(maxObservedRatio <= 2.02, $"Global maxAspectRatio=2 must hard-stop synchronously (maxObserved={maxObservedRatio:F3}).");
+
+            // act 3: multi-selection per-card override hard-stop vs global limit inheritance
+            ClearLimitsViaDataDialog();
+            _page.SelectionCards.Enable();
+            _page.SelectionCards.StartThreeStyledSelections();
+            _page.SelectionCards.WaitForCardViewersBound(3);
+            _page.Cropper.WaitForSelectionCount(3);
+
+            OpenLimitsInputsViaDataDialog();
+            _page.Settings.SetInput("dimensions-max-width", "240");
+            _page.SelectionCards.OpenLayersTab();
+            _page.SelectionCards.WaitForCardViewersBound(3);
+            _page.SelectionCards.SetCardLimitInput(0, "selection-card-min-width", "90");
+            _page.SelectionCards.SetCardLimitInput(0, "selection-card-max-width", "140");
+            WaitForGlobalSelectionLimits(maxWidth: 240);
+            WaitForSelectionIndexLimits(0, minWidth: 90, maxWidth: 140);
+
+            IDictionary<string, object> multiTrace = _fixture.ExecuteScript<IDictionary<string, object>>(
+                "const sels = Array.from(document.querySelectorAll('.img-container cropper-selection'));" +
+                "sels[0].$change(sels[0].x, sels[0].y, 320, sels[0].height);" +
+                "const card0MaxW = sels[0].width;" +
+                "sels[0].$change(sels[0].x, sels[0].y, 30, sels[0].height);" +
+                "const card0MinW = sels[0].width;" +
+                "sels[2].$change(sels[2].x, sels[2].y, 320, sels[2].height);" +
+                "const card2MaxW = sels[2].width;" +
+                "return { card0MaxW, card0MinW, card2MaxW };");
+
+            double card0MaxW = Convert.ToDouble(multiTrace["card0MaxW"], CultureInfo.InvariantCulture);
+            double card0MinW = Convert.ToDouble(multiTrace["card0MinW"], CultureInfo.InvariantCulture);
+            double card2MaxW = Convert.ToDouble(multiTrace["card2MaxW"], CultureInfo.InvariantCulture);
+            Assert.True(card0MaxW <= 141.0, $"Card #0 maxWidth=140 override must hard-stop synchronously (got {card0MaxW:F2}).");
+            Assert.True(card0MinW >= 89.0, $"Card #0 minWidth=90 override must hard-stop synchronously (got {card0MinW:F2}).");
+            Assert.True(card2MaxW <= 241.0, $"Card #2 inheriting global maxWidth=240 must hard-stop synchronously (got {card2MaxW:F2}).");
+
+            _page.AssertNoBlazorError();
+        });
+    }
+
+    [Fact]
+    public void DocsExamples_MinMaxDimensionsAndAspectRatio_EnforceInstantHardStop()
+    {
+        _page.RunWithDiagnostics(nameof(DocsExamples_MinMaxDimensionsAndAspectRatio_EnforceInstantHardStop), () =>
+        {
+            // arrange & act 1: /examples/dimensions MinMaxDimensionsExample (160..360 x 120..280)
+            _page.Open("/examples/dimensions");
+            _fixture.WaitForElement(By.CssSelector("[data-testid='dimensions-min-max-example'] cropper-selection"));
+            WaitForBrowserSettle(200);
+
+            IDictionary<string, object> dimsResult = _fixture.ExecuteScript<IDictionary<string, object>>(
+                "const sel = document.querySelector('[data-testid=\"dimensions-min-max-example\"] cropper-selection');" +
+                "sel.$change(sel.x, sel.y, 500, 380);" +
+                "const maxW = sel.width; const maxH = sel.height;" +
+                "sel.$change(sel.x, sel.y, 40, 40);" +
+                "const minW = sel.width; const minH = sel.height;" +
+                "return { maxW, maxH, minW, minH };");
+
+            Assert.True(Convert.ToDouble(dimsResult["maxW"], CultureInfo.InvariantCulture) <= 361.0);
+            Assert.True(Convert.ToDouble(dimsResult["maxH"], CultureInfo.InvariantCulture) <= 281.0);
+            Assert.True(Convert.ToDouble(dimsResult["minW"], CultureInfo.InvariantCulture) >= 159.0);
+            Assert.True(Convert.ToDouble(dimsResult["minH"], CultureInfo.InvariantCulture) >= 119.0);
+            _page.AssertNoBlazorError();
+
+            // arrange & act 2: /examples/aspectratio MinMaxAspectRatioExample (ratio 1.0..2.0)
+            _page.Open("/examples/aspectratio");
+            _fixture.WaitForElement(By.CssSelector("[data-testid='aspect-min-max-example'] cropper-selection"));
+            WaitForBrowserSettle(200);
+
+            IDictionary<string, object> aspectResult = _fixture.ExecuteScript<IDictionary<string, object>>(
+                "const sel = document.querySelector('[data-testid=\"aspect-min-max-example\"] cropper-selection');" +
+                "sel.$change(sel.x, sel.y, 350, 100);" +
+                "const highRatio = sel.width / sel.height;" +
+                "sel.$change(sel.x, sel.y, 80, 220);" +
+                "const lowRatio = sel.width / sel.height;" +
+                "return { highRatio, lowRatio };");
+
+            Assert.True(Convert.ToDouble(aspectResult["highRatio"], CultureInfo.InvariantCulture) <= 2.02);
+            Assert.True(Convert.ToDouble(aspectResult["lowRatio"], CultureInfo.InvariantCulture) >= 0.98);
             _page.AssertNoBlazorError();
         });
     }
@@ -800,6 +949,81 @@ public sealed class CropperDemoTests_MultiSelectionAndLimitConflicts : IClassFix
             "return Array.isArray(t) && t.length === 6 && t.every(Number.isFinite) && Math.hypot(t[0], t[1]) > 0;"));
     }
 
+    private void WaitForGlobalSelectionLimits(
+        double? minWidth = null,
+        double? maxWidth = null,
+        double? minHeight = null,
+        double? maxHeight = null,
+        double? minAspectRatio = null,
+        double? maxAspectRatio = null)
+    {
+        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+            "const limitsMap = window.cropper?.state?.selectionLimits;" +
+            "if (!limitsMap || limitsMap.size === 0) return false;" +
+            "const expected = arguments[0];" +
+            "const matches = (actual, exp) => exp === null || (typeof actual === 'number' && Math.abs(actual - exp) <= 0.01);" +
+            "for (const limits of limitsMap.values()) {" +
+            "  if (matches(limits?.minWidth, expected.minWidth)" +
+            "    && matches(limits?.maxWidth, expected.maxWidth)" +
+            "    && matches(limits?.minHeight, expected.minHeight)" +
+            "    && matches(limits?.maxHeight, expected.maxHeight)" +
+            "    && matches(limits?.minAspectRatio, expected.minAspectRatio)" +
+            "    && matches(limits?.maxAspectRatio, expected.maxAspectRatio)) {" +
+            "    return true;" +
+            "  }" +
+            "}" +
+            "return false;",
+            new Dictionary<string, object?>
+            {
+                ["minWidth"] = minWidth,
+                ["maxWidth"] = maxWidth,
+                ["minHeight"] = minHeight,
+                ["maxHeight"] = maxHeight,
+                ["minAspectRatio"] = minAspectRatio,
+                ["maxAspectRatio"] = maxAspectRatio
+            }));
+    }
+
+    private void WaitForSelectionIndexLimits(
+        int selectionIndex,
+        double? minWidth = null,
+        double? maxWidth = null,
+        double? minHeight = null,
+        double? maxHeight = null,
+        double? minAspectRatio = null,
+        double? maxAspectRatio = null)
+    {
+        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+            "const indexMaps = window.cropper?.state?.selectionIndexLimits;" +
+            "if (!indexMaps || indexMaps.size === 0) return false;" +
+            "const index = arguments[0];" +
+            "const expected = arguments[1];" +
+            "const matches = (actual, exp) => exp === null || (typeof actual === 'number' && Math.abs(actual - exp) <= 0.01);" +
+            "for (const perIndexMap of indexMaps.values()) {" +
+            "  const limits = perIndexMap?.get(index);" +
+            "  if (limits" +
+            "    && matches(limits.minWidth, expected.minWidth)" +
+            "    && matches(limits.maxWidth, expected.maxWidth)" +
+            "    && matches(limits.minHeight, expected.minHeight)" +
+            "    && matches(limits.maxHeight, expected.maxHeight)" +
+            "    && matches(limits.minAspectRatio, expected.minAspectRatio)" +
+            "    && matches(limits.maxAspectRatio, expected.maxAspectRatio)) {" +
+            "    return true;" +
+            "  }" +
+            "}" +
+            "return false;",
+            selectionIndex,
+            new Dictionary<string, object?>
+            {
+                ["minWidth"] = minWidth,
+                ["maxWidth"] = maxWidth,
+                ["minHeight"] = minHeight,
+                ["maxHeight"] = maxHeight,
+                ["minAspectRatio"] = minAspectRatio,
+                ["maxAspectRatio"] = maxAspectRatio
+            }));
+    }
+
     private void AssertImageTransformFiniteAndNonZero()
     {
         bool valid = _fixture.ExecuteScript<bool>(
@@ -865,6 +1089,81 @@ public sealed class CropperDemoTests_MultiSelectionAndLimitConflicts : IClassFix
         _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
             "return document.querySelectorAll('.mud-popover-open .mud-list-item').length === 0;"));
         WaitForImageReady();
+    }
+
+    [Fact]
+    public void Demo_ScreenResize_WithViewModesGlobalAndPerSelectionOverrides_AndReset_RemainsConsistent()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_ScreenResize_WithViewModesGlobalAndPerSelectionOverrides_AndReset_RemainsConsistent), () =>
+        {
+            // arrange: open Demo, enable 3 multi-selections, configure global limits + per-figure local overrides
+            _page.Open();
+            _page.ClickButtonByExactText("16:9");
+            _page.SelectionCards.Enable();
+            _page.SelectionCards.StartThreeStyledSelections();
+            _page.SelectionCards.WaitForCardViewersBound(3);
+
+            OpenLimitsInputsViaDataDialog();
+            _page.Settings.SetInput("dimensions-min-width", "70");
+            _page.Settings.SetInput("dimensions-max-width", "240");
+            _page.Settings.SetInput("zoom-min-ratio", "0.4");
+            _page.Settings.SetInput("zoom-max-ratio", "2.0");
+
+            _page.SelectionCards.OpenLayersTab();
+            ClickCardTestId(0, "selection-card-aspect-1-1");
+            ClickCardTestId(0, "selection-card-zoomable-toggle");
+            WaitForSelectionAspectRatioAt(0, 1.0);
+            WaitForSelectionZoomableAt(0, true);
+
+            ClickCardTestId(1, "selection-card-aspect-free");
+            WaitForSelectionAspectRatioAt(1, null);
+            WaitForSelectionAspectRatioAt(2, 16.0 / 9.0);
+
+            // act & assert 1: VM1 + viewport shrink -> restore preserves all 3 figures, overrides, and image bounds
+            _page.ClickButtonByExactText("VM1");
+            _page.SelectionCards.WaitForCardViewersBound(3);
+            using (_page.WithViewport(760, 820))
+            {
+                WaitForBrowserSettle(200);
+                IReadOnlyList<SelectionSnapshot> vm1Shrunk = AssertSelectionsConvergedWithoutOscillation();
+                Assert.Equal(3, vm1Shrunk.Count);
+                Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "VM1 must keep selections inside image bounds after viewport shrink.");
+                WaitForSelectionAspectRatioAt(0, 1.0);
+                WaitForSelectionAspectRatioAt(1, null);
+                WaitForSelectionAspectRatioAt(2, 16.0 / 9.0);
+            }
+
+            // act & assert 2: VM2 + viewport shrink preserves contain fit, image bounds, and overrides
+            _page.ClickButtonByExactText("VM2");
+            _page.SelectionCards.WaitForCardViewersBound(3);
+            using (_page.WithViewport(640, 820))
+            {
+                WaitForBrowserSettle(200);
+                Assert.True(_page.Cropper.DoesImageMeetContainFit(), "VM2 must preserve contain fit after viewport shrink.");
+                Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "VM2 must keep selections inside image bounds after viewport shrink.");
+                WaitForSelectionAspectRatioAt(0, 1.0);
+                WaitForSelectionAspectRatioAt(2, 16.0 / 9.0);
+            }
+
+            // act & assert 3: VM3 + zoom in + Reset must recover cleanly (Reset must not be blocked by RestrictSelectionToImage)
+            _page.ClickButtonByExactText("VM3");
+            _page.SelectionCards.WaitForCardViewersBound(3);
+            _page.ClickButtonByTitle("Zoom In");
+            _page.ClickButtonByTitle("Zoom In");
+            using (_page.WithViewport(760, 820))
+            {
+                WaitForBrowserSettle(200);
+                Assert.True(_page.Cropper.DoesImageCoverCanvas(), "VM3 must cover canvas after viewport shrink.");
+                Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "VM3 must keep selections inside bounds after viewport shrink.");
+            }
+
+            _page.ClickButtonByTitle("Reset");
+            WaitForBrowserSettle(150);
+            AssertImageTransformFiniteAndNonZero();
+            Assert.True(_page.Cropper.DoesImageCoverCanvas(), "VM3 must stay valid after Reset.");
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "VM3 selection must remain inside image/canvas bounds after Reset.");
+            _page.AssertNoBlazorError();
+        });
     }
 
     private sealed record SelectionSnapshot(

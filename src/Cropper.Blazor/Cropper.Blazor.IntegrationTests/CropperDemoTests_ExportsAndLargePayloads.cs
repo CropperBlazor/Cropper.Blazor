@@ -76,29 +76,31 @@ public sealed class CropperDemoTests_ExportsAndLargePayloads : IClassFixture<Sel
         _page.RunWithDiagnostics($"Demo_Responsive_{width}x{height}", () =>
         {
             // arrange
-            using IDisposable _ = _page.WithViewport(width, height);
-            _page.Open();
+            using (_page.WithViewport(width, height))
+            {
+                _page.Open();
 
-            // assert: zero horizontal overflow and all canvas tools visible on the tool rail (not clipped after 2 icons)
-            Assert.True(_page.HasNoHorizontalOverflow(), $"Viewport {width}x{height} must not overflow horizontally.");
-            Assert.True(_page.GetVisibleToolRailButtonCount() >= 15, $"All studio tool rail buttons must be visible at {width}x{height}.");
+                // assert: zero horizontal overflow and all canvas tools visible on the tool rail (not clipped after 2 icons)
+                Assert.True(_page.HasNoHorizontalOverflow(), $"Viewport {width}x{height} must not overflow horizontally.");
+                Assert.True(_page.GetVisibleToolRailButtonCount() >= 15, $"All studio tool rail buttons must be visible at {width}x{height}.");
 
-            // act & assert: Limits tab inputs have zero label/adornment overlap
-            _page.SelectInspectorTab("inspector-tab-limits");
-            Assert.True(_page.HasNoLimitsLabelAdornmentCollision(), $"Limits tab numeric labels must not overlap 'px' adornments at {width}x{height}.");
+                // act & assert: Limits tab inputs have zero label/adornment overlap
+                _page.SelectInspectorTab("inspector-tab-limits");
+                Assert.True(_page.HasNoLimitsLabelAdornmentCollision(), $"Limits tab numeric labels must not overlap 'px' adornments at {width}x{height}.");
 
-            // act & assert: Studio dialog fits within mobile/tablet viewport
-            _page.OpenStudioDialogFromFooter("footer-dialog-image");
-            Assert.True(_page.DoesActiveDialogFitViewport(), $"Studio settings dialog must fit cleanly inside {width}x{height} viewport.");
-            _page.CloseStudioDialog();
+                // act & assert: Studio dialog fits within mobile/tablet viewport
+                _page.OpenStudioDialogFromFooter("footer-dialog-image");
+                Assert.True(_page.DoesActiveDialogFitViewport(), $"Studio settings dialog must fit cleanly inside {width}x{height} viewport.");
+                _page.CloseStudioDialog();
 
-            // act & assert: Zero-copy cropped export dialog fits viewport and displays blob URL
-            _page.SelectInspectorTab("inspector-tab-preview");
-            _page.ClickTestIdAndWaitForExportDialog("export-active-selection-shape-aware");
-            Assert.StartsWith("blob:", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.OrdinalIgnoreCase);
-            Assert.True(_page.DoesActiveDialogFitViewport(), $"CroppedCanvasDialog must fit cleanly inside {width}x{height} viewport.");
-            _page.Dialog.Close();
-            _page.AssertNoBlazorError();
+                // act & assert: Zero-copy cropped export dialog fits viewport and displays blob URL
+                _page.SelectInspectorTab("inspector-tab-preview");
+                _page.ClickTestIdAndWaitForExportDialog("export-active-selection-shape-aware");
+                Assert.StartsWith("blob:", _page.Dialog.GetCroppedCanvasDialogImageSource(), StringComparison.OrdinalIgnoreCase);
+                Assert.True(_page.DoesActiveDialogFitViewport(), $"CroppedCanvasDialog must fit cleanly inside {width}x{height} viewport.");
+                _page.Dialog.Close();
+                _page.AssertNoBlazorError();
+            }
         });
     }
 

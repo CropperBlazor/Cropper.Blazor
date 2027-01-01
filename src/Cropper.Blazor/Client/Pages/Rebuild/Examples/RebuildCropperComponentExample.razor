@@ -117,7 +117,7 @@
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
     {
         IsErrorLoadImage = true;
-        _ = InvokeAsync(async () =>
+        InvokeAsync(async () =>
         {
             await DestroyAsync();
             StateHasChanged();

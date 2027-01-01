@@ -125,6 +125,12 @@
                     When active, wheel and programmatic zoom operations are clamped automatically for that specific cropper instance.
                     <MudAlert Class="my-3" Severity="Severity.Info">
                         If the current zoom ratio is outside your newly configured bounds, call <CodeInline>@(nameof(CropperComponent.ZoomToAsync))(...)</CodeInline> to bring the image into range before or after calling <CodeInline>@nameof(CropperComponent.SetZoomLimitsAsync)</CodeInline>.
+                        Use <CodeInline>@nameof(Options.ImageZoomAroundCenter)</CodeInline> / <CodeInline>@nameof(Options.SelectionZoomAroundCenter)</CodeInline> (or pivot arguments on <CodeInline>@nameof(CropperComponent.ZoomAsync)</CodeInline>) to control the zoom origin.
+                        <br>
+                        <b>Selection &amp; Multi-Selection Zoom:</b> <CodeInline>@nameof(CropperComponent.ZoomAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.SetZoomLimitsAsync)</CodeInline> apply globally to the canvas image,
+                        whereas <CodeInline>@nameof(CropperComponent.ZoomSelectionAsync)</CodeInline>, <CodeInline>@nameof(CropperComponent.SetSelectionZoomableByIndexAsync)</CodeInline>, and <CodeInline>@nameof(CropperComponent.ZoomSelectionByIndexAsync)</CodeInline>
+                        zoom individual selections independently (respecting any active <CodeInline>@nameof(SelectionLimits)</CodeInline> configured via <CodeInline>@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.SetSelectionLimitsByIndexAsync)</CodeInline>).
+                        See <MudLink Href="/examples/multiselection">Multi-Selection</MudLink> for an interactive global + per-selection example.
                     </MudAlert>
                 </Description>
             </SectionHeader>

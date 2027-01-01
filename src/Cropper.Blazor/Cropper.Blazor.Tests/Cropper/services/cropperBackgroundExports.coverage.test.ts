@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BLOB_URL_PREFIX, isBlobUrl } from "../../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
+import { BLOB_URL_PREFIX } from "../../../Cropper.Blazor/Cropper/constants/cropperProtocolConstants";
+import { isBlobUrl } from "../../../Cropper.Blazor/Cropper/helpers/cropper-url-image-helper";
 import { getErrorMessage } from "../../../Cropper.Blazor/Cropper/helpers/dotNetInteropHelpers";
 import { CropperBackgroundExports } from "../../../Cropper.Blazor/Cropper/services/cropperBackgroundExports";
 import {
@@ -209,10 +210,24 @@ describe("CropperBackgroundExports coverage", () => {
     exportsHelper.sendCanvasInChunks(mockCanvas, imgReceiver);
     exportsHelper.sendImageInChunks("id", {}, imgReceiver);
     exportsHelper.sendCanvasObjectUrlInBackground(mockCanvas, imgReceiver);
+    exportsHelper.sendFullCanvasObjectUrlInBackground("id", {}, imgReceiver);
     exportsHelper.sendCroppedCanvasObjectUrlInBackground("id", {}, imgReceiver);
     exportsHelper.sendSelectionCanvasObjectUrlInBackground("id", {}, imgReceiver);
     exportsHelper.sendSelectionCanvasObjectUrlByIndexInBackground("id", 0, {}, imgReceiver);
     exportsHelper.sendSelectionCanvasObjectUrlByIndexInBackground("id", 9, {}, imgReceiver);
+    exportsHelper.exportCanvasChunksInBackground(
+      async () => mockCanvas,
+      imgReceiver,
+      "image/png",
+      1,
+      4096,
+    );
+    exportsHelper.exportCanvasChunksInBackground(
+      async () => {
+        throw new Error("chunk export fail");
+      },
+      imgReceiver,
+    );
     await vi.runAllTimersAsync();
 
     expect(replaceFn).toHaveBeenCalledWith("id", "blob:streamed", true);
@@ -220,6 +235,10 @@ describe("CropperBackgroundExports coverage", () => {
     expect(imgReceiver.invokeMethodAsync).toHaveBeenCalledWith(
       "HandleImageProcessingError",
       "Selection at index 9 was not found.",
+    );
+    expect(imgReceiver.invokeMethodAsync).toHaveBeenCalledWith(
+      "HandleImageProcessingError",
+      "chunk export fail",
     );
   });
 
@@ -231,6 +250,11 @@ describe("CropperBackgroundExports coverage", () => {
 
     replaceFn.mockImplementationOnce(() => {
       throw new Error("replace stream failed");
+    });
+    exportsHelper.replaceImageInBackground("id", streamRef, imgReceiver);
+
+    urlHelper.getImageUsingStreaming.mockImplementationOnce(() => {
+      throw new Error("sync stream helper failed");
     });
     exportsHelper.replaceImageInBackground("id", streamRef, imgReceiver);
 
@@ -277,6 +301,9 @@ describe("CropperBackgroundExports coverage", () => {
 
     exportsHelper.sendCanvasObjectUrlInBackground(nullBlobCanvas, imgReceiver);
     exportsHelper.sendCanvasObjectUrlInBackground(throwingCanvas, imgReceiver);
+
+    dataCommands.getCanvas.mockRejectedValueOnce(new Error("fullCanvasUrl err"));
+    exportsHelper.sendFullCanvasObjectUrlInBackground("id", {}, imgReceiver);
 
     dataCommands.getCroppedCanvas.mockRejectedValueOnce(new Error("sendUrl err"));
     exportsHelper.sendCroppedCanvasObjectUrlInBackground("id", {}, imgReceiver);

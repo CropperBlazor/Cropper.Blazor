@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Constants;
+using Cropper.Blazor.Extensions;
 using Cropper.Blazor.Models;
 using Microsoft.JSInterop;
 
@@ -97,6 +98,8 @@ namespace Cropper.Blazor.Services
             [NotNull] DotNetObjectReference<CroppedCanvasReceiver> croppedCanvasReceiverReference,
             CancellationToken cancellationToken = default)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             return InvokeModuleVoidAsync(
                 CropperJsInteropMethods.GetSelectionCanvasByIndexInBackground,
                 cancellationToken,
@@ -142,6 +145,29 @@ namespace Cropper.Blazor.Services
                 CropperJsInteropMethods.SendCanvasObjectUrlInBackground,
                 cancellationToken,
                 canvasReference,
+                imageReceiverReference,
+                type,
+                quality,
+                effectiveMaximumReceiveChunkSize);
+        }
+
+        /// <inheritdoc />
+        public ValueTask GetFullCanvasObjectUrlInBackgroundAsync(
+            Guid cropperComponentId,
+            GetCroppedCanvasOptions? getCroppedCanvasOptions,
+            [NotNull] DotNetObjectReference<ImageReceiver> imageReceiverReference,
+            string type,
+            float quality,
+            CancellationToken cancellationToken = default,
+            int? maximumReceiveChunkSize = null)
+        {
+            int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
+
+            return InvokeModuleVoidAsync(
+                CropperJsInteropMethods.SendFullCanvasObjectUrlInBackground,
+                cancellationToken,
+                cropperComponentId,
+                getCroppedCanvasOptions,
                 imageReceiverReference,
                 type,
                 quality,
@@ -252,6 +278,8 @@ namespace Cropper.Blazor.Services
             CancellationToken cancellationToken = default,
             int? maximumReceiveChunkSize = null)
         {
+            CropperValidation.ValidateSelectionIndex(selectionIndex);
+
             int? effectiveMaximumReceiveChunkSize = ResolveMaximumReceiveChunkSize(maximumReceiveChunkSize);
 
             return InvokeModuleVoidAsync(

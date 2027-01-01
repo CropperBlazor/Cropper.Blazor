@@ -54,6 +54,8 @@ jobs:
             filter: FullyQualifiedName~DocsPageTests&FullyQualifiedName~ApiPage_
           - suite: CropperDemoTests
             filter: FullyQualifiedName~CropperDemoTests
+          - suite: CropperPerformanceE2ETests
+            filter: FullyQualifiedName~CropperPerformanceE2ETests
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

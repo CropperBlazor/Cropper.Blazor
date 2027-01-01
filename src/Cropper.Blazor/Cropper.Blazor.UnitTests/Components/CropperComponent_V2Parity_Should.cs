@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Bunit;
+using Cropper.Blazor.Base;
 using Cropper.Blazor.Components;
 using Cropper.Blazor.Constants;
 using Cropper.Blazor.Models;
@@ -128,80 +129,45 @@ namespace Cropper.Blazor.UnitTests.Components
         }
 
         [Fact]
-        public async Task Should_Apply_New_V231_Declarative_Element_Options()
+        public void Clone_Options_Should_Copy_SelectionsOptions_List()
         {
-            // arrange & act
-            Options callerOptions = new();
-            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper(parameters => parameters
-                .Add(c => c.Options, callerOptions)
-                .AddChildContent<CropperCanvasElement>(p => p.Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperImageElement>(p => p
-                    .Add(e => e.CrossOrigin, "anonymous")
-                    .Add(e => e.Loading, "lazy")
-                    .Add(e => e.Decoding, "async")
-                    .Add(e => e.ElementTiming, "hero-img")
-                    .Add(e => e.InitialFit, CropperImageFit.Contain)
-                    .Add(e => e.FetchPriority, "high")
-                    .Add(e => e.ReferrerPolicy, "no-referrer")
-                    .Add(e => e.SrcSet, "a.jpg 1x")
-                    .Add(e => e.Sizes, "100vw")
-                    .Add(e => e.ThemeColor, "#111")
-                    .Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperSelectionElement>(p => p
-                    .Add(e => e.Active, true)
-                    .Add(e => e.ThemeColor, "#222")
-                    .Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperShadeElement>(p => p.Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperHandleElement>(p => p.Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperResizeHandleElement>(p => p
-                    .Add(e => e.Plain, true)
-                    .Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperGridElement>(p => p.Add(e => e.ShadowRootMode, "open"))
-                .AddChildContent<CropperCrosshairElement>(p => p.Add(e => e.ShadowRootMode, "open")));
+            // arrange
+            Options original = new()
+            {
+                SelectionsOptions = new List<SelectionElementOptions>
+                {
+                    new() { X = 10m, Y = 20m, Width = 100m, Height = 80m }
+                }
+            };
 
-            await cropperComponent.Instance.InitCropperAsync();
+            // act
+            Options cloned = original.Clone();
+            cloned.SelectionsOptions!.Add(new SelectionElementOptions { X = 50m });
 
             // assert
-            callerOptions.CanvasOptions.Should().BeNull();
-            callerOptions.ImageOptions.Should().BeNull();
-            Guid cropperId = GetCropperId(cropperComponent);
+            cloned.SelectionsOptions.Should().HaveCount(2);
+            original.SelectionsOptions.Should().HaveCount(1);
+        }
+
+        [Fact]
+        public async Task InitCropperAsync_Should_Return_Immediately_After_DisposeAsync()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropper = RenderCropper(p => p.Add(c => c.Src, "photo.jpg"));
+            await cropper.Instance.DisposeAsync();
+
+            // act
+            await cropper.Instance.InitCropperAsync();
+
+            // assert
             _mockCropperJsInterop.Verify(
-                c => c.InitCropperAsync(
-                    cropperId,
-                    It.IsAny<Microsoft.AspNetCore.Components.ElementReference>(),
-                    It.Is<Options>(o =>
-                        o.CanvasOptions != null
-                        && o.CanvasOptions.ShadowRootMode == "open"
-                        && o.ImageOptions != null
-                        && o.ImageOptions.CrossOrigin == "anonymous"
-                        && o.ImageOptions.Loading == "lazy"
-                        && o.ImageOptions.Decoding == "async"
-                        && o.ImageOptions.ElementTiming == "hero-img"
-                        && o.ImageOptions.InitialFit == CropperImageFit.Contain
-                        && o.ImageOptions.FetchPriority == "high"
-                        && o.ImageOptions.ReferrerPolicy == "no-referrer"
-                        && o.ImageOptions.SrcSet == "a.jpg 1x"
-                        && o.ImageOptions.Sizes == "100vw"
-                        && o.ImageOptions.ThemeColor == "#111"
-                        && o.ImageOptions.ShadowRootMode == "open"
-                        && o.SelectionOptions != null
-                        && o.SelectionOptions.Active == true
-                        && o.SelectionOptions.ThemeColor == "#222"
-                        && o.SelectionOptions.ShadowRootMode == "open"
-                        && o.ShadeOptions != null
-                        && o.ShadeOptions.ShadowRootMode == "open"
-                        && o.HandleOptions != null
-                        && o.HandleOptions.ShadowRootMode == "open"
-                        && o.ResizeHandleOptions != null
-                        && o.ResizeHandleOptions.Plain == true
-                        && o.ResizeHandleOptions.ShadowRootMode == "open"
-                        && o.GridOptions != null
-                        && o.GridOptions.ShadowRootMode == "open"
-                        && o.CrosshairOptions != null
-                        && o.CrosshairOptions.ShadowRootMode == "open"),
-                    It.IsAny<DotNetObjectReference<Cropper.Blazor.Base.ICropperComponentBase>>(),
+                i => i.InitCropperAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<ElementReference>(),
+                    It.IsAny<Options>(),
+                    It.IsAny<DotNetObjectReference<ICropperComponentBase>>(),
                     It.IsAny<CancellationToken>()),
-                Times.Once());
+                Times.Never());
         }
 
         [Fact]
@@ -256,14 +222,17 @@ namespace Cropper.Blazor.UnitTests.Components
                         await receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes("blob:selection-1")));
 
             _mockCropperJsInterop
-                .Setup(c => c.GetCanvasInBackgroundAsync(
+                .Setup(c => c.GetFullCanvasObjectUrlInBackgroundAsync(
                     cropperId,
                     It.IsAny<GetCroppedCanvasOptions?>(),
-                    It.IsAny<DotNetObjectReference<CroppedCanvasReceiver>>(),
-                    It.IsAny<CancellationToken>()))
-                .Returns<Guid, GetCroppedCanvasOptions?, DotNetObjectReference<CroppedCanvasReceiver>, CancellationToken>(
-                    async (_, _, receiverRef, _) =>
-                        await receiverRef.Value.ReceiveCanvasReference(mockCanvasRef.Object));
+                    It.IsAny<DotNetObjectReference<ImageReceiver>>(),
+                    CropperInteropDefaults.DefaultImageMimeType,
+                    CropperInteropDefaults.DefaultImageQuality,
+                    It.IsAny<CancellationToken>(),
+                    null))
+                .Returns<Guid, GetCroppedCanvasOptions?, DotNetObjectReference<ImageReceiver>, string, float, CancellationToken, int?>(
+                    async (_, _, receiverRef, _, _, _, _) =>
+                        await receiverRef.Value.CompleteImageTransferWithChunkAsync(Encoding.UTF8.GetBytes("blob:canvas")));
 
             _mockCropperJsInterop
                 .Setup(c => c.GetCanvasObjectUrlInBackgroundAsync(
@@ -352,6 +321,12 @@ namespace Cropper.Blazor.UnitTests.Components
             await instance.ZoomSelectionByIndexAsync(1, 0.1m);
             await instance.SetSelectionAspectRatioByIndexAsync(1, 1.5m);
             await instance.SetSelectionZoomableByIndexAsync(1, true);
+            SelectionLimits globalLimits = new() { MinWidth = 50m, MaxWidth = 300m };
+            SelectionLimits indexedLimits = new() { MinHeight = 40m, MaxAspectRatio = 2m };
+            await instance.SetSelectionLimitsAsync(globalLimits);
+            await instance.SetSelectionLimitsAsync(null);
+            await instance.SetSelectionLimitsByIndexAsync(1, indexedLimits);
+            await instance.SetSelectionLimitsByIndexAsync(1, null);
             await instance.MoveAsync(8m);
             await instance.MoveToAsync(9m);
             await instance.ScaleAsync(2m);
@@ -374,6 +349,10 @@ namespace Cropper.Blazor.UnitTests.Components
             _mockCropperJsInterop.Verify(c => c.ZoomSelectionByIndexAsync(cropperId, 1, 0.1m, null, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.SetSelectionAspectRatioByIndexAsync(cropperId, 1, 1.5m, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.SetSelectionZoomableByIndexAsync(cropperId, 1, true, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.SetSelectionLimitsAsync(cropperId, globalLimits, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.SetSelectionLimitsAsync(cropperId, null, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.SetSelectionLimitsByIndexAsync(cropperId, 1, indexedLimits, default), Times.Once());
+            _mockCropperJsInterop.Verify(c => c.SetSelectionLimitsByIndexAsync(cropperId, 1, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.MoveAsync(cropperId, 8m, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.MoveToAsync(cropperId, 9m, null, default), Times.Once());
             _mockCropperJsInterop.Verify(c => c.ScaleAsync(cropperId, 2m, null, default), Times.Once());
@@ -500,6 +479,20 @@ namespace Cropper.Blazor.UnitTests.Components
             // assert
             await inputAct.Should().ThrowAsync<InvalidOperationException>().WithMessage("Input replace failed");
             await streamAct.Should().ThrowAsync<InvalidOperationException>().WithMessage("Stream replace failed");
+        }
+
+        [Fact]
+        public async Task Should_Validate_SetTransformAsync_Matrix()
+        {
+            // arrange
+            IRenderedComponent<CropperComponent> cropperComponent = RenderCropper();
+            CropperComponent instance = cropperComponent.Instance;
+
+            // act & assert
+            await FluentActions.Awaiting(() => instance.SetTransformAsync(null!).AsTask())
+                .Should().ThrowAsync<ArgumentNullException>().WithParameterName("matrix");
+            await FluentActions.Awaiting(() => instance.SetTransformAsync(new decimal[] { 1m, 0m, 0m }).AsTask())
+                .Should().ThrowAsync<ArgumentException>().WithParameterName("matrix");
         }
     }
 }

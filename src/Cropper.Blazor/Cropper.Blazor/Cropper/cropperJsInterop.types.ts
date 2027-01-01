@@ -48,6 +48,7 @@ export type CroppedCanvasExportOptions = {
   imageSmoothingEnabled?: boolean | null;
   imageSmoothingQuality?: ImageSmoothingQuality | null;
   rounded?: boolean | null;
+  polygon?: readonly number[] | null;
 };
 
 export type CropperInstanceParts = {
@@ -100,6 +101,10 @@ export type CropperSelectionData = {
 
 export type LegacyCropperInstanceOptions = {
   activeEvents?: DataOptionsTypes.Data.CropperActiveEvents | null;
+  globalAspectRatio?: NullableNumber;
+  globalSelectionBorderRadius?: string | null;
+  globalZoomable?: boolean;
+  restrictSelectionToImage?: boolean;
   selectionMaximumCount?: NullableNumber;
   zoomOnTouch: boolean;
   zoomOnWheel: boolean;
@@ -115,6 +120,41 @@ export type ZoomEventRatio = {
   ratio: number;
 };
 
+export type SelectionLimits = {
+  minWidth?: NullableNumber;
+  maxWidth?: NullableNumber;
+  minHeight?: NullableNumber;
+  maxHeight?: NullableNumber;
+  minAspectRatio?: NullableNumber;
+  maxAspectRatio?: NullableNumber;
+};
+
+export type SelectionBounds = {
+  minX?: number;
+  minY?: number;
+  maxWidth?: number;
+  maxHeight?: number;
+};
+
+export type SelectionRect = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+export type SelectionResizeAnchor = {
+  selection: CropperSelection;
+  action: string;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  centerX: number;
+  centerY: number;
+  bounds?: SelectionBounds;
+};
+
 export type CropperRuntimeState = {
   instances: Map<CropperId, Cropper>;
   eventHandlers: Map<CropperId, CropperEventHandlerRegistration[]>;
@@ -123,6 +163,8 @@ export type CropperRuntimeState = {
   viewers: WeakMap<HTMLElement, CropperViewer>;
   zoomLimits: Map<CropperId, ZoomLimits>;
   zoomEventRatios: Map<CropperId, ZoomEventRatio>;
+  selectionLimits: Map<CropperId, SelectionLimits>;
+  selectionIndexLimits: Map<CropperId, Map<number, SelectionLimits>>;
 };
 
 export type CropperViewerOptions = {

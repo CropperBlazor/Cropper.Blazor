@@ -29,59 +29,71 @@ namespace Cropper.Blazor.Client.Compiler
 
                 foreach (var entry in directoryInfo.GetFiles("*.razor", SearchOption.AllDirectories))
                 {
-                    if (entry.Name.EndsWith("Code.razor"))
+                    if (entry.Name.EndsWith("Code.razor", StringComparison.Ordinal))
                     {
                         continue;
                     }
-                    if (!entry.Name.Contains(Paths.ExampleDiscriminator))
+
+                    if (!entry.Name.Contains(Paths.ExampleDiscriminator, StringComparison.Ordinal))
+                    {
                         continue;
+                    }
+
                     var markupPath = entry.FullName.Replace("Examples", "Code").Replace(".razor", "Code.html");
-                    if (entry.LastWriteTime < lastCheckedTime && File.Exists(markupPath))
+                    var currentCode = File.Exists(markupPath) ? File.ReadAllText(markupPath) : string.Empty;
+
+                    if (entry.LastWriteTime < lastCheckedTime
+                        && currentCode.Length > 0
+                        && currentCode.Contains("data-code-tab=", StringComparison.Ordinal))
                     {
                         continue;
                     }
 
                     var markupDir = Path.GetDirectoryName(markupPath);
-                    if (!Directory.Exists(markupDir))
+                    if (!string.IsNullOrEmpty(markupDir) && !Directory.Exists(markupDir))
                     {
                         Directory.CreateDirectory(markupDir);
                     }
 
-                    var src = StripComponentSource(entry.FullName);
-                    var blocks = src.Split("@code");
-                    var blocks0 = DocsFrameEndTagRegularExpression().Replace(blocks[0], string.Empty)
-                        .Replace("@", "PlaceholdeR")
-                        .Trim();
-
-                    // Note: the @ creates problems and thus we replace it with an unlikely placeholder and in the markup replace back.
-                    var html = formatter.GetHtmlString(blocks0, Languages.Html).Replace("PlaceholdeR", "@");
-                    html = AttributePostprocessing(html).Replace("@", "<span class=\"at-sign\">&#64;</span>");
-
-                    var currentCode = string.Empty;
-                    if (File.Exists(markupPath))
-                    {
-                        currentCode = File.ReadAllText(markupPath);
-                    }
+                    ExampleSourceSections sections = ExampleSourceParts.ParseFile(entry.FullName);
 
                     var cb = new CodeBuilder();
-                    // cb.AddLine("@* Auto-generated markup. Any changes will be overwritten *@");
-                    // cb.AddLine("@namespace MudBlazor.Docs.Examples.Markup");
                     cb.AddLine("<div class=\"mud-codeblock\">");
-                    cb.AddLine(html.ToLfLineEndings());
-                    if (blocks.Length == 2)
+
+                    if (!string.IsNullOrWhiteSpace(sections.RazorMarkup))
                     {
-                        cb.AddLine(
-                            formatter.GetHtmlString("@code" + blocks[1], Languages.CSharp)
-                                .Replace("@", "<span class=\"at-sign\">&#64;</span>")
-                                .ToLfLineEndings());
+                        AppendPane(cb, "razor", FormatRazorHtml(formatter, sections.RazorMarkup));
                     }
+
+                    if (!string.IsNullOrWhiteSpace(sections.CSharpCode))
+                    {
+                        AppendPane(cb, "csharp", FormatCSharpHtml(formatter, sections.CSharpCode));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(sections.CssStyles))
+                    {
+                        AppendPane(cb, "css", FormatCssHtml(formatter, sections.CssStyles));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(sections.ScopedCssStyles))
+                    {
+                        AppendPane(cb, "scoped-css", FormatCssHtml(formatter, sections.ScopedCssStyles));
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(sections.ThemeVariablesCss))
+                    {
+                        AppendPane(cb, "theme-vars", FormatCssHtml(formatter, sections.ThemeVariablesCss));
+                    }
+
+                    AppendPane(cb, "full", BuildFullSourceHtml(formatter, sections.FullSource));
 
                     cb.AddLine("</div>");
 
-                    if (currentCode != cb.ToString())
+                    string built = cb.ToString();
+                    if (currentCode != built)
                     {
-                        File.WriteAllText(markupPath, cb.ToString());
-                        if (currentCode == string.Empty)
+                        File.WriteAllText(markupPath, built);
+                        if (currentCode.Length == 0)
                         {
                             newFiles.AppendLine(markupPath);
                             noOfFilesCreated++;
@@ -106,11 +118,43 @@ namespace Cropper.Blazor.Client.Compiler
             return success;
         }
 
-        private static string StripComponentSource(string path)
+        private static void AppendPane(CodeBuilder cb, string tabKey, string formattedHtml)
         {
-            var source = File.ReadAllText(path, Encoding.UTF8);
-            source = NamespaceLayoutOrPageRegularExpression().Replace(source, string.Empty);
-            return source.Trim();
+            cb.AddLine($"<div class=\"docs-code-pane\" data-code-tab=\"{tabKey}\">");
+            cb.AddLine(formattedHtml.ToLfLineEndings());
+            cb.AddLine("</div>");
+        }
+
+        private static string FormatRazorHtml(HtmlClassFormatter formatter, string razorMarkup)
+        {
+            string placeholderSafe = razorMarkup.Replace("@", "PlaceholdeR").Trim();
+            string html = formatter.GetHtmlString(placeholderSafe, Languages.Html).Replace("PlaceholdeR", "@");
+            return AttributePostprocessing(html).Replace("@", "<span class=\"at-sign\">&#64;</span>");
+        }
+
+        private static string FormatCSharpHtml(HtmlClassFormatter formatter, string csharpCode) =>
+            formatter.GetHtmlString(csharpCode, Languages.CSharp)
+                .Replace("@", "<span class=\"at-sign\">&#64;</span>");
+
+        private static string FormatCssHtml(HtmlClassFormatter formatter, string cssCode) =>
+            formatter.GetHtmlString(cssCode, Languages.Css);
+
+        private static string BuildFullSourceHtml(HtmlClassFormatter formatter, string fullSource)
+        {
+            string[] blocks = fullSource.Split("@code", 2, StringSplitOptions.None);
+            StringBuilder sb = new();
+            string head = blocks[0].Trim();
+            if (!string.IsNullOrWhiteSpace(head))
+            {
+                sb.AppendLine(FormatRazorHtml(formatter, head));
+            }
+
+            if (blocks.Length == 2)
+            {
+                sb.Append(FormatCSharpHtml(formatter, "@code" + blocks[1]));
+            }
+
+            return sb.ToString();
         }
 
         public static string AttributePostprocessing(string html)
@@ -142,12 +186,6 @@ namespace Cropper.Blazor.Client.Compiler
 
             return $"<span class=\"html-attribute-value\">{value}</span>";
         }
-
-        [GeneratedRegex(@"</?DocsFrame>")]
-        private static partial Regex DocsFrameEndTagRegularExpression();
-
-        [GeneratedRegex("@(namespace|layout|page) .+?\n")]
-        private static partial Regex NamespaceLayoutOrPageRegularExpression();
 
         [GeneratedRegex(@"<span class=""html-attribute-value"">&quot;(?'value'.*?)&quot;</span>")]
         private static partial Regex HtmlAttributeValueSpanRegularExpression();

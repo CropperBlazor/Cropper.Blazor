@@ -6,10 +6,9 @@ import {
   CROPPER_ELEMENT_TAGS,
   CROPPER_VIEWER_RESIZE,
   CSS_ID_PREFIX,
-  INTEROP_ERROR_MESSAGES,
-  JS_TYPES,
-  RESIZE_EPSILON_PX,
-} from "../constants/cropperInteropConstants";
+} from "../constants/cropperDomConstants";
+import { RESIZE_EPSILON_PX } from "../constants/cropperMathConstants";
+import { INTEROP_ERROR_MESSAGES, JS_TYPES } from "../constants/cropperProtocolConstants";
 import type {
   CropperId,
   CropperInstanceParts,
@@ -32,7 +31,7 @@ export function getCropperSelections(
 }
 
 export class CropperViewerInteropCommands {
-  private readonly viewerResizeObservers = new WeakMap<HTMLElement, ResizeObserver>();
+  private readonly viewerResizeCleanups = new WeakMap<HTMLElement, () => void>();
 
   constructor(
     private readonly tryGetParts: TryGetParts,
@@ -140,23 +139,31 @@ export class CropperViewerInteropCommands {
   private observeViewerResize(viewerElement: HTMLElement): void {
     if (
       typeof ResizeObserver === JS_TYPES.UNDEFINED ||
-      this.viewerResizeObservers.has(viewerElement)
+      this.viewerResizeCleanups.has(viewerElement)
     ) {
       return;
     }
 
     let lastWidth = viewerElement.clientWidth;
     let lastHeight = viewerElement.clientHeight;
+    let rafId: number | null = null;
 
-    const observer = new ResizeObserver(() => {
+    const cancelScheduledRender = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const observer = new ResizeObserver((entries) => {
       if (!viewerElement.isConnected) {
-        observer.disconnect();
-        this.viewerResizeObservers.delete(viewerElement);
+        this.disconnectViewerResizeObserver(viewerElement);
         return;
       }
 
-      const nextWidth = viewerElement.clientWidth;
-      const nextHeight = viewerElement.clientHeight;
+      const contentRect = entries[0]?.contentRect;
+      const nextWidth = contentRect ? contentRect.width : viewerElement.clientWidth;
+      const nextHeight = contentRect ? contentRect.height : viewerElement.clientHeight;
       const widthChanged = Math.abs(nextWidth - lastWidth) >= RESIZE_EPSILON_PX;
       const heightChanged = Math.abs(nextHeight - lastHeight) >= RESIZE_EPSILON_PX;
       lastWidth = nextWidth;
@@ -172,15 +179,22 @@ export class CropperViewerInteropCommands {
         return;
       }
 
-      const viewerInternal = viewerElement as unknown as CropperViewerInternal;
+      cancelScheduledRender();
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const viewerInternal = viewerElement as unknown as CropperViewerInternal;
 
-      if (viewerInternal.$selection) {
-        viewerInternal.$render(viewerInternal.$selection);
-      }
+        if (viewerElement.isConnected && viewerInternal.$selection) {
+          viewerInternal.$render(viewerInternal.$selection);
+        }
+      });
     });
 
     observer.observe(viewerElement);
-    this.viewerResizeObservers.set(viewerElement, observer);
+    this.viewerResizeCleanups.set(viewerElement, () => {
+      cancelScheduledRender();
+      observer.disconnect();
+    });
   }
 
   private disconnectViewerResizeObserver(viewerElement: HTMLElement | undefined): void {
@@ -188,11 +202,11 @@ export class CropperViewerInteropCommands {
       return;
     }
 
-    const observer = this.viewerResizeObservers.get(viewerElement);
+    const cleanup = this.viewerResizeCleanups.get(viewerElement);
 
-    if (observer) {
-      observer.disconnect();
-      this.viewerResizeObservers.delete(viewerElement);
+    if (cleanup) {
+      cleanup();
+      this.viewerResizeCleanups.delete(viewerElement);
     }
   }
 

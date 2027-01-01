@@ -188,5 +188,12 @@ namespace Cropper.Blazor.Models
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         [JsonPropertyName("resizeHandleOptions")]
         public ResizeHandleElementOptions? ResizeHandleOptions { get; set; }
+
+        internal SelectionElementOptions WithMultipleEnabled()
+        {
+            SelectionElementOptions clone = (SelectionElementOptions)MemberwiseClone();
+            clone.Multiple = true;
+            return clone;
+        }
     }
 }

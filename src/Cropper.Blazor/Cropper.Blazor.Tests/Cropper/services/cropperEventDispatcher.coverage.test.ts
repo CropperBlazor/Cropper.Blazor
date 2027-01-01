@@ -60,6 +60,16 @@ describe("CropperEventDispatcher coverage", () => {
           .length,
       ).toBe(1);
 
+      // Changing any numeric field triggers a second dispatch within the frame flush
+      dispatcher.onCrop(dotNet, new Event("change"), "c1");
+      state.data.width = 99;
+      dispatcher.onCrop(dotNet, new Event("change"), "c1");
+      raf.flushAll(0);
+      expect(
+        dotNet.invokeMethodAsync.mock.calls.filter(([method]) => method === "CropperIsCropped")
+          .length,
+      ).toBe(3);
+
       // Pending callback skipped when instance is already destroyed
       state.activeInstance = false;
       dispatcher.onCropMove(dotNet, new Event("actionmove"), "c1");
@@ -131,7 +141,27 @@ describe("CropperEventDispatcher coverage", () => {
     state.clampedRatio = null;
     state.cachedZoom = undefined;
     state.currentImageRatio = 0;
+    dotNet.invokeMethodAsync.mockClear();
     dispatcher.onZoom(dotNet, new CustomEvent("action", { detail: {} }), "c1");
+    expect(dotNet.invokeMethodAsync).toHaveBeenLastCalledWith(
+      "CropperIsZoomed",
+      expect.objectContaining({
+        detail: expect.objectContaining({ oldRatio: 1, ratio: 1 }),
+      }),
+    );
+
+    // Non-finite ratios (NaN / Infinity) are sanitized to IDENTITY_SCALE (1)
+    dispatcher.onZoom(
+      dotNet,
+      new CustomEvent("action", { detail: { oldRatio: Number.NaN, ratio: Number.POSITIVE_INFINITY } }),
+      "c1",
+    );
+    expect(dotNet.invokeMethodAsync).toHaveBeenLastCalledWith(
+      "CropperIsZoomed",
+      expect.objectContaining({
+        detail: expect.objectContaining({ oldRatio: 1, ratio: 1 }),
+      }),
+    );
 
     // Missing cropper parts for a non-empty id -> safe early return without invoking DotNet
     dotNet.invokeMethodAsync.mockClear();

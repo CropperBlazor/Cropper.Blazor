@@ -21,23 +21,23 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
     }
 
     [Fact]
-    public void ElementsPage_RendersDeclarativeAndStandaloneElements_AndControlsWork()
+    public void ElementsPage_RendersTypedOptionsAndStandaloneElements_AndControlsWork()
     {
-        _page.RunWithDiagnostics(nameof(ElementsPage_RendersDeclarativeAndStandaloneElements_AndControlsWork), () =>
+        _page.RunWithDiagnostics(nameof(ElementsPage_RendersTypedOptionsAndStandaloneElements_AndControlsWork), () =>
         {
             // arrange
             _page.DrainBrowserLogs();
             _page.Open("/examples/elements");
 
-            // assert: declarative, multi-selection declarative, standalone, and custom-template canvases render without collapse
-            _page.WaitForCanvasInContainerReady("elements-declarative-cropper", MinDesktopCanvasWidth);
-            _page.WaitForCanvasInContainerReady("elements-multi-selection-declarative", MinDesktopCanvasWidth, requireSelection: true);
+            // assert: typed options, multi-selection options, standalone, and custom-template canvases render without collapse
+            _page.WaitForCanvasInContainerReady("elements-typed-options-cropper", MinDesktopCanvasWidth);
+            _page.WaitForCanvasInContainerReady("elements-multi-selection-options", MinDesktopCanvasWidth, requireSelection: true);
             _page.WaitForCanvasInContainerReady("elements-standalone-canvas", MinDesktopCanvasWidth);
             _page.WaitForStandaloneViewerReady();
 
-            // assert: MultiSelectionDeclarativeExample renders 2 selections + 2 indexed CropperViewer previews
+            // assert: MultiSelectionOptionsExample renders 2 selections + 2 indexed CropperViewer previews
             _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "const host = document.querySelector('[data-testid=\"elements-multi-selection-declarative\"]');" +
+                "const host = document.querySelector('[data-testid=\"elements-multi-selection-options\"]');" +
                 "if (!host) return false;" +
                 "const selections = Array.from(host.querySelectorAll('cropper-selection'));" +
                 "const viewers = Array.from(host.querySelectorAll('cropper-viewer'));" +
@@ -311,28 +311,29 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
     {
         _page.RunWithDiagnostics(nameof(ApiPage_HasNoHorizontalOverflowOnDesktopAndMobile), () =>
         {
-            using IDisposable _ = _page.WithViewport(1440, 1200);
+            using (_page.WithViewport(1440, 1200))
+            {
+                // arrange & act: desktop viewport
+                _page.DrainBrowserLogs();
+                _page.Open("/api");
+                _page.WaitForText("Cropper Component API");
 
-            // arrange & act: desktop viewport
-            _page.DrainBrowserLogs();
-            _page.Open("/api");
-            _page.WaitForText("Cropper Component API");
+                // assert: desktop has no horizontal overflow and Name column is not squished
+                _page.WaitForNoHorizontalOverflow("desktop (1440x1200)");
+                long nameColumnWidth = _page.GetApiNameColumnWidth();
+                Assert.True(
+                    nameColumnWidth >= 180,
+                    $"Expected desktop API Name column width >= 180px to prevent mid-word wrapping, but got {nameColumnWidth}px.");
 
-            // assert: desktop has no horizontal overflow and Name column is not squished
-            _page.WaitForNoHorizontalOverflow("desktop (1440x1200)");
-            long nameColumnWidth = _page.GetApiNameColumnWidth();
-            Assert.True(
-                nameColumnWidth >= 180,
-                $"Expected desktop API Name column width >= 180px to prevent mid-word wrapping, but got {nameColumnWidth}px.");
+                // act & assert: mobile viewport (440x956) has no horizontal overflow
+                using IDisposable mobileViewport = _page.WithViewport(440, 956);
+                _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                    "return window.innerWidth <= 520;"));
+                _page.WaitForNoHorizontalOverflow("mobile (440x956)");
 
-            // act & assert: mobile viewport (440x956) has no horizontal overflow
-            using IDisposable mobileViewport = _page.WithViewport(440, 956);
-            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
-                "return window.innerWidth <= 520;"));
-            _page.WaitForNoHorizontalOverflow("mobile (440x956)");
-
-            _page.AssertNoBlazorError();
-            _fixture.AssertNoBrowserConsoleErrors();
+                _page.AssertNoBlazorError();
+                _fixture.AssertNoBrowserConsoleErrors();
+            }
         });
     }
 
@@ -384,9 +385,27 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
             _page.WaitForText("Contract CropperCanvasActionEvent");
             Assert.Contains("Action", _page.GetMainContentText(), StringComparison.Ordinal);
 
-            // 6. Exception (ImageProcessingException), Interface (IUrlImageInterop), Static Helper (ServiceCollectionExtensions)
+            // 6. Exception (ImageProcessingException), Base Class (CropperReceiverBase), Interface (IUrlImageInterop), Static Helper (ServiceCollectionExtensions & CropperShapePresets)
             _page.Open("/api/ImageProcessingException");
             _page.WaitForText("Contract ImageProcessingException");
+            string exceptionText = _page.GetMainContentText();
+            Assert.Contains("Exception", exceptionText, StringComparison.Ordinal);
+            Assert.Contains("Constructors", exceptionText, StringComparison.Ordinal);
+            Assert.Contains("ImageProcessingException(string message)", exceptionText, StringComparison.Ordinal);
+
+            _page.Open("/api/CropperReceiverBase");
+            _page.WaitForText("CropperReceiverBase");
+            string baseReceiverText = _page.GetMainContentText();
+            Assert.Contains("CroppedCanvasReceiver", baseReceiverText, StringComparison.Ordinal);
+            Assert.Contains("ImageReceiver", baseReceiverText, StringComparison.Ordinal);
+
+            _page.Open("/api/CropperShapePresets");
+            _page.WaitForText("Helper CropperShapePresets");
+            string presetsText = _page.GetMainContentText();
+            Assert.Contains("Pentagon", presetsText, StringComparison.Ordinal);
+            Assert.Contains("Diamond", presetsText, StringComparison.Ordinal);
+            Assert.Contains("Octagon", presetsText, StringComparison.Ordinal);
+            Assert.Contains("ToCssClipPath", presetsText, StringComparison.Ordinal);
 
             _page.Open("/api/IUrlImageInterop");
             _page.WaitForText("Interface IUrlImageInterop");
@@ -450,24 +469,25 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
     {
         _page.RunWithDiagnostics(nameof(ApiSidebar_PreservesScrollPosition_WhenNavigatingBetweenItems), () =>
         {
-            using IDisposable _ = _page.WithViewport(1440, 900);
+            using (_page.WithViewport(1440, 900))
+            {
+                _page.DrainBrowserLogs();
+                _page.Open("/api");
+                _page.WaitForText("Cropper Component API");
 
-            _page.DrainBrowserLogs();
-            _page.Open("/api");
-            _page.WaitForText("Cropper Component API");
+                // act: scroll the real sidebar container to the bottom and click a far-down item like a user
+                (double before, double max, string container) = _page.ScrollSidebarToBottomAndClickLink("api/ServiceCollectionExtensions");
+                Assert.True(max > 0, $"Expected the API sidebar ('{container}') to be scrollable, but max scrollTop was {max}.");
+                Assert.True(before > 0, $"Expected sidebar ('{container}') to be scrolled before the click, but scrollTop was {before}.");
 
-            // act: scroll the real sidebar container to the bottom and click a far-down item like a user
-            (double before, double max, string container) = _page.ScrollSidebarToBottomAndClickLink("api/CropperCrosshairElement");
-            Assert.True(max > 0, $"Expected the API sidebar ('{container}') to be scrollable, but max scrollTop was {max}.");
-            Assert.True(before > 0, $"Expected sidebar ('{container}') to be scrolled before the click, but scrollTop was {before}.");
+                // assert: same DOM node, scroll position preserved (not reset to the top)
+                double after = _page.ReadSidebarScrollTopAfterNavigation("api/ServiceCollectionExtensions");
+                Assert.True(after >= 0, $"Sidebar container '{container}' was re-created during navigation, which resets its scroll position.");
+                Assert.True(after >= before - 2, $"Sidebar '{container}' scrollTop jumped from {before} to {after} after navigating between items.");
 
-            // assert: same DOM node, scroll position preserved (not reset to the top)
-            double after = _page.ReadSidebarScrollTopAfterNavigation("api/CropperCrosshairElement");
-            Assert.True(after >= 0, $"Sidebar container '{container}' was re-created during navigation, which resets its scroll position.");
-            Assert.True(after >= before - 2, $"Sidebar '{container}' scrollTop jumped from {before} to {after} after navigating between items.");
-
-            _page.AssertNoBlazorError();
-            _fixture.AssertNoBrowserConsoleErrors();
+                _page.AssertNoBlazorError();
+                _fixture.AssertNoBrowserConsoleErrors();
+            }
         });
     }
 
@@ -592,5 +612,166 @@ public sealed partial class DocsPageTests_V2Examples : IClassFixture<SeleniumTes
             _page.AssertNoBlazorError();
             _fixture.AssertNoBrowserConsoleErrors();
         });
+    }
+
+    [Fact]
+    public void DocsCodeSubTabs_SplitRazorCSharpCssScopedAndThemeVariables_AndCroppingDualTabsWork()
+    {
+        _page.RunWithDiagnostics(nameof(DocsCodeSubTabs_SplitRazorCSharpCssScopedAndThemeVariables_AndCroppingDualTabsWork), () =>
+        {
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/cropping");
+            _page.WaitForInitializedCropper();
+
+            // 1. Verify Code Sub-Tabs (Razor, C#, Styles.css, Scoped (.razor.css), Theme Variables, Full .razor) render & switch cleanly
+            bool hasAllSubTabs = _fixture.ExecuteScript<bool>(
+                "const bar = document.querySelector('[data-testid=\"docs-code-subtabs\"]');" +
+                "if (!bar) return false;" +
+                "return ['razor', 'csharp', 'css', 'scoped-css', 'theme-vars', 'full'].every(" +
+                "  k => Boolean(bar.querySelector(`[data-testid=\"code-subtab-${k}\"]`)));");
+            Assert.True(hasAllSubTabs, "Expected Razor, C#, Styles.css, Scoped (.razor.css), Theme Variables, and Full .razor sub-tabs.");
+
+            // Razor tab excludes <style> and @code
+            string razorText = _fixture.ExecuteScript<string>(
+                "const bar = document.querySelector('[data-testid=\"docs-code-subtabs\"]');" +
+                "return bar?.parentElement?.querySelector('.mud-codeblock')?.innerText ?? '';") ?? string.Empty;
+            Assert.DoesNotContain("<style>", razorText, StringComparison.OrdinalIgnoreCase);
+
+            // Switch to Scoped (.razor.css) and verify ::deep is shown
+            _fixture.ExecuteScript<object>(
+                "document.querySelector('[data-testid=\"docs-code-subtabs\"] [data-testid=\"code-subtab-scoped-css\"]')?.click();");
+            string scopedCssText = _fixture.Wait.Until(_ =>
+            {
+                string text = _fixture.ExecuteScript<string>(
+                    "const bar = document.querySelector('[data-testid=\"docs-code-subtabs\"]');" +
+                    "return bar?.parentElement?.querySelector('.mud-codeblock')?.innerText ?? '';") ?? string.Empty;
+                return text.Contains("::deep", StringComparison.Ordinal) ? text : null;
+            })!;
+            Assert.Contains("::deep cropper-canvas", scopedCssText, StringComparison.Ordinal);
+
+            // Switch to Theme Variables and verify concrete :root --mud-palette-* fallbacks are shown without DevTools
+            _fixture.ExecuteScript<object>(
+                "document.querySelector('[data-testid=\"docs-code-subtabs\"] [data-testid=\"code-subtab-theme-vars\"]')?.click();");
+            string themeVarsText = _fixture.Wait.Until(_ =>
+            {
+                string text = _fixture.ExecuteScript<string>(
+                    "const bar = document.querySelector('[data-testid=\"docs-code-subtabs\"]');" +
+                    "return bar?.parentElement?.querySelector('.mud-codeblock')?.innerText ?? '';") ?? string.Empty;
+                return text.Contains("--mud-palette-primary:", StringComparison.Ordinal) ? text : null;
+            })!;
+            Assert.Contains(":root", themeVarsText, StringComparison.Ordinal);
+
+            // 2. Verify Round Crop Native v2 (Zero JS) and Custom JS Mask variant tabs both export valid blob: images
+            _page.ClickByTestId("round-crop-btn");
+            string nativeRoundUrl = _page.WaitForLoadedBlobImageByTestId("round-crop-img");
+            Assert.StartsWith("blob:", nativeRoundUrl, StringComparison.Ordinal);
+
+            _fixture.ExecuteScript<object>(
+                "const btn = Array.from(document.querySelectorAll('.docs-section-content-toolbar .file-button'))" +
+                "  .find(b => b.textContent?.trim() === 'Custom JS Mask');" +
+                "btn?.click();");
+            WaitForExampleCropperSelectionReadyByButtonTestId("round-custom-js-crop-btn");
+            _page.ClickByTestId("round-custom-js-crop-btn");
+            string customRoundUrl = _page.WaitForLoadedBlobImageByTestId("round-custom-js-crop-img");
+            Assert.StartsWith("blob:", customRoundUrl, StringComparison.Ordinal);
+
+            // 3. Verify Polygon Crop Native v2 (Zero JS — Pentagon & Diamond) and Custom JS Mask variant tabs + script.js sub-tab
+            _page.ClickByTestId("polygon-preset-diamond-btn");
+            _page.ClickByTestId("polygon-crop-btn");
+            string nativePolygonUrl = _page.WaitForLoadedBlobImageByTestId("polygon-crop-img");
+            Assert.StartsWith("blob:", nativePolygonUrl, StringComparison.Ordinal);
+
+            _fixture.ExecuteScript<object>(
+                "const buttons = Array.from(document.querySelectorAll('.docs-section-content-toolbar .file-button'))" +
+                "  .filter(b => b.textContent?.trim() === 'Custom JS Mask');" +
+                "buttons[1]?.click();");
+            WaitForExampleCropperSelectionReadyByButtonTestId("polygon-custom-js-crop-btn");
+            _page.ClickByTestId("polygon-custom-js-crop-btn");
+            string customPolygonUrl = _page.WaitForLoadedBlobImageByTestId("polygon-custom-js-crop-img");
+            Assert.StartsWith("blob:", customPolygonUrl, StringComparison.Ordinal);
+
+            bool hasScriptSubTabOnCustomJs = _fixture.ExecuteScript<bool>(
+                "return document.querySelectorAll('[data-testid=\"code-subtab-script\"]').length >= 2;");
+            Assert.True(hasScriptSubTabOnCustomJs, "Expected Custom JS Mask tabs to expose a script.js code sub-tab.");
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    [Fact]
+    public void ReplacePage_SwitchesTabsWithoutHeightBlink_AndRepeatedStreamReplaceSucceeds()
+    {
+        _page.RunWithDiagnostics(nameof(ReplacePage_SwitchesTabsWithoutHeightBlink_AndRepeatedStreamReplaceSucceeds), () =>
+        {
+            _page.DrainBrowserLogs();
+            _page.Open("/examples/replacing");
+            _page.WaitForInitializedCropper();
+
+            // 1. Measure toolbar button & stage container dimensions before and across tab switches (Replace by URL <-> Replace from file)
+            double initialStageHeight = Convert.ToDouble(_fixture.ExecuteScript<object>(
+                "return document.querySelector('.docs-section-content .img-container')?.getBoundingClientRect().height ?? 0;"));
+            double initialTabWidth = Convert.ToDouble(_fixture.ExecuteScript<object>(
+                "return document.querySelector('.docs-section-content-toolbar .file-button')?.getBoundingClientRect().width ?? 0;"));
+            Assert.True(initialStageHeight >= 250, $"Expected stable stage height >= 250px, got {initialStageHeight}.");
+
+            for (int cycle = 0; cycle < 2; cycle++)
+            {
+                _page.ClickButtonByExactText("Replace from file");
+                double fileStageHeight = Convert.ToDouble(_fixture.ExecuteScript<object>(
+                    "return document.querySelector('.docs-section-content .img-container')?.getBoundingClientRect().height ?? 0;"));
+                double tabWidthOnFile = Convert.ToDouble(_fixture.ExecuteScript<object>(
+                    "return document.querySelector('.docs-section-content-toolbar .file-button')?.getBoundingClientRect().width ?? 0;"));
+                Assert.True(Math.Abs(fileStageHeight - initialStageHeight) <= 1.5, $"Stage height blinked from {initialStageHeight} to {fileStageHeight}.");
+                Assert.True(Math.Abs(tabWidthOnFile - initialTabWidth) <= 0.5, $"Tab button width shifted from {initialTabWidth} to {tabWidthOnFile}.");
+
+                _page.ClickButtonByExactText("Replace by URL");
+                double urlStageHeight = Convert.ToDouble(_fixture.ExecuteScript<object>(
+                    "return document.querySelector('.docs-section-content .img-container')?.getBoundingClientRect().height ?? 0;"));
+                Assert.True(Math.Abs(urlStageHeight - initialStageHeight) <= 1.5, $"Stage height blinked from {initialStageHeight} to {urlStageHeight}.");
+            }
+
+            // 2. Click 'Replace from .NET Stream (ReplaceFromStreamAsync)' multiple times and verify zero 'Failed to fetch' errors
+            string? previousBlobSrc = null;
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                _page.ClickByTestId("replace-stream-btn");
+                string nextBlobSrc = _fixture.Wait.Until(_ =>
+                {
+                    string status = _page.ReadTestIdText("replace-stream-status");
+                    if (status.Contains("failed", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Assert.Fail($"ReplaceFromStreamAsync failed on attempt {attempt + 1}: {status}");
+                    }
+
+                    string src = _fixture.ExecuteScript<string>(
+                        "return document.querySelector('[data-testid=\"replace-stream-example\"] cropper-image')?.getAttribute('src') ?? '';") ?? string.Empty;
+                    return src.StartsWith("blob:", StringComparison.Ordinal) && src != previousBlobSrc ? src : null;
+                })!;
+
+                previousBlobSrc = nextBlobSrc;
+            }
+
+            string finalStatus = _page.ReadTestIdText("replace-stream-status");
+            Assert.Contains("Replaced image in 1 line via ReplaceFromStreamAsync()", finalStatus, StringComparison.Ordinal);
+            Assert.DoesNotContain("Failed to fetch", finalStatus, StringComparison.OrdinalIgnoreCase);
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    private void WaitForExampleCropperSelectionReadyByButtonTestId(string buttonTestId)
+    {
+        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+            "const btn = document.querySelector(`[data-testid=\"${arguments[0]}\"]`);" +
+            "const container = btn?.closest('.crop-example-container');" +
+            "const canvas = container?.querySelector('cropper-canvas');" +
+            "const image = canvas?.querySelector('cropper-image');" +
+            "const selection = canvas?.querySelector('cropper-selection');" +
+            "if (!canvas || !image || !selection) return false;" +
+            "const imgRect = image.getBoundingClientRect();" +
+            "return canvas.clientHeight > 0 && imgRect.width > 0 && imgRect.height > 0 && selection.width > 0 && selection.height > 0;",
+            buttonTestId));
     }
 }

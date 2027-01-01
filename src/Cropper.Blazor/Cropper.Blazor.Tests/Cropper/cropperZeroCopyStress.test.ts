@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isBlobUrl } from "../../Cropper.Blazor/Cropper/constants/cropperInteropConstants";
 import { CropperBlazor as BlobHelper } from "../../Cropper.Blazor/Cropper/helpers/blob-helper";
-import { CropperBlazor as UrlHelper } from "../../Cropper.Blazor/Cropper/helpers/cropper-url-image-helper";
+import {
+  CropperBlazor as UrlHelper,
+  isBlobUrl,
+} from "../../Cropper.Blazor/Cropper/helpers/cropper-url-image-helper";
 import { CropperBackgroundExports } from "../../Cropper.Blazor/Cropper/services/cropperBackgroundExports";
 import {
   createMockCanvas,

@@ -1,0 +1,144 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="vm-standalone-container">
+    <div class="vm-standalone-toolbar">
+        <button type="button"
+                class="vm-standalone-btn @(ActiveMode == StandaloneMode.Vm0 ? "active" : "")"
+                data-testid="standalone-vm0-btn"
+                @onclick="() => SelectMode(StandaloneMode.Vm0)">
+            VM0 (Free)
+        </button>
+        <button type="button"
+                class="vm-standalone-btn @(ActiveMode == StandaloneMode.Vm1 ? "active" : "")"
+                data-testid="standalone-vm1-btn"
+                @onclick="() => SelectMode(StandaloneMode.Vm1)">
+            VM1 (Selection Inset)
+        </button>
+        <button type="button"
+                class="vm-standalone-btn @(ActiveMode == StandaloneMode.Vm2 ? "active" : "")"
+                data-testid="standalone-vm2-btn"
+                @onclick="() => SelectMode(StandaloneMode.Vm2)">
+            VM2 (Contain + Inset)
+        </button>
+        <button type="button"
+                class="vm-standalone-btn @(ActiveMode == StandaloneMode.Vm3 ? "active" : "")"
+                data-testid="standalone-vm3-btn"
+                @onclick="() => SelectMode(StandaloneMode.Vm3)">
+            VM3 (Cover + Zero Gap)
+        </button>
+    </div>
+
+    <div class="vm-standalone-host" data-testid="standalone-vm-host">
+        <CropperCanvas @key="RenderKey" Background="true">
+            <CropperImage Src="images/Rivne.jpg"
+                          Alt="Standalone native ViewMode example"
+                          InitialFit="@ImageInitialFit"
+                          MinFit="@ImageMinFit"
+                          MaxInset="@ImageMaxInset"
+                          Rotatable="true"
+                          Scalable="true"
+                          Translatable="true" />
+            <CropperShade Hidden="true" />
+            <CropperHandle Action="CropperAction.Select" Plain="true" />
+            <CropperSelection InitialCoverage="0.6m"
+                              MinInset="@SelectionMinInset"
+                              Dynamic="@SelectionDynamic"
+                              Movable="true"
+                              Resizable="true"
+                              Outlined="true">
+                <CropperGrid Role="grid" Covered="true" />
+                <CropperCrosshair Centered="true" />
+                <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
+                <CropperHandle Action="CropperAction.ResizeNorth" />
+                <CropperHandle Action="CropperAction.ResizeEast" />
+                <CropperHandle Action="CropperAction.ResizeSouth" />
+                <CropperHandle Action="CropperAction.ResizeWest" />
+                <CropperHandle Action="CropperAction.ResizeNorthEast" />
+                <CropperHandle Action="CropperAction.ResizeNorthWest" />
+                <CropperHandle Action="CropperAction.ResizeSouthEast" />
+                <CropperHandle Action="CropperAction.ResizeSouthWest" />
+            </CropperSelection>
+        </CropperCanvas>
+    </div>
+</div>
+
+@code {
+    private enum StandaloneMode
+    {
+        Vm0,
+        Vm1,
+        Vm2,
+        Vm3
+    }
+
+    private StandaloneMode ActiveMode = StandaloneMode.Vm2;
+    private int RenderKey;
+
+    private CropperImageFit ImageInitialFit => ActiveMode == StandaloneMode.Vm3
+        ? CropperImageFit.Cover
+        : CropperImageFit.Contain;
+
+    private CropperImageFit? ImageMinFit => ActiveMode switch
+    {
+        StandaloneMode.Vm2 => CropperImageFit.Contain,
+        StandaloneMode.Vm3 => CropperImageFit.Cover,
+        _ => null
+    };
+
+    private string ImageMaxInset => ActiveMode == StandaloneMode.Vm3 ? "0" : "auto";
+
+    private string SelectionMinInset => ActiveMode == StandaloneMode.Vm0 ? "auto" : "0";
+
+    private bool SelectionDynamic => ActiveMode != StandaloneMode.Vm0;
+
+    private void SelectMode(StandaloneMode mode)
+    {
+        if (ActiveMode != mode)
+        {
+            ActiveMode = mode;
+            RenderKey++;
+        }
+    }
+}
+
+<style>
+    .vm-standalone-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .vm-standalone-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .vm-standalone-btn {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-primary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .vm-standalone-btn.active {
+        background-color: var(--mud-palette-primary);
+        border-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text, #fff);
+    }
+
+    .vm-standalone-host cropper-canvas {
+        display: block;
+        height: 360px;
+        width: 100%;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+</style>
+

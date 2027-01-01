@@ -1,0 +1,203 @@
+@using System.Globalization
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+<div class="dims-data-container" data-testid="dimensions-cropbox-canvas-example">
+    <div class="dims-data-host"
+         style="width: @(IsNarrowContainer ? "65%" : "100%");"
+         data-testid="dimensions-data-host">
+        <CropperComponent Class="dims-data-img"
+                          @ref="CropperComponentRef"
+                          Src="images/Rivne2.jpg"
+                          Options="_options" />
+    </div>
+
+    <div class="dims-data-actions">
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   data-testid="dims-get-cropbox-btn"
+                   OnClick="ReadCropBoxDataAsync">
+            Get CropBox Data
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   Size="Size.Small"
+                   data-testid="dims-set-cropbox-btn"
+                   OnClick="SetCropBoxDataAsync">
+            Set CropBox (32, 24, 220×160)
+        </MudButton>
+
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Secondary"
+                   Size="Size.Small"
+                   data-testid="dims-get-canvas-btn"
+                   OnClick="ReadCanvasDataAsync">
+            Get Canvas Data
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Secondary"
+                   Size="Size.Small"
+                   data-testid="dims-set-canvas-btn"
+                   OnClick="SetCanvasDataAsync">
+            Set Canvas (16, 12, 360×240)
+        </MudButton>
+
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Default"
+                   Size="Size.Small"
+                   data-testid="dims-toggle-width-btn"
+                   OnClick="ToggleContainerWidth">
+            Container Width: @(IsNarrowContainer ? "65% → 100%" : "100% → 65%")
+        </MudButton>
+    </div>
+
+    <div class="dims-data-readout">
+        <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="dims-cropbox-output">
+            <b>CropBoxData:</b> @CropBoxSummary
+        </MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="dims-canvas-output">
+            <b>CanvasData:</b> @CanvasSummary
+        </MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary" data-testid="dims-width-status">
+            <b>Options.Responsive = true:</b> Container width is @(IsNarrowContainer ? "65%" : "100%").
+        </MudText>
+    </div>
+</div>
+
+<style>
+    .dims-data-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .dims-data-host {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        max-height: 360px;
+        overflow: hidden;
+        transition: width 0.2s ease;
+    }
+
+    .dims-data-host cropper-canvas {
+        display: block;
+        height: 340px;
+        width: 100%;
+    }
+
+    .dims-data-img {
+        max-height: 340px;
+        max-width: 100%;
+    }
+
+    .dims-data-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .dims-data-readout {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px 12px;
+        width: 100%;
+    }
+</style>
+
+@code {
+    private readonly Options _options = new()
+    {
+        Responsive = true
+    };
+
+    private CropperComponent? CropperComponentRef;
+    private bool IsNarrowContainer;
+    private string CropBoxSummary = "Click 'Get CropBox Data' or 'Set CropBox' to inspect container CSS pixels.";
+    private string CanvasSummary = "Click 'Get Canvas Data' or 'Set Canvas' to inspect image wrapper CSS pixels.";
+
+    private async Task ReadCropBoxDataAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        CropBoxData data = await CropperComponentRef.GetCropBoxDataAsync();
+        CropBoxSummary = string.Format(
+            CultureInfo.InvariantCulture,
+            "left={0:F1}, top={1:F1}, width={2:F1}, height={3:F1}",
+            data.Left,
+            data.Top,
+            data.Width,
+            data.Height);
+    }
+
+    private async Task SetCropBoxDataAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.SetCropBoxDataAsync(new SetCropBoxDataOptions
+        {
+            Left = 32,
+            Top = 24,
+            Width = 220,
+            Height = 160
+        });
+
+        await ReadCropBoxDataAsync();
+    }
+
+    private async Task ReadCanvasDataAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        CanvasData data = await CropperComponentRef.GetCanvasDataAsync();
+        CanvasSummary = string.Format(
+            CultureInfo.InvariantCulture,
+            "left={0:F1}, top={1:F1}, width={2:F1}, height={3:F1} (natural {4:F0}×{5:F0})",
+            data.Left,
+            data.Top,
+            data.Width,
+            data.Height,
+            data.NaturalWidth,
+            data.NaturalHeight);
+    }
+
+    private async Task SetCanvasDataAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.SetCanvasDataAsync(new SetCanvasDataOptions
+        {
+            Left = 16,
+            Top = 12,
+            Width = 360,
+            Height = 240
+        });
+
+        await ReadCanvasDataAsync();
+    }
+
+    private void ToggleContainerWidth()
+    {
+        IsNarrowContainer = !IsNarrowContainer;
+    }
+}

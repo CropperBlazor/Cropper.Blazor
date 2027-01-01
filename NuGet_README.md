@@ -44,10 +44,11 @@ Supported platforms across `.NET 6.0` through `.NET 11.0`:
 ## Key Features
 
 - **Cropper.js v2 Custom Elements & Shadow DOM:** Wraps `<cropper-canvas>`, `<cropper-image>`, `<cropper-shade>`, `<cropper-handle>`, `<cropper-selection>`, `<cropper-grid>`, `<cropper-crosshair>`, and `<cropper-viewer>` with built-in Shadow DOM styles — **no `cropper.min.css` stylesheet required**.
-- **Zero-Copy File Import & Cropped Export:** Import local files directly from `<InputFile>` (`GetImageFromInputElementInBackgroundAsync` / `ReplaceFromInputElementInBackgroundAsync`) and export previews via `GetCroppedCanvasObjectUrlInBackgroundAsync` using `blob:` Object URLs with **0 image bytes transferred over SignalR or WASM interop**.
+- **Zero-Copy File Import & 1-Line Cropped Exports:** Import local files directly from `<InputFile>` (`GetImageObjectUrlFromInputElementAsync` / `ReplaceFromInputElementAsync`, plus 1-line `ReplaceFromFileAsync` / `ReplaceFromStreamAsync` / `GetImageObjectUrlUsingStreamingAsync`) and export previews via `GetCroppedCanvasObjectUrlAsync` (or bytes via `GetCroppedCanvasBytesAsync` / `ImageReceiver.GetBytesAsync`) using `blob:` Object URLs with **0 image bytes transferred over SignalR or WASM interop**.
+- **Built-In Shape & Multi-Selection Presets:** Configure 1:1 circular avatars (`Options.CircularAvatar()` + `GetCroppedCanvasOptions { Rounded = true }`), square avatars (`Options.SquareAvatar()`), native zero-JS polygons (`CropperShapePresets.Pentagon` / `Diamond` / `Octagon` + `GetCroppedCanvasOptions { Polygon = ... }`), and multi-selection stages (`Options.MultiSelection(...)`) in 1 line.
 - **Non-Blocking Async Receivers & Blazor Server Smart Chunking:** Stream binary cropped bytes asynchronously via `ImageReceiver` (`Channel<byte[]>`) and post-process canvases via `CroppedCanvasReceiver` without blocking the UI thread. On Blazor Server, automatic 30 KB smart chunking protects the default 32 KB SignalR `MaximumReceiveMessageSize` even for 100 MB+ images, and scales cleanly via the optional `maximumReceiveChunkSize` parameter when you raise SignalR limits.
 - **Multi-Selection & Live `<CropperViewer>` Previews:** Manage multiple styled selections simultaneously and render real-time synchronized previews with `<CropperViewer>` bound to `CropperState`.
-- **Strongly-Typed Element Options & Two Composition Modes:** Configure each Cropper.js v2 element with enum-backed option classes, nest declarative `*Element` children (including multiple `<CropperSelectionElement>` regions with nested `<CropperGridElement>` / `<CropperCrosshairElement>`) inside `<CropperComponent>`, or compose standalone custom-element wrappers (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, `<CropperShade>`, `<CropperViewer>`) with typed `@ref` commands and Blazor `EventCallback`s.
+- **Strongly-Typed Element Options & Two Composition Modes:** Configure each Cropper.js v2 element with strongly-typed `Options` classes (`Options.*Options`, `Options.SelectionsOptions`, or `Options.Template`) on `<CropperComponent>`, or compose standalone custom-element wrappers (`<CropperCanvas>`, `<CropperImage>`, `<CropperSelection>`, `<CropperShade>`, `<CropperViewer>`) with typed `@ref` commands and Blazor `EventCallback`s.
 - **Full Transform & Geometry Control:** Zoom, rotate, scale, skew, move, flip, aspect ratio locking, custom circle/polygon shapes (`border-radius` & `clip-path`), and multi-instance isolation via `CorrelationId`.
 - **Responsive Refitting (`Options.Responsive` & `<CropperCanvas Responsive>`, default `true`):** Attaches a leak-free `ResizeObserver` to `<cropper-canvas>` (both managed `<CropperComponent>` and standalone `<CropperCanvas>`) and `<cropper-viewer>` so resizing the viewport or container proportionally rescales and recenters `<cropper-image>` and `<cropper-selection>` elements with fit-mode (`MinFit`)/aspect-ratio clamping and `requestAnimationFrame` coalescing (opt out with `Responsive = false`), disconnecting deterministically on `DestroyAsync()` / `DisposeAsync()`.
 - **Resilient Lifecycle:** `CropperComponent.DisposeAsync()` gracefully handles `JSDisconnectedException` and `TaskCanceledException` during Blazor Server circuit teardown.
@@ -196,24 +197,20 @@ builder.Services.AddServerSideBlazor()
 
     private async Task ExportZeroCopyPreviewAsync()
     {
-        using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasObjectUrlInBackgroundAsync(
+        string? previousPreview = croppedPreviewUrl;
+        croppedPreviewUrl = await cropperComponent!.GetCroppedCanvasObjectUrlAsync(
             new GetCroppedCanvasOptions { MaxWidth = 1920, MaxHeight = 1080, FillColor = "#ffffff" },
             type: "image/jpeg");
-
-        string? previousPreview = croppedPreviewUrl;
-        croppedPreviewUrl = await receiver.GetObjectUrlAsync();
 
         await UrlImageInterop.RevokeObjectUrlAsync(previousPreview);
     }
 
     private async Task ExportBytesAsync()
     {
-        using ImageReceiver receiver = await cropperComponent!.GetCroppedCanvasDataInBackgroundAsync(
+        byte[] pngBytes = await cropperComponent!.GetCroppedCanvasBytesAsync(
             new GetCroppedCanvasOptions { Width = 800, Height = 450 },
             type: "image/png");
-
-        using MemoryStream pngBytes = await receiver.GetImageChunkStreamAsync();
-        // Process pngBytes or stream large payloads via receiver.CopyToAsync(stream)
+        // Process pngBytes or stream 100 MB+ payloads via GetCroppedCanvasDataInBackgroundAsync + receiver.CopyToAsync(stream)
     }
 
     public async ValueTask DisposeAsync()
@@ -224,22 +221,13 @@ builder.Services.AddServerSideBlazor()
 }
 ```
 
-## Composition Modes (Declarative Multi-Selection & Standalone Elements)
+## Composition Modes (Typed `Options` Multi-Selection & Standalone Elements)
 
-### Way A: `<CropperComponent>` with Multiple `<CropperSelectionElement>` Regions
+### Way A: `<CropperComponent>` with Typed `Options.SelectionsOptions`
 
 ```razor
 <div class="cropper-container">
-    <CropperComponent Src="images/sample.jpg" CropperState="cropperState" Options="options">
-        <CropperSelectionElement X="20" Y="20" Width="160" Height="160" Multiple="true" Movable="true" Resizable="true" Outlined="true">
-            <CropperGridElement Rows="3" Columns="3" Bordered="true" Covered="true" />
-            <CropperCrosshairElement Centered="true" />
-        </CropperSelectionElement>
-        <CropperSelectionElement X="210" Y="40" Width="180" Height="120" Multiple="true" Movable="true" Resizable="true" Outlined="true">
-            <CropperGridElement Rows="2" Columns="2" Bordered="true" Covered="true" />
-            <CropperCrosshairElement Centered="true" />
-        </CropperSelectionElement>
-    </CropperComponent>
+    <CropperComponent Src="images/sample.jpg" CropperState="cropperState" Options="options" />
 </div>
 
 <style>
@@ -247,6 +235,31 @@ builder.Services.AddServerSideBlazor()
         height: 400px;
     }
 </style>
+
+@code {
+    private readonly CropperState cropperState = new();
+
+    private readonly Options options = new()
+    {
+        SelectionsOptions =
+        [
+            new SelectionElementOptions
+            {
+                X = 20, Y = 20, Width = 160, Height = 160,
+                Multiple = true, Movable = true, Resizable = true, Outlined = true,
+                GridOptions = new GridElementOptions { Rows = 3, Columns = 3, Bordered = true, Covered = true },
+                CrosshairOptions = new CrosshairElementOptions { Centered = true }
+            },
+            new SelectionElementOptions
+            {
+                X = 210, Y = 40, Width = 180, Height = 120,
+                Multiple = true, Movable = true, Resizable = true, Outlined = true,
+                GridOptions = new GridElementOptions { Rows = 2, Columns = 2, Bordered = true, Covered = true },
+                CrosshairOptions = new CrosshairElementOptions { Centered = true }
+            }
+        ]
+    };
+}
 ```
 
 ### Way B: Standalone `<CropperCanvas>` with `@ref` Commands & Typed `EventCallback`s
@@ -270,6 +283,7 @@ builder.Services.AddServerSideBlazor()
     <CropperHandle Action="CropperAction.Select" Plain="true" />
     <CropperSelection @ref="selectionRef"
                       id="primary-selection"
+                      DefaultHandles="true"
                       InitialCoverage="0.6m"
                       Movable="true"
                       Resizable="true"
@@ -277,11 +291,6 @@ builder.Services.AddServerSideBlazor()
                       OnChange="OnSelectionChange">
         <CropperGrid Rows="3" Columns="3" Bordered="true" Covered="true" />
         <CropperCrosshair Centered="true" />
-        <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
-        <CropperHandle Action="CropperAction.ResizeNorthEast" />
-        <CropperHandle Action="CropperAction.ResizeNorthWest" />
-        <CropperHandle Action="CropperAction.ResizeSouthEast" />
-        <CropperHandle Action="CropperAction.ResizeSouthWest" />
     </CropperSelection>
 </CropperCanvas>
 
@@ -306,13 +315,27 @@ builder.Services.AddServerSideBlazor()
 }
 ```
 
-## Zoom Limits & Typed v2 Events
+## Zoom, Selection Limits & Typed v2 Events
 
-Enforce synchronous zoom bounds directly from Blazor without custom JS overrides:
+Enforce synchronous client-side zoom, dimension, and aspect-ratio hard-stop bounds directly from Blazor without round-trip blinking or custom JS overrides:
 
 ```csharp
-// Clamp wheel and programmatic zoom between 0.5x and 3.0x (pass null to remove a bound)
+// Clamp wheel and programmatic image zoom between 0.5x and 3.0x (pass null to remove a bound)
 await cropperComponent.SetZoomLimitsAsync(minRatio: 0.5m, maxRatio: 3.0m);
+
+// Global zero-blink selection dimension & aspect-ratio limits
+await cropperComponent.SetSelectionLimitsAsync(new SelectionLimits
+{
+    MinWidth = 120,
+    MaxWidth = 480,
+    MinHeight = 90,
+    MaxHeight = 360,
+    MinAspectRatio = 1m,
+    MaxAspectRatio = 2m
+});
+
+// Override limits for a single selection in multi-selection mode (null properties inherit global limits)
+await cropperComponent.SetSelectionLimitsByIndexAsync(0, new SelectionLimits { MinWidth = 80, MaxWidth = 200 });
 ```
 
 Subscribe to native Cropper.js v2 DOM events with strongly typed Blazor `EventCallback`s on standalone elements (or `OnReadyEvent` / `OnCropStartEvent` / `OnCropMoveEvent` / `OnCropEndEvent` / `OnCropEvent` / `OnZoomEvent` on `<CropperComponent>` with `Options.CorrelationId` for multi-instance isolation):
@@ -322,13 +345,7 @@ Subscribe to native Cropper.js v2 DOM events with strongly typed Blazor `EventCa
     <CropperImage Src="images/sample.jpg" Rotatable="true" Scalable="true" Translatable="true" OnTransform="OnImageTransform" />
     <CropperShade Hidden="true" />
     <CropperHandle Action="CropperAction.Select" Plain="true" />
-    <CropperSelection InitialCoverage="0.6m" Movable="true" Resizable="true" OnChange="OnSelectionChange">
-        <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
-        <CropperHandle Action="CropperAction.ResizeNorthEast" />
-        <CropperHandle Action="CropperAction.ResizeNorthWest" />
-        <CropperHandle Action="CropperAction.ResizeSouthEast" />
-        <CropperHandle Action="CropperAction.ResizeSouthWest" />
-    </CropperSelection>
+    <CropperSelection DefaultHandles="true" InitialCoverage="0.6m" Movable="true" Resizable="true" OnChange="OnSelectionChange" />
 </CropperCanvas>
 
 @code {

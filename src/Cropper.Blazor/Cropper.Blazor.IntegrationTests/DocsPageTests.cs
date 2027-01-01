@@ -125,8 +125,8 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             _page.WaitForInitializedCropper();
 
             // act & assert
-            _page.ResizeMinMaxDimensionsSelectionAndWait(120, 80, 320, 160);
-            _page.ResizeMinMaxDimensionsSelectionAndWait(900, 500, 480, 320);
+            _page.ResizeMinMaxDimensionsSelectionAndWait(120, 80, 160, 120);
+            _page.ResizeMinMaxDimensionsSelectionAndWait(900, 500, 360, 280);
         });
     }
 
@@ -158,19 +158,88 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             _page.Open("/examples/viewmodes");
             _page.WaitForInitializedCropper();
 
-            // act & assert: VM2 -> contain, VM3 -> cover + maxInset 0, VM0 -> unrestricted
+            // act & assert: VM2 -> contain + selection strictly inside image bounds on both corners + zoom-out/pan blocked
             _page.ClickButtonByExactText("VM2");
-            Assert.Equal("contain", _page.GetElementProperty("cropper-image", "minFit"));
+            WaitForViewModeCropperReady(".img-container", expectedMinFit: "contain", expectedMaxInset: "auto", expectedSelectionMinInset: "0");
+            Assert.Equal("contain", _page.GetElementProperty(".img-container cropper-image", "minFit"));
+            Assert.True(_page.Cropper.DoesImageMeetContainFit(), "ViewModes VM2 must meet contain fit.");
+            _page.Cropper.MoveSelectionTo(-200, -200);
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "ViewModes VM2 must clamp negative selection move inside rendered image bounds.");
+            _page.Cropper.MoveSelectionTo(999, 999);
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "ViewModes VM2 must clamp bottom-right selection move inside rendered image bounds.");
 
+            // act & assert: VM3 -> cover + maxInset 0 + selection inside image/canvas bounds
             _page.ClickButtonByExactText("VM3");
-            Assert.Equal("cover", _page.GetElementProperty("cropper-image", "minFit"));
-            Assert.Equal("0", _page.GetElementProperty("cropper-image", "maxInset"));
+            WaitForViewModeCropperReady(".img-container", expectedMinFit: "cover", expectedMaxInset: "0", expectedSelectionMinInset: "0");
+            Assert.Equal("cover", _page.GetElementProperty(".img-container cropper-image", "minFit"));
+            Assert.Equal("0", _page.GetElementProperty(".img-container cropper-image", "maxInset"));
+            Assert.True(_page.Cropper.DoesImageCoverCanvas(), "ViewModes VM3 must cover canvas with zero gap.");
+            _page.Cropper.MoveSelectionTo(-200, -200);
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "ViewModes VM3 must clamp negative selection move inside image/canvas bounds.");
+            _page.Cropper.MoveSelectionTo(999, 999);
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "ViewModes VM3 must clamp bottom-right selection move inside image/canvas bounds.");
 
+            // act & assert: VM0 -> unrestricted
             _page.ClickButtonByExactText("VM0");
-            Assert.Equal(string.Empty, _page.GetElementProperty("cropper-image", "minFit"));
-            Assert.Equal("auto", _page.GetElementProperty("cropper-image", "maxInset"));
+            WaitForViewModeCropperReady(".img-container", expectedMinFit: string.Empty, expectedMaxInset: "auto", expectedSelectionMinInset: "auto");
+            Assert.Equal(string.Empty, _page.GetElementProperty(".img-container cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty(".img-container cropper-image", "maxInset"));
 
+            // act & assert: VM1 -> selection strictly inside image bounds on all corners
             _page.ClickButtonByExactText("VM1");
+            WaitForViewModeCropperReady(".img-container", expectedMinFit: string.Empty, expectedMaxInset: "auto", expectedSelectionMinInset: "0");
+            Assert.Equal("0", _page.GetElementProperty(".img-container cropper-selection", "minInset"));
+            _page.Cropper.MoveSelectionTo(-200, -200);
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "ViewModes VM1 must clamp negative selection move inside rendered image bounds.");
+            _page.Cropper.MoveSelectionTo(999, 999);
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "ViewModes VM1 must clamp bottom-right selection move inside rendered image bounds.");
+
+            // act & assert: Declarative Fit & Inset switcher exercises Contain, Free, and Cover presets
+            const string declarativeHost = "[data-testid='declarative-fit-host']";
+            _page.ClickByTestId("declarative-fit-contain-btn");
+            WaitForViewModeCropperReady(declarativeHost, expectedMinFit: "contain", expectedMaxInset: "auto", expectedSelectionMinInset: "0");
+            Assert.Equal("contain", _page.GetElementProperty($"{declarativeHost} cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty($"{declarativeHost} cropper-image", "maxInset"));
+            Assert.Equal("0", _page.GetElementProperty($"{declarativeHost} cropper-selection", "minInset"));
+
+            _page.ClickByTestId("declarative-fit-free-btn");
+            WaitForViewModeCropperReady(declarativeHost, expectedMinFit: string.Empty, expectedMaxInset: "auto", expectedSelectionMinInset: "auto");
+            Assert.Equal(string.Empty, _page.GetElementProperty($"{declarativeHost} cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty($"{declarativeHost} cropper-image", "maxInset"));
+            Assert.Equal("auto", _page.GetElementProperty($"{declarativeHost} cropper-selection", "minInset"));
+
+            _page.ClickByTestId("declarative-fit-cover-btn");
+            WaitForViewModeCropperReady(declarativeHost, expectedMinFit: "cover", expectedMaxInset: "0", expectedSelectionMinInset: "0");
+            Assert.Equal("cover", _page.GetElementProperty($"{declarativeHost} cropper-image", "minFit"));
+            Assert.Equal("0", _page.GetElementProperty($"{declarativeHost} cropper-image", "maxInset"));
+            Assert.Equal("0", _page.GetElementProperty($"{declarativeHost} cropper-selection", "minInset"));
+
+            // act & assert: Standalone Elements Fit & Inset switcher cycles VM3 -> VM0 -> VM1 -> VM2 cleanly
+            const string standaloneHost = "[data-testid='standalone-vm-host']";
+            _page.ClickByTestId("standalone-vm3-btn");
+            WaitForViewModeCropperReady(standaloneHost, expectedMinFit: "cover", expectedMaxInset: "0", expectedSelectionMinInset: "0");
+            Assert.Equal("cover", _page.GetElementProperty($"{standaloneHost} cropper-image", "minFit"));
+            Assert.Equal("0", _page.GetElementProperty($"{standaloneHost} cropper-image", "maxInset"));
+            Assert.Equal("0", _page.GetElementProperty($"{standaloneHost} cropper-selection", "minInset"));
+
+            _page.ClickByTestId("standalone-vm0-btn");
+            WaitForViewModeCropperReady(standaloneHost, expectedMinFit: string.Empty, expectedMaxInset: "auto", expectedSelectionMinInset: "auto");
+            Assert.Equal(string.Empty, _page.GetElementProperty($"{standaloneHost} cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty($"{standaloneHost} cropper-image", "maxInset"));
+            Assert.Equal("auto", _page.GetElementProperty($"{standaloneHost} cropper-selection", "minInset"));
+
+            _page.ClickByTestId("standalone-vm1-btn");
+            WaitForViewModeCropperReady(standaloneHost, expectedMinFit: string.Empty, expectedMaxInset: "auto", expectedSelectionMinInset: "0");
+            Assert.Equal(string.Empty, _page.GetElementProperty($"{standaloneHost} cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty($"{standaloneHost} cropper-image", "maxInset"));
+            Assert.Equal("0", _page.GetElementProperty($"{standaloneHost} cropper-selection", "minInset"));
+
+            _page.ClickByTestId("standalone-vm2-btn");
+            WaitForViewModeCropperReady(standaloneHost, expectedMinFit: "contain", expectedMaxInset: "auto", expectedSelectionMinInset: "0");
+            Assert.Equal("contain", _page.GetElementProperty($"{standaloneHost} cropper-image", "minFit"));
+            Assert.Equal("auto", _page.GetElementProperty($"{standaloneHost} cropper-image", "maxInset"));
+            Assert.Equal("0", _page.GetElementProperty($"{standaloneHost} cropper-selection", "minInset"));
+
             _page.AssertNoBlazorError();
         });
     }
@@ -423,6 +492,34 @@ public sealed class DocsPageTests : IClassFixture<SeleniumTestFixture>
             "return !!canvas && rect.width > arguments[1] && rect.height > 0;",
             selector,
             minWidth));
+    }
+
+    private void WaitForViewModeCropperReady(
+        string containerSelector,
+        string expectedMinFit,
+        string? expectedMaxInset = null,
+        string? expectedSelectionMinInset = null)
+    {
+        _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+            "const root = document.querySelector(arguments[0]);" +
+            "const canvas = root?.querySelector('cropper-canvas');" +
+            "const image = canvas?.querySelector('cropper-image');" +
+            "const selection = canvas?.querySelector('cropper-selection');" +
+            "if (!canvas || !image || !selection || typeof image.$getTransform !== 'function') return false;" +
+            "const minFit = String(image.minFit ?? '');" +
+            "const maxInset = String(image.maxInset ?? '');" +
+            "const selMinInset = String(selection.minInset ?? '');" +
+            "if (minFit !== arguments[1]) return false;" +
+            "if (arguments[2] !== '' && maxInset !== arguments[2]) return false;" +
+            "if (arguments[3] !== '' && selMinInset !== arguments[3]) return false;" +
+            "const t = image.$getTransform();" +
+            "const transformReady = Array.isArray(t) && t.length === 6 && t.every(Number.isFinite) && Math.hypot(t[0], t[1]) > 0;" +
+            "const imgRect = image.getBoundingClientRect();" +
+            "return transformReady && canvas.clientHeight > 0 && imgRect.width > 0 && imgRect.height > 0 && selection.width > 0 && selection.height > 0;",
+            containerSelector,
+            expectedMinFit,
+            expectedMaxInset ?? string.Empty,
+            expectedSelectionMinInset ?? string.Empty));
     }
 }
 

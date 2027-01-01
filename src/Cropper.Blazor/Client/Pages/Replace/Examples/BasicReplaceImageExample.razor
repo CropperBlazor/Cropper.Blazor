@@ -22,13 +22,15 @@
     }
 
     .img-container {
+        height: clamp(260px, 44vh, 400px);
         max-height: 400px;
+        overflow: hidden;
         width: 100%;
     }
 
     .img-container cropper-canvas {
         display: block;
-        height: clamp(260px, 44vh, 400px);
+        height: 100%;
         width: 100%;
     }
 
