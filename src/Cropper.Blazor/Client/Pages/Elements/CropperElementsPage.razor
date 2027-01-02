@@ -109,7 +109,8 @@
                         <b>typed <CodeInline>*Options</CodeInline> objects</b> (<CodeInline>@nameof(Options.CanvasOptions)</CodeInline>, <CodeInline>@nameof(Options.ImageOptions)</CodeInline>, <CodeInline>@nameof(Options.SelectionOptions)</CodeInline>, <CodeInline>@nameof(Options.SelectionsOptions)</CodeInline>)
                         &gt; <b>flat v2 shortcuts</b> (<CodeInline>@nameof(Options.ImageInitialFit)</CodeInline>, <CodeInline>@nameof(Options.SelectionBorderRadius)</CodeInline>)
                         &gt; <b>v1-compatible top-level options</b> (<CodeInline>@nameof(Options.AspectRatio)</CodeInline>, <CodeInline>@nameof(Options.AutoCropArea)</CodeInline>, <CodeInline>@nameof(Options.DragMode)</CodeInline>).
-                        For common setups, use the one-line presets <CodeInline>@($"{nameof(Options)}.{nameof(Options.CircularAvatar)}()")</CodeInline> and
+                        For common setups, use the one-line presets <CodeInline>@($"{nameof(Options)}.{nameof(Options.CircularAvatar)}()")</CodeInline>,
+                        <CodeInline>@($"{nameof(Options)}.{nameof(Options.SquareAvatar)}()")</CodeInline>, and
                         <CodeInline>@($"{nameof(Options)}.{nameof(Options.MultiSelection)}(...)")</CodeInline>; when you want full declarative Razor markup, compose standalone
                         <CodeInline>&lt;@nameof(CropperCanvas)&gt;</CodeInline> + <CodeInline>&lt;@nameof(CropperSelection) @nameof(CropperSelection.DefaultHandles)="true"&gt;</CodeInline> elements directly.
                     </MudAlert>

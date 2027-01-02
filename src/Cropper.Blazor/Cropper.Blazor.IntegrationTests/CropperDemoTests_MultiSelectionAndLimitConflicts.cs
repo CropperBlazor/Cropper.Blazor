@@ -1166,6 +1166,99 @@ public sealed class CropperDemoTests_MultiSelectionAndLimitConflicts : IClassFix
         });
     }
 
+    [Fact]
+    public void Demo_AtomicReset_UnderMinFitMaxFit_AndFullWorkspaceReset_WorksCleanly()
+    {
+        _page.RunWithDiagnostics(nameof(Demo_AtomicReset_UnderMinFitMaxFit_AndFullWorkspaceReset_WorksCleanly), () =>
+        {
+            // arrange: open Demo and activate VM3 (minFit="cover", maxInset="0", RestrictSelectionToImage=true)
+            _page.DrainBrowserLogs();
+            _page.Open();
+            _page.Cropper.WaitForSelectionVisible();
+            string initialImageSrc = _page.GetCropperImageSrc();
+
+            _page.ClickButtonByExactText("VM3");
+            WaitForImageReady();
+            Assert.Equal("cover", _page.Cropper.GetProperty<string>("cropper-image", "minFit"));
+            Assert.Equal("0", _page.Cropper.GetProperty<string>("cropper-image", "maxInset"));
+            Assert.True(_page.Cropper.DoesImageCoverCanvas(), "VM3 must cover canvas on activation.");
+
+            decimal initialCoverScale = _page.Cropper.GetImageZoomRatio();
+
+            // act 1: rotate +45° and zoom in twice under VM3
+            _page.ClickButtonByTitle("Rotate Right");
+            _page.ClickButtonByTitle("Zoom In");
+            _page.ClickButtonByTitle("Zoom In");
+
+            _fixture.Wait.Until(_ =>
+            {
+                double[] transform = ReadImageTransformDoubles();
+                bool rotated = Math.Abs(transform[1]) > 0.05 || Math.Abs(transform[2]) > 0.05;
+                bool zoomed = _page.Cropper.GetImageZoomRatio() > initialCoverScale + 0.05m;
+                return rotated && zoomed;
+            });
+
+            // act 2: click Reset and assert atomic reset restores ~0° rotation and initial cover fit scale
+            _page.ClickButtonByTitle("Reset");
+            _fixture.Wait.Until(_ =>
+            {
+                double[] transform = ReadImageTransformDoubles();
+                decimal scale = _page.Cropper.GetImageZoomRatio();
+                return Math.Abs(transform[1]) <= 0.02
+                    && Math.Abs(transform[2]) <= 0.02
+                    && Math.Abs(scale - initialCoverScale) <= 0.05m;
+            });
+
+            Assert.True(_page.Cropper.DoesImageCoverCanvas(), "VM3 must still cover canvas after atomic Reset.");
+            Assert.True(_page.Cropper.IsSelectionWithinImageBounds(), "VM3 selection must stay inside image bounds after atomic Reset.");
+
+            // act 3: exercise custom-elements-reset button
+            _page.Cropper.ScrollToCustomElementsPanel();
+            _page.ClickByTestId("custom-elements-reset");
+            WaitForImageReady();
+            _page.AssertNoBlazorError();
+
+            // act 4: swap to a related thumbnail image in Preview tab
+            _page.SelectInspectorTab("inspector-tab-preview");
+            string targetRelatedSrc = _fixture.Wait.Until(_ => _fixture.ExecuteScript<string?>(
+                "const current = (arguments[0] ?? '').toLowerCase();" +
+                "const buttons = Array.from(document.querySelectorAll('[data-testid=\"related-image-button\"]'));" +
+                "const match = buttons.find(btn => {" +
+                "  const src = (btn.querySelector('img')?.getAttribute('src') ?? '').toLowerCase();" +
+                "  return src.length > 0 && !current.endsWith(src);" +
+                "});" +
+                "if (!match) return null;" +
+                "const nextSrc = match.querySelector('img').getAttribute('src');" +
+                "match.scrollIntoView({ block: 'center', inline: 'center' });" +
+                "match.click();" +
+                "return nextSrc;",
+                initialImageSrc))!;
+
+            _fixture.Wait.Until(_ => _page.GetCropperImageSrc().EndsWith(targetRelatedSrc, StringComparison.OrdinalIgnoreCase));
+            WaitForImageReady();
+
+            // act 5: click full workspace reset button ("Reset entire studio workspace")
+            IWebElement fullResetButton = _fixture.WaitForClickable(By.CssSelector("button[aria-label='Reset demo']"));
+            _page.ClickElement(fullResetButton);
+
+            // ResetAllDemoState resets options/ViewMode (back to VM0: minFit = "") and reinitializes with the active image
+            _fixture.Wait.Until(_ => _fixture.ExecuteScript<bool>(
+                "const img = document.querySelector('cropper-image');" +
+                "return !!img && String(img.minFit ?? '') === '';"));
+            WaitForImageReady();
+            _page.Cropper.WaitForSelectionVisible();
+
+            _page.AssertNoBlazorError();
+            _fixture.AssertNoBrowserConsoleErrors();
+        });
+    }
+
+    private double[] ReadImageTransformDoubles()
+    {
+        IReadOnlyCollection<object> raw = _page.Cropper.GetImageTransform();
+        return raw.Select(value => Convert.ToDouble(value, CultureInfo.InvariantCulture)).ToArray();
+    }
+
     private sealed record SelectionSnapshot(
         double X,
         double Y,

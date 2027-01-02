@@ -6,6 +6,7 @@ public sealed class ExamplePageRoutes : IEnumerable<object[]>
 {
     private static readonly string[] Routes =
     [
+        "/examples",
         "/examples/cropperusage",
         "/examples/viewmodes",
         "/examples/preview",

@@ -115,7 +115,7 @@
                 <MudIcon Icon="@Icons.Material.Filled.Widgets" Color="Color.Primary" Size="Size.Medium" Class="mb-2" />
                 <MudText Typo="Typo.h6" Class="mb-1">Custom Elements v2</MudText>
                 <MudText Typo="Typo.body2" Class="mud-text-secondary flex-grow-1 mb-2">
-                    Full Blazor wrappers and typed options for <CodeInline>cropper-canvas</CodeInline>, <CodeInline>cropper-image</CodeInline>, <CodeInline>cropper-selection</CodeInline>, <CodeInline>cropper-grid</CodeInline>, <CodeInline>cropper-crosshair</CodeInline>, and <CodeInline>cropper-handle</CodeInline>.
+                    Full Blazor wrappers and typed options for <CodeInline>cropper-canvas</CodeInline>, <CodeInline>cropper-image</CodeInline>, <CodeInline>cropper-shade</CodeInline>, <CodeInline>cropper-selection</CodeInline>, <CodeInline>cropper-grid</CodeInline>, <CodeInline>cropper-crosshair</CodeInline>, and <CodeInline>cropper-handle</CodeInline>.
                 </MudText>
                 <MudLink Href="api/Options" Typo="Typo.body2" Color="Color.Primary">Options API &rarr;</MudLink>
             </MudPaper>
@@ -171,7 +171,7 @@
                         <MudPaper Class="pa-4 mud-height-full" Outlined="true">
                             <MudText Typo="Typo.subtitle2" Class="mb-1">Aspect Ratio &amp; ViewModes</MudText>
                             <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                                Enforce custom aspect ratios, min/max crop bounds, and v2 boundary-limiting view modes via native events.
+                                Enforce custom aspect ratios, synchronous <CodeInline>SelectionLimits</CodeInline>, and zero-JS v2 fit/inset view modes (<CodeInline>RestrictSelectionToImage</CodeInline>).
                             </MudText>
                         </MudPaper>
                     </MudItem>
@@ -267,7 +267,7 @@
                 <DocsPageSection>
                     <SectionHeader Class="mt-3" Title="Blazor Server SignalR Configuration">
                         <Description>
-                            Cropper.Blazor v2 works out of the box with Blazor Server's default <b>32 KB</b> <CodeInline>MaximumReceiveMessageSize</CodeInline> via zero-copy Object URLs (<CodeInline>GetImageFromInputElementInBackgroundAsync</CodeInline>, <CodeInline>GetCroppedCanvasObjectUrlInBackgroundAsync</CodeInline>) and automatic 30 KB Base64 smart chunking (<CodeInline>GetCroppedCanvasDataInBackgroundAsync</CodeInline>).
+                            Cropper.Blazor v2 works out of the box with Blazor Server's default <b>32 KB</b> <CodeInline>MaximumReceiveMessageSize</CodeInline> via 1-line zero-copy Object URLs (<CodeInline>GetImageObjectUrlFromInputElementAsync</CodeInline>, <CodeInline>GetCroppedCanvasObjectUrlAsync</CodeInline>) and automatic 30 KB Base64 smart chunking (<CodeInline>GetCroppedCanvasDataInBackgroundAsync</CodeInline>).
                             Optionally raise <CodeInline>MaximumReceiveMessageSize</CodeInline> (for example to 2 MB or 4 MB on .NET 7+) and pass a larger <CodeInline>maximumReceiveChunkSize</CodeInline> for higher multi-megabyte binary streaming throughput:
                         </Description>
                     </SectionHeader>

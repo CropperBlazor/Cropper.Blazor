@@ -45,7 +45,10 @@
                     you can use its <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetDataAsync)</CodeInline> method.
                     <br>
                     <MudAlert Class="mt-3" Severity="Severity.Info">
-                        Cropper.js v2 boundary restrictions are applied with <CodeInline>cropper-selection</CodeInline> change events instead of the legacy <CodeInline>viewMode</CodeInline> option.
+                        Cropper.js v2 replaces the legacy <CodeInline>viewMode</CodeInline> option with zero-JS declarative fit/inset options
+                        (<CodeInline>@nameof(Options.ImageInitialFit)</CodeInline>, <CodeInline>@nameof(Options.ImageMinFit)</CodeInline>,
+                        <CodeInline>@nameof(Options.ImageMaxInset)</CodeInline>, <CodeInline>@nameof(Options.SelectionMinInset)</CodeInline>,
+                        <CodeInline>@nameof(Options.RestrictSelectionToImage)</CodeInline>). See <MudLink Href="examples/viewmodes">View Modes</MudLink>.
                     </MudAlert>
                     <MudAlert Class="mt-2" Severity="Severity.Info">
                         <b>Coordinate Spaces:</b> <CodeInline>@nameof(CropperComponent.GetDataAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.SetDataAsync)</CodeInline>
