@@ -1,0 +1,110 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropEvent
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+@* ValueTask commands in Razor @onclick require async () => await ... (EventCallback expects Task, not ValueTask) *@
+<button type="button" @onclick="async () => await CropperComponentRef!.ResetAsync()">Reset</button>
+@* v2 ScaleXAsync / ScaleYAsync are multiplicative: pass -1m to toggle horizontal/vertical flip *@
+<button type="button" @onclick="async () => await CropperComponentRef!.ScaleXAsync(-1m)">Flip Horizontal</button>
+<button type="button" @onclick="async () => await CropperComponentRef!.ScaleYAsync(-1m)">Flip Vertical</button>
+<button type="button" @onclick="ApplySelectionLimitsAsync">Apply SelectionLimits</button>
+<button type="button" @onclick="ExportCircularAvatarAsync">Export Rounded Avatar</button>
+
+<div class="migration-gotchas-container">
+    <CropperComponent @ref="CropperComponentRef"
+                      Src="images/budir-church-bu-akirkja-iceland.jpg"
+                      Options="_avatarOptions"
+                      OnCropEvent="OnCropChanged" />
+</div>
+
+<style>
+    .migration-gotchas-container cropper-canvas {
+        display: block;
+        height: 400px;
+        width: 100%;
+    }
+</style>
+
+@code {
+    private CropperComponent? CropperComponentRef;
+    private string? AvatarBlobUrl;
+    public decimal? LastCroppedWidth { get; private set; }
+
+    // CircularAvatar() configures 1:1 AspectRatio, Cover fit, 50% Selection/ShadeBorderRadius, & center resize.
+    // Scalable (default true) controls image zoom; Zoomable (default false) enables selection zoom (ZoomSelectionAsync).
+    private readonly Options _avatarOptions = CreateAvatarOptions();
+
+    private static Options CreateAvatarOptions()
+    {
+        Options options = Options.CircularAvatar(initialCoverage: 0.8m);
+        options.CorrelationId = "avatar-cropper";
+        options.Scalable = true;
+        options.Zoomable = true;
+
+        return options;
+    }
+
+    private async Task ApplySelectionLimitsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        // Synchronous client-side hard-stop bounds (zero blinking/overshoot vs async OnCropEvent clamping)
+        await CropperComponentRef.SetSelectionLimitsAsync(new SelectionLimits
+        {
+            MinWidth = 100m,
+            MaxWidth = 360m,
+            MinHeight = 100m,
+            MaxHeight = 360m,
+            MinAspectRatio = 0.5m,
+            MaxAspectRatio = 2.0m
+        });
+
+        // Per-selection override (omitted properties inherit the global limit)
+        await CropperComponentRef.SetSelectionLimitsByIndexAsync(0, new SelectionLimits
+        {
+            MinWidth = 120m,
+            MinHeight = 120m
+        });
+
+        // ZoomSelectionAsync requires Options.Zoomable = true (or SelectionElementOptions.Zoomable = true)
+        await CropperComponentRef.ZoomSelectionAsync(0.1m);
+    }
+
+    private async Task ExportCircularAvatarAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        string? previousUrl = AvatarBlobUrl;
+        AvatarBlobUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(
+            new GetCroppedCanvasOptions { Width = 256m, Height = 256m, Rounded = true },
+            type: "image/png",
+            quality: 1f);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+    }
+
+    private void OnCropChanged(JSEventData<CropEvent> evt)
+    {
+        if (evt.CorrelationId == "avatar-cropper")
+        {
+            LastCroppedWidth = evt.Detail?.Width;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(AvatarBlobUrl);
+        GC.SuppressFinalize(this);
+    }
+}
+

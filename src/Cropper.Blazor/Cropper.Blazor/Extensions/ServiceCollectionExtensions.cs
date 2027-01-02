@@ -12,18 +12,23 @@ namespace Cropper.Blazor.Extensions
     public static class ServiceCollectionExtensions
     {
         /// <summary>
-        /// Adds instances of <see cref="CropperJsInterop"/>, <see cref="UrlImageInterop"/> as Scoped.
+        /// Adds instances of <see cref="CropperJsInterop"/> and <see cref="UrlImageInterop"/> as scoped services,
+        /// and registers <see cref="ICropperJsInteropOptions"/> as a singleton.
         /// </summary>
-        /// <param name="services">Continues the <see cref="IServiceCollection"/> chain.</param>
-        /// <param name="cropperJsInteropOptions">Continues the <see cref="CropperJsInteropOptions"/> chain.
-        /// When option is default (null) then uses internal path with default cropper JavaScript interop options.</param>
-        /// <returns>Continues the <see cref="IServiceCollection"/> chain.</returns>
+        /// <param name="services">The <see cref="IServiceCollection"/> to add the Cropper.Blazor services to.</param>
+        /// <param name="cropperJsInteropOptions">Optional module path configuration. When <see langword="null"/>, default internal module options are used.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is <see langword="null"/>.</exception>
+        /// <returns>The <see cref="IServiceCollection"/> so that additional calls can be chained.</returns>
         public static IServiceCollection AddCropper(this IServiceCollection services, CropperJsInteropOptions? cropperJsInteropOptions = null)
         {
-            CropperJsInteropOptions? options = cropperJsInteropOptions ?? new CropperJsInteropOptions();
-            Func<IServiceProvider, CropperJsInteropOptions> funcServiceProvider = (IServiceProvider serviceProvider) => options;
+            if (services is null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
 
-            services.AddSingleton<ICropperJsInteropOptions, CropperJsInteropOptions>(funcServiceProvider);
+            CropperJsInteropOptions options = cropperJsInteropOptions ?? new CropperJsInteropOptions();
+
+            services.AddSingleton<ICropperJsInteropOptions, CropperJsInteropOptions>(_ => options);
             services.TryAddScoped<IUrlImageInterop, UrlImageInterop>();
             services.TryAddScoped<ICropperJsInterop, CropperJsInterop>();
 

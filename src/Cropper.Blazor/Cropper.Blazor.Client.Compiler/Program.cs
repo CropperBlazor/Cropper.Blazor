@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 
 namespace Cropper.Blazor.Client.Compiler
@@ -11,7 +11,7 @@ namespace Cropper.Blazor.Client.Compiler
             var success =
                 CodeSnippetsCompiler.Execute()
                 && new ExamplesMarkup().Execute()
-                && new DocStrings().Execute();
+                && new ApiDocsCompiler().Execute();
 
             Console.WriteLine($"Docs.Compiler completed in {stopWatch.ElapsedMilliseconds} msecs");
             return success ? 0 : 1;

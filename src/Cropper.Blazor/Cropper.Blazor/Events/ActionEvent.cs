@@ -21,6 +21,11 @@
         Zoom,
 
         /// <summary>
+        /// Rotate the image element.
+        /// </summary>
+        Rotate,
+
+        /// <summary>
         /// Resize the east side of the crop box.
         /// </summary>
         E,

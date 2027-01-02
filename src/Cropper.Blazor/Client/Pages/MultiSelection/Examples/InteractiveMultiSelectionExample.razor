@@ -1,0 +1,730 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="ms-example-container">
+    <div class="ms-cropper-container">
+        <CropperComponent Class="ms-cropper-img"
+                          Src="images/Mushrooms.jpg"
+                          @ref="CropperComponentRef"
+                          CropperState="_cropperState"
+                          Options="_options"
+                          OnReadyEvent="OnCropperReady" />
+    </div>
+
+    <div class="ms-toolbar">
+        <div class="ms-count-badge">
+            Active selections: <span class="ms-count-value" data-testid="ms-count">@SelectionCount</span> / @MaxSelections
+        </div>
+
+        <div class="ms-btn-row">
+            <button type="button"
+                    class="ms-btn"
+                    data-testid="ms-add-btn"
+                    disabled="@(SelectionCount >= MaxSelections)"
+                    @onclick="AddSelectionAsync">
+                Add Selection
+            </button>
+
+            <button type="button"
+                    class="ms-btn ms-btn-secondary"
+                    data-testid="ms-remove-btn"
+                    disabled="@(SelectionCount <= 1)"
+                    @onclick="RemoveLastSelectionAsync">
+                Remove Last
+            </button>
+
+            <button type="button"
+                    class="ms-btn ms-btn-secondary"
+                    data-testid="ms-shape-btn"
+                    @onclick="ToggleFirstSelectionShape">
+                Selection #0 Shape: @(IsFirstRounded ? "Rounded (50%)" : "Rectangle (0)")
+            </button>
+
+            <button type="button"
+                    class="ms-btn"
+                    data-testid="ms-export-all-btn"
+                    disabled="@IsExporting"
+                    @onclick="ExportAllSelectionsAsync">
+                @(IsExporting ? "Exporting..." : "Export All Selections")
+            </button>
+        </div>
+    </div>
+
+    <div class="ms-toolbar" data-testid="ms-global-controls">
+        <div class="ms-count-badge">
+            Global Settings (inherited unless overridden per selection):
+        </div>
+        <div class="ms-btn-row">
+            <button type="button" class="ms-btn ms-btn-secondary" data-testid="ms-global-aspect-free"
+                    @onclick="@(() => SetGlobalAspectAsync(0m))">Global: Free</button>
+            <button type="button" class="ms-btn ms-btn-secondary" data-testid="ms-global-aspect-4-3"
+                    @onclick="@(() => SetGlobalAspectAsync(4m / 3m))">Global: 4:3</button>
+            <button type="button" class="ms-btn ms-btn-secondary" data-testid="ms-global-limits-toggle"
+                    @onclick="ToggleGlobalLimitsAsync">
+                @(GlobalLimitsEnabled ? "Global Limits: 60–240px (On)" : "Global Limits: Off")
+            </button>
+            <button type="button" class="ms-btn ms-btn-secondary" data-testid="ms-global-zoom-limits-toggle"
+                    @onclick="ToggleGlobalZoomLimitsAsync">
+                @(GlobalZoomLimitsEnabled ? "Image Zoom Limits: 0.5–2x (On)" : "Image Zoom Limits: Off")
+            </button>
+            <button type="button" class="ms-btn ms-btn-secondary" data-testid="ms-global-zoom-in"
+                    @onclick="@(() => ZoomImageAsync(0.1m))">Image Zoom +</button>
+            <button type="button" class="ms-btn ms-btn-secondary" data-testid="ms-global-zoom-out"
+                    @onclick="@(() => ZoomImageAsync(-0.1m))">Image Zoom -</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="ms-status-box">
+            @StatusMessage
+        </div>
+    }
+
+    <div class="ms-section-title">Live Indexed CropperViewer Previews</div>
+    <div class="ms-viewer-grid">
+        @for (int i = 0; i < SelectionCount; i++)
+        {
+            int selectionIndex = i;
+            <div class="ms-card" @key="selectionIndex">
+                <div class="ms-card-header">
+                    <strong>Selection #@selectionIndex</strong>
+                    @if (selectionIndex == 0)
+                    {
+                        <span>@(IsFirstRounded ? "50% rounded" : "0 rectangle")</span>
+                    }
+                </div>
+                <div class="ms-viewer-frame">
+                    <CropperViewer CropperState="_cropperState"
+                                   SelectionIndex="selectionIndex"
+                                   ActiveSelectionVersion="SelectionVersion"
+                                   Class="ms-viewer" />
+                </div>
+                <div class="ms-card-actions">
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-aspect-1-1-{selectionIndex}")"
+                            @onclick="@(() => SetSelectionAspectAsync(selectionIndex, 1m))">1:1</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-aspect-16-9-{selectionIndex}")"
+                            @onclick="@(() => SetSelectionAspectAsync(selectionIndex, 16m / 9m))">16:9</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-aspect-free-{selectionIndex}")"
+                            @onclick="@(() => SetSelectionAspectAsync(selectionIndex, 0m))">Free</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-zoomable-toggle-{selectionIndex}")"
+                            @onclick="@(() => ToggleSelectionZoomableAsync(selectionIndex))">
+                        @(IsSelectionZoomable(selectionIndex) ? "Zoom: On" : "Zoom: Off")
+                    </button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-zoom-in-{selectionIndex}")"
+                            disabled="@(!IsSelectionZoomable(selectionIndex))"
+                            @onclick="@(() => ZoomSelectionByIndexAsync(selectionIndex, 0.1m))">Zoom +</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-zoom-out-{selectionIndex}")"
+                            disabled="@(!IsSelectionZoomable(selectionIndex))"
+                            @onclick="@(() => ZoomSelectionByIndexAsync(selectionIndex, -0.1m))">Zoom -</button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-limits-toggle-{selectionIndex}")"
+                            @onclick="@(() => ToggleSelectionLimitsOverrideAsync(selectionIndex))">
+                        @(HasSelectionLimitsOverride(selectionIndex) ? "Limits: 80–160px" : "Limits: Global")
+                    </button>
+                    <button type="button" class="ms-btn ms-btn-secondary" data-testid="@($"ms-reset-{selectionIndex}")"
+                            @onclick="@(() => ResetSelectionOverrideAsync(selectionIndex))">Reset</button>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (ExportedSelections.Count > 0)
+    {
+        <div class="ms-section-title">Exported Object URLs</div>
+        <div class="ms-export-grid" data-testid="ms-export-grid">
+            @foreach (ExportedSelection item in ExportedSelections)
+            {
+                <div class="ms-card">
+                    <div class="ms-card-header">
+                        <strong>Selection #@item.Index</strong>
+                        <span>@item.Width × @item.Height px</span>
+                    </div>
+                    <img class="ms-export-img"
+                         src="@item.ObjectUrl"
+                         alt="@($"Exported selection {item.Index}")" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .ms-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+    }
+
+    .ms-cropper-container {
+        max-height: 400px;
+        width: 100%;
+    }
+
+    .ms-cropper-container cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 400px);
+        width: 100%;
+    }
+
+    .ms-cropper-container cropper-selection[data-cropper-face="circle"] {
+        border-radius: 50%;
+        overflow: hidden;
+    }
+
+    .ms-cropper-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .ms-toolbar {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .ms-count-badge {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        padding: 8px 12px;
+    }
+
+    .ms-count-value {
+        color: var(--mud-palette-text-primary);
+        font-weight: 600;
+    }
+
+    .ms-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .ms-btn {
+        align-items: center;
+        background-color: var(--mud-palette-primary);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        color: var(--mud-palette-primary-text);
+        cursor: pointer;
+        display: inline-flex;
+        font-size: 0.875rem;
+        font-weight: 500;
+        justify-content: center;
+        padding: 9px 14px;
+        transition: background-color 0.15s ease;
+    }
+
+    .ms-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .ms-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .ms-btn-secondary {
+        background-color: var(--mud-palette-surface);
+        border-color: var(--mud-palette-lines-default);
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ms-btn-secondary:hover:not(:disabled) {
+        background-color: var(--mud-palette-action-default-hover);
+    }
+
+    .ms-status-box {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+        padding: 10px 12px;
+    }
+
+    .ms-section-title {
+        color: var(--mud-palette-text-primary);
+        font-size: 0.9375rem;
+        font-weight: 600;
+    }
+
+    .ms-viewer-grid,
+    .ms-export-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        width: 100%;
+    }
+
+    .ms-card {
+        background-color: var(--mud-palette-surface);
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        padding: 10px;
+    }
+
+    .ms-card-header {
+        align-items: center;
+        color: var(--mud-palette-text-secondary);
+        display: flex;
+        font-size: 0.8125rem;
+        gap: 8px;
+        justify-content: space-between;
+    }
+
+    .ms-card-header strong {
+        color: var(--mud-palette-text-primary);
+    }
+
+    .ms-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .ms-card-actions .ms-btn {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+
+    .ms-viewer-frame {
+        align-items: center;
+        background-color: var(--mud-palette-background-gray);
+        background-image:
+            linear-gradient(45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(-45deg, rgb(128 128 128 / 22%) 25%, transparent 25%),
+            linear-gradient(45deg, transparent 75%, rgb(128 128 128 / 22%) 75%),
+            linear-gradient(-45deg, transparent 75%, rgb(128 128 128 / 22%) 75%);
+        background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        background-size: 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+        display: flex;
+        height: 150px;
+        justify-content: center;
+        overflow: hidden;
+        padding: 6px;
+        width: 100%;
+    }
+
+    .ms-export-img {
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 4px;
+        display: block;
+        height: 150px;
+        object-fit: contain;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .ms-viewer {
+        display: block;
+        max-height: 100%;
+        width: 100%;
+    }
+
+    @@media (max-width: 640px) {
+        .ms-btn-row,
+        .ms-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private const int MaxSelections = 5;
+
+    private readonly CropperState _cropperState = new();
+    private readonly Options _options = new()
+    {
+        SelectionOptions = new SelectionElementOptions
+        {
+            Multiple = true,
+            InitialCoverage = 0.4m,
+            Movable = true,
+            Resizable = true,
+            Zoomable = true,
+            Outlined = true
+        },
+        SelectionMaximumCount = MaxSelections
+    };
+
+    private CropperComponent? CropperComponentRef;
+    private List<ExportedSelection> ExportedSelections = new();
+    private readonly HashSet<int> _zoomDisabledIndices = new();
+    private readonly HashSet<int> _limitOverrideIndices = new();
+    private readonly Dictionary<int, decimal> _aspectOverrides = new();
+    private decimal GlobalAspectRatio;
+    private bool GlobalLimitsEnabled;
+    private bool GlobalZoomLimitsEnabled;
+    private bool InitialSelectionsCreated;
+    private bool IsFirstRounded;
+    private bool IsExporting;
+    private int SelectionCount = 1;
+    private int SelectionVersion;
+    private string? StatusMessage;
+
+    private void OnCropperReady(JSEventData<CropReadyEvent> readyEvent)
+    {
+        if (CropperComponentRef is null || InitialSelectionsCreated)
+        {
+            return;
+        }
+
+        InitialSelectionsCreated = true;
+        InvokeAsync(InitializeSelectionsAsync);
+    }
+
+    private async Task InitializeSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.ChangeSelectionByIndexAsync(0, 20, 20, 110, 110);
+        await CropperComponentRef.CreateSelectionAsync(150, 70, 110, 110);
+        SelectionCount = 2;
+        SelectionVersion++;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task AddSelectionAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        int currentCount = await CropperComponentRef.GetSelectionCountAsync();
+        if (currentCount >= MaxSelections)
+        {
+            SelectionCount = currentCount;
+            StatusMessage = $"Maximum of {MaxSelections} selections reached.";
+            return;
+        }
+
+        decimal offset = 24 + (currentCount % 4) * 28;
+        await CropperComponentRef.CreateSelectionAsync(offset, offset, 100, 100);
+        SelectionCount = await CropperComponentRef.GetSelectionCountAsync();
+        if (SelectionCount > currentCount)
+        {
+            int newIndex = SelectionCount - 1;
+            _aspectOverrides.Remove(newIndex);
+            _zoomDisabledIndices.Remove(newIndex);
+            _limitOverrideIndices.Remove(newIndex);
+            await CropperComponentRef.SetSelectionAspectRatioByIndexAsync(newIndex, GlobalAspectRatio);
+            await CropperComponentRef.SetSelectionZoomableByIndexAsync(newIndex, true);
+            await CropperComponentRef.SetSelectionShapeByIndexAsync(newIndex, "default");
+        }
+
+        SelectionVersion++;
+        StatusMessage = $"Added selection. Active count: {SelectionCount}.";
+    }
+
+    private async Task RemoveLastSelectionAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        int currentCount = await CropperComponentRef.GetSelectionCountAsync();
+        if (currentCount <= 1)
+        {
+            SelectionCount = currentCount;
+            return;
+        }
+
+        int removedIndex = currentCount - 1;
+        await CropperComponentRef.RemoveSelectionByIndexAsync(removedIndex);
+        _zoomDisabledIndices.Remove(removedIndex);
+        _limitOverrideIndices.Remove(removedIndex);
+        _aspectOverrides.Remove(removedIndex);
+        SelectionCount = await CropperComponentRef.GetSelectionCountAsync();
+        SelectionVersion++;
+        StatusMessage = $"Removed selection #{removedIndex}. Active count: {SelectionCount}.";
+    }
+
+    private async Task ToggleFirstSelectionShape()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsFirstRounded = !IsFirstRounded;
+        await CropperComponentRef.SetSelectionShapeByIndexAsync(0, IsFirstRounded ? "circle" : "default");
+        SelectionVersion++;
+        StatusMessage = IsFirstRounded
+            ? "Applied rounded (50%) shape to selection #0."
+            : "Reset selection #0 back to rectangle (0).";
+    }
+
+    private bool IsSelectionZoomable(int index) => !_zoomDisabledIndices.Contains(index);
+
+    private bool HasSelectionLimitsOverride(int index) => _limitOverrideIndices.Contains(index);
+
+    private async Task SetGlobalAspectAsync(decimal aspectRatio)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        GlobalAspectRatio = aspectRatio;
+        int count = await CropperComponentRef.GetSelectionCountAsync();
+
+        for (int index = 0; index < count; index++)
+        {
+            if (!_aspectOverrides.ContainsKey(index))
+            {
+                await CropperComponentRef.SetSelectionAspectRatioByIndexAsync(index, aspectRatio);
+            }
+        }
+
+        SelectionVersion++;
+        StatusMessage = aspectRatio > 0m
+            ? $"Applied global aspect ratio {aspectRatio:0.##} to non-overridden selections."
+            : "Switched non-overridden selections to global free aspect ratio.";
+    }
+
+    private async Task ToggleGlobalLimitsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        GlobalLimitsEnabled = !GlobalLimitsEnabled;
+        await CropperComponentRef.SetSelectionLimitsAsync(GlobalLimitsEnabled
+            ? new SelectionLimits { MinWidth = 60, MaxWidth = 240, MinHeight = 60, MaxHeight = 240 }
+            : null);
+
+        SelectionVersion++;
+        StatusMessage = GlobalLimitsEnabled
+            ? "Enabled global synchronous selection limits (60–240 px)."
+            : "Cleared global selection limits.";
+    }
+
+    private async Task ToggleGlobalZoomLimitsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        GlobalZoomLimitsEnabled = !GlobalZoomLimitsEnabled;
+        await CropperComponentRef.SetZoomLimitsAsync(
+            GlobalZoomLimitsEnabled ? 0.5m : null,
+            GlobalZoomLimitsEnabled ? 2m : null);
+
+        StatusMessage = GlobalZoomLimitsEnabled
+            ? "Enabled global image zoom limits (0.5x–2.0x)."
+            : "Cleared global image zoom limits.";
+    }
+
+    private async Task ZoomImageAsync(decimal ratio)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.ZoomAsync(ratio);
+        StatusMessage = $"Zoomed canvas image by {ratio:+0.##;-0.##}.";
+    }
+
+    private async Task SetSelectionAspectAsync(int index, decimal aspectRatio)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        _aspectOverrides[index] = aspectRatio;
+        await CropperComponentRef.SetSelectionAspectRatioByIndexAsync(index, aspectRatio);
+        SelectionVersion++;
+        StatusMessage = aspectRatio > 0m
+            ? $"Overrode selection #{index} aspect ratio to {aspectRatio:0.##}."
+            : $"Overrode selection #{index} to free aspect ratio.";
+    }
+
+    private async Task ToggleSelectionZoomableAsync(int index)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        bool nextZoomable = !IsSelectionZoomable(index);
+        if (nextZoomable)
+        {
+            _zoomDisabledIndices.Remove(index);
+        }
+        else
+        {
+            _zoomDisabledIndices.Add(index);
+        }
+
+        await CropperComponentRef.SetSelectionZoomableByIndexAsync(index, nextZoomable);
+        StatusMessage = $"Selection #{index} Zoomable set to {nextZoomable}.";
+    }
+
+    private async Task ZoomSelectionByIndexAsync(int index, decimal scale)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.ZoomSelectionByIndexAsync(index, scale);
+        SelectionVersion++;
+        StatusMessage = $"Zoomed selection #{index} by {scale:+0.##;-0.##}.";
+    }
+
+    private async Task ToggleSelectionLimitsOverrideAsync(int index)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        bool enableOverride = !_limitOverrideIndices.Contains(index);
+        if (enableOverride)
+        {
+            _limitOverrideIndices.Add(index);
+            await CropperComponentRef.SetSelectionLimitsByIndexAsync(index, new SelectionLimits
+            {
+                MinWidth = 80,
+                MaxWidth = 160,
+                MinHeight = 80,
+                MaxHeight = 160
+            });
+            StatusMessage = $"Overrode selection #{index} size limits to 80–160 px.";
+        }
+        else
+        {
+            _limitOverrideIndices.Remove(index);
+            await CropperComponentRef.SetSelectionLimitsByIndexAsync(index, null);
+            StatusMessage = $"Selection #{index} now inherits global size limits.";
+        }
+
+        SelectionVersion++;
+    }
+
+    private async Task ResetSelectionOverrideAsync(int index)
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        _aspectOverrides.Remove(index);
+        _zoomDisabledIndices.Remove(index);
+        _limitOverrideIndices.Remove(index);
+
+        await CropperComponentRef.SetSelectionAspectRatioByIndexAsync(index, GlobalAspectRatio);
+        await CropperComponentRef.SetSelectionZoomableByIndexAsync(index, true);
+        await CropperComponentRef.SetSelectionLimitsByIndexAsync(index, null);
+        SelectionVersion++;
+        StatusMessage = $"Reset selection #{index} overrides back to global settings.";
+    }
+
+    private async Task ExportAllSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        StatusMessage = null;
+
+        GetCroppedCanvasOptions exportOptions = new()
+        {
+            MaxHeight = 2048,
+            MaxWidth = 2048,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        List<ExportedSelection> nextExports = new();
+
+        try
+        {
+            IReadOnlyList<CropperSelectionData> selections = await CropperComponentRef.GetSelectionsDataAsync();
+            SelectionCount = selections.Count;
+
+            for (int index = 0; index < selections.Count; index++)
+            {
+                CropperSelectionData selection = selections[index];
+                if (selection.Width <= 0 || selection.Height <= 0)
+                {
+                    continue;
+                }
+
+                string objectUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexAsync(
+                    index,
+                    exportOptions,
+                    "image/png",
+                    1);
+
+                nextExports.Add(new ExportedSelection(
+                    index,
+                    objectUrl,
+                    Math.Round(selection.Width),
+                    Math.Round(selection.Height)));
+            }
+
+            await RevokeExportsAsync(ExportedSelections);
+            ExportedSelections = nextExports;
+            StatusMessage = $"Exported {ExportedSelections.Count} selection(s) via GetSelectionCanvasObjectUrlByIndexAsync.";
+        }
+        catch (ImageProcessingException ex)
+        {
+            await RevokeExportsAsync(nextExports);
+            StatusMessage = $"Export failed: {ex.Message}";
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
+    private async Task RevokeExportsAsync(IEnumerable<ExportedSelection> items)
+    {
+        foreach (ExportedSelection item in items)
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(item.ObjectUrl);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await RevokeExportsAsync(ExportedSelections);
+        ExportedSelections.Clear();
+        GC.SuppressFinalize(this);
+    }
+
+    private sealed record ExportedSelection(int Index, string ObjectUrl, decimal Width, decimal Height);
+}

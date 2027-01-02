@@ -1,0 +1,34 @@
+@namespace Cropper.Blazor.Components
+@using Cropper.Blazor.Constants
+@using Cropper.Blazor.Models
+@inherits CropperElementBase
+
+<cropper-image @ref="ElementReference"
+               class="@Class"
+               hidden="@Hidden"
+               shadow-root-mode="@ShadowRootMode"
+               slottable="@FormatBooleanAttribute(Slottable)"
+               theme-color="@ThemeColor"
+               src="@Src"
+               alt="@Alt"
+               crossorigin="@CrossOrigin"
+               decoding="@Decoding"
+               elementtiming="@ElementTiming"
+               fetchpriority="@FetchPriority"
+               loading="@Loading"
+               referrerpolicy="@ReferrerPolicy"
+               sizes="@Sizes"
+               srcset="@SrcSet"
+               initial-fit="@FormatResettableEnumAttribute(InitialFit, ref HasRenderedInitialFit, CropperImageFit.Contain)"
+               max-fit="@FormatEnumAttribute(MaxFit)"
+               max-inset="@FormatResettableStringAttribute(MaxInset, ref HasRenderedMaxInset, CropperInteropDefaults.InsetAuto)"
+               min-fit="@FormatEnumAttribute(MinFit)"
+               min-inset="@FormatResettableStringAttribute(MinInset, ref HasRenderedMinInset, CropperInteropDefaults.InsetAuto)"
+               rotatable="@FormatBooleanAttribute(Rotatable)"
+               scalable="@FormatBooleanAttribute(Scalable)"
+               skewable="@FormatBooleanAttribute(Skewable)"
+               translatable="@FormatBooleanAttribute(Translatable)"
+               zoom-around-center="@FormatBooleanAttribute(ZoomAroundCenter)"
+               @attributes="Attributes">
+    @ChildContent
+</cropper-image>

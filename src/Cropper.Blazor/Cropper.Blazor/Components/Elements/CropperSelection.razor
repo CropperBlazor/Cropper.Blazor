@@ -1,0 +1,48 @@
+@namespace Cropper.Blazor.Components
+@using Cropper.Blazor.Constants
+@using Cropper.Blazor.Models
+@inherits CropperElementBase
+
+<cropper-selection @ref="ElementReference"
+                   class="@Class"
+                   hidden="@Hidden"
+                   shadow-root-mode="@ShadowRootMode"
+                   slottable="@FormatBooleanAttribute(Slottable)"
+                   theme-color="@ThemeColor"
+                   active="@FormatBooleanAttribute(Active)"
+                   aspect-ratio="@FormatDecimalAttribute(AspectRatio)"
+                   border-radius="@BorderRadius"
+                   dynamic="@FormatBooleanAttribute(Dynamic)"
+                   height="@FormatDecimalAttribute(Height)"
+                   initial-aspect-ratio="@FormatDecimalAttribute(InitialAspectRatio)"
+                   initial-coverage="@FormatDecimalAttribute(InitialCoverage)"
+                   keyboard="@FormatBooleanAttribute(Keyboard)"
+                   linked="@FormatBooleanAttribute(Linked)"
+                   max-inset="@FormatResettableStringAttribute(MaxInset, ref HasRenderedMaxInset, CropperInteropDefaults.InsetAuto)"
+                   min-inset="@FormatResettableStringAttribute(MinInset, ref HasRenderedMinInset, CropperInteropDefaults.InsetAuto)"
+                   movable="@FormatBooleanAttribute(Movable)"
+                   multiple="@FormatBooleanAttribute(Multiple)"
+                   outlined="@FormatBooleanAttribute(Outlined)"
+                   precise="@FormatBooleanAttribute(Precise)"
+                   resizable="@FormatBooleanAttribute(Resizable)"
+                   resize-around-center="@FormatBooleanAttribute(ResizeAroundCenter)"
+                   width="@FormatDecimalAttribute(Width)"
+                   x="@FormatDecimalAttribute(X)"
+                   y="@FormatDecimalAttribute(Y)"
+                   zoom-around-center="@FormatBooleanAttribute(ZoomAroundCenter)"
+                   zoomable="@FormatBooleanAttribute(Zoomable)"
+                   @attributes="Attributes">
+    @if (DefaultHandles)
+    {
+        <CropperHandle Action="CropperAction.Move" />
+        <CropperHandle Action="CropperAction.ResizeNorth" />
+        <CropperHandle Action="CropperAction.ResizeEast" />
+        <CropperHandle Action="CropperAction.ResizeSouth" />
+        <CropperHandle Action="CropperAction.ResizeWest" />
+        <CropperHandle Action="CropperAction.ResizeNorthEast" />
+        <CropperHandle Action="CropperAction.ResizeNorthWest" />
+        <CropperHandle Action="CropperAction.ResizeSouthEast" />
+        <CropperHandle Action="CropperAction.ResizeSouthWest" />
+    }
+    @ChildContent
+</cropper-selection>

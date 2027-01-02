@@ -1,0 +1,62 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+
+@* Option A: Managed <CropperComponent> using pure native Cropper.js v2 fit & inset options (zero JS) *@
+<div class="migration-vm-container">
+    <CropperComponent Src="images/Rivne.jpg"
+                      Options="_declarativeCoverOptions" />
+</div>
+
+@* Option B: Standalone v2 Web Components for maximum customization (zero JS) *@
+<div class="migration-vm-container">
+    <CropperCanvas Background="true">
+        <CropperImage Src="images/Rivne.jpg"
+                      InitialFit="CropperImageFit.Cover"
+                      MinFit="CropperImageFit.Cover"
+                      MaxInset="0"
+                      Rotatable="true"
+                      Scalable="true"
+                      Translatable="true" />
+        <CropperShade Hidden="true" />
+        <CropperHandle Action="CropperAction.Select" Plain="true" />
+        <CropperSelection InitialCoverage="0.5m"
+                          MinInset="0"
+                          Dynamic="true"
+                          Movable="true"
+                          Resizable="true"
+                          Outlined="true">
+            <CropperGrid Role="grid" Covered="true" />
+            <CropperCrosshair Centered="true" />
+            <CropperHandle Action="CropperAction.Move" ThemeColor="rgba(255, 255, 255, 0.35)" />
+            <CropperHandle Action="CropperAction.ResizeNorth" />
+            <CropperHandle Action="CropperAction.ResizeEast" />
+            <CropperHandle Action="CropperAction.ResizeSouth" />
+            <CropperHandle Action="CropperAction.ResizeWest" />
+            <CropperHandle Action="CropperAction.ResizeNorthEast" />
+            <CropperHandle Action="CropperAction.ResizeNorthWest" />
+            <CropperHandle Action="CropperAction.ResizeSouthEast" />
+            <CropperHandle Action="CropperAction.ResizeSouthWest" />
+        </CropperSelection>
+    </CropperCanvas>
+</div>
+
+<style>
+    .migration-vm-container cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 400px);
+        width: 100%;
+    }
+</style>
+
+@code {
+    private readonly Options _declarativeCoverOptions = new()
+    {
+        ImageInitialFit = CropperImageFit.Cover,
+        ImageMinFit = CropperImageFit.Cover,
+        ImageMaxInset = "0",
+        SelectionMinInset = "0",
+        SelectionDynamic = true,
+        RestrictSelectionToImage = true
+    };
+}

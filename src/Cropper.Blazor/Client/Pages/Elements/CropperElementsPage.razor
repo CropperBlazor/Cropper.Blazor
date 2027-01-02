@@ -1,0 +1,239 @@
+@page "/examples/elements"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
+@using Cropper.Blazor.Client.Pages.Elements.Examples
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
+
+<SeoHeader Title="Elements - Cropper.Blazor"
+           Overview="Configure all 8 Cropper.js v2 custom elements in Blazor using strongly-typed element options on CropperComponent, standalone first-class Blazor Web Component wrappers, or custom HTML templates."
+           Keywords="@(
+            new []
+            {
+                "Cropper.Blazor Elements",
+                "Cropper.js v2 custom elements",
+                nameof(CropperCanvas),
+                nameof(CropperImage),
+                nameof(CropperSelection),
+                nameof(CropperSelection.DefaultHandles),
+                nameof(CropperShade),
+                nameof(CropperHandle),
+                nameof(CropperGrid),
+                nameof(CropperCrosshair),
+                nameof(CropperViewer),
+                $"{nameof(Options)}.{nameof(Options.CircularAvatar)}",
+                $"{nameof(Options)}.{nameof(Options.MultiSelection)}",
+                $"{nameof(Options)}.{nameof(Options.Template)}"
+            })" />
+
+<DocsPage>
+    <DocsPageHeader Title="Cropper.js v2 Elements"
+                    SubTitle="Configure all 8 Cropper.js v2 Web Components with strongly-typed Options on CropperComponent, as standalone Blazor element wrappers, or through a custom HTML template." />
+
+    <DocsPageContent>
+
+        <DocsPageSection>
+            <SectionHeader Title="v2 Custom Elements">
+                <Description>
+                    Cropper.Blazor v2 exposes every Cropper.js v2 custom element in two complementary styles:
+                    <b>strongly-typed element options</b> passed to <CodeInline>&lt;@nameof(CropperComponent) @nameof(CropperComponent.Options)="..." /&gt;</CodeInline>,
+                    and <b>standalone Blazor custom element wrappers</b> you can compose directly in Razor markup.
+
+                    <MudSimpleTable Outlined="true" Dense="true" Hover="true" Class="mt-4">
+                        <thead>
+                            <tr>
+                                <th>HTML Custom Element</th>
+                                <th>Standalone Component</th>
+                                <th>Typed Options Class</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-canvas&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperCanvas)}")">@nameof(CropperCanvas)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CanvasElementOptions)}")">@nameof(CanvasElementOptions)</MudLink></td>
+                                <td>Root interactive stage handling pointer/wheel input, background grid, theme color, and responsive container resizing (<CodeInline>@nameof(CropperCanvas.Responsive)</CodeInline>, default <CodeInline>true</CodeInline>).</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-image&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperImage)}")">@nameof(CropperImage)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(ImageElementOptions)}")">@nameof(ImageElementOptions)</MudLink></td>
+                                <td>Transformable source image supporting fit modes, rotation, scaling, skewing, and translation.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-selection&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperSelection)}")">@nameof(CropperSelection)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(SelectionElementOptions)}")">@nameof(SelectionElementOptions)</MudLink></td>
+                                <td>Movable, resizable crop region with aspect ratio, coverage, keyboard, border radius, <CodeInline>@nameof(CropperSelection.DefaultHandles)</CodeInline>, and multi-selection support.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-shade&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperShade)}")">@nameof(CropperShade)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(ShadeElementOptions)}")">@nameof(ShadeElementOptions)</MudLink></td>
+                                <td>Dimmed overlay framing the active selection cutout, programmable with <CodeInline>@nameof(CropperComponent.ChangeShadeAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.ResetShadeAsync)</CodeInline>.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-handle&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperHandle)}")">@nameof(CropperHandle)</MudLink></td>
+                                <td>
+                                    <MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(HandleElementOptions)}")">@nameof(HandleElementOptions)</MudLink> /
+                                    <MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(ResizeHandleElementOptions)}")">@nameof(ResizeHandleElementOptions)</MudLink>
+                                </td>
+                                <td>Interactive pointer handles for select, move, and directional resize actions.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-grid&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperGrid)}")">@nameof(CropperGrid)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(GridElementOptions)}")">@nameof(GridElementOptions)</MudLink></td>
+                                <td>Configurable row/column alignment grid overlay inside a selection.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-crosshair&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperCrosshair)}")">@nameof(CropperCrosshair)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CrosshairElementOptions)}")">@nameof(CrosshairElementOptions)</MudLink></td>
+                                <td>Center reticle indicator displayed inside the active selection.</td>
+                            </tr>
+                            <tr>
+                                <td><CodeInline>&lt;cropper-viewer&gt;</CodeInline></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(CropperViewer)}")">@nameof(CropperViewer)</MudLink></td>
+                                <td><MudLink UserAttributes="@ExternalLinkAttributes" Target="_blank" Href="@($"/api/{nameof(ViewerElementOptions)}")">@nameof(ViewerElementOptions)</MudLink></td>
+                                <td>Live Shadow DOM preview synchronized with an active, indexed, or selector-targeted selection.</td>
+                            </tr>
+                        </tbody>
+                    </MudSimpleTable>
+
+                    <MudAlert Class="mt-4" Severity="Severity.Info">
+                        <b>Choosing an Options / Composition Style:</b>
+                        On <CodeInline>&lt;@nameof(CropperComponent)&gt;</CodeInline>, option precedence resolves from most specific to most general:
+                        <b>typed <CodeInline>*Options</CodeInline> objects</b> (<CodeInline>@nameof(Options.CanvasOptions)</CodeInline>, <CodeInline>@nameof(Options.ImageOptions)</CodeInline>, <CodeInline>@nameof(Options.SelectionOptions)</CodeInline>, <CodeInline>@nameof(Options.SelectionsOptions)</CodeInline>)
+                        &gt; <b>flat v2 shortcuts</b> (<CodeInline>@nameof(Options.ImageInitialFit)</CodeInline>, <CodeInline>@nameof(Options.SelectionBorderRadius)</CodeInline>)
+                        &gt; <b>v1-compatible top-level options</b> (<CodeInline>@nameof(Options.AspectRatio)</CodeInline>, <CodeInline>@nameof(Options.AutoCropArea)</CodeInline>, <CodeInline>@nameof(Options.DragMode)</CodeInline>).
+                        For common setups, use the one-line presets <CodeInline>@($"{nameof(Options)}.{nameof(Options.CircularAvatar)}()")</CodeInline>,
+                        <CodeInline>@($"{nameof(Options)}.{nameof(Options.SquareAvatar)}()")</CodeInline>, and
+                        <CodeInline>@($"{nameof(Options)}.{nameof(Options.MultiSelection)}(...)")</CodeInline>; when you want full declarative Razor markup, compose standalone
+                        <CodeInline>&lt;@nameof(CropperCanvas)&gt;</CodeInline> + <CodeInline>&lt;@nameof(CropperSelection) @nameof(CropperSelection.DefaultHandles)="true"&gt;</CodeInline> elements directly.
+                    </MudAlert>
+                </Description>
+            </SectionHeader>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Typed Element Options">
+                <Description>
+                    Configure canvas, image, shade, handles, selection, grid, crosshair, and resize handles through strongly-typed
+                    element options on <CodeInline>@nameof(CropperComponent.Options)</CodeInline> (<CodeInline>@nameof(Options.CanvasOptions)</CodeInline>,
+                    <CodeInline>@nameof(Options.ImageOptions)</CodeInline>, <CodeInline>@nameof(Options.ShadeOptions)</CodeInline>,
+                    <CodeInline>@nameof(Options.HandleOptions)</CodeInline>, <CodeInline>@nameof(Options.SelectionOptions)</CodeInline>,
+                    <CodeInline>@nameof(Options.GridOptions)</CodeInline>, <CodeInline>@nameof(Options.CrosshairOptions)</CodeInline>,
+                    <CodeInline>@nameof(Options.MoveHandleOptions)</CodeInline>, and <CodeInline>@nameof(Options.ResizeHandleOptions)</CodeInline>).
+                    Use <CodeInline>@nameof(CropperComponent.ChangeShadeAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.ResetShadeAsync)</CodeInline>
+                    to update the shade cutout dynamically at runtime.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(TypedElementOptionsExample)">
+                <TypedElementOptionsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Multiple Selections via Options">
+                <Description>
+                    Populate <CodeInline>@($"{nameof(Options)}.{nameof(Options.SelectionsOptions)}")</CodeInline> (or use the
+                    <CodeInline>@($"{nameof(Options)}.{nameof(Options.MultiSelection)}(...)")</CodeInline> preset) with multiple
+                    <CodeInline>@nameof(SelectionElementOptions)</CodeInline> entries on a single <CodeInline>&lt;@nameof(CropperComponent)&gt;</CodeInline>
+                    to define independent crop regions with per-selection <CodeInline>@nameof(SelectionElementOptions.GridOptions)</CodeInline>,
+                    <CodeInline>@nameof(SelectionElementOptions.CrosshairOptions)</CodeInline>, <CodeInline>@nameof(SelectionElementOptions.BorderRadius)</CodeInline>,
+                    and <CodeInline>@nameof(SelectionElementOptions.AspectRatio)</CodeInline>, and bind separate
+                    <CodeInline>@($"<{nameof(CropperViewer)} {nameof(CropperViewer.SelectionIndex)}=\"...\" />")</CodeInline> previews via <CodeInline>@nameof(CropperViewer.CropperState)</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(MultiSelectionOptionsExample)">
+                <MultiSelectionOptionsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Standalone Elements">
+                <Description>
+                    Compose <CodeInline>&lt;@nameof(CropperCanvas)&gt;</CodeInline>, <CodeInline>&lt;@nameof(CropperImage)&gt;</CodeInline>,
+                    <CodeInline>&lt;@nameof(CropperShade)&gt;</CodeInline>, <CodeInline>&lt;@nameof(CropperHandle)&gt;</CodeInline>,
+                    <CodeInline>&lt;@nameof(CropperSelection) @nameof(CropperSelection.DefaultHandles)="true"&gt;</CodeInline>, <CodeInline>&lt;@nameof(CropperGrid)&gt;</CodeInline>,
+                    <CodeInline>&lt;@nameof(CropperCrosshair)&gt;</CodeInline>, and <CodeInline>&lt;@nameof(CropperViewer)&gt;</CodeInline>
+                    directly in Razor without <CodeInline>&lt;@nameof(CropperComponent)&gt;</CodeInline>.
+                    <CodeInline>&lt;@nameof(CropperCanvas)&gt;</CodeInline> enables automatic responsive container rescaling via
+                    <CodeInline>@nameof(CropperCanvas.Responsive)</CodeInline> (default <CodeInline>true</CodeInline>) and exposes
+                    <CodeInline>@nameof(CropperCanvas.OnActionStart)</CodeInline>, <CodeInline>@nameof(CropperCanvas.OnActionMove)</CodeInline>,
+                    <CodeInline>@nameof(CropperCanvas.OnAction)</CodeInline>, <CodeInline>@nameof(CropperCanvas.OnActionEnd)</CodeInline>,
+                    <CodeInline>@nameof(CropperCanvas.SetActionAsync)</CodeInline>, <CodeInline>@nameof(CropperCanvas.GetCanvasObjectUrlAsync)</CodeInline>, and
+                    <CodeInline>@nameof(CropperCanvas.GetCanvasBytesAsync)</CodeInline>.
+                    Capture <CodeInline>@@ref</CodeInline> references on <CodeInline>&lt;@nameof(CropperImage)&gt;</CodeInline>,
+                    <CodeInline>&lt;@nameof(CropperShade)&gt;</CodeInline>, and <CodeInline>&lt;@nameof(CropperSelection)&gt;</CodeInline> to invoke
+                    <CodeInline>@nameof(CropperImage.RotateAsync)</CodeInline>, <CodeInline>@nameof(CropperImage.ResetTransformAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperImage.ReadyAsync)</CodeInline>, <CodeInline>@nameof(CropperShade.ChangeAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperShade.ResetAsync)</CodeInline>, <CodeInline>@nameof(CropperShade.RenderAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperSelection.CenterAsync)</CodeInline>, <CodeInline>@nameof(CropperSelection.ZoomAsync)</CodeInline> (requires <CodeInline>@nameof(CropperSelection.Zoomable)="true"</CodeInline>),
+                    <CodeInline>@nameof(CropperSelection.ResizeAsync)</CodeInline>, <CodeInline>@nameof(CropperSelection.MoveToAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperSelection.ResetAsync)</CodeInline>, <CodeInline>@nameof(CropperSelection.ClearAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperSelection.GetCanvasObjectUrlAsync)</CodeInline>, <CodeInline>@nameof(CropperSelection.GetCanvasBytesAsync)</CodeInline>,
+                    <CodeInline>@nameof(CropperElementBase.AddStylesAsync)</CodeInline>, and <CodeInline>@nameof(CropperElementBase.NextTickAsync)</CodeInline>,
+                    and pair multiple selections with selector-targeted <CodeInline>@($"<{nameof(CropperViewer)} {nameof(CropperViewer.Selection)}=\"#...\" />")</CodeInline> previews.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(StandaloneElementsExample)">
+                <StandaloneElementsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Standalone Circular Avatar">
+                <Description>
+                    Compose a zero-JS circular avatar editor declaratively using <CodeInline>@($"<{nameof(CropperImage)} {nameof(CropperImage.InitialFit)}=\"{nameof(CropperImageFit)}.{nameof(CropperImageFit.Cover)}\" {nameof(CropperImage.MinFit)}=\"{nameof(CropperImageFit)}.{nameof(CropperImageFit.Cover)}\" />")</CodeInline>,
+                    <CodeInline>@($"<{nameof(CropperShade)} {nameof(CropperShade.BorderRadius)}=\"50%\" />")</CodeInline>, and
+                    <CodeInline>@($"<{nameof(CropperSelection)} {nameof(CropperSelection.DefaultHandles)}=\"true\" {nameof(CropperSelection.AspectRatio)}=\"1m\" {nameof(CropperSelection.BorderRadius)}=\"50%\" {nameof(CropperSelection.ResizeAroundCenter)}=\"true\" {nameof(CropperSelection.Zoomable)}=\"true\" {nameof(CropperSelection.ZoomAroundCenter)}=\"true\" />")</CodeInline>,
+                    then export a transparent circular PNG via <CodeInline>@($"{nameof(CropperSelection.GetCanvasObjectUrlAsync)}(new {nameof(GetCroppedCanvasOptions)} {{ {nameof(GetCroppedCanvasOptions.Rounded)} = true }})")</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(StandaloneCircularAvatarExample)">
+                <StandaloneCircularAvatarExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Declarative Fit &amp; Inset">
+                <Description>
+                    Enforce image and selection bounds purely in Razor markup with zero JavaScript by combining
+                    <CodeInline>@nameof(CropperImage.InitialFit)</CodeInline>, <CodeInline>@nameof(CropperImage.MinFit)</CodeInline>,
+                    <CodeInline>@nameof(CropperImage.MaxInset)</CodeInline>, and <CodeInline>@nameof(CropperImage.ZoomAroundCenter)</CodeInline> on <CodeInline>&lt;@nameof(CropperImage)&gt;</CodeInline>
+                    with <CodeInline>@nameof(CropperSelection.Dynamic)</CodeInline>, <CodeInline>@nameof(CropperSelection.Precise)</CodeInline>,
+                    <CodeInline>@nameof(CropperSelection.MinInset)</CodeInline>, and <CodeInline>@nameof(CropperSelection.DefaultHandles)</CodeInline> on <CodeInline>&lt;@nameof(CropperSelection)&gt;</CodeInline>,
+                    plus a live <CodeInline>@nameof(CropperCanvas.Disabled)</CodeInline> toggle on <CodeInline>&lt;@nameof(CropperCanvas)&gt;</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(StandaloneFitInsetExample)">
+                <StandaloneFitInsetExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection>
+            <SectionHeader Title="Custom HTML Template">
+                <Description>
+                    When you need complete control over the generated Cropper.js v2 DOM tree while keeping
+                    <CodeInline>&lt;@nameof(CropperComponent)&gt;</CodeInline>'s C# commands, events, and background export pipelines,
+                    supply a custom HTML markup string through <CodeInline>@($"{nameof(Options)}.{nameof(Options.Template)}")</CodeInline>.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(CustomTemplateExample)">
+                <CustomTemplateExample />
+            </SectionContent>
+        </DocsPageSection>
+
+    </DocsPageContent>
+</DocsPage>
+
+@code {
+    private static readonly Dictionary<string, object> ExternalLinkAttributes = new()
+    {
+        { "rel", "noopener noreferrer" }
+    };
+}

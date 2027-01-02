@@ -1,0 +1,247 @@
+@page "/interop-diagnostics"
+@using System.Globalization
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<h3>.NET 6/7 Live Interop Diagnostics</h3>
+
+<div data-testid="diag-status"
+     data-interactive="@IsInteractive.ToString().ToLowerInvariant()"
+     data-cropper-ready="@IsCropperReady.ToString().ToLowerInvariant()"
+     data-result="@LastResult"
+     data-error="@LastError"
+     data-standalone-changes="@StandaloneChangeCount"
+     data-cancelled-chunks="@CancelledChunksReceived">
+    Status: @LastResult | Error: @LastError | StandaloneChanges: @StandaloneChangeCount
+</div>
+
+<div>
+    <button type="button" data-testid="diag-run-all" @onclick="RunAllChecksAsync">Run All Checks</button>
+    <button type="button" data-testid="diag-run-cancel" @onclick="RunMidStreamCancelCheckAsync">Run Mid-Stream Cancel Check</button>
+    <button type="button" data-testid="diag-run-standalone" @onclick="RunStandaloneCommandAsync">Run Standalone Command</button>
+</div>
+
+<div style="display:flex;gap:16px;margin-top:12px;">
+    <div style="width:400px;height:300px;">
+        <CropperComponent @ref="CropperRef"
+                          Src="@SampleImageDataUrl"
+                          Options="@_options"
+                          OnReadyEvent="@(_ => OnCropperReady())" />
+    </div>
+    <div @ref="PreviewElement"
+         data-testid="diag-preview"
+         style="width:120px;height:90px;overflow:hidden;border:1px solid #ccc;">
+    </div>
+</div>
+
+<div style="width:320px;height:220px;margin-top:16px;">
+    <CropperCanvas Background="true" style="width:320px;height:220px;display:block;">
+        <CropperImage Src="@SampleImageDataUrl" Alt="Standalone diagnostic" Translatable="true" Scalable="true" />
+        <CropperSelection @ref="StandaloneSelectionRef"
+                          X="20"
+                          Y="20"
+                          Width="120"
+                          Height="90"
+                          Movable="true"
+                          Resizable="true"
+                          Outlined="true"
+                          OnChange="OnStandaloneSelectionChange" />
+    </CropperCanvas>
+</div>
+
+@code {
+    private const string SampleImageDataUrl =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='480'%3E" +
+        "%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E" +
+        "%3Cstop offset='0%25' stop-color='%232196f3'/%3E%3Cstop offset='100%25' stop-color='%23ff9800'/%3E" +
+        "%3C/linearGradient%3E%3C/defs%3E%3Crect width='640' height='480' fill='url(%23g)'/%3E" +
+        "%3Ccircle cx='320' cy='240' r='140' fill='%23ffffff' fill-opacity='0.35'/%3E%3C/svg%3E";
+
+    private readonly List<string> _createdBlobUrls = new();
+    private readonly Options _options = new()
+    {
+        AspectRatio = null,
+        SelectionMultiple = true
+    };
+
+    private CropperComponent? CropperRef;
+    private ElementReference PreviewElement;
+    private CropperSelection? StandaloneSelectionRef;
+
+    private bool IsInteractive;
+    private bool IsCropperReady;
+    private string LastResult = "idle";
+    private string LastError = string.Empty;
+    private int StandaloneChangeCount;
+    private int CancelledChunksReceived;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _options.Preview = PreviewElement;
+            IsInteractive = true;
+            StateHasChanged();
+        }
+    }
+
+    private void OnCropperReady()
+    {
+        InvokeAsync(() =>
+        {
+            IsCropperReady = true;
+            StateHasChanged();
+        });
+    }
+
+    private void OnStandaloneSelectionChange(JSEventData<CropperSelectionChangeEvent> _)
+    {
+        StandaloneChangeCount++;
+    }
+
+    private async Task RunAllChecksAsync()
+    {
+        LastResult = "running";
+        LastError = string.Empty;
+
+        try
+        {
+            if (CropperRef is null)
+            {
+                throw new InvalidOperationException("CropperComponent ref is null.");
+            }
+
+            // 1. Scientific-notation decimal[] via GetTransformAsync after tiny rotation (sin(0.0001 deg) ~ 1.745e-6)
+            await CropperRef.RotateAsync(0.0001m);
+            decimal[] matrix = await CropperRef.GetTransformAsync();
+            if (matrix.Length != 6 || matrix[1] == 0m)
+            {
+                throw new InvalidOperationException($"Unexpected transform matrix length={matrix.Length}, b={matrix.ElementAtOrDefault(1)}.");
+            }
+
+            // 2. GetSelectionsDataAsync with Free aspect ratio (NaN -> null in JSON)
+            await CropperRef.SetAspectRatioAsync(0m);
+            IReadOnlyList<CropperSelectionData> selections = await CropperRef.GetSelectionsDataAsync();
+            if (selections.Count == 0 || selections[0].AspectRatio is not null)
+            {
+                throw new InvalidOperationException(
+                    $"Expected Free selection with null AspectRatio, got count={selections.Count}, aspect={selections.FirstOrDefault()?.AspectRatio?.ToString(CultureInfo.InvariantCulture) ?? "null"}.");
+            }
+
+            // 3. CroppedCanvasReceiver pull-based delivery + async disposal
+            using (CroppedCanvasReceiver canvasReceiver = await CropperRef.GetCroppedCanvasInBackgroundAsync(new GetCroppedCanvasOptions { Width = 160, Height = 120 }))
+            {
+                await using CroppedCanvas canvas = await canvasReceiver.GetCroppedCanvasAsync();
+                if (canvas.JSRuntimeObjectRef is null)
+                {
+                    throw new InvalidOperationException("CroppedCanvas JSRuntimeObjectRef was null.");
+                }
+            }
+
+            // 4. 1-hop GetCanvasObjectUrlAsync
+            string fullCanvasUrl = await CropperRef.GetCanvasObjectUrlAsync(new GetCroppedCanvasOptions { Width = 160, Height = 120 });
+            if (!fullCanvasUrl.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException($"Expected blob: URL from 1-hop GetCanvasObjectUrlAsync, got '{fullCanvasUrl}'.");
+            }
+
+            _createdBlobUrls.Add(fullCanvasUrl);
+
+            LastResult = "all-passed";
+        }
+        catch (Exception ex)
+        {
+            LastResult = "error";
+            LastError = ex.ToString();
+        }
+    }
+
+    private async Task RunMidStreamCancelCheckAsync()
+    {
+        LastResult = "running-cancel";
+        LastError = string.Empty;
+        CancelledChunksReceived = 0;
+
+        try
+        {
+            if (CropperRef is null)
+            {
+                throw new InvalidOperationException("CropperComponent ref is null.");
+            }
+
+            using CancellationTokenSource cts = new();
+            using ImageReceiver receiver = await CropperRef.GetCroppedCanvasDataInBackgroundAsync(
+                new GetCroppedCanvasOptions { Width = 640, Height = 480 },
+                type: "image/png",
+                quality: 1f,
+                maximumReceiveChunkSize: 4096,
+                cancellationToken: cts.Token);
+
+            try
+            {
+                await foreach (byte[] chunk in receiver.GetImageStreamAsync(cts.Token))
+                {
+                    if (chunk.Length > 0)
+                    {
+                        CancelledChunksReceived++;
+                        cts.Cancel();
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when canceled mid-stream.
+            }
+
+            if (CancelledChunksReceived < 1)
+            {
+                throw new InvalidOperationException("Expected at least 1 chunk before mid-stream cancellation.");
+            }
+
+            LastResult = "cancel-passed";
+        }
+        catch (Exception ex)
+        {
+            LastResult = "error";
+            LastError = ex.ToString();
+        }
+    }
+
+    private async Task RunStandaloneCommandAsync()
+    {
+        LastResult = "running-standalone";
+        LastError = string.Empty;
+
+        try
+        {
+            if (StandaloneSelectionRef is null)
+            {
+                throw new InvalidOperationException("Standalone CropperSelection ref is null.");
+            }
+
+            await StandaloneSelectionRef.MoveAsync(15m, 10m);
+            await StandaloneSelectionRef.ResizeAsync(CropperAction.ResizeSouthEast, 10m, 10m);
+            LastResult = "standalone-passed";
+        }
+        catch (Exception ex)
+        {
+            LastResult = "error";
+            LastError = ex.ToString();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (string blobUrl in _createdBlobUrls)
+        {
+            await UrlImageInterop.RevokeObjectUrlAsync(blobUrl);
+        }
+
+        _createdBlobUrls.Clear();
+        GC.SuppressFinalize(this);
+    }
+}

@@ -1,52 +1,94 @@
-﻿@using Cropper.Blazor.Models;
+﻿@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
 
 <div class="img-container">
-    <CropperComponent @ref="cropperComponent"
+    <CropperComponent @key="ViewModeKey"
                       Src="images/Rivne.jpg"
-                      Options="cropperOptions"
+                      Options="CurrentOptions"
                       Class="big-img" />
 </div>
 
 <MudButtonGroup Color="Color.Primary" Variant="Variant.Filled" OverrideStyles="false" Class="mud-width-full">
-    <MudTooltip Text="View Mode 0" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+    <MudTooltip Text="View Mode 0 (Unrestricted)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm0))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm0 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM0
         </MudButton>
     </MudTooltip>
-    <MudTooltip Text="View Mode 1" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+    <MudTooltip Text="View Mode 1 (Selection Within Bounds)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm1))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm1 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM1
         </MudButton>
     </MudTooltip>
-    <MudTooltip Text="View Mode 2" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+    <MudTooltip Text="View Mode 2 (Contain Image + Inset)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm2))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm2 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM2
         </MudButton>
     </MudTooltip>
-    <MudTooltip Text="View Mode 3" RootClass="mud-width-full">
-        <MudButton OnClick="@(() => SetViewMode(ViewMode.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
-                   Style="@(cropperOptions.ViewMode == ViewMode.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
+    <MudTooltip Text="View Mode 3 (Cover Canvas + Zero Gap)" RootClass="mud-width-full">
+        <MudButton OnClick="@(() => SetViewMode(ViewModeOption.Vm3))" Color="Color.Primary" Variant="Variant.Filled" Class="ml-0"
+                   Style="@(ViewMode == ViewModeOption.Vm3 ? "background-color: var(--mud-palette-primary-darken)" : "")" FullWidth="true">
             VM3
         </MudButton>
     </MudTooltip>
 </MudButtonGroup>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
-
-    private Options cropperOptions = new Options
+    private enum ViewModeOption
     {
-        ViewMode = ViewMode.Vm3
+        Vm0 = 0,
+        Vm1 = 1,
+        Vm2 = 2,
+        Vm3 = 3
+    }
+
+    private ViewModeOption ViewMode = ViewModeOption.Vm3;
+    private int ViewModeKey;
+    private Options CurrentOptions = CreateOptions(ViewModeOption.Vm3);
+
+    private static Options CreateOptions(ViewModeOption viewMode) => viewMode switch
+    {
+        ViewModeOption.Vm1 => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain,
+            SelectionMinInset = "0",
+            SelectionDynamic = true,
+            RestrictSelectionToImage = true
+        },
+        ViewModeOption.Vm2 => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain,
+            ImageMinFit = CropperImageFit.Contain,
+            ImageMaxInset = "auto",
+            SelectionMinInset = "0",
+            SelectionDynamic = true,
+            RestrictSelectionToImage = true
+        },
+        ViewModeOption.Vm3 => new Options
+        {
+            ImageInitialFit = CropperImageFit.Cover,
+            ImageMinFit = CropperImageFit.Cover,
+            ImageMaxInset = "0",
+            SelectionMinInset = "0",
+            SelectionDynamic = true,
+            RestrictSelectionToImage = true
+        },
+        _ => new Options
+        {
+            ImageInitialFit = CropperImageFit.Contain
+        }
     };
 
-    public void SetViewMode(ViewMode viewMode)
+    private void SetViewMode(ViewModeOption value)
     {
-        cropperOptions.ViewMode = viewMode;
-        cropperComponent?.Destroy();
-        cropperComponent?.InitCropper();
+        if (ViewMode != value)
+        {
+            ViewMode = value;
+            CurrentOptions = CreateOptions(value);
+            ViewModeKey++;
+        }
     }
 }
 
@@ -59,6 +101,12 @@
 
     .img-container {
         max-height: 400px;
+        width: 100%;
+    }
+
+    .img-container cropper-canvas {
+        display: block;
+        height: 400px;
         width: 100%;
     }
 </style>

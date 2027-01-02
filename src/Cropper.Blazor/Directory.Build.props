@@ -1,0 +1,10 @@
+<Project>
+	<PropertyGroup>
+		<NuGetAudit>true</NuGetAudit>
+		<NuGetAuditLevel>moderate</NuGetAuditLevel>
+		<Deterministic>true</Deterministic>
+		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+		<NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
+	</PropertyGroup>
+</Project>
+

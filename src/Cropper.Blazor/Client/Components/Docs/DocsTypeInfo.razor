@@ -1,29 +1,26 @@
-﻿@using Cropper.Blazor.Client.Extensions;
-@using Cropper.Blazor.Models;
-@using Cropper.Blazor.Shared.Extensions;
+﻿@using Cropper.Blazor.Client.Models
 
-@if (_nonnullableType.IsEnum)
+@if (Type is not null)
 {
-    @if (IsDeniedTooltipContent(Type.GetTypeDisplayName()))
+    @if (Type.IsEnum && Type.ShowEnumTooltip)
     {
         <MudTooltip>
             <ChildContent>
-                @(new MarkupString(ShowType()))
-            </ChildContent>
-        </MudTooltip>
-    }
-    else
-    {
-        <MudTooltip>
-            <ChildContent>
-                @(new MarkupString(ShowType()))
+                @if (!string.IsNullOrEmpty(Type.HtmlLink))
+                {
+                    @(new MarkupString(Type.HtmlLink))
+                }
+                else
+                {
+                    @Type.DisplayText
+                }
             </ChildContent>
             <TooltipContent>
                 enumeration type
                 <MudText Align="Align.Left" Typo="Typo.body2">
-                    @foreach (var name in Enum.GetNames(_nonnullableType))
+                    @foreach (string line in Type.EnumTooltipLines)
                     {
-                        @(_nonnullableType.Name + "." + name)
+                        @line
 
                         <br />
                     }
@@ -31,42 +28,17 @@
             </TooltipContent>
         </MudTooltip>
     }
-}
-else
-{
-    string contextType = Type.GetContextType();
-
-    if (contextType == string.Empty)
+    else if (!string.IsNullOrEmpty(Type.HtmlLink))
     {
-        @TypeNameHelper.GetTypeDisplay(Type, false, true)
+        @(new MarkupString(Type.HtmlLink))
     }
     else
     {
-        @(new MarkupString(contextType))
+        @Type.DisplayText
     }
 }
 
 @code {
-    [Parameter] public Type Type { get; set; }
-
-    private Type _nonnullableType;
-
-    protected override void OnInitialized()
-    {
-        _nonnullableType = Nullable.GetUnderlyingType(Type) ?? Type;
-    }
-
-    private string ShowType()
-    {
-        string typeDisplayName = Type.GetFormattedReturnSignature();
-
-        if (IsDeniedTooltipContent(typeDisplayName))
-        {
-            return typeDisplayName;
-        }
-
-        return typeDisplayName.CreateLink();
-    }
-
-    private bool IsDeniedTooltipContent(string typeDisplayName) => typeDisplayName == Type.Name;
+    [Parameter]
+    public ApiTypeDisplayDoc? Type { get; set; }
 }

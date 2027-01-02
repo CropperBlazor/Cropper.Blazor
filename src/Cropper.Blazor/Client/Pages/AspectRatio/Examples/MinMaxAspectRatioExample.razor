@@ -1,24 +1,29 @@
-﻿@using Cropper.Blazor.Models;
-@using Cropper.Blazor.Events;
-@using Cropper.Blazor.Events.CropMoveEvent;
+@using Cropper.Blazor.Events
+@using Cropper.Blazor.Events.CropEvent
+@using Cropper.Blazor.Events.CropReadyEvent
+@using Cropper.Blazor.Models
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="8" lg="8">
         <MudPaper Class="pa-2">
-            <div class="img-container">
-                <CropperComponent Class="big-img" @ref="cropperComponent" Src="images/Odesa.jpg"
-                                  Options="cropperOptions" OnCropMoveEvent="OnCropMoveEvent" />
+            <div class="min-max-aspect-ratio-container" data-testid="aspect-min-max-example">
+                <CropperComponent Class="big-img"
+                                  @ref="CropperComponentRef"
+                                  Src="images/Odesa.jpg"
+                                  Options="_cropperOptions"
+                                  OnReadyEvent="OnCropReadyEvent"
+                                  OnCropEvent="OnCropEvent" />
             </div>
         </MudPaper>
     </MudItem>
     <MudItem xs="12" sm="4" md="4" lg="4">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="minAspectRatio" Label="Min aspect ratio"
-                             ReadOnly="true" HideSpinButtons="true">
-            </MudNumericField>
-            <MudNumericField Class="mb-2" @bind-Value="maxAspectRatio" Label="Max aspect ratio"
-                             ReadOnly="true" HideSpinButtons="true">
-            </MudNumericField>
+            <MudNumericField Class="mb-2" T="decimal?" Value="MinAspectRatio" ValueChanged="OnMinAspectRatioChangedAsync"
+                             Label="Min aspect ratio" Min="0.1m" Step="0.1m" Variant="Variant.Text"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "aspect-example-min-ratio" })" />
+            <MudNumericField Class="mb-2" T="decimal?" Value="MaxAspectRatio" ValueChanged="OnMaxAspectRatioChangedAsync"
+                             Label="Max aspect ratio" Min="0.1m" Step="0.1m" Variant="Variant.Text"
+                             UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "aspect-example-max-ratio" })" />
             <div class="d-flex gap-x-6 align-end mb-2">
                 <MudChip T="string" Variant="Variant.Outlined" Color="Color.Primary" Class="flex-1 ma-0 mt-4">
                     Current aspect ratio:
@@ -31,64 +36,80 @@
 </MudGrid>
 
 @code {
-    private CropperComponent? cropperComponent = null!;
+    private CropperComponent? CropperComponentRef;
 
-    // Minimum and maximum aspect ratio settings
-    private static decimal? minAspectRatio = 1;
-    private static decimal? maxAspectRatio = 2;
+    private decimal? MinAspectRatio = 1m;
+    private decimal? MaxAspectRatio = 2m;
 
-    public decimal CurrentAspectRatio { get; set; } = 1;
+    public decimal CurrentAspectRatio { get; set; } = 1m;
 
-    private Options cropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
-        InitialAspectRatio = (decimal)1,
-        AspectRatio = 0,
-        ViewMode = ViewMode.Vm3
+        InitialAspectRatio = 1m,
+        AspectRatio = 0m
     };
 
-    public async void OnCropMoveEvent(JSEventData<CropMoveEvent> cropMoveJSEvent)
+    private void OnCropReadyEvent(JSEventData<CropReadyEvent> jSEventData)
     {
-        CropBoxData cropBoxData = await cropperComponent!.GetCropBoxDataAsync();
+        InvokeAsync(ApplySelectionLimitsAsync);
+    }
 
-        if (cropBoxData.Height != 0)
+    private void OnCropEvent(JSEventData<CropEvent> cropJSEvent)
+    {
+        if (cropJSEvent?.Detail is null)
         {
-            CurrentAspectRatio = cropBoxData.Width / cropBoxData.Height;
+            return;
+        }
 
-            if (minAspectRatio is not null || maxAspectRatio is not null)
-            {
-                if (CurrentAspectRatio < minAspectRatio)
-                {
-                    cropperComponent!.SetCropBoxData(new SetCropBoxDataOptions
-                        {
-                            Width = cropBoxData.Height * minAspectRatio
-                        });
-                }
-                else if (CurrentAspectRatio > maxAspectRatio)
-                {
-                    cropperComponent!.SetCropBoxData(new SetCropBoxDataOptions
-                        {
-                            Width = cropBoxData.Height * maxAspectRatio
-                        });
-                }
-            }
-        }
-        else
-        {
-            CurrentAspectRatio = 0;
-        }
+        decimal width = cropJSEvent.Detail.Width ?? 0m;
+        decimal height = cropJSEvent.Detail.Height ?? 0m;
+        CurrentAspectRatio = height > 0m ? width / height : 0m;
         StateHasChanged();
+    }
+
+    private Task OnMinAspectRatioChangedAsync(decimal? value)
+    {
+        MinAspectRatio = value;
+        return ApplySelectionLimitsAsync();
+    }
+
+    private Task OnMaxAspectRatioChangedAsync(decimal? value)
+    {
+        MaxAspectRatio = value;
+        return ApplySelectionLimitsAsync();
+    }
+
+    private async Task ApplySelectionLimitsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.SetSelectionLimitsAsync(new SelectionLimits
+        {
+            MinAspectRatio = MinAspectRatio,
+            MaxAspectRatio = MaxAspectRatio
+        });
     }
 }
 
 <style>
-    .big-img {
+    .min-max-aspect-ratio-container {
         max-height: 400px;
-        /* This rule is very important, please don't ignore this */
         max-width: 100%;
+        width: 100%;
     }
 
-    .img-container {
+    .min-max-aspect-ratio-container cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 400px);
+        width: 100%;
+    }
+
+    .min-max-aspect-ratio-container .big-img {
         max-height: 400px;
+        /* This rule is very important, please don't ignore this */
         max-width: 100%;
     }
 </style>

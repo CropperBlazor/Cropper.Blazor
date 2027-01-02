@@ -1,12 +1,4 @@
-﻿@using System;
-@using System.IO;
-@using System.Linq;
-@using System.Text.RegularExpressions;
-@using System.Threading.Tasks;
-@using Microsoft.AspNetCore.Components;
-@using Cropper.Blazor.Client.Extensions;
-@using Cropper.Blazor.Client.Models;
-@using MudBlazor;
+﻿@using MudBlazor;
 
 @if (((Codes != null && Codes.Any()) || ChildContent != null) && !IsOnlySingleSectionCode)
 {
@@ -22,6 +14,7 @@
                                    Variant="@(IsVerticalAlign ? Variant.Filled : Variant.Text)"
                                    Color="@(IsVerticalAlign ? Color.Primary : Color.Default)"
                                    FullWidth="IsVerticalAlign"
+                                   Ripple="false"
                                    OnClick="@(() => SetActiveCode(codeFile.Code.Name))"
                                    Style="word-break: break-word;"
                                    Size="Size.Small">
@@ -39,9 +32,10 @@
                 {
                     <MudButton OnClick="OnShowCode"
                                FullWidth="IsVerticalAlign"
-                               StartIcon="@(ShowCode ? @Icons.Material.Rounded.CodeOff : Icons.Material.Rounded.Code)"
-                               Size="Size.Small">
-                        @(ShowCode ? "Hide code" : "Show code")
+                               StartIcon="@(IsCodeVisible ? Icons.Material.Rounded.CodeOff : Icons.Material.Rounded.Code)"
+                               Size="Size.Small"
+                               data-testid="toggle-code-button">
+                        @(IsCodeVisible ? "Hide code" : "Show code")
                     </MudButton>
                 }
             </MudToolBar>
@@ -56,9 +50,13 @@
 }
 @if (HasCode || IsOnlySingleSectionCode)
 {
-    <SectionCode SourceClassName="@SourceClassName" CopyTextToClipboard="CopyTextToClipboardAsync">
+    <SectionCode SourceClassName="@SourceClassName"
+                 CodeSubTabs="@GetAvailableSubTabs()"
+                 ActiveSubTab="@GetEffectiveSubTab()"
+                 OnSubTabSelected="SetActiveSubTab"
+                 CopyTextToClipboard="CopyTextToClipboardAsync">
         <CodeComponent>
-            @CodeComponent(ActiveCode)
+            @GetCodeMarkup()
         </CodeComponent>
     </SectionCode>
 }

@@ -1,0 +1,122 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+@code {
+    private CropperComponent CropperComponentRef = null!;
+    private ElementReference PreviewImg = default;
+
+    public string? PreviewBlobUrl { get; private set; }
+    public string? SelectionBlobUrl { get; private set; }
+    public string? RoundedAvatarBlobUrl { get; private set; }
+    public string? CanvasBlobUrl { get; private set; }
+    public byte[]? PngBytes { get; private set; }
+    public string? LastErrorMessage { get; private set; }
+
+    private async Task ExportExamplesAsync(GetCroppedCanvasOptions options)
+    {
+        // 1. 1-line zero-copy Object URL exports (0 image bytes transferred to .NET)
+        string? previousPreviewUrl = PreviewBlobUrl;
+        PreviewBlobUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(
+            options,
+            type: "image/png",
+            quality: 1f);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousPreviewUrl);
+
+        // Active selection, indexed multi-selection, or 1-hop full canvas Object URL
+        string? previousSelectionUrl = SelectionBlobUrl;
+        SelectionBlobUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlAsync(
+            options,
+            type: "image/webp",
+            quality: 0.9f);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousSelectionUrl);
+
+        // Or revoke directly from an <img @ref="PreviewImg" /> without transferring the URL string
+        await UrlImageInterop.RevokeObjectUrlFromElementAsync(PreviewImg);
+
+        // 2. Built-in circular/elliptical export clipping (no custom JS canvas clipping needed)
+        string? previousAvatarUrl = RoundedAvatarBlobUrl;
+        RoundedAvatarBlobUrl = await CropperComponentRef.GetCroppedCanvasObjectUrlAsync(
+            new GetCroppedCanvasOptions { Width = 256m, Height = 256m, Rounded = true },
+            type: "image/png",
+            quality: 1f);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousAvatarUrl);
+
+        // 3. 1-line encoded byte[] export (ideal for small/medium API uploads)
+        PngBytes = await CropperComponentRef.GetCroppedCanvasBytesAsync(
+            options,
+            type: "image/png",
+            quality: 1f);
+
+        // 4. Pull-based CroppedCanvasReceiver for custom canvas post-processing (2-hop)
+        using CroppedCanvasReceiver canvasReceiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(options);
+        await using CroppedCanvas croppedCanvas = await canvasReceiver.GetCroppedCanvasAsync();
+        string? previousCanvasUrl = CanvasBlobUrl;
+        CanvasBlobUrl = await CropperComponentRef.GetCanvasObjectUrlAsync(
+            croppedCanvas,
+            type: "image/webp",
+            quality: 0.9f);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousCanvasUrl);
+
+        // Or stream encoded bytes from an already-received CroppedCanvas
+        using ImageReceiver canvasBytesReceiver = await CropperComponentRef.GetCanvasDataInBackgroundAsync(
+            croppedCanvas,
+            type: "image/png",
+            quality: 1f);
+        PngBytes = await canvasBytesReceiver.GetBytesAsync();
+
+        // 5. Callback-based CroppedCanvasReceiver with optional onError handler
+        await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
+            options,
+            async (canvas, ct) =>
+            {
+                await using (canvas)
+                {
+                    string? oldUrl = CanvasBlobUrl;
+                    CanvasBlobUrl = await CropperComponentRef.GetCanvasObjectUrlAsync(
+                        canvas,
+                        type: "image/png",
+                        quality: 1f,
+                        cancellationToken: ct);
+                    await UrlImageInterop.RevokeObjectUrlAsync(oldUrl, ct);
+                    await InvokeAsync(StateHasChanged);
+                }
+            },
+            onError: async ex =>
+            {
+                LastErrorMessage = ex.Message;
+                await InvokeAsync(StateHasChanged);
+            });
+
+        // 6. Flat-memory streaming for 100 MB+ payloads (auto 30 KB smart chunking on Blazor Server)
+        using ImageReceiver streamReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
+            options,
+            type: "image/webp",
+            quality: 0.9f,
+            maximumReceiveChunkSize: null);
+        await using MemoryStream destination = new();
+        await streamReceiver.CopyToAsync(destination);
+
+        // Or iterate chunks incrementally via IAsyncEnumerable<byte[]>
+        using ImageReceiver chunkReceiver = await CropperComponentRef.GetCroppedCanvasDataInBackgroundAsync(
+            options,
+            type: "image/png",
+            quality: 1f);
+        await foreach (byte[] chunk in chunkReceiver.GetImageStreamAsync())
+        {
+            await destination.WriteAsync(chunk);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(PreviewBlobUrl);
+        await UrlImageInterop.RevokeObjectUrlAsync(SelectionBlobUrl);
+        await UrlImageInterop.RevokeObjectUrlAsync(RoundedAvatarBlobUrl);
+        await UrlImageInterop.RevokeObjectUrlAsync(CanvasBlobUrl);
+        GC.SuppressFinalize(this);
+    }
+}

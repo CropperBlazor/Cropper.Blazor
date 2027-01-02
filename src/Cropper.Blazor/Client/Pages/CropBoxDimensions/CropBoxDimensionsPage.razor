@@ -1,5 +1,9 @@
-﻿@page "/examples/dimensions"
+@page "/examples/dimensions"
+@attribute [SitemapUrl(changeFreq: ChangeFreq.Weekly, priority: 0.8)]
 @using Cropper.Blazor.Client.Pages.CropBoxDimensions.Examples
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Shared.Attributes
+@using Cropper.Blazor.Shared.Models
 
 <SeoHeader Title="Crop box dimensions - Cropper.Blazor"
            Overview="Crop box dimensions Cropper.Blazor."
@@ -18,29 +22,38 @@
                 "Min dimensions",
                 "Max dimensions",
                 "Minimum relative dimensions",
-                "relative dimensions"
+                "relative dimensions",
+                nameof(CropperComponent.GetCropBoxDataAsync),
+                nameof(CropperComponent.SetCropBoxDataAsync),
+                nameof(CropperComponent.GetCanvasDataAsync),
+                nameof(CropperComponent.SetCanvasDataAsync),
+                $"{nameof(Options)}.{nameof(Options.Responsive)}"
             })" />
 
 <DocsPage>
-    <DocsPageHeader Title="Crop box dimensions" SubTitle="" />
+    <DocsPageHeader Title="Crop box dimensions" SubTitle="Configure crop selection dimensions and natural pixel bounds." />
     <DocsPageContent>
 
-        <DocsPageSection>
+        <DocsPageSection UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-basic-section" })">
             <SectionHeader Title="Basic dimensions settings">
                 <Description>
                     To set the <b>initial dimensions</b> of crop area (crop box), you can use the
-                    <CodeInline Class="docs-code-tertiary">SetDataOptions</CodeInline> property,
-                    which is located in the <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> property of the cropper.
+                    <CodeInline Class="docs-code-tertiary">@nameof(Options.SetDataOptions)</CodeInline> property,
+                    which is located in the <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline> property of the cropper.
                     <br><br>
-                    To resize the crop area of ​​an <b>already initialized</b> cropper component
-                    you can use its <CodeInline Class="docs-code-warning">SetData</CodeInline> method.
+                    To resize the crop area of an <b>already initialized</b> cropper component
+                    you can use its <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetDataAsync)</CodeInline> method.
                     <br>
-                    <MudAlert Class="mt-3" Severity="Severity.Warning">
-                        <b>Note:</b> This method only available when the value of the
-                        <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/ViewMode">ViewMode</MudLink></CodeInline> option is greater than or equal to 1.
+                    <MudAlert Class="mt-3" Severity="Severity.Info">
+                        Cropper.js v2 replaces the legacy <CodeInline>viewMode</CodeInline> option with zero-JS declarative fit/inset options
+                        (<CodeInline>@nameof(Options.ImageInitialFit)</CodeInline>, <CodeInline>@nameof(Options.ImageMinFit)</CodeInline>,
+                        <CodeInline>@nameof(Options.ImageMaxInset)</CodeInline>, <CodeInline>@nameof(Options.SelectionMinInset)</CodeInline>,
+                        <CodeInline>@nameof(Options.RestrictSelectionToImage)</CodeInline>). See <MudLink Href="examples/viewmodes">View Modes</MudLink>.
                     </MudAlert>
                     <MudAlert Class="mt-2" Severity="Severity.Info">
-                        Height and width of the crop area are based on the <b>natural size of the original image</b>.
+                        <b>Coordinate Spaces:</b> <CodeInline>@nameof(CropperComponent.GetDataAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.SetDataAsync)</CodeInline>
+                        use natural image dimensions, while <CodeInline>@nameof(CropperComponent.GetCropBoxDataAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.SetCropBoxDataAsync)</CodeInline> /
+                        <CodeInline>@nameof(CropperComponent.ChangeSelectionAsync)</CodeInline> / <CodeInline>@nameof(CropperComponent.SetCanvasDataAsync)</CodeInline> operate in container CSS pixels.
                     </MudAlert>
                 </Description>
             </SectionHeader>
@@ -49,18 +62,20 @@
             </SectionContent>
         </DocsPageSection>
 
-        <DocsPageSection>
+        <DocsPageSection UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-min-max-section" })">
             <SectionHeader Title="Min and Max dimensions">
                 <Description>
-                    You can use the <CodeInline Class="docs-code-tertiary">OnCropEvent</CodeInline> to create
-                    a minimum and/or maximum limit for the size of the crop box.
-                    <CodeInline Tag="true">CropperComponent</CodeInline> has a corresponding
-                    <CodeInline>OnCropEvent</CodeInline> shortcut.
+                    Call <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline> with a
+                    <CodeInline>@nameof(SelectionLimits)</CodeInline> object (<CodeInline>@nameof(SelectionLimits.MinWidth)</CodeInline>,
+                    <CodeInline>@nameof(SelectionLimits.MaxWidth)</CodeInline>, <CodeInline>@nameof(SelectionLimits.MinHeight)</CodeInline>,
+                    <CodeInline>@nameof(SelectionLimits.MaxHeight)</CodeInline>) to enforce synchronous client-side hard-stop bounds on every resize, selection zoom, and programmatic update with zero blinking or overshoot.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Info">
-                        <b>This setting may not work with a specific aspect ratio.</b>
-                        It is recommended to use a <b>FREE</b> aspect ratio for this
-                        option or calculate the valid values yourself.
+                        <b>Multi-Selection &amp; Global Precedence:</b> <CodeInline>@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline> sets global bounds across all selections,
+                        while <CodeInline>@nameof(CropperComponent.SetSelectionLimitsByIndexAsync)</CodeInline> and <CodeInline>@nameof(CropperComponent.ChangeSelectionByIndexAsync)</CodeInline>
+                        override individual selections (any <CodeInline>null</CodeInline> property inherits the global limit; pass <CodeInline>null</CodeInline> to clear overrides).
+                        You can also combine <CodeInline>@nameof(SelectionLimits)</CodeInline> with fixed aspect ratios or v2 native inset constraints (<CodeInline>@nameof(Options.SelectionMaxInset)</CodeInline> / <CodeInline>@nameof(Options.ImageMinInset)</CodeInline>).
+                        See <MudLink Href="/examples/multiselection">Multi-Selection</MudLink> for a combined global + per-selection example.
                     </MudAlert>
                 </Description>
             </SectionHeader>
@@ -69,23 +84,39 @@
             </SectionContent>
         </DocsPageSection>
 
-        <DocsPageSection>
+        <DocsPageSection UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-minimum-relative-section" })">
             <SectionHeader Title="Minimum relative dimensions">
                 <Description>
-                    Use the <CodeInline>MinCropBoxHeight</CodeInline> and <CodeInline>MinCropBoxWidth</CodeInline>
-                    fields in the <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener"} })" Target="_blank" Href="/api/Options">Options</MudLink></CodeInline> cropper component property to
-                    enable minimum limit for the relative size of crop area
+                    Use <CodeInline>@nameof(Options.MinCropBoxHeight)</CodeInline> and <CodeInline>@nameof(Options.MinCropBoxWidth)</CodeInline>
+                    (and <CodeInline>@nameof(Options.MinCanvasWidth)</CodeInline> / <CodeInline>@nameof(Options.MinCanvasHeight)</CodeInline> for the canvas host)
+                    on <CodeInline><MudLink UserAttributes="@(new Dictionary<string, object>(){ {"rel", "noopener noreferrer"} })" Target="_blank" Href="@($"/api/{nameof(Options)}")">@nameof(CropperComponent.Options)</MudLink></CodeInline>
+                    to enforce minimum relative dimensions at initialization — Cropper.Blazor v2 automatically wires them into synchronous client-side <CodeInline>@nameof(SelectionLimits)</CodeInline> hard-stop clamping.
                     <br>
                     <MudAlert Class="my-3" Severity="Severity.Info">
-                        The <CodeInline>MinCropBoxHeight</CodeInline> and <CodeInline>MinCropBoxWidth</CodeInline>
-                        sizes is <b>relative to the page, not the image</b>.
-                        <br>
-                        Use the examples above to set up natural dimensions.
+                        <CodeInline>@nameof(Options.MinCropBoxHeight)</CodeInline> and <CodeInline>@nameof(Options.MinCropBoxWidth)</CodeInline>
+                        are measured in <b>container CSS pixels</b>, and can be updated or cleared dynamically at any time via <CodeInline>@nameof(CropperComponent.SetSelectionLimitsAsync)</CodeInline>.
                     </MudAlert>
                 </Description>
             </SectionHeader>
             <SectionContent Code="typeof(MinimumDimensionsExample)">
                 <MinimumDimensionsExample />
+            </SectionContent>
+        </DocsPageSection>
+
+        <DocsPageSection UserAttributes="@(new Dictionary<string, object> { ["data-testid"] = "dimensions-cropbox-canvas-data-section" })">
+            <SectionHeader Title="Crop Box &amp; Canvas Data">
+                <Description>
+                    Inspect and update container-space geometry directly in CSS pixels with
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCropBoxDataAsync)</CodeInline>,
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetCropBoxDataAsync)</CodeInline>,
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.GetCanvasDataAsync)</CodeInline>, and
+                    <CodeInline Class="docs-code-warning">@nameof(CropperComponent.SetCanvasDataAsync)</CodeInline>.
+                    With <CodeInline>@($"{nameof(Options)}.{nameof(Options.Responsive)} = true")</CodeInline> (default), toggling the host container width between
+                    <CodeInline>100%</CodeInline> and <CodeInline>65%</CodeInline> automatically rescales the image and crop box proportionally.
+                </Description>
+            </SectionHeader>
+            <SectionContent Block="true" FullWidth="true" Code="typeof(GetSetCropBoxAndCanvasDataExample)">
+                <GetSetCropBoxAndCanvasDataExample />
             </SectionContent>
         </DocsPageSection>
 

@@ -10,12 +10,12 @@ namespace Cropper.Blazor.Client.Extensions
         /// </summary>
         public static string GetSection(this NavigationManager navMan)
         {
-            // get the absolute path with out the base path
-            string currentUri = navMan.Uri.Remove(0, navMan.BaseUri.Length - 1);
-            string? firstElement = currentUri
-                .Split("/", StringSplitOptions.RemoveEmptyEntries)
+            string relativePath = GetRelativePathWithoutQueryOrFragment(navMan);
+            string? firstElement = relativePath
+                .Split('/', StringSplitOptions.RemoveEmptyEntries)
                 .FirstOrDefault();
-            return firstElement;
+
+            return firstElement ?? string.Empty;
         }
 
         /// <summary>
@@ -24,12 +24,19 @@ namespace Cropper.Blazor.Client.Extensions
         /// </summary>
         public static string GetComponentLink(this NavigationManager navMan)
         {
-            // get the absolute path with out the base path
-            string currentUri = navMan.Uri.Remove(0, navMan.BaseUri.Length - 1);
-            string? secondElement = currentUri
-                .Split("/", StringSplitOptions.RemoveEmptyEntries)
+            string relativePath = GetRelativePathWithoutQueryOrFragment(navMan);
+            string? secondElement = relativePath
+                .Split('/', StringSplitOptions.RemoveEmptyEntries)
                 .ElementAtOrDefault(1);
-            return secondElement;
+            return secondElement ?? string.Empty;
+        }
+
+        private static string GetRelativePathWithoutQueryOrFragment(NavigationManager navMan)
+        {
+            string relativePath = navMan.ToBaseRelativePath(navMan.Uri);
+            int separatorIndex = relativePath.IndexOfAny(['?', '#']);
+
+            return separatorIndex >= 0 ? relativePath[..separatorIndex] : relativePath;
         }
 
         /// <summary>

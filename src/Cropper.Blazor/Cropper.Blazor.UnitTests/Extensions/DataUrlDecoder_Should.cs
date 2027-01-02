@@ -22,6 +22,16 @@ namespace Cropper.Blazor.UnitTests.Extensions
             mediaType.Should().BeEquivalentTo(expectedMediaType);
         }
 
+        [Fact]
+        public void Throw_ArgumentNullException_When_DataUrl_Is_Null()
+        {
+            // arrange
+            Action act = () => ((string)null!).Decode();
+
+            // act & assert
+            act.Should().Throw<ArgumentNullException>().WithParameterName("dataUrl");
+        }
+
         [Theory, MemberData(nameof(TestData_Throw_ArgumentException_When_Decode))]
         public void Throw_ArgumentException_When_Decode(
             string dataUrl,
@@ -78,6 +88,14 @@ namespace Cropper.Blazor.UnitTests.Extensions
             yield return WrapArgs(
                 "data:image/png;base64SGVsbG8gd29ybGQ=",
                 $"Could not parse 'data:image/png;base64SGVsbG8gd29ybGQ=' as '\"data:(?<type>.+?),(?<data>.+)\"' data URL pattern.");
+
+            yield return WrapArgs(
+                "data:,SGVsbG8gd29ybGQ=",
+                $"Could not parse 'data:,SGVsbG8gd29ybGQ=' as '\"data:(?<type>.+?),(?<data>.+)\"' data URL pattern.");
+
+            yield return WrapArgs(
+                "data:image/png;base64,",
+                $"Could not parse 'data:image/png;base64,' as '\"data:(?<type>.+?),(?<data>.+)\"' data URL pattern.");
 
             static object[] WrapArgs(
                 string dataUrl,

@@ -1,21 +1,24 @@
 ﻿<PageTitle>@Title</PageTitle>
 <HeadContent>
 
+    <link rel="canonical" href="@GetCanonicalUrl()" />
     <meta name="keywords" content="@GetKeywords()" />
     <meta property="og:title" content="@Title" />
     <meta name="twitter:title" content="@Title" />
-    <meta name="twitter:card" content="@Title" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://cropperblazor.github.io/cropperblazor.png" />
-    <meta property="og:url" content="https://cropperblazor.github.io/" />
+    <meta name="twitter:image:alt" content="Cropper.Blazor - Blazor image cropper powered by Cropper.js v2" />
+    <meta property="og:url" content="@GetCanonicalUrl()" />
     <meta property="og:site_name" content="Cropper.Blazor" />
     <meta property="og:image" content="https://cropperblazor.github.io/cropperblazor.png" />
+    <meta property="og:image:alt" content="Cropper.Blazor - Blazor image cropper powered by Cropper.js v2" />
     <meta property="og:type" content="website" />
 
     @if (!string.IsNullOrEmpty(Overview))
     {
-    <meta name="twitter:description" content="@GetSubTitle()" />
-    <meta name="description" content="@GetSubTitle()" />
-    <meta property="og:description" content="@GetSubTitle()" />
+        <meta name="twitter:description" content="@GetSubTitle()" />
+        <meta name="description" content="@GetSubTitle()" />
+        <meta property="og:description" content="@GetSubTitle()" />
     }
 
 </HeadContent>

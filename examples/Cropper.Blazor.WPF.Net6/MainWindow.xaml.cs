@@ -26,4 +26,4 @@ namespace Cropper.Blazor.WPF.Net6
             Resources.Add("services", serviceCollection.BuildServiceProvider());
         }
     }
-}
+}

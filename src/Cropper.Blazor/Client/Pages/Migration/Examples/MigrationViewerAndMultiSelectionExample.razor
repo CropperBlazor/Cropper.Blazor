@@ -1,0 +1,95 @@
+@namespace Cropper.Blazor.Client.Pages.Migration.Examples
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="migration-cropper-container">
+    <CropperComponent Src="@Src"
+                      @ref="CropperComponentRef"
+                      CropperState="@_cropperState"
+                      Options="_options" />
+</div>
+
+@* Approach 1: Synchronized with CropperComponent via CropperState (active or indexed selection) *@
+<CropperViewer CropperState="@_cropperState"
+               SelectionIndex="0"
+               Class="preview-card" />
+
+@* Approach 2: Standalone binding to any <CropperSelection id="standalone-selection" /> *@
+<CropperViewer Selection="#standalone-selection"
+               Class="preview-card" />
+
+<style>
+    .migration-cropper-container cropper-canvas {
+        display: block;
+        height: clamp(260px, 44vh, 420px);
+        width: 100%;
+    }
+
+    .preview-card {
+        display: block;
+        max-width: 320px;
+        width: 100%;
+    }
+</style>
+
+@code {
+    private const string Src = "images/budir-church-bu-akirkja-iceland.jpg";
+    private CropperComponent? CropperComponentRef;
+    private readonly CropperState _cropperState = new();
+    private string? ExportedRegionUrl;
+
+    public int SelectionCount { get; private set; }
+    public IReadOnlyList<CropperSelectionData> Selections { get; private set; } = [];
+
+    private readonly Options _options = CreateMultiSelectionOptions();
+
+    private static Options CreateMultiSelectionOptions()
+    {
+        Options options = Options.MultiSelection(
+            new SelectionElementOptions { X = 20m, Y = 20m, Width = 180m, Height = 180m, Movable = true, Resizable = true },
+            new SelectionElementOptions { X = 230m, Y = 40m, Width = 160m, Height = 160m, Movable = true, Resizable = true });
+        options.SelectionMaximumCount = 4;
+        options.ImageOptions = new ImageElementOptions
+        {
+            Translatable = true,
+            Rotatable = true,
+            Scalable = true
+        };
+
+        return options;
+    }
+
+    private async Task ManageMultiSelectionsAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        await CropperComponentRef.CreateSelectionAsync(x: 60m, y: 220m, width: 140m, height: 140m);
+        await CropperComponentRef.ChangeSelectionByIndexAsync(selectionIndex: 1, x: 250m, y: 50m, width: 180m, height: 180m);
+        await CropperComponentRef.SetSelectionShapeAsync("circle");
+        await CropperComponentRef.SetSelectionShapeByIndexAsync(selectionIndex: 1, shape: "pentagon");
+
+        SelectionCount = await CropperComponentRef.GetSelectionCountAsync();
+        Selections = await CropperComponentRef.GetSelectionsDataAsync();
+
+        string? previousUrl = ExportedRegionUrl;
+        ExportedRegionUrl = await CropperComponentRef.GetSelectionCanvasObjectUrlByIndexAsync(selectionIndex: 0);
+        await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+
+        if (SelectionCount > 2)
+        {
+            await CropperComponentRef.RemoveSelectionByIndexAsync(selectionIndex: 2);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await UrlImageInterop.RevokeObjectUrlAsync(ExportedRegionUrl);
+        GC.SuppressFinalize(this);
+    }
+}

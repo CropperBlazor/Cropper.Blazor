@@ -3,8 +3,7 @@ import type { CropperBlazor as ZoomEventDataTypes } from "./zoom-event-data";
 
 export namespace CropperBlazor.Data {
   export type CropperEventDataJS =
-    | CropEventDataTypes.Data.CropEventDataJS
-    | ZoomEventDataTypes.Data.ZoomEventDataJS;
+    CropEventDataTypes.Data.CropEventDataJS | ZoomEventDataTypes.Data.ZoomEventDataJS;
 
   export type CropperJSEventData = {
     isTrusted: boolean;
@@ -16,7 +15,7 @@ export namespace CropperBlazor.Data {
     defaultPrevented: boolean;
     composed: boolean;
     timeStamp: number;
-    returnValue: any;
+    returnValue: boolean;
     cancelBubble: boolean;
     correlationId?: string;
   };

@@ -1,19 +1,19 @@
-﻿@using Cropper.Blazor.Models;
+@using Cropper.Blazor.Models;
 
 <MudGrid>
     <MudItem xs="12" sm="8" md="9" lg="9">
         <MudPaper Class="pa-2">
-            <div class="img-container">
+            <div class="dimensions-example-cropper-container">
                 <CropperComponent Class="big-img" @ref="CropperComponent"
-                                  Src="images/Rivne2.jpg" Options="CropperOptions" />
+                                  Src="images/Rivne2.jpg" Options="_cropperOptions" />
             </div>
         </MudPaper>
     </MudItem>
-    <MudItem xs="12" sm="4" md="9" lg="3">
+    <MudItem xs="12" sm="4" md="3" lg="3">
         <MudPaper Class="pa-2">
-            <MudNumericField Class="mb-2" @bind-Value="CropBoxWidth" Label="Width" Step=".2M" Variant="Variant.Text"
+            <MudNumericField Class="mb-2" T="decimal" Value="CropBoxWidth" ValueChanged="OnCropBoxWidthChangedAsync" Label="Width" Step=".2M" Variant="Variant.Text"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Format="N4" />
-            <MudNumericField Class="mb-2" @bind-Value="CropBoxHeight" Label="Height" Step=".2M" Variant="Variant.Text"
+            <MudNumericField Class="mb-2" T="decimal" Value="CropBoxHeight" ValueChanged="OnCropBoxHeightChangedAsync" Label="Height" Step=".2M" Variant="Variant.Text"
                              Adornment="Adornment.End" AdornmentText="px" AdornmentColor="Color.Primary" Format="N4" />
         </MudPaper>
     </MudItem>
@@ -23,47 +23,36 @@
     private CropperComponent? CropperComponent = null!;
 
     // Setting up initial dimensions of crop area
-    private Options CropperOptions = new Options
+    private readonly Options _cropperOptions = new Options
     {
         SetDataOptions = new SetDataOptions
         {
             Width = 400,
             Height = 400,
         },
-        ViewMode = ViewMode.Vm3
     };
 
-    decimal _cropBoxWidth = 400;
-    decimal _cropBoxHeight = 400;
+    private decimal CropBoxWidth = 400;
+    private decimal CropBoxHeight = 400;
 
-    private decimal CropBoxWidth
+    private async Task OnCropBoxWidthChangedAsync(decimal value)
     {
-        get => _cropBoxWidth;
-        set
+        CropBoxWidth = value;
+        await CropperComponent!.SetDataAsync(new SetDataOptions
         {
-            _cropBoxWidth = value;
-            CropperComponent!.SetData(new SetDataOptions
-            {
-                Width = _cropBoxWidth,
-                Height = _cropBoxHeight
-            });
-            StateHasChanged();
-        }
+            Width = CropBoxWidth,
+            Height = CropBoxHeight
+        });
     }
 
-    private decimal CropBoxHeight
+    private async Task OnCropBoxHeightChangedAsync(decimal value)
     {
-        get => _cropBoxHeight;
-        set
+        CropBoxHeight = value;
+        await CropperComponent!.SetDataAsync(new SetDataOptions
         {
-            _cropBoxHeight = value;
-            CropperComponent!.SetData(new SetDataOptions
-            {
-                Width = _cropBoxWidth,
-                Height = _cropBoxHeight
-            });
-            StateHasChanged();
-        }
+            Width = CropBoxWidth,
+            Height = CropBoxHeight
+        });
     }
 }
 
@@ -74,8 +63,14 @@
         max-width: 100%;
     }
 
-    .img-container {
-        max-height: 400px;
+    .dimensions-example-cropper-container {
+        height: 400px;
+        overflow: hidden;
         width: 100%;
     }
+
+        .dimensions-example-cropper-container cropper-canvas {
+            height: 400px;
+            width: 100%;
+        }
 </style>

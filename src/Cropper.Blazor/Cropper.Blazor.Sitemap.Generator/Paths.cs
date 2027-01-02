@@ -15,7 +15,7 @@
                 }
                 while (Path.GetFileName(workingPath) != "Cropper.Blazor" && !string.IsNullOrWhiteSpace(workingPath));
 
-                return workingPath;
+                return workingPath ?? throw new DirectoryNotFoundException("Could not locate Cropper.Blazor source directory.");
             }
         }
 
@@ -23,7 +23,8 @@
         {
             get
             {
-                return Directory.EnumerateDirectories(SrcDirPath, Path.Combine("Client", SitemapDirectory)).FirstOrDefault();
+                return Directory.EnumerateDirectories(SrcDirPath, Path.Combine("Client", SitemapDirectory)).FirstOrDefault()
+                    ?? throw new DirectoryNotFoundException("Could not locate Client/wwwroot directory.");
             }
         }
     }

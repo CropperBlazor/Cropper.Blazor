@@ -1,0 +1,23 @@
+{
+  "extends": "../Cropper.Blazor/tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "cropperjs": [ "../Cropper.Blazor/node_modules/cropperjs/dist/cropper.d.ts" ]
+    },
+    "lib": [ "es2020", "dom", "esnext.disposable" ],
+    "types": [ "vitest/globals" ],
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "./vitest.config.ts",
+    "./Cropper/**/*.test.ts",
+    "./Cropper/**/*.spec.ts",
+    "../Cropper.Blazor/Cropper/**/*.ts",
+    "../Cropper.Blazor/Cropper/**/*.d.ts",
+    "./test-utils/**/*.ts"
+  ],
+  "exclude": [ "./node_modules" ]
+}

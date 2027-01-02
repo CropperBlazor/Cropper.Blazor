@@ -1,0 +1,314 @@
+@using Cropper.Blazor.Components
+@using Cropper.Blazor.Exceptions
+@using Cropper.Blazor.Extensions
+@using Cropper.Blazor.Models
+@using Cropper.Blazor.Services
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+@inject IUrlImageInterop UrlImageInterop
+
+<div class="crop-example-container">
+    <div class="crop-img-container crop-face-circle">
+        <CropperComponent Class="crop-big-img"
+                          Src="images/lone-tree.jpg"
+                          @ref="CropperComponentRef"
+                          Options="_cropperOptions" />
+    </div>
+
+    <div class="crop-btn-row">
+        <button type="button"
+                class="crop-btn"
+                data-testid="round-custom-js-crop-btn"
+                disabled="@IsProcessing"
+                @onclick="GetCroppedCanvasAsync">
+            @(IsProcessing ? "Masking ellipse in JS..." : "Get round cropped image (Custom JS)")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage))
+    {
+        <div class="crop-status-box" data-testid="round-custom-js-status">
+            @StatusMessage
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(CroppedObjectUrl))
+    {
+        <img class="crop-preview-img"
+             data-testid="round-custom-js-crop-img"
+             src="@CroppedObjectUrl"
+             alt="Round cropped image via custom JS mask" />
+    }
+</div>
+
+<style>
+    .crop-example-container {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .crop-img-container.crop-face-circle cropper-selection {
+        border-radius: 50%;
+    }
+
+    .crop-img-container {
+        height: clamp(260px, 44vh, 400px);
+        max-height: 400px;
+        overflow: hidden;
+        width: 100%;
+    }
+
+    .crop-img-container cropper-canvas {
+        display: block;
+        height: 100%;
+        width: 100%;
+    }
+
+    .crop-big-img {
+        max-height: 400px;
+        max-width: 100%;
+    }
+
+    .crop-btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .crop-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        background-color: var(--mud-palette-primary);
+        color: var(--mud-palette-primary-text);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .crop-btn:hover:not(:disabled) {
+        background-color: var(--mud-palette-primary-darken);
+    }
+
+    .crop-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .crop-status-box {
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--mud-palette-lines-default);
+        background-color: var(--mud-palette-surface);
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .crop-preview-img {
+        display: block;
+        max-width: 100%;
+        width: 100%;
+        max-height: 420px;
+        object-fit: contain;
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        background: repeating-conic-gradient(#80808033 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+    }
+
+    @@media (max-width: 640px) {
+        .crop-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    private readonly Options _cropperOptions = new Options
+    {
+        AspectRatio = 1m,
+        ShadeBorderRadius = "50%"
+    };
+
+    private CropperComponent? CropperComponentRef;
+    private CroppedCanvasReceiver? ActiveCanvasReceiver;
+    private IJSObjectReference? MaskModule;
+    private bool IsDisposed;
+    private string? CroppedObjectUrl;
+    private string? StatusMessage;
+    private bool IsProcessing;
+
+    public async Task GetCroppedCanvasAsync()
+    {
+        if (CropperComponentRef is null)
+        {
+            return;
+        }
+
+        ActiveCanvasReceiver?.Dispose();
+        IsProcessing = true;
+        StatusMessage = null;
+
+        GetCroppedCanvasOptions getCroppedCanvasOptions = new GetCroppedCanvasOptions
+        {
+            MaxHeight = 4096,
+            MaxWidth = 4096,
+            ImageSmoothingQuality = ImageSmoothingQuality.High.ToEnumString()
+        };
+
+        try
+        {
+            CroppedCanvasReceiver receiver = await CropperComponentRef.GetCroppedCanvasInBackgroundAsync(
+                getCroppedCanvasOptions,
+                onReceive: async (croppedCanvas, ct) =>
+                {
+                    await using (croppedCanvas)
+                    {
+                        if (IsDisposed)
+                        {
+                            return;
+                        }
+
+                        using ImageReceiver imageReceiver = new ImageReceiver();
+                        using DotNetObjectReference<ImageReceiver> receiverRef = DotNetObjectReference.Create(imageReceiver);
+
+                        try
+                        {
+                            if (MaskModule is null)
+                            {
+                                IJSObjectReference module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+                                    "import",
+                                    ct,
+                                    "./Pages/Crop/Examples/CropRoundImageCustomJsExample.razor.js");
+
+                                if (IsDisposed)
+                                {
+                                    await module.DisposeAsync();
+                                    return;
+                                }
+
+                                MaskModule = module;
+                            }
+
+                            await MaskModule.InvokeVoidAsync(
+                                "getEllipseImageObjectUrlInBackground",
+                                ct,
+                                croppedCanvas.JSRuntimeObjectRef,
+                                receiverRef);
+
+                            string nextUrl = await imageReceiver.GetObjectUrlAsync(ct);
+                            if (IsDisposed)
+                            {
+                                await UrlImageInterop.RevokeObjectUrlAsync(nextUrl);
+                                return;
+                            }
+
+                            string? previousUrl = CroppedObjectUrl;
+                            CroppedObjectUrl = nextUrl;
+                            await UrlImageInterop.RevokeObjectUrlAsync(previousUrl);
+                            StatusMessage = "Exported ellipse PNG via CroppedCanvasReceiver + custom JS 2D canvas mask.";
+                        }
+                        catch (OperationCanceledException)
+                        {
+                        }
+                        catch (JSDisconnectedException)
+                        {
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                        }
+                        catch (JSException ex)
+                        {
+                            StatusMessage = $"Custom JS ellipse export failed: {ex.Message}";
+                        }
+                        catch (ImageProcessingException ex)
+                        {
+                            StatusMessage = $"Custom JS ellipse export failed: {ex.Message}";
+                        }
+                        finally
+                        {
+                            IsProcessing = false;
+                            if (!IsDisposed)
+                            {
+                                await InvokeAsync(StateHasChanged);
+                            }
+                        }
+                    }
+                },
+                onError: async ex =>
+                {
+                    StatusMessage = $"Canvas creation failed: {ex.Message}";
+                    IsProcessing = false;
+                    if (!IsDisposed)
+                    {
+                        await InvokeAsync(StateHasChanged);
+                    }
+                });
+
+            if (IsDisposed)
+            {
+                receiver.Dispose();
+                IsProcessing = false;
+                return;
+            }
+
+            ActiveCanvasReceiver = receiver;
+        }
+        catch (OperationCanceledException)
+        {
+            IsProcessing = false;
+        }
+        catch (JSDisconnectedException)
+        {
+            IsProcessing = false;
+        }
+        catch (ObjectDisposedException)
+        {
+            IsProcessing = false;
+        }
+        catch (JSException ex)
+        {
+            StatusMessage = $"Canvas creation failed: {ex.Message}";
+            IsProcessing = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        IsDisposed = true;
+        ActiveCanvasReceiver?.Dispose();
+        if (MaskModule is not null)
+        {
+            IJSObjectReference module = MaskModule;
+            MaskModule = null;
+
+            try
+            {
+                await module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (JSException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        }
+
+        await UrlImageInterop.RevokeObjectUrlAsync(CroppedObjectUrl);
+        GC.SuppressFinalize(this);
+    }
+}
+

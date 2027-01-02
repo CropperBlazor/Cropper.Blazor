@@ -1,4 +1,21 @@
 ﻿<div class="@SourceClassName">
+    @if (CodeSubTabs is not null && CodeSubTabs.Count > 1)
+    {
+        <div class="docs-code-subtabs" role="tablist" aria-label="Example source code sections" data-testid="docs-code-subtabs">
+            @foreach ((string key, string label) in CodeSubTabs)
+            {
+                bool isActive = string.Equals(key, ActiveSubTab, StringComparison.Ordinal);
+                <button type="button"
+                        role="tab"
+                        aria-selected="@(isActive ? "true" : "false")"
+                        class="docs-code-subtab @(isActive ? "active" : string.Empty)"
+                        data-testid="@($"code-subtab-{key}")"
+                        @onclick="() => OnSubTabSelected.InvokeAsync(key)">
+                    @label
+                </button>
+            }
+        </div>
+    }
     <div class="docs-section-source-container">
         @CodeComponent
     </div>
@@ -6,7 +23,9 @@
                    Size="Size.Medium"
                    Color="Color.Secondary"
                    Class="copy-code-button"
-    @onclick="CopyTextToClipboard" />
+                   aria-label="Copy code to clipboard"
+                   data-testid="copy-code-button"
+                   @onclick="CopyTextToClipboard" />
 </div>
 
 @code {
@@ -14,7 +33,16 @@
     public string SourceClassName { get; set; } = string.Empty;
 
     [Parameter]
-    public RenderFragment CodeComponent { get; set; }
+    public IReadOnlyList<(string Key, string Label)>? CodeSubTabs { get; set; }
+
+    [Parameter]
+    public string ActiveSubTab { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> OnSubTabSelected { get; set; }
+
+    [Parameter]
+    public RenderFragment? CodeComponent { get; set; }
 
     [Parameter]
     public EventCallback<MouseEventArgs> CopyTextToClipboard { get; set; }

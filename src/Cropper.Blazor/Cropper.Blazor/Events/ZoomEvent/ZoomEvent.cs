@@ -1,38 +1,28 @@
-﻿using System;
-using System.Text.Json.Serialization;
-using Microsoft.JSInterop;
+﻿using System.Text.Json.Serialization;
 
 namespace Cropper.Blazor.Events.ZoomEvent
 {
     /// <summary>
     /// Provides the metadata of a Zoom Event.
     /// </summary>
-    public class ZoomEvent : IDisposable
+    public class ZoomEvent
     {
         /// <summary>
-        /// The old (current) ratio of the canvas.
+        /// The previous (old) zoom ratio of the image.
         /// </summary>
         [JsonPropertyName("oldRatio")]
         public decimal OldRatio { get; set; }
 
         /// <summary>
-        /// The new (next) ratio of the canvas (canvasData.width / canvasData.naturalWidth).
+        /// The next (new) zoom ratio of the image (rendered image width / natural image width).
         /// </summary>
         [JsonPropertyName("ratio")]
         public decimal Ratio { get; set; }
 
         /// <summary>
-        /// Represents a wheel, pointermove, touchmove, mousemove original event.
+        /// Represents a sanitized wheel, pointermove, touchmove, or mousemove original event.
         /// </summary>
         [JsonPropertyName("originalEvent")]
-        public IJSObjectReference? OriginalEvent { get; set; }
-
-        /// <summary>
-        /// Called to dispose this instance and internal services.
-        /// </summary>
-        public void Dispose()
-        {
-            OriginalEvent?.DisposeAsync();
-        }
+        public OriginalEvent? OriginalEvent { get; set; }
     }
 }

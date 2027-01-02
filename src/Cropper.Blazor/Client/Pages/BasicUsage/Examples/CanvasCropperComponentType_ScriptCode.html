@@ -1,26 +1,27 @@
 ﻿<div class="mud-codeblock">
 	<div class="html">
 		<pre>
-<span class="html-tag-delimiter">&lt;</span><span class="html-element-name">script</span><span class="html-tag-delimiter">&gt;</span>
-	window.fillCanvasWithRandomColors = (canvas) => {
-		if (!canvas) return;
+// CanvasCropperComponentTypeExample.razor.js (colocated Blazor ES module)
+export function fillCanvasWithRandomColors(canvas) {
+	if (!canvas) return;
 
-		const ctx = canvas.getContext('2d');
-		const width = canvas.width;
-		const height = canvas.height;
-		const imageData = ctx.createImageData(width, height);
-		const data = imageData.data;
+	const ctx = canvas.getContext('2d');
+	if (!ctx) return;
 
-		for (let i = 0; i < data.length; i += 4) {
-			data[i] = Math.random() * 255;
-			data[i + 1] = Math.random() * 255;
-			data[i + 2] = Math.random() * 255;
-			data[i + 3] = 255;
-		}
+	const width = canvas.width;
+	const height = canvas.height;
+	const imageData = ctx.createImageData(width, height);
+	const data = imageData.data;
 
-		ctx.putImageData(imageData, 0, 0);
-	};
-<span class="html-tag-delimiter">&lt;&#47;</span><span class="html-element-name">script</span> <span class="html-tag-delimiter">&gt;</span>
+	for (let i = 0; i &lt; data.length; i += 4) {
+		data[i] = Math.random() * 255;
+		data[i + 1] = Math.random() * 255;
+		data[i + 2] = Math.random() * 255;
+		data[i + 3] = 255;
+	}
+
+	ctx.putImageData(imageData, 0, 0);
+}
 </pre>
 	</div>
 </div>

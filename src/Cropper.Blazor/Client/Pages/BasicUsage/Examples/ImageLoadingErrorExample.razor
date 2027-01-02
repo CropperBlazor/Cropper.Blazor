@@ -1,32 +1,188 @@
-﻿@using Cropper.Blazor.Models
+﻿@using Cropper.Blazor.Components
 
-<CropperComponent Src="incorrect-image-link"
-                  ErrorLoadImageSrc="images/error300px.png"
-                  IsErrorLoadImage="@IsErrorLoadImage"
-                  OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                  Options="new Options()" />
+<div class="image-loading-error-example">
+    <div class="error-fallback-grid">
+        <CropperComponent Src="incorrect-image-link"
+                          ErrorLoadImageSrc="images/error300px.png"
+                          IsErrorLoadImage="@IsErrorLoadImage"
+                          OnErrorLoadImageEvent="OnErrorLoadImageEvent" />
 
-<CropperComponent Src="incorrect-image-link"
-                  ErrorLoadImageSrc="images/error300px.png"
-                  ErrorLoadImageClass="error-image"
-                  IsErrorLoadImage="@IsErrorLoadImage"
-                  OnErrorLoadImageEvent="OnErrorLoadImageEvent"
-                  Options="new Options()" />
+        <CropperComponent Src="incorrect-image-link"
+                          ErrorLoadImageSrc="images/error300px.png"
+                          ErrorLoadImageClass="error-image"
+                          IsErrorLoadImage="@IsErrorLoadImage"
+                          OnErrorLoadImageEvent="OnErrorLoadImageEvent" />
+    </div>
+
+    <div class="custom-error-section">
+        <div class="custom-error-header">
+            <MudText Typo="Typo.subtitle2">
+                Custom ErrorLoadImageContent Fallback
+            </MudText>
+            <div class="custom-error-actions">
+                @if (IsCustomErrorLoadImage)
+                {
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               Size="Size.Small"
+                               data-testid="error-fallback-recover-btn"
+                               OnClick="RecoverValidImage">
+                        Load Valid Image
+                    </MudButton>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Error"
+                               Size="Size.Small"
+                               data-testid="error-fallback-trigger-btn"
+                               OnClick="SimulateLoadError">
+                        Simulate Load Error
+                    </MudButton>
+                }
+            </div>
+        </div>
+
+        <div class="custom-error-cropper-host">
+            <CropperComponent @key="CustomAttemptKey"
+                              Class="custom-error-cropper-img"
+                              Src="@CustomSrc"
+                              IsErrorLoadImage="@IsCustomErrorLoadImage"
+                              OnErrorLoadImageEvent="OnCustomErrorLoadImageEvent">
+                <ErrorLoadImageContent>
+                    <div class="custom-error-card" data-testid="error-fallback-custom-content">
+                        <MudIcon Icon="@Icons.Material.Filled.BrokenImage" Color="Color.Error" Size="Size.Large" />
+                        <MudText Typo="Typo.subtitle1">Image failed to load</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                            Rendered via ErrorLoadImageContent for "@CustomSrc".
+                        </MudText>
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   Size="Size.Small"
+                                   OnClick="RecoverValidImage">
+                            Retry with Valid Image
+                        </MudButton>
+                    </div>
+                </ErrorLoadImageContent>
+            </CropperComponent>
+        </div>
+    </div>
+</div>
+
 @code
 {
-    private bool IsErrorLoadImage { get; set; } = false;
+    private const string BrokenImageSrc = "incorrect-image-link";
+    private const string ValidImageSrc = "images/Mushrooms.jpg";
+
+    private bool IsErrorLoadImage { get; set; }
+    private bool IsCustomErrorLoadImage { get; set; }
+    private string CustomSrc { get; set; } = BrokenImageSrc;
+    private int CustomAttemptKey { get; set; }
 
     public void OnErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
     {
-        // You can use 'ErrorLoadImageContent' instead of 'ErrorLoadImageSrc', 'ErrorLoadImageClass'
-        // parameters in cropper component to set up custom error image content
         IsErrorLoadImage = true;
         StateHasChanged();
+    }
+
+    public void OnCustomErrorLoadImageEvent(ErrorEventArgs errorEventArgs)
+    {
+        IsCustomErrorLoadImage = true;
+        StateHasChanged();
+    }
+
+    private void RecoverValidImage()
+    {
+        CustomSrc = ValidImageSrc;
+        IsCustomErrorLoadImage = false;
+        CustomAttemptKey++;
+    }
+
+    private void SimulateLoadError()
+    {
+        CustomSrc = BrokenImageSrc;
+        IsCustomErrorLoadImage = false;
+        CustomAttemptKey++;
     }
 }
 
 <style>
+    .image-loading-error-example {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 100%;
+    }
+
+    .error-fallback-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        width: 100%;
+    }
+
+    .error-fallback-grid img {
+        height: auto;
+        max-width: 100%;
+    }
+
     .error-image {
         filter: grayscale(100%);
+        height: auto;
+        max-width: 100%;
+    }
+
+    .custom-error-section {
+        border: 1px solid var(--mud-palette-lines-default);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+        width: 100%;
+    }
+
+    .custom-error-header {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .custom-error-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .custom-error-cropper-host {
+        width: 100%;
+    }
+
+    .custom-error-cropper-host cropper-canvas {
+        display: block;
+        height: clamp(220px, 36vh, 320px);
+        width: 100%;
+    }
+
+    .custom-error-cropper-img {
+        max-height: 320px;
+        max-width: 100%;
+    }
+
+    .custom-error-card {
+        align-items: center;
+        background-color: var(--mud-palette-surface);
+        border: 1px dashed var(--mud-palette-error);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        justify-content: center;
+        min-height: 180px;
+        padding: 20px;
+        text-align: center;
+        width: 100%;
     }
 </style>
